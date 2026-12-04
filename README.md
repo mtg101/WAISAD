@@ -8,7 +8,7 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 ## Status
 
-Early stage: concept and plan only. The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
+**M0 done** (4 Dec 2026): a narration console that turns typed narration into a world spec with the local LLM, with tests that run locally and on GitHub. No 3D yet. The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
 
 ## How it works
 
@@ -33,23 +33,23 @@ Everything runs locally. A **fake AI mode** with canned specs and seeded randomn
 
 ## Getting started
 
-> The project isn't scaffolded yet; these steps describe the intended setup.
-
-1. Install [Godot 4.7](https://godotengine.org).
-2. Install [Ollama](https://ollama.com) and pull the model:
+1. Install [Godot 4.7](https://godotengine.org) (standard build, not .NET) and put the full path of its `.exe` in `tools/godot_path.txt` (one line; not in git).
+2. Install [Ollama](https://ollama.com) and pull the models:
    ```sh
    ollama pull llama3.1:8b
    ollama pull embeddinggemma
    ```
-3. Open `project.godot` in Godot and run the main scene.
-4. No GPU or Ollama? Switch to fake AI mode to play from canned fixtures.
+3. For linting: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
+4. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That opens the **narration console** (M0): type narration, and see the spec the AI makes of it, whether it fits, and how long it took.
+5. No GPU or Ollama? Pick **Fake AI (canned)** in the console to answer from fixtures in `data/canned/`.
 
 ## Development
 
 A solo project: work is committed to `main` and synced from VS Code. Tests run locally before committing, and on GitHub after every push.
 
-- **Run the tests locally:** `tools/test.ps1` (Windows) or `tools/test.sh`. These run lint and the unit, golden and data tests headless, using the fake AI, so no GPU is needed.
-- **Include the real LLM:** add `--llm` to also run the integration tests against local Ollama (schema-valid output, echo check, latency).
+- **Run the tests locally:** `python tools/run_tests.py` (or VS Code's Run Test Task). It lints, imports the assets, and runs every test headless with the fake AI, so no GPU is needed.
+- **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (schema-valid spec, latency, nearest asset by embeddings).
+- **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task. Assets are imported first automatically, for tests and play alike.
 - **GitHub Actions** runs the same script on every push to `main`.
 - **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. Merge on GitHub once CI passes, then sync.
 - **Docs change with code:** this README, [plan.md](plan.md) and [concept.md](concept.md) are updated in the same commit as the code they describe.

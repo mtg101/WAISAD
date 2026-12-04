@@ -1,0 +1,110 @@
+extends "res://scripts/llm/llm_backend.gd"
+## The local LLM, through Ollama's HTTP API: /api/chat for specs (with the schema as `format`,
+## which constrains the reply to it) and /api/embed for embeddings.
+
+## What some embedding models want before each text, by kind: embeddinggemma's from Google's model
+## card, nomic-embed-text's its own (both tried in KTBT).
+const EMBED_PREFIXES := {
+	"embeddinggemma": {"query": "task: search result | query: ", "document": "title: none | text: "},
+	"nomic-embed-text": {"query": "search_query: ", "document": "search_document: "},
+}
+
+## 127.0.0.1 rather than "localhost": on Windows localhost can resolve to IPv6 first, and Ollama
+## only listens on IPv4 by default (found in KTBT).
+@export var server := "http://127.0.0.1:11434"
+@export var model := "llama3.1:8b"
+@export var embed_model := "embeddinggemma"
+## How long Ollama keeps a model loaded after a request: the slow first load happens once a session.
+@export var keep_alive := "30m"
+@export var chat_seconds := 120.0
+@export var embed_seconds := 20.0
+## Passed to the model. A fixed seed makes replies repeatable for the same prompt.
+@export var options := {"temperature": 0.7, "seed": 1}
+
+
+
+func describe() -> String:
+	return "ollama %s" % model
+
+
+func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
+	var started := Time.get_ticks_msec()
+	var body := {
+		"model": model,
+		"messages": messages,
+		"format": schema,
+		"stream": false,
+		"keep_alive": keep_alive,
+		"options": options,
+	}
+	var reply := await _post("/api/chat", body, chat_seconds)
+	var ms := Time.get_ticks_msec() - started
+	if not reply["ok"]:
+		return {"ok": false, "text": "", "error": reply["error"], "ms": ms}
+	var data = reply["data"]
+	if not (data is Dictionary) or not (data.get("message", null) is Dictionary):
+		return {"ok": false, "text": "", "error": "Ollama sent back something unexpected.", "ms": ms}
+	return {"ok": true, "text": str(data["message"].get("content", "")), "error": "", "ms": ms}
+
+
+func embed(texts: Array, kind: String = "") -> Array:
+	if texts.is_empty():
+		return []
+	var prefix := str(EMBED_PREFIXES.get(embed_model.trim_suffix(":latest"), {}).get(kind, ""))
+	var body := {"model": embed_model, "input": texts.map(func(t): return prefix + str(t)), "keep_alive": keep_alive}
+	var reply := await _post("/api/embed", body, embed_seconds)
+	if not reply["ok"]:
+		return []
+	var vectors := embeddings_of(reply["data"])
+	return vectors if vectors.size() == texts.size() else []
+
+
+## Loads the chat model without asking it anything (a generate request with no prompt).
+func warm_up() -> Dictionary:
+	var started := Time.get_ticks_msec()
+	var reply := await _post("/api/generate", {"model": model, "keep_alive": keep_alive}, chat_seconds)
+	return {"ok": reply["ok"], "error": reply["error"], "ms": Time.get_ticks_msec() - started}
+
+
+## The vectors in an /api/embed reply ({"embeddings": [[numbers]]}); [] if it isn't one.
+static func embeddings_of(data: Variant) -> Array:
+	if not (data is Dictionary) or not (data.get("embeddings", null) is Array):
+		return []
+	var out := []
+	for each in data["embeddings"]:
+		if not (each is Array) or (each as Array).is_empty():
+			return []
+		out.append(PackedFloat32Array(each))
+	return out
+
+
+## A POST to Ollama: {"ok", "data" (the parsed reply), "error"}.
+func _post(path: String, body: Dictionary, seconds: float) -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = seconds
+	add_child(http)
+	var err := http.request(server + path, PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify(body))
+	if err != OK:
+		http.queue_free()
+		return {"ok": false, "data": null, "error": "Couldn't start the request (Godot error %d)." % err}
+	var result: Array = await http.request_completed
+	http.queue_free()
+	var text := (result[3] as PackedByteArray).get_string_from_utf8()
+	var data = null
+	if text != "":
+		data = JSON.parse_string(text)
+	if result[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"ok": false, "data": null, "error": _describe_result(int(result[0]), seconds)}
+	if int(result[1]) != 200:
+		var detail := str(data["error"]) if data is Dictionary and data.has("error") else text
+		return {"ok": false, "data": data, "error": "Ollama said no (HTTP %d): %s" % [int(result[1]), detail]}
+	return {"ok": true, "data": data, "error": ""}
+
+
+func _describe_result(result: int, seconds: float) -> String:
+	match result:
+		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR, HTTPRequest.RESULT_CANT_RESOLVE:
+			return "Can't reach Ollama at %s. Is it running? (Look for the llama icon in the system tray.)" % server
+		HTTPRequest.RESULT_TIMEOUT:
+			return "Ollama took longer than %d seconds to reply." % int(seconds)
+	return "The request to Ollama failed (HTTPRequest result %d)." % result

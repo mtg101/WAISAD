@@ -43,3 +43,6 @@
 
 # GitHub Pages can't serve LFS files, so devlog media stays in plain git (keep it small: webp/jpg, short clips)
 docs/media/** -filter -diff -merge binary
+
+# Third-party addons (gdUnit4) stay in plain git: CI checks out without LFS
+addons/** -filter -diff -merge

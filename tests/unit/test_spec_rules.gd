@@ -1,0 +1,39 @@
+extends GdUnitTestSuite
+## The rules a spec keeps beyond the schema: arrivals have a place, an implied feature and a
+## twist; journeys have segments; relations point at real things.
+
+const SpecRules = preload("res://scripts/spec/spec_rules.gd")
+const Prompts = preload("res://scripts/narration/prompts.gd")
+
+
+func test_the_prompts_example_keeps_the_rules() -> void:
+	assert_array(SpecRules.problems(Prompts.EXAMPLE_SPEC)).is_empty()
+
+
+func test_an_arrival_without_a_twist_or_implied_feature_is_reported() -> void:
+	var spec: Dictionary = Prompts.EXAMPLE_SPEC.duplicate(true)
+	spec["twist"] = " "
+	for feature in spec["place"]["features"]:
+		feature["implied"] = false
+	var problems := SpecRules.problems(spec)
+	assert_int(problems.size()).is_equal(2)
+	assert_str(problems[0]).contains("twist")
+	assert_str(problems[1]).contains("implied")
+
+
+func test_relations_must_point_at_features_or_landmarks() -> void:
+	var spec: Dictionary = Prompts.EXAMPLE_SPEC.duplicate(true)
+	spec["place"]["features"][0]["relations"] = [{"rel": "near", "target": "castle"}]
+	spec["place"]["features"][1]["relations"] = [{"rel": "near", "target": "well"}]
+	spec["place"]["props"][0]["near"] = "nowhere"
+	var problems := SpecRules.problems(spec)
+	assert_int(problems.size()).is_equal(3)
+	assert_str(problems[0]).contains("'castle'")
+	assert_str(problems[1]).contains("itself")
+	assert_str(problems[2]).contains("'nowhere'")
+
+
+func test_an_arrival_needs_a_place_and_a_journey_needs_segments() -> void:
+	assert_array(SpecRules.problems({"kind": "arrive"})).contains_exactly(["an arrival needs a 'place'"])
+	assert_array(SpecRules.problems({"kind": "travel"})).has_size(1)
+	assert_array(SpecRules.problems({"kind": "travel", "travel": {"mode": "road", "segments": []}})).contains_exactly(["a journey needs at least one segment"])

@@ -1,0 +1,47 @@
+# Lint and tests on every push to main (and on Dependabot's pull requests). GitHub starts a fresh
+# machine for each job. The tests use the fake AI, so no GPU or Ollama is needed; the live LLM tests
+# skip themselves. A green tick or a red cross shows next to the commit; reports are kept with the run.
+# Godot's version is pinned here and in tools/godot_path.txt's Godot on the PC: keep them the same.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - run: pip install -r tools/requirements.txt
+      - run: gdlint scripts tests
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: MikeSchulze/gdUnit4-action@v1
+        with:
+          godot-version: '4.7.2'
+          version: 'installed'  # the gdUnit4 in addons/, matching the editor
+          paths: 'res://tests'
+          timeout: 10
+          report-name: tests
+          # Not posted back onto the commit as a check run: since 16 Nov 2026 GitHub answers
+          # "Not Found" when the action updates the one it's just made, failing a run whose tests
+          # all passed (found in KTBT). Pass or fail still comes from the tests; the report's kept
+          # with the run (its artifacts).
+          publish-report: 'false'

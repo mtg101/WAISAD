@@ -75,7 +75,7 @@ Key rule: **the LLM never gives coordinates.** It says what is there and how thi
 
 ```
 project.godot
-addons/                  # third-party (e.g. GUT for tests)
+addons/                  # third-party: gdUnit4 (tests)
 assets/
   kit/                   # the one CC0 kit, imported
   catalogue.json         # asset IDs, tags, footprint, snap points
@@ -98,13 +98,14 @@ data/
   canned/                # fake-AI narration → spec fixtures
 tests/
   unit/
-  golden/
+  golden/                # (from M4)
   data/
   llm/                   # opt-in, needs local Ollama
-tools/                   # test.ps1 / test.sh (shared with CI), file_asset_requests, requirements.txt
+tools/                   # run_tests.py, import.bat, requirements.txt, file_asset_requests
+.vscode/                 # tasks (import, tests, play) and F5 launch; settings.json is this PC's own
 docs/                    # devlog, published by GitHub Pages
   media/                 # devlog screenshots and clips (not LFS)
-.github/workflows/ci.yml
+.github/workflows/tests.yml
 .github/dependabot.yml
 logs/                    # run logs (gitignored)
 ```
@@ -168,10 +169,11 @@ Notes:
 
 Each milestone ends with something you can run and a "done when" check.
 
-### M0 — Skeleton with a live LLM
-- Godot 4.7 project, folder layout above, GUT test runner.
-- Local test script and GitHub Actions workflow (see [Development and testing](#development-and-testing)).
-- Pin gdtoolkit in `tools/requirements.txt` and uncomment the `pip` entry in `.github/dependabot.yml`.
+### M0 — Skeleton with a live LLM ✅ (4 Dec 2026)
+- Godot 4.7 project, folder layout above, gdUnit4 test runner (as KTBT).
+- Local test runner and GitHub Actions workflow (see [Development and testing](#development-and-testing)).
+- Assets imported automatically before every test run and play (`tools/import.bat`, VS Code tasks, F5), as KTBT.
+- gdtoolkit pinned in `tools/requirements.txt`, kept current by Dependabot.
 - Seeded RNG utility; structured logger writing JSON lines to `logs/`.
 - `LLMBackend` interface with two backends from day one:
   - `OllamaBackend`: HTTP to local Ollama, `llama3.1:8b` for specs, `embeddinggemma` for embeddings, schema-constrained `format`.
@@ -180,6 +182,11 @@ Each milestone ends with something you can run and a "done when" check.
 - First prompt: role, stub catalogue, rules (one implied detail, one twist, no coordinates), the spec schema.
 - **Narration console:** a bare Godot scene with a text box. Type narration, see the raw LLM output, the parsed spec and the time it took. No 3D yet.
 - **Done when:** the inn narration from the concept, typed into the console, comes back as a schema-valid spec; latency is logged; tests pass locally with `FakeBackend`, and the same tests pass on GitHub after a push.
+- **Result:** the inn narration gives a schema-valid arrival in about 3 s once the model's loaded (about 13 s for the first load). Embeddings pick the right asset for "tent", "tavern" and "lamp"; "hovercraft" comes out as the carriage.
+- **Learned:**
+  - Ollama writes the reply's keys in alphabetical order. With one shape for both kinds, the inn came back as a *journey* with no place. The schema is now two shapes (`anyOf`), one per kind, so `kind` is chosen first and the rest must fit it.
+  - The model filled `substitutions` with things that *were* in the catalogue, and with people, until the rule said they're usually empty.
+  - An example in the rules ("a carriage at an inn means a stable and a yard") gave the inn test its answer. With it swapped out, the model forgot the implied detail and set out a sparse place. That's the first job for M1's prompt tuning.
 
 ### M1 — Spec, validation, substitution
 - Full spec schema (JSON schema file) generated from the catalogue enums.
@@ -249,31 +256,29 @@ Development is done properly from M0. It's a solo project: work is committed to 
 | **Unit** | Validator, substitution, layout scoring, seeded RNG, spec parsing, save/load | No | Yes | Yes |
 | **Golden** | Fixture narration → expected spec → expected placement log, compared byte for byte | No (`FakeBackend`) | Yes | Yes |
 | **Data** | `catalogue.json` and every fixture validate against the spec schema; every catalogue ID resolves to a real asset | No | Yes | Yes |
-| **Lint** | GDScript style and static checks (gdtoolkit: `gdlint`, `gdformat --check`) | No | Yes | Yes |
+| **Lint** | GDScript style and static checks (gdtoolkit's `gdlint`, settings in `gdlintrc`) | No | Yes | Yes |
 | **LLM integration** | Real `llama3.1:8b` / `embeddinggemma` against the test narrations: schema-valid output, echo check, latency budget | Yes | Yes, opt-in | No |
 | **Visual** | Screenshots of the 9 weather × time combinations and the four place types, compared with saved references | No | Yes, opt-in | Later, if stable |
 
 - **`FakeBackend` and seeds everywhere:** the whole pipeline runs with no GPU and gives identical output for the same input, which is what makes GitHub tests possible.
-- **LLM integration tests are tagged** and skipped unless Ollama is reachable (or a flag is set), so they never fail CI. They write a report of latency and any outputs that broke the rules; good outputs can be promoted to fixtures.
+- **LLM integration tests** (`tests/llm/`) skip themselves unless `WAISAD_LLM=1` (`--llm` sets it), so they never run on GitHub. They write a report of latency and any outputs that broke the rules; good outputs can be promoted to fixtures.
 - **Echo check:** every item in `narration_echo` maps to something built (or to a logged substitution).
 - **Logs as evidence:** each run logs narration, raw LLM output, validated spec, substitutions, and every placement with position and asset ID, so a log alone shows what was built where. Failing tests attach the relevant log.
 - **Offline canned mode:** a menu toggle to play entirely from fixtures for demos.
 
 ### Local
 
-- One script per platform (`tools/test.ps1`, `tools/test.sh`) runs the same steps as CI: import the project, lint, then run GUT headless.
-  ```sh
-  godot --headless --import
-  godot --headless -s addons/gut/gut_cmdline.gd -gdir=res://tests -gexit
-  ```
-- `--llm` flag adds the LLM integration tests against local Ollama.
-- Optional pre-commit hook runs lint and the fast unit tests.
+- `python tools/run_tests.py` runs the same checks as CI: lint (`gdlint`), Godot's asset import, then every gdUnit4 test headless. One PASSED or FAILED at the end with the failures, and a line in `reports/test_runs.log`.
+  - `--llm` adds the live tests against local Ollama; file names run just those files.
+  - Godot comes from `tools/godot_path.txt` (this PC's own, gitignored); gdlint from `.venv` (`pip install -r tools/requirements.txt`).
+- **Assets are imported automatically** before tests and before playing, as the editor does when it opens: `run_tests.py` imports first, and VS Code's tasks and F5 run `tools/import.bat` first. Nobody imports by hand.
+- VS Code: Terminal → Run Test Task (tests), Run Task → "Run tests with the live LLM", F5 plays.
 
 ### GitHub
 
-- **Workflow** (`.github/workflows/ci.yml`) on every push to `main`: Ubuntu runner, download and cache the Godot 4.7 headless Linux build (pinned version), install gdtoolkit, run the same test script as locally. Test results and logs uploaded as artifacts.
+- **Workflow** (`.github/workflows/tests.yml`) on every push to `main`, and on Dependabot's pull requests: a lint job (gdtoolkit) and a test job (the gdUnit4 action with Godot 4.7.2 and the project's own gdUnit4). The test report is kept with the run; it isn't posted back as a check run, which GitHub currently breaks (found in KTBT).
 - A failing run shows on the commit in GitHub and in VS Code; fix it in the next commit before moving on.
-- The Godot version is pinned in one place and shared by the local script and CI, so both run the same build.
+- The Godot version (4.7.2) is pinned in the workflow and matches this PC's Godot; change both together.
 - Later: export builds (Windows/Linux) as release artifacts once there's something to play.
 
 ### GitHub extras

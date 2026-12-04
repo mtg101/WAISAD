@@ -1,0 +1,27 @@
+# WAISAD: Claude Code
+
+Claude Code loads this file at the start of every session. What the game is: [concept.md](concept.md). What's being built and in what order: [plan.md](plan.md). Progress: the devlog, [docs/index.md](docs/index.md).
+
+## On the PC
+
+- **Tests:** `python tools/run_tests.py` (lint, asset import, then every gdUnit4 test headless with the fake AI). `--llm` adds the live tests against local Ollama; test file names run just those. Run the full tests before saying anything's done. Results in `reports/`, the run log in `logs/`.
+- **Assets are imported automatically** before tests and play (`run_tests.py`, `tools/import.bat`, the VS Code tasks and F5). Never ask the user to open Godot to import.
+- **Godot** is at the path in `tools/godot_path.txt` (this PC's own, not in git). Nothing with a window unless the user asks.
+- **Strict warnings:** unused variables and parameters, shadowing and mixed-type ternaries are errors (`project.godot`). gdUnit4's `do_skip`/`skip_reason` arguments need `@warning_ignore("unused_parameter")`.
+- **Lint:** gdlint from `.venv` (`gdlintrc`: lines up to 160). Files holding prose for the model turn `max-line-length` off themselves.
+- **Long runs** (anything over about 2 minutes) run in the background.
+
+## Git and GitHub
+
+- **Solo project: commits go straight on `main`.** Commit and push (sync) only when the user says to, or after asking and getting a yes. After pushing, check `main` is level with `origin/main` and that the GitHub tests pass.
+- **Only ever add to the history.** Allowed: `status`, `log`, `diff`, `show`, `fetch`; `add` and `commit` (only this change's files); plain `git push origin main`; `git pull --ff-only`. Never: `--force` (or `--force-with-lease`), `commit --amend`, `rebase`, any `reset`, deleting branches or tags, `checkout`/`restore`/`clean`/`stash` that throw away uncommitted work, rewriting history, changing git's settings or the remote.
+- **When git says no** (a refused push, a pull that isn't a fast-forward): stop, say what it said, and ask.
+- **Dependabot's weekly pull requests are the only pull requests.** Nothing else on GitHub that changes anything (branches, issues, comments) without the user asking, except `asset-wanted` issues from `tools/file_asset_requests` once it exists. Reading GitHub is fine.
+- **Before committing:** the docs are up to date (plan, devlog, README); nothing machine-specific or personal in what's committed.
+
+## Habits (from KTBT)
+
+- The fake AI and seeded randomness keep every test repeatable; the live LLM is tested separately, opt-in.
+- Log everything (`scripts/util/run_log.gd`): a log alone should show what the AI said and what was built.
+- Planning lives in Markdown in this repo, not GitHub Issues.
+- When a job stops for the user's choices: write each question into the plan with a recommendation and a one-line reason, and say the same in the message.

@@ -1,0 +1,5 @@
+# Python tools for development (not the game). Install into .venv:
+#   python -m venv .venv
+#   .venv\Scripts\pip install -r tools/requirements.txt   (Windows)
+# Dependabot keeps these up to date.
+gdtoolkit==4.5.0

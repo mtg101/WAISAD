@@ -13,14 +13,13 @@ updates:
     commit-message:
       prefix: "deps(actions)"
 
-  # Add when tools/requirements.txt (gdtoolkit) exists in M0:
-  # - package-ecosystem: pip
-  #   directory: /tools
-  #   schedule:
-  #     interval: weekly
-  #     day: monday
-  #   groups:
-  #     python:
-  #       patterns: ["*"]
-  #   commit-message:
-  #     prefix: "deps(python)"
+  - package-ecosystem: pip
+    directory: /tools
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps(python)"

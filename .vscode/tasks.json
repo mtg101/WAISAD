@@ -1,0 +1,48 @@
+{
+    // Terminal > Run Task (or Run Test Task). Each imports new or changed assets first, as the
+    // Godot editor would when it opens, so nothing runs with an old asset.
+    // Godot comes from tools/godot_path.txt (this PC's own, not in git).
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // Godot's own import, headless, then it quits. Quick when nothing's changed.
+            "label": "Import assets",
+            "type": "process",
+            "command": "cmd.exe",
+            "args": ["/c", "tools\import.bat", "--no-pause"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": [],
+            "presentation": { "reveal": "silent" }
+        },
+        {
+            // Lint and every test, headless, with the fake AI (imports first itself).
+            "label": "Run tests",
+            "type": "process",
+            "command": "python",
+            "args": ["tools/run_tests.py"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": []
+        },
+        {
+            // The same plus the live tests against local Ollama (llama3.1:8b, embeddinggemma).
+            "label": "Run tests with the live LLM",
+            "type": "process",
+            "command": "python",
+            "args": ["tools/run_tests.py", "--llm"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            // Plays WAISAD without the debugger (if F5 ever won't).
+            "label": "Play WAISAD (no debugger)",
+            "dependsOn": "Import assets",
+            "type": "process",
+            "command": "cmd.exe",
+            "args": ["/c", "for /f \"usebackq delims=\" %G in (\"tools\godot_path.txt\") do \"%~G\" --path ."],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        }
+    ]
+}

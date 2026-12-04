@@ -1,0 +1,196 @@
+extends Control
+# gdlint: disable=max-line-length
+## The narration console (M0): type narration, see what the AI makes of it. No 3D yet, just the
+## spec, whether it fits the schema and the rules, and how long it took. The world's time of day
+## and weather carry over from one narration to the next. Ctrl+Enter narrates.
+
+const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const NarrationService = preload("res://scripts/narration/narration_service.gd")
+const RunLog = preload("res://scripts/util/run_log.gd")
+
+const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
+const START_TEXT := "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves."
+const BACKENDS := ["Ollama (llama3.1:8b)", "Fake AI (canned)"]
+
+## Tests: start on the fake AI rather than Ollama.
+static var start_fake := false
+
+var state: Dictionary = START_STATE.duplicate()
+var backend: Node
+var service: NarrationService
+var busy := false
+var last_result := {}
+
+var _backend_choice: OptionButton
+var _status: Label
+var _state_label: Label
+var _input: TextEdit
+var _narrate_button: Button
+var _output: RichTextLabel
+
+
+func _ready() -> void:
+	_build_ui()
+	_backend_choice.select(1 if start_fake else 0)
+	await _use_backend(_backend_choice.selected)
+
+
+## Narrates text (as the button does) and shows the result. Returns the result.
+func narrate_text(text: String) -> Dictionary:
+	if busy or text.strip_edges() == "":
+		return {}
+	busy = true
+	_narrate_button.disabled = true
+	_status.text = "Thinking (%s)..." % backend.describe()
+	var result: Dictionary = await service.narrate(text, state)
+	if result["ok"]:
+		state = NarrationService.state_after(state, result["spec"])
+	last_result = result
+	_show(result)
+	_status.text = "Ready: %s" % backend.describe()
+	_state_label.text = _describe_state()
+	_narrate_button.disabled = false
+	busy = false
+	return result
+
+
+func _use_backend(index: int) -> void:
+	if backend != null:
+		backend.queue_free()
+	if index == 1:
+		backend = FakeBackend.new()
+	else:
+		backend = OllamaBackend.new()
+	add_child(backend)
+	service = NarrationService.new(backend)
+	_status.text = "Loading %s..." % backend.describe()
+	_narrate_button.disabled = true
+	var warm: Dictionary = await backend.warm_up()
+	RunLog.write("warm_up", {"backend": backend.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm["ms"]})
+	if warm["ok"]:
+		_status.text = "Ready: %s (loaded in %.1f s)" % [backend.describe(), warm["ms"] / 1000.0]
+	else:
+		_status.text = "Not ready: %s" % warm["error"]
+	_narrate_button.disabled = false
+
+
+func _show(result: Dictionary) -> void:
+	var out := []
+	var seconds := "%.1f s" % (int(result["ms"]) / 1000.0)
+	var tries := "%d attempt%s" % [result["attempts"], "" if result["attempts"] == 1 else "s"]
+	if result["ok"]:
+		out.append("[color=#7c9]✓ Schema-valid spec[/color] in %s (%s) from %s" % [seconds, tries, result["backend"]])
+	else:
+		out.append("[color=#e87]✗ %s[/color] after %s (%s) from %s" % [_esc(result["error"]), seconds, tries, result["backend"]])
+	for problem in result["schema_problems"]:
+		out.append("  [color=#e87]schema:[/color] " + _esc(problem))
+	for problem in result["rule_problems"]:
+		out.append("  [color=#ec7]rule:[/color] " + _esc(problem))
+	var spec: Dictionary = result["spec"]
+	if not spec.is_empty():
+		out.append("")
+		out.append("[b]%s[/b]  %s → %s, %s → %s" % [
+			_esc(str(spec.get("kind", "?"))),
+			_esc(str(spec.get("time_of_day", {}).get("from", "?"))), _esc(str(spec.get("time_of_day", {}).get("to", "?"))),
+			_esc(str(spec.get("weather", {}).get("from", "?"))), _esc(str(spec.get("weather", {}).get("to", "?")))])
+		var place = spec.get("place", null)
+		if place is Dictionary:
+			out.append("[b]Place:[/b] " + _esc(str(place.get("type", "?"))))
+			for feature in place.get("features", []):
+				var mark := "  [color=#9be](implied)[/color]" if feature.get("implied", false) else ""
+				out.append("  %s = %s%s" % [_esc(str(feature.get("id", "?"))), _esc(str(feature.get("asset", "?"))), mark])
+			for person in place.get("people_hints", []):
+				out.append("  person: %s ×%s %s" % [_esc(str(person.get("role", "?"))), person.get("count", 1), _esc(str(person.get("traits", [])))])
+		var travel = spec.get("travel", null)
+		if travel is Dictionary:
+			out.append("[b]Travel:[/b] " + _esc(str(travel.get("mode", "?"))))
+			for segment in travel.get("segments", []):
+				out.append("  %s %s %s" % [_esc(str(segment.get("feature", "?"))), _esc(str(segment.get("scenery", []))), _esc(str(segment.get("passing", [])))])
+		if str(spec.get("twist", "")) != "":
+			out.append("[b]Twist:[/b] " + _esc(str(spec["twist"])))
+		for sub in spec.get("substitutions", []):
+			out.append("[b]Substituted:[/b] asked for %s, used %s" % [_esc(str(sub.get("asked", "?"))), _esc(str(sub.get("used", "?")))])
+		out.append("[b]Echo:[/b] " + _esc(", ".join(PackedStringArray(spec.get("narration_echo", [])))))
+		out.append("")
+		out.append("[b]Spec[/b]")
+		out.append("[code]%s[/code]" % _esc(JSON.stringify(spec, "  ")))
+	if not result["ok"] and str(result["raw"]) != "":
+		out.append("")
+		out.append("[b]Raw reply[/b]")
+		out.append("[code]%s[/code]" % _esc(str(result["raw"])))
+	_output.text = "\n".join(PackedStringArray(out))
+
+
+func _describe_state() -> String:
+	var travel := str(state.get("travel_mode", ""))
+	return "World now: %s, %s%s" % [state["time_of_day"], state["weather"], (", travelling by " + travel) if travel != "" else ", stopped"]
+
+
+func _build_ui() -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	margin.add_child(column)
+
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	var title := Label.new()
+	title.text = "WAISAD narration console"
+	top.add_child(title)
+	_backend_choice = OptionButton.new()
+	for label in BACKENDS:
+		_backend_choice.add_item(label)
+	_backend_choice.item_selected.connect(func(i): _use_backend(i))
+	top.add_child(_backend_choice)
+	_status = Label.new()
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_status)
+
+	_state_label = Label.new()
+	_state_label.text = _describe_state()
+	column.add_child(_state_label)
+
+	_input = TextEdit.new()
+	_input.text = START_TEXT
+	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_input.custom_minimum_size = Vector2(0, 110)
+	_input.gui_input.connect(_on_input_key)
+	column.add_child(_input)
+
+	var buttons := HBoxContainer.new()
+	column.add_child(buttons)
+	_narrate_button = Button.new()
+	_narrate_button.text = "Narrate (Ctrl+Enter)"
+	_narrate_button.pressed.connect(func(): narrate_text(_input.text))
+	buttons.add_child(_narrate_button)
+	var reset := Button.new()
+	reset.text = "Reset world"
+	reset.pressed.connect(_reset)
+	buttons.add_child(reset)
+
+	_output = RichTextLabel.new()
+	_output.bbcode_enabled = true
+	_output.selection_enabled = true
+	_output.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_output)
+
+
+func _on_input_key(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ENTER and event.ctrl_pressed:
+		_input.accept_event()
+		narrate_text(_input.text)
+
+
+func _reset() -> void:
+	state = START_STATE.duplicate()
+	_state_label.text = _describe_state()
+	_output.text = ""
+
+
+static func _esc(text: String) -> String:
+	return text.replace("[", "[lb]")

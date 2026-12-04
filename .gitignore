@@ -13,6 +13,7 @@
 
 # Run output
 /logs/
+/reports/
 /test-results/
 /screenshots/actual/
 
@@ -20,6 +21,8 @@
 /cache/
 
 # Local settings
+/tools/godot_path.txt
+/addons/gdUnit4/GdUnitRunner.cfg
 .env
 .claude/settings.local.json
 *.local.cfg
@@ -35,7 +38,9 @@ desktop.ini
 *.tmp
 *.swp
 *~
+# (settings.json holds this PC's Godot path; tasks and launch are shared)
 .vscode/*
 !.vscode/extensions.json
-!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
 .idea/

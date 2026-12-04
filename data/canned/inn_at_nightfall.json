@@ -1,0 +1,32 @@
+{
+  "source": "hand-written (M0); M1 replaces fixtures with recorded real replies",
+  "narration": "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves.",
+  "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"},
+  "spec": {
+    "kind": "arrive",
+    "time_of_day": {"from": "dusk", "to": "night"},
+    "weather": {"from": "clear", "to": "rain"},
+    "place": {
+      "type": "inn",
+      "features": [
+        {"id": "inn", "asset": "building_inn", "implied": false, "relations": [{"rel": "faces", "target": "road"}]},
+        {"id": "yard", "asset": "ground_yard", "implied": false, "relations": [{"rel": "beside", "target": "inn"}]},
+        {"id": "stables", "asset": "building_stable", "implied": true, "relations": [{"rel": "beside", "target": "yard"}]},
+        {"id": "carriage", "asset": "carriage", "implied": false, "relations": [{"rel": "on", "target": "yard"}]}
+      ],
+      "props": [
+        {"asset": "lantern", "count": 3, "near": "inn"},
+        {"asset": "signpost", "count": 1, "near": "road"},
+        {"asset": "tree_oak", "count": 2, "near": "stables"}
+      ],
+      "people_hints": [
+        {"role": "innkeeper", "count": 1, "traits": ["jolly", "old"]},
+        {"role": "cook", "count": 1, "traits": ["the innkeeper's wife"]},
+        {"role": "traveller", "count": 3, "traits": ["keep to themselves"]}
+      ]
+    },
+    "twist": "One of the quiet travellers has a muddy cloak but no horse in the stables.",
+    "substitutions": [],
+    "narration_echo": ["night approaching", "carriage", "inn", "rain starting", "jolly old innkeeper", "his wife cooking", "travellers keeping to themselves"]
+  }
+}

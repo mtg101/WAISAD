@@ -1,0 +1,31 @@
+{
+  "stub": true,
+  "note": "Stub catalogue for M0-M1: made-up IDs with no models behind them, so the LLM has something to choose from before the kit is picked (M2 replaces it).",
+  "place_types": ["inn", "river_crossing", "hamlet", "forest_clearing"],
+  "assets": [
+    {"id": "building_inn", "kind": "building", "description": "a two-storey coaching inn with a hanging sign, a porch and smoking chimneys", "suits": ["inn", "hamlet"]},
+    {"id": "building_stable", "kind": "building", "description": "a timber stable block with stalls for horses and a hay loft", "suits": ["inn", "hamlet"]},
+    {"id": "building_cottage", "kind": "building", "description": "a small thatched cottage with a garden gate", "suits": ["hamlet", "river_crossing", "forest_clearing"]},
+    {"id": "building_mill", "kind": "building", "description": "a stone watermill with a turning wheel", "suits": ["river_crossing", "hamlet"]},
+    {"id": "building_chapel", "kind": "building", "description": "a little stone chapel with a bell", "suits": ["hamlet"]},
+    {"id": "building_hut", "kind": "building", "description": "a rough woodcutter's or ferryman's hut", "suits": ["forest_clearing", "river_crossing"]},
+    {"id": "ground_yard", "kind": "ground", "description": "a cobbled yard for carriages and horses", "suits": ["inn", "hamlet"]},
+    {"id": "ground_square", "kind": "ground", "description": "a small village green or square", "suits": ["hamlet"]},
+    {"id": "bridge_stone", "kind": "structure", "description": "an arched stone bridge over a river", "suits": ["river_crossing", "hamlet"]},
+    {"id": "bridge_wooden", "kind": "structure", "description": "a plank footbridge or wooden bridge", "suits": ["river_crossing", "forest_clearing"]},
+    {"id": "jetty", "kind": "structure", "description": "a wooden jetty or landing stage at the water", "suits": ["river_crossing"]},
+    {"id": "well", "kind": "structure", "description": "a stone well with a winch and bucket", "suits": ["hamlet", "inn"]},
+    {"id": "market_stall", "kind": "prop", "description": "a wooden market stall with a canvas roof", "suits": ["hamlet", "inn"]},
+    {"id": "fence", "kind": "prop", "description": "a run of wooden fence or hurdles", "suits": ["inn", "hamlet", "river_crossing", "forest_clearing"]},
+    {"id": "signpost", "kind": "prop", "description": "a wooden fingerpost sign at a road", "suits": ["inn", "hamlet", "river_crossing", "forest_clearing"]},
+    {"id": "lantern", "kind": "prop", "description": "a hanging or post lantern that can be lit", "suits": ["inn", "hamlet", "river_crossing"]},
+    {"id": "cart", "kind": "prop", "description": "a farm cart, which can be broken or loaded", "suits": ["inn", "hamlet", "forest_clearing"]},
+    {"id": "carriage", "kind": "prop", "description": "a horse-drawn passenger carriage", "suits": ["inn", "hamlet"]},
+    {"id": "rowing_boat", "kind": "prop", "description": "a small wooden rowing boat", "suits": ["river_crossing"]},
+    {"id": "shrine", "kind": "prop", "description": "a small wayside shrine with candles", "suits": ["forest_clearing", "hamlet", "river_crossing"]},
+    {"id": "campfire", "kind": "prop", "description": "a ring of stones with a fire", "suits": ["forest_clearing"]},
+    {"id": "tree_oak", "kind": "foliage", "description": "a broad old oak tree", "suits": ["inn", "hamlet", "river_crossing", "forest_clearing"]},
+    {"id": "tree_pine", "kind": "foliage", "description": "a tall pine or fir tree", "suits": ["forest_clearing", "river_crossing"]},
+    {"id": "bush", "kind": "foliage", "description": "a hedge, bush or bramble", "suits": ["inn", "hamlet", "river_crossing", "forest_clearing"]}
+  ]
+}

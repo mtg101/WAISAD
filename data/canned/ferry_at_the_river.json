@@ -1,0 +1,28 @@
+{
+  "source": "hand-written (M0)",
+  "narration": "The road ran down to a river crossing where an old ferryman waited by his hut, and we asked to cross on the hovercraft.",
+  "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+  "spec": {
+    "kind": "arrive",
+    "time_of_day": {"from": "day", "to": "day"},
+    "weather": {"from": "clear", "to": "clear"},
+    "place": {
+      "type": "river_crossing",
+      "features": [
+        {"id": "jetty", "asset": "jetty", "implied": false, "relations": [{"rel": "on", "target": "river"}]},
+        {"id": "hut", "asset": "building_hut", "implied": false, "relations": [{"rel": "near", "target": "jetty"}]},
+        {"id": "boat", "asset": "rowing_boat", "implied": true, "relations": [{"rel": "beside", "target": "jetty"}]}
+      ],
+      "props": [
+        {"asset": "signpost", "count": 1, "near": "road"},
+        {"asset": "tree_pine", "count": 3, "near": "river"}
+      ],
+      "people_hints": [
+        {"role": "ferryman", "count": 1, "traits": ["old"]}
+      ]
+    },
+    "twist": "The hovercraft is laid up for repairs, so the ferryman rows you across, and he won't say who damaged it.",
+    "substitutions": [{"asked": "hovercraft", "used": "rowing_boat"}],
+    "narration_echo": ["road down to a river", "river crossing", "old ferryman", "his hut", "hovercraft"]
+  }
+}
