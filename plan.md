@@ -284,7 +284,7 @@ Development is done properly from M0. It's a solo project: work is committed to 
 ### GitHub extras
 
 - **Secret scanning and push protection** are on: a push containing a key or token is blocked.
-- **Dependabot** keeps dependencies current (`.github/dependabot.yml`): one grouped pull request a week for GitHub Actions, and for Python tools once `tools/requirements.txt` exists. Security alerts and automatic security fixes are on too. Dependabot's pull requests are the only ones in this repo: review the CI result, merge on GitHub, then sync in VS Code.
+- **Dependabot** keeps dependencies current (`.github/dependabot.yml`): one grouped pull request a week for GitHub Actions, and for Python tools once `tools/requirements.txt` exists. Security alerts and automatic security fixes are on too. Dependabot's pull requests are the only ones in this repo. Update and move on, trusting the tests: when a pull request's lint and tests pass, it's squash-merged, its branch is deleted, and `main` is synced; if they fail, it waits for a look.
 - **Devlog** at `docs/index.md`, published by GitHub Pages (from `/docs` on `main`) at <https://mtg101.github.io/WAISAD/>. New entries at the top; screenshots and short clips in `docs/media/` (kept out of LFS, because Pages can't serve LFS files).
 - **Asset requests as issues:** `tools/file_asset_requests` reads substitution logs from `logs/`, groups them by what was asked for, and uses `gh` to open or update one issue per missing thing with the `asset-wanted` label (count, example narrations, what was used instead). Run it by hand after play sessions.
 - **Planning stays in Markdown** in the repo (this plan, the devlog), not GitHub Issues or Projects. Issues are only for asset requests.

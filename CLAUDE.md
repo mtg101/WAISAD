@@ -14,9 +14,10 @@ Claude Code loads this file at the start of every session. What the game is: [co
 ## Git and GitHub
 
 - **Solo project: commits go straight on `main`.** Commit and push (sync) only when the user says to, or after asking and getting a yes. After pushing, check `main` is level with `origin/main` and that the GitHub tests pass.
-- **Only ever add to the history.** Allowed: `status`, `log`, `diff`, `show`, `fetch`; `add` and `commit` (only this change's files); plain `git push origin main`; `git pull --ff-only`. Never: `--force` (or `--force-with-lease`), `commit --amend`, `rebase`, any `reset`, deleting branches or tags, `checkout`/`restore`/`clean`/`stash` that throw away uncommitted work, rewriting history, changing git's settings or the remote.
+- **Only ever add to the history.** Allowed: `status`, `log`, `diff`, `show`, `fetch`; `add` and `commit` (only this change's files); plain `git push origin main`; `git pull --ff-only`. Never: `--force` (or `--force-with-lease`), `commit --amend`, `rebase`, any `reset`, deleting branches or tags (except Dependabot's, below), `checkout`/`restore`/`clean`/`stash` that throw away uncommitted work, rewriting history, changing git's settings or the remote.
 - **When git says no** (a refused push, a pull that isn't a fast-forward): stop, say what it said, and ask.
-- **Dependabot's weekly pull requests are the only pull requests.** Nothing else on GitHub that changes anything (branches, issues, comments) without the user asking, except `asset-wanted` issues from `tools/file_asset_requests` once it exists. Reading GitHub is fine.
+- **Dependabot's pull requests are the only pull requests: update and move on, trusting the tests.** Security fixes (CVEs) can make them frequent. When one's open and its lint and tests pass: squash-merge it and delete its branch (`gh pr merge <n> --squash --delete-branch`), `git pull --ff-only`, check the tests pass on `main` after the merge, and tell the user what was updated. If its tests fail, don't merge: stop and tell the user what failed.
+- Nothing else on GitHub that changes anything (branches, issues, comments) without the user asking, except `asset-wanted` issues from `tools/file_asset_requests` once it exists. Reading GitHub is fine.
 - **Before committing:** the docs are up to date (plan, devlog, README); nothing machine-specific or personal in what's committed.
 
 ## Habits (from KTBT)

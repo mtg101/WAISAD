@@ -51,7 +51,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 - **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (schema-valid spec, latency, nearest asset by embeddings).
 - **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task. Assets are imported first automatically, for tests and play alike.
 - **GitHub Actions** runs the same script on every push to `main`.
-- **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. Merge on GitHub once CI passes, then sync.
+- **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. When their tests pass they're merged and their branches deleted: update and move on, trusting the tests.
 - **Docs change with code:** this README, [plan.md](plan.md) and [concept.md](concept.md) are updated in the same commit as the code they describe.
 
 ## Documents
