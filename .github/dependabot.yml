@@ -1,0 +1,26 @@
+# Keeps dependencies current. Dependabot opens one grouped pull request per ecosystem each week;
+# these are the only pull requests in this repo (everything else is committed straight to main).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps(actions)"
+
+  # Add when tools/requirements.txt (gdtoolkit) exists in M0:
+  # - package-ecosystem: pip
+  #   directory: /tools
+  #   schedule:
+  #     interval: weekly
+  #     day: monday
+  #   groups:
+  #     python:
+  #       patterns: ["*"]
+  #   commit-message:
+  #     prefix: "deps(python)"

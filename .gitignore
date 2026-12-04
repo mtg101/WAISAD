@@ -1,0 +1,41 @@
+# Godot 4 import cache and editor state
+.godot/
+/android/
+
+# Exported builds
+/build/
+/export/
+*.pck
+*.exe
+*.x86_64
+*.dmg
+*.apk
+
+# Run output
+/logs/
+/test-results/
+/screenshots/actual/
+
+# Generated caches (embeddings, LLM responses), rebuilt on demand
+/cache/
+
+# Local settings
+.env
+.claude/settings.local.json
+*.local.cfg
+
+# Python (gdtoolkit virtualenv)
+.venv/
+__pycache__/
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
+*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/

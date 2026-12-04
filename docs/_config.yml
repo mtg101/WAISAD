@@ -1,0 +1,6 @@
+title: When All Is Said and Done
+description: Devlog for WAISAD, a game where you narrate a journey and the world builds itself around the next corner.
+theme: minima
+markdown: kramdown
+exclude:
+  - README.md
