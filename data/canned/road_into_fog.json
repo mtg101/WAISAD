@@ -1,0 +1,40 @@
+{
+  "source": "ollama llama3.1:8b, bench m1-final, seed 1",
+  "narration": "We set off along the road through the woods and over a hill, as the fog came down.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "clear",
+    "travel_mode": ""
+  },
+  "spec": {
+    "ends": "along the road, in the fog over the hill",
+    "kind": "travel",
+    "time_of_day": {
+      "from": "day",
+      "to": "day"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "fog"
+    },
+    "narration_echo": [
+      "set off",
+      "along the road through the woods",
+      "over a hill",
+      "fog came down"
+    ],
+    "travel": {
+      "mode": "road",
+      "segments": [
+        {
+          "feature": "hill_crest",
+          "scenery": [
+            "hills"
+          ],
+          "passing": []
+        }
+      ]
+    },
+    "substitutions": []
+  }
+}

@@ -42,7 +42,7 @@ static func write(event: String, data: Dictionary = {}) -> void:
 		push_warning("Couldn't write the run log at %s (error %d)" % [file_path, FileAccess.get_open_error()])
 		return
 	file.seek_end()
-	file.store_line(JSON.stringify(line))
+	file.store_line(JSON.stringify(line, "", false))
 	file.close()
 
 

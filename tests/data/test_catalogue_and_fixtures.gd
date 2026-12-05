@@ -50,6 +50,9 @@ func test_the_prompts_example_fits_the_schema() -> void:
 	var schema := SpecSchema.build(Catalogue.load_from())
 	var spec = JSON.parse_string(JSON.stringify(Prompts.EXAMPLE_SPEC))
 	assert_array(SchemaCheck.problems(spec, schema)).is_empty()
+	var journey = JSON.parse_string(JSON.stringify(Prompts.EXAMPLE_JOURNEY_SPEC))
+	assert_array(SchemaCheck.problems(journey, schema)).is_empty()
+	assert_array(SpecRules.problems(journey)).is_empty()
 
 
 func test_each_fixture_is_the_one_its_own_narration_finds() -> void:

@@ -14,22 +14,24 @@ const RULES := """You turn a traveller's narration into a world spec for a story
 
 Reply with JSON only, following the schema. Rules:
 1. Never give coordinates, distances or sizes. Say what is there and how things relate.
-2. kind is "arrive" when the narration reaches or stops at a place (pulled into an inn, came to a village, arrived at the river), even if it mentions the journey there: then give the place, and the people in it. kind is "travel" only when the narration ends still on the move: then give travel, its mode and the segments passed.
-3. time_of_day and weather: "from" is the current state you are given; "to" is where the narration leaves it.
-4. Use only asset IDs from the catalogue. Only if the player names a thing (a building, vehicle or object) that has no asset of its own, use the nearest asset and add {"asked": what they said, "used": the asset} to substitutions. Things that are in the catalogue, and people, are never substitutions: substitutions is usually [].
+2. First say in "ends" where the narration leaves the traveller, in a few words (at a chapel gate, by a pond under the elms, still on the road through the woods). kind is "arrive" when the narration reaches, stops at or ends by describing a place (pulled into an inn, came to a village, the lane ended at a chapel by a pond), even if it mentions the journey there: then give the place, and the people in it. kind is "travel" only when the narration ends still on the move, passing things by: then give travel, its mode and the segments, and list every catalogue thing passed on the way in a segment's "passing".
+3. time_of_day and weather: "from" is the current state you are given; "to" is where the narration leaves it (as night approached or fell: night; as dusk fell: dusk; the rain clears: clear).
+4. Use only asset IDs from the catalogue. Only if the player names a thing (a building, vehicle or object) that has no asset of its own, use the nearest asset and add {"asked": what they said, "used": the asset} to substitutions. This goes for things passed on a journey too (a windmill passed is a mill, declared). Things that are in the catalogue, and people, are never substitutions: substitutions is usually [].
 5. Everything the player wrote must be in the world. List each detail as a short phrase in narration_echo.
 6. Add exactly one feature with "implied": true: something the narration implies but did not say (a ferry crossing means a jetty for the boat). Every other feature has "implied": false.
 7. twist: one sentence about something the world chose that the player did not say. Make it intriguing, small and specific (a traveller keeps watching the door), not a disaster.
 8. People go in people_hints (role, count, traits). Do not place them.
 9. A relation's target, and a prop's "near", is another feature's id or one of: %s.
-10. Feature ids are short lower_case names (inn, stables, yard)."""
+10. Feature ids are short lower_case names for the thing itself, the word the player used (inn, stables, yard, well), never a place or landmark name (not river or road)."""
 
-const EXAMPLE_NARRATION := "By late afternoon the road came out of the woods at a hamlet with a well in the middle, and a woman was selling apples from a tent."
+const EXAMPLE_NARRATION := "By late afternoon the road came out of the woods at a hamlet with a well in the middle, and a woman was selling apples by a cider press."
 
 const EXAMPLE_SPEC := {
+	"ends": "at a hamlet with a well",
 	"kind": "arrive",
 	"time_of_day": {"from": "day", "to": "day"},
 	"weather": {"from": "clear", "to": "clear"},
+	"narration_echo": ["late afternoon", "road out of the woods", "hamlet", "well in the middle", "woman selling apples", "cider press"],
 	"place": {
 		"type": "hamlet",
 		"features": [
@@ -47,12 +49,31 @@ const EXAMPLE_SPEC := {
 		],
 	},
 	"twist": "The apple seller won't take coins, only news from down the road.",
-	"substitutions": [{"asked": "tent", "used": "market_stall"}],
-	"narration_echo": ["late afternoon", "road out of the woods", "hamlet", "well in the middle", "woman selling apples", "tent"],
+	"substitutions": [{"asked": "cider press", "used": "market_stall"}],
 }
 
 
-## The system prompt: rules, catalogue and the example.
+const EXAMPLE_JOURNEY_NARRATION := "We rode on past an old chapel and a signpost at the fork, then up over the hill and into the fog."
+
+const EXAMPLE_JOURNEY_SPEC := {
+	"ends": "still on the road, in the fog over the hill",
+	"kind": "travel",
+	"time_of_day": {"from": "day", "to": "day"},
+	"weather": {"from": "clear", "to": "fog"},
+	"narration_echo": ["rode on", "old chapel", "signpost at the fork", "up over the hill", "into the fog"],
+	"travel": {
+		"mode": "road",
+		"segments": [
+			{"feature": "crossroads", "scenery": ["fields"], "passing": ["building_chapel", "signpost"]},
+			{"feature": "hill_crest", "scenery": ["hills"], "passing": ["bush"]},
+			{"feature": "fog_bank", "scenery": ["moor"], "passing": []},
+		],
+	},
+	"substitutions": [],
+}
+
+
+## The system prompt: rules, catalogue and the two examples.
 static func system_prompt(catalogue: Dictionary) -> String:
 	var lines := [RULES % ", ".join(PackedStringArray(SpecSchema.LANDMARKS)), "", "Place types: " + ", ".join(PackedStringArray(catalogue.get("place_types", []))), "", "Catalogue (id: description):"]
 	for asset in catalogue.get("assets", []):
@@ -61,7 +82,12 @@ static func system_prompt(catalogue: Dictionary) -> String:
 	lines.append("Example. Current time of day: day. Current weather: clear.")
 	lines.append(NARRATION_MARK + EXAMPLE_NARRATION)
 	lines.append("Reply:")
-	lines.append(JSON.stringify(EXAMPLE_SPEC))
+	lines.append(JSON.stringify(EXAMPLE_SPEC, "", false))
+	lines.append("")
+	lines.append("Example. Current time of day: day. Current weather: clear. Travelling by: road.")
+	lines.append(NARRATION_MARK + EXAMPLE_JOURNEY_NARRATION)
+	lines.append("Reply:")
+	lines.append(JSON.stringify(EXAMPLE_JOURNEY_SPEC, "", false))
 	return "\n".join(PackedStringArray(lines))
 
 

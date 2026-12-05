@@ -32,7 +32,7 @@ Spec format and embeddings are needed for M0. The setting shapes the prompt, so 
 
 | Decision | Recommendation | Why |
 |---|---|---|
-| Setting | Rustic pastoral with a light early-railway edge | Fits the painterly look, keeps carriage/river/train/boat all plausible, and steers players away from asking for hovercraft. |
+| Setting | **Decided (5 Dec):** rustic pastoral with a light early-railway edge | Fits the painterly look, keeps carriage/river/train/boat all plausible, and steers players away from asking for hovercraft. |
 | Asset kit | Pick **one** CC0 low-poly medieval/village kit family (evaluate Quaternius, KayKit, Kenney) | One family avoids scale and style mismatches. Judge each under the painterly shader, not raw. |
 | Spec format | JSON, enforced by Ollama's `format` (JSON schema) | Constrains the LLM to real asset IDs and known enums; easy to validate and log. |
 | Save format | JSON world file (places, journeys, seeds) | Human-readable, diffable, matches "log everything". |
@@ -184,27 +184,37 @@ Each milestone ends with something you can run and a "done when" check.
 - **Done when:** the inn narration from the concept, typed into the console, comes back as a schema-valid spec; latency is logged; tests pass locally with `FakeBackend`, and the same tests pass on GitHub after a push.
 - **Result:** the inn narration gives a schema-valid arrival in about 3 s once the model's loaded (about 13 s for the first load). Embeddings pick the right asset for "tent", "tavern" and "lamp"; "hovercraft" comes out as the carriage.
 - **Learned:**
-  - Ollama writes the reply's keys in alphabetical order. With one shape for both kinds, the inn came back as a *journey* with no place. The schema is now two shapes (`anyOf`), one per kind, so `kind` is chosen first and the rest must fit it.
+  - The model writes a reply's keys in the order the schema gives them. (We first thought Ollama sorted them: in M1 it turned out Godot's `JSON.stringify` sorts keys unless told not to, so the schema and example we sent were alphabetical.) With one shape for both kinds, the inn came back as a *journey* with no place. The schema is now two shapes (`anyOf`), one per kind, so `kind` is chosen first and the rest must fit it.
   - The model filled `substitutions` with things that *were* in the catalogue, and with people, until the rule said they're usually empty.
   - An example in the rules ("a carriage at an inn means a stable and a yard") gave the inn test its answer. With it swapped out, the model forgot the implied detail and set out a sparse place. That's the first job for M1's prompt tuning.
 
-### M1 — Spec, validation, substitution
-- Full spec schema (JSON schema file) generated from the catalogue enums.
-- Validator: type checks, unknown assets → nearest match → `SubstitutionLog` entry ("asked for tent, used stall"), missing implied/twist → fill from rules.
-- Nearest match uses embeddings: embed each catalogue entry's name and description once (cached to disk), embed the requested thing, and pick the closest that also suits the place type. Tag matching is the fallback when embeddings are unavailable.
-- Prompt tuning in the console against a set of test narrations: the four place types, travel, weather changes, and awkward inputs (hovercraft, empty narration, contradictions).
-- **Record real LLM outputs as fixtures:** good responses from the console are saved into `data/canned/`, so the fake backend replays what the real model actually says.
-- Timeout and fallback: on failure or slowness, retry once, then fall back to a rule-based spec from keywords so the world never stalls.
-- The console shows the echo check: which of the player's words made it into the spec, and what was substituted.
-- `tools/file_asset_requests` turns substitutions into `asset-wanted` issues (see [GitHub extras](#github-extras)).
-- **Found in the first play in the console (5 Dec, `llama3.1:8b`):** three narrations (the inn twice, then "The train pulls into a station, where the secret contact is waiting."), each about 3 s, schema-valid on the first try, the right kind every time, the world's time and weather carried over, and good small twists. To fix:
-  1. **No implied detail** in either inn (the rule check flagged both): just the inn and a lantern, with no stables or yard. Ollama writes keys alphabetically, so within `place` the model writes `features` before `type`: it sets out buildings before deciding what kind of place it is. Try reordering through key names, or a required implied-detail field written before the features.
-  2. **Silent substitutions:** with no station in the catalogue, the model built a feature called `station` from `building_stable`, called the place an "inn", and logged no substitution. Catch it with embeddings: compare each feature's id with its asset's description, and log a substitution when they don't match ("`station` built from `building_stable`").
-  3. **Echoed details not built:** "carriage pulled into inn" was echoed, but no carriage was built (and `carriage` is in the catalogue). The echo check should match each echoed detail to something built or substituted, and send the misses back to the model on the retry.
-  4. **Small slips:** two innkeepers instead of one; "male" and "female" added as traits unasked; a twist mentioning crates that don't exist (a twist should only use what's built, or add it).
-- **Done when:** every test narration gives a valid spec (directly or via substitution/fallback), median and worst latency are recorded, and the fixtures pass in tests.
+### M1 — Spec, validation, substitution ✅ (5 Dec 2026)
+- **Schema** generated from the catalogue: two shapes, one per kind (`anyOf`), with properties in the order the model should think in. Each starts with `ends` (where the narration leaves the traveller), then `kind`, time, weather, the echo, then the place or the journey, then substitutions. A journey's segments must say what they pass (`passing`, which can be empty).
+- **Checks** after the schema: the rules (one implied feature, a twist, relations that point at real things) and **coverage** (`scripts/spec/coverage.gd`), which uses each catalogue asset's `words` (what players call it):
+  - *missing*: a thing the player named that isn't built (a bridge segment counts as a bridge; the vehicle you travel in isn't expected on the way);
+  - *mismatched*: a feature named for one asset but built from another, a person built as a feature (people go in `people_hints`), or a part of a building (porch, kitchen, stairs: the kit's buildings come whole);
+  - *detected substitutions*: a feature named for something the kit hasn't got ("station" built from the stable), logged as if the model had declared it. Declared ones that aren't (asking for an inn and getting the inn) are dropped. Landmark words (river, road) are never substitutions.
+- **Repairs** before the checks (`scripts/spec/spec_repair.gd`), so a retry isn't spent on them: features that are people or parts of a building are taken out, and if no feature is marked implied, the first one the narration doesn't name is.
+- **Retry once** with every problem sent back to the model, keeping the better of the two replies; if neither fits the schema, a **keyword fallback spec** (`scripts/narration/fallback_spec.gd`), so the world never stalls.
+- **Substitution log:** `logs/substitutions.jsonl`, every substitution with its narration. `tools/file_asset_requests.py` groups it into `asset-wanted` issues (dry run by default; `--apply` files them). It skips words the kit already has and landmarks, and only files things asked for at least twice (`--min`).
+- **Bench** (`tools/bench.py`): 14 test narrations in `data/test_narrations.json` (the four place types, journeys by road and river, weather and time changes, a hovercraft, a station, a contradiction, almost nothing), each through the live model with seeds 1, 2, 3, scored against what it should contain. Reports in `reports/bench/`.
+- **Fixtures:** the console's **Save as fixture**, and six real replies from the bench, in `data/canned/`.
+- **Result** (bench `m1-repair`, `llama3.1:8b`, 42 runs): every reply schema-valid with no fallbacks; **90%** of expectations met (84% before tuning; 88 to 91% between runs); median **2.7 s**, worst **8.1 s** with retries (worst was 10.2 s); 15 of 42 retried (28 before). Implied detail 24/25, twist 25/25, weather 9/9, travel mode 9/9; the station is always caught, though it's now usually logged as "platform".
+- **Learned:**
+  - Godot's `JSON.stringify` sorts keys unless its third argument is `false`. The model writes keys in the order it's given them, so the sorted schema had it set out buildings before choosing the kind of place. Fixed: implied details went from 0 of 2 to nearly every time.
+  - **A "where does it end" field before `kind`** helped more than any rule: the model answers "at a jetty", then picks `arrive`. Crossing a river and coming ashore at a jetty went from a journey to an arrival.
+  - **A worked journey example** made the model fill in what a journey passes; a rule alone didn't.
+  - **Examples leak answers.** Twice a prompt example paraphrased a test narration (a bridge beside a mill; a tent). The examples now use only things no test asks for (a chapel, a pond, a cider press). And a prompt example's own substitution gets copied: an "awning" in the hamlet example turned up as awnings at inns., so the bench measures the model, not the prompt.
+  - Substitutions are found from catalogue words, not embeddings: the model picks the nearest asset itself, and the words catch it when it doesn't own up. Embeddings are kept for M6 (places you've been) and NPC memory.
+- **Carried forward:**
+  1. **Undeclared substitutions on journeys and in vehicles** ("asked", 5 of 12): a ruined tower passed on the river is echoed but never declared, and a hovercraft (rightly not built at a jetty) isn't logged. Coverage only sees feature ids. **Recommendation:** in M5 (journeys), check the echo too: an echoed phrase whose words the catalogue doesn't know becomes a detected substitution, if it doesn't make too much noise.
+  2. **"The road ran down to the river, where a stone bridge crossed beside a mill"** still comes back as a journey past a bridge and a mill (0 of 3). It's a fair reading. **Recommendation:** leave it to the player: M5's reveal will show a journey, and the next line can stop there.
+  3. **Time:** "as night approached" sometimes stays at dusk (1 of 3).
+  4. People and parts of buildings in features are now mended without a retry; the inn's arrival is about 5 s when it still retries for something else.
+  5. **Setting decided (5 Dec): rustic pastoral with a light early-railway edge.** The prompt still only says "a storybook game": first job of M2 is to say the setting in one line at the top of the prompt and bench it, then choose the kit to fit.
 
 ### M2 — Kit and catalogue
+- Say the setting (rustic pastoral, light early-railway edge) in one line at the top of the prompt; bench it against `m1-repair`.
 - Choose and import the kit. Replace the stub with the real `catalogue.json`: ID, description, tags (`building`, `prop`, `foliage`…), footprint, door/front direction, snap points, which place types it suits.
 - Map stub IDs to real ones; re-run the M1 test narrations against the real catalogue and refresh fixtures.
 - Script that checks every catalogue entry resolves to a real scene/mesh.
@@ -331,7 +341,7 @@ Development is done properly from M0. It's a solo project: work is committed to 
 
 ## Open questions (from the concept)
 
-- Setting (recommendation above, not yet decided).
+- ~~Setting~~: decided, rustic pastoral with a light early-railway edge.
 - How much should the world push back before it stops feeling like the player's story?
 - Is there a goal: creative toy, storytelling game, or a journey with a destination?
 - What latency feels instant, and what's the fallback when it's slow? (M0 and M1 will give real numbers.)

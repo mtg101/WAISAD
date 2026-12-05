@@ -45,13 +45,15 @@ func test_a_reply_that_isnt_json_is_asked_for_again() -> void:
 	assert_int(result["attempts"]).is_equal(2)
 
 
-func test_a_reply_that_doesnt_fit_the_schema_twice_fails_with_its_problems() -> void:
+func test_a_reply_that_doesnt_fit_the_schema_twice_falls_back_to_keywords() -> void:
 	FakeBackend.scripted = ['{"kind": "fly"}', '{"kind": "fly"}']
-	var result: Dictionary = await service.narrate(INN, {})
-	assert_bool(result["ok"]).is_false()
+	var result: Dictionary = await service.narrate(INN, {"time_of_day": "dusk", "weather": "clear"})
+	assert_bool(result["ok"]).is_true()
+	assert_str(result["source"]).is_equal("fallback")
 	assert_int(result["attempts"]).is_equal(2)
 	assert_str(result["error"]).contains("schema")
-	assert_array(result["schema_problems"]).contains(["$: missing 'time_of_day'"])
+	assert_str(result["spec"]["place"]["type"]).is_equal("inn")
+	assert_array(result["schema_problems"]).is_empty()
 
 
 func test_each_narration_is_logged_with_its_raw_reply() -> void:

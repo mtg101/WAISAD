@@ -1,0 +1,88 @@
+{
+  "source": "ollama llama3.1:8b, bench m1-final, seed 3",
+  "narration": "Deep in the pines we came to a clearing with a woodcutter's hut and a fire still smoking.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "clear",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "ends": "in a forest clearing with a woodcutter's hut and a campfire",
+    "kind": "arrive",
+    "time_of_day": {
+      "from": "day",
+      "to": "day"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "deep in the pines",
+      "came to a clearing",
+      "woodcutter's hut",
+      "fire still smoking"
+    ],
+    "place": {
+      "type": "forest_clearing",
+      "features": [
+        {
+          "id": "hut",
+          "asset": "building_hut",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "on",
+              "target": "road"
+            }
+          ]
+        },
+        {
+          "id": "fire",
+          "asset": "campfire",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "near",
+              "target": "hut"
+            }
+          ]
+        },
+        {
+          "id": "trees",
+          "asset": "tree_pine",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "beside",
+              "target": "road"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "asset": "bush",
+          "count": 5.0,
+          "near": "hut"
+        },
+        {
+          "asset": "tree_oak",
+          "count": 1.0,
+          "near": "trees"
+        }
+      ],
+      "people_hints": [
+        {
+          "role": "woodcutter",
+          "count": 1.0,
+          "traits": [
+            "man"
+          ]
+        }
+      ]
+    },
+    "twist": "The fire's still warm, but the woodcutter's gone to fetch water from the nearby well.",
+    "substitutions": []
+  }
+}

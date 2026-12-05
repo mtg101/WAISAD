@@ -16,7 +16,8 @@ const EMBED_PREFIXES := {
 @export var embed_model := "embeddinggemma"
 ## How long Ollama keeps a model loaded after a request: the slow first load happens once a session.
 @export var keep_alive := "30m"
-@export var chat_seconds := 120.0
+## Long enough for a slow reply; past it, the service retries and then falls back to keywords.
+@export var chat_seconds := 30.0
 @export var embed_seconds := 20.0
 ## Passed to the model. A fixed seed makes replies repeatable for the same prompt.
 @export var options := {"temperature": 0.7, "seed": 1}
@@ -83,7 +84,7 @@ func _post(path: String, body: Dictionary, seconds: float) -> Dictionary:
 	var http := HTTPRequest.new()
 	http.timeout = seconds
 	add_child(http)
-	var err := http.request(server + path, PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify(body))
+	var err := http.request(server + path, PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify(body, "", false))
 	if err != OK:
 		http.queue_free()
 		return {"ok": false, "data": null, "error": "Couldn't start the request (Godot error %d)." % err}

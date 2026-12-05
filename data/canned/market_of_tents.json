@@ -1,0 +1,121 @@
+{
+  "source": "ollama llama3.1:8b, bench m1-final, seed 1",
+  "narration": "We arrived at a hamlet on market day, its green full of tents selling cheese.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "clear",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "ends": "in a hamlet on market day",
+    "kind": "arrive",
+    "time_of_day": {
+      "from": "day",
+      "to": "day"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "arrived at a hamlet",
+      "market day",
+      "green full of tents selling cheese"
+    ],
+    "place": {
+      "type": "hamlet",
+      "features": [
+        {
+          "id": "green",
+          "asset": "ground_square",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "on",
+              "target": "road"
+            }
+          ]
+        },
+        {
+          "id": "tents",
+          "asset": "market_stall",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "beside",
+              "target": "green"
+            }
+          ]
+        },
+        {
+          "id": "vendor",
+          "asset": "market_stall",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "near",
+              "target": "green"
+            }
+          ]
+        },
+        {
+          "id": "cottages",
+          "asset": "building_cottage",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "faces",
+              "target": "green"
+            }
+          ]
+        },
+        {
+          "id": "well",
+          "asset": "well",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "beside",
+              "target": "green"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "asset": "tree_oak",
+          "count": 2.0,
+          "near": "road"
+        },
+        {
+          "asset": "bush",
+          "count": 5.0,
+          "near": "green"
+        },
+        {
+          "asset": "cart",
+          "count": 2.0,
+          "near": "green"
+        }
+      ],
+      "people_hints": [
+        {
+          "role": "market vendor",
+          "count": 5.0,
+          "traits": [
+            "people"
+          ]
+        },
+        {
+          "role": "customer",
+          "count": 10.0,
+          "traits": [
+            "people"
+          ]
+        }
+      ]
+    },
+    "twist": "One of the vendors is a skilled woodcarver.",
+    "substitutions": []
+  }
+}

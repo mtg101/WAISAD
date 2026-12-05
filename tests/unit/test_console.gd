@@ -36,6 +36,20 @@ func test_narrating_shows_the_spec_and_moves_the_world_on() -> void:
 	assert_str(console._state_label.text).contains("night, rain")
 
 
+func test_a_good_reply_saves_as_a_fixture_the_fake_ai_replays() -> void:
+	await console.narrate_text(Console.START_TEXT)
+	var folder := "user://test_console_fixtures"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var saved: String = console.save_fixture(folder)
+	assert_str(saved.get_file()).is_equal("as_night_approached_the_carriage.json")
+	var fixture = JSON.parse_string(FileAccess.get_file_as_string(saved))
+	assert_str(fixture["narration"]).is_equal(Console.START_TEXT)
+	assert_str(fixture["state"]["time_of_day"]).is_equal("dusk")
+	assert_str(fixture["source"]).contains("fake")
+	assert_str(fixture["spec"]["kind"]).is_equal("arrive")
+	DirAccess.remove_absolute(saved)
+
+
 func test_empty_narration_does_nothing() -> void:
 	var result: Dictionary = await console.narrate_text("   ")
 	assert_dict(result).is_empty()

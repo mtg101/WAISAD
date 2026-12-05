@@ -5,6 +5,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 ## On the PC
 
 - **Tests:** `python tools/run_tests.py` (lint, asset import, then every gdUnit4 test headless with the fake AI). `--llm` adds the live tests against local Ollama; test file names run just those. Run the full tests before saying anything's done. Results in `reports/`, the run log in `logs/`.
+- **Prompt changes:** run `python tools/bench.py --label <name>` (live model, a few minutes: in the background) and compare its `reports/bench/` summary with the last one. Prompt examples must never paraphrase a test narration in `data/test_narrations.json`.
 - **Assets are imported automatically** before tests and play (`run_tests.py`, `tools/import.bat`, the VS Code tasks and F5). Never ask the user to open Godot to import.
 - **Godot** is at the path in `tools/godot_path.txt` (this PC's own, not in git). Nothing with a window unless the user asks.
 - **Strict warnings:** unused variables and parameters, shadowing and mixed-type ternaries are errors (`project.godot`). gdUnit4's `do_skip`/`skip_reason` arguments need `@warning_ignore("unused_parameter")`.

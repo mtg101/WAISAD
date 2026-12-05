@@ -1,13 +1,17 @@
 extends Control
 # gdlint: disable=max-line-length
-## The narration console (M0): type narration, see what the AI makes of it. No 3D yet, just the
-## spec, whether it fits the schema and the rules, and how long it took. The world's time of day
-## and weather carry over from one narration to the next. Ctrl+Enter narrates.
+## The narration console: type narration, see what the AI makes of it. No 3D yet, just the spec,
+## whether it fits the schema, the rules and the words (anything named but not built, and every
+## substitution), and how long it took. The world's time of day and weather carry over from one
+## narration to the next. Ctrl+Enter narrates. "Save as fixture" keeps a good real reply in
+## data/canned/, for the fake AI and the tests to replay.
 
 const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+
+const FIXTURES := "res://data/canned"
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const START_TEXT := "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves."
@@ -21,12 +25,16 @@ var backend: Node
 var service: NarrationService
 var busy := false
 var last_result := {}
+var last_narration := ""
+## The world as it was before the last narration (a fixture records it).
+var last_state := {}
 
 var _backend_choice: OptionButton
 var _status: Label
 var _state_label: Label
 var _input: TextEdit
 var _narrate_button: Button
+var _save_button: Button
 var _output: RichTextLabel
 
 
@@ -43,6 +51,9 @@ func narrate_text(text: String) -> Dictionary:
 	busy = true
 	_narrate_button.disabled = true
 	_status.text = "Thinking (%s)..." % backend.describe()
+	_save_button.disabled = true
+	last_narration = text.strip_edges()
+	last_state = state.duplicate()
 	var result: Dictionary = await service.narrate(text, state)
 	if result["ok"]:
 		state = NarrationService.state_after(state, result["spec"])
@@ -51,8 +62,39 @@ func narrate_text(text: String) -> Dictionary:
 	_status.text = "Ready: %s" % backend.describe()
 	_state_label.text = _describe_state()
 	_narrate_button.disabled = false
+	_save_button.disabled = not (result["ok"] and result["source"] == "llm")
 	busy = false
 	return result
+
+
+## Keeps the last reply as a fixture in data/canned/ (the file name from its first words).
+## Returns the file's path, or "" if there's nothing worth keeping.
+func save_fixture(folder: String = FIXTURES) -> String:
+	if last_result.is_empty() or not last_result["ok"] or last_result["source"] != "llm":
+		return ""
+	var slug := "_".join(PackedStringArray(Array(last_narration.to_lower().split(" ", false)).slice(0, 5))).validate_filename()
+	slug = RegEx.create_from_string("[^a-z0-9_]").sub(slug, "", true)
+	var dir := ProjectSettings.globalize_path(folder)
+	var file_path := dir.path_join(slug + ".json")
+	var n := 2
+	while FileAccess.file_exists(file_path):
+		file_path = dir.path_join("%s_%d.json" % [slug, n])
+		n += 1
+	var fixture := {
+		"source": "recorded from %s, %s" % [last_result["backend"], Time.get_date_string_from_system()],
+		"narration": last_narration,
+		"state": last_state,
+		"spec": last_result["spec"],
+	}
+	var file := FileAccess.open(file_path, FileAccess.WRITE)
+	if file == null:
+		_status.text = "Couldn't save the fixture at %s" % file_path
+		return ""
+	file.store_line(JSON.stringify(fixture, "  ", false))
+	file.close()
+	_status.text = "Saved as fixture: %s" % file_path.get_file()
+	_save_button.disabled = true
+	return file_path
 
 
 func _use_backend(index: int) -> void:
@@ -79,7 +121,9 @@ func _show(result: Dictionary) -> void:
 	var out := []
 	var seconds := "%.1f s" % (int(result["ms"]) / 1000.0)
 	var tries := "%d attempt%s" % [result["attempts"], "" if result["attempts"] == 1 else "s"]
-	if result["ok"]:
+	if result["ok"] and result["source"] == "fallback":
+		out.append("[color=#ec7]⚠ Built from keywords[/color]: the model failed (%s) after %s (%s) from %s" % [_esc(result["error"]), seconds, tries, result["backend"]])
+	elif result["ok"]:
 		out.append("[color=#7c9]✓ Schema-valid spec[/color] in %s (%s) from %s" % [seconds, tries, result["backend"]])
 	else:
 		out.append("[color=#e87]✗ %s[/color] after %s (%s) from %s" % [_esc(result["error"]), seconds, tries, result["backend"]])
@@ -87,6 +131,8 @@ func _show(result: Dictionary) -> void:
 		out.append("  [color=#e87]schema:[/color] " + _esc(problem))
 	for problem in result["rule_problems"]:
 		out.append("  [color=#ec7]rule:[/color] " + _esc(problem))
+	for problem in result["coverage_problems"]:
+		out.append("  [color=#ec7]words:[/color] " + _esc(problem))
 	var spec: Dictionary = result["spec"]
 	if not spec.is_empty():
 		out.append("")
@@ -109,12 +155,13 @@ func _show(result: Dictionary) -> void:
 				out.append("  %s %s %s" % [_esc(str(segment.get("feature", "?"))), _esc(str(segment.get("scenery", []))), _esc(str(segment.get("passing", [])))])
 		if str(spec.get("twist", "")) != "":
 			out.append("[b]Twist:[/b] " + _esc(str(spec["twist"])))
-		for sub in spec.get("substitutions", []):
-			out.append("[b]Substituted:[/b] asked for %s, used %s" % [_esc(str(sub.get("asked", "?"))), _esc(str(sub.get("used", "?")))])
+		for sub in result["substitutions"]:
+			var how := "" if sub["how"] == "declared" else "  [color=#9be](spotted: the model didn't say)[/color]"
+			out.append("[b]Substituted:[/b] asked for %s, used %s%s" % [_esc(str(sub["asked"])), _esc(str(sub["used"])), how])
 		out.append("[b]Echo:[/b] " + _esc(", ".join(PackedStringArray(spec.get("narration_echo", [])))))
 		out.append("")
 		out.append("[b]Spec[/b]")
-		out.append("[code]%s[/code]" % _esc(JSON.stringify(spec, "  ")))
+		out.append("[code]%s[/code]" % _esc(JSON.stringify(spec, "  ", false)))
 	if not result["ok"] and str(result["raw"]) != "":
 		out.append("")
 		out.append("[b]Raw reply[/b]")
@@ -168,6 +215,12 @@ func _build_ui() -> void:
 	_narrate_button.text = "Narrate (Ctrl+Enter)"
 	_narrate_button.pressed.connect(func(): narrate_text(_input.text))
 	buttons.add_child(_narrate_button)
+	_save_button = Button.new()
+	_save_button.text = "Save as fixture"
+	_save_button.tooltip_text = "Keep this reply in data/canned/ for the fake AI and the tests"
+	_save_button.disabled = true
+	_save_button.pressed.connect(func(): save_fixture())
+	buttons.add_child(_save_button)
 	var reset := Button.new()
 	reset.text = "Reset world"
 	reset.pressed.connect(_reset)

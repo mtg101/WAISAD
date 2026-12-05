@@ -8,7 +8,7 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 ## Status
 
-**M0 done** (4 Dec 2026): a narration console that turns typed narration into a world spec with the local LLM, with tests that run locally and on GitHub. No 3D yet. The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
+**M1 done** (5 Dec 2026): a narration console that turns typed narration into a world spec with the local LLM. Each spec is checked against the schema, the rules and the player's own words, retried once with what was wrong, and falls back to a keyword spec if it still doesn't fit. A bench scores the prompt on 14 test narrations. No 3D yet. The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
 
 ## How it works
 
@@ -22,6 +22,7 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 | Area | Choice |
 |---|---|
+| Setting | Rustic pastoral with a light early-railway edge: villages, inns, rivers, carriages, the odd steam train |
 | Engine | Godot 4.7, GDScript |
 | LLM | Local via [Ollama](https://ollama.com) (`llama3.1:8b` to start); NobodyWho (llama.cpp in Godot) later |
 | Embeddings | `embeddinggemma` via Ollama, for finding the nearest asset, matching places you've already made, and NPC memory |
@@ -50,6 +51,9 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 - **Run the tests locally:** `python tools/run_tests.py` (or VS Code's Run Test Task). It lints, imports the assets, and runs every test headless with the fake AI, so no GPU is needed.
 - **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (schema-valid spec, latency, nearest asset by embeddings).
 - **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task. Assets are imported first automatically, for tests and play alike.
+- **Bench the prompt:** `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model (seeds 1, 2, 3) and scores each against what it should contain. The summary goes in `reports/bench/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down.
+- **Fixtures:** in the console, **Save as fixture** keeps the model's last reply in `data/canned/`, so the fake AI replays what the real model said.
+- **Asset requests:** things players ask for that the kit hasn't got are logged in `logs/substitutions.jsonl`. `python tools/file_asset_requests.py` shows the `asset-wanted` issues it would open; `--apply` opens or updates them.
 - **GitHub Actions** runs the same script on every push to `main`.
 - **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. When their tests pass they're merged and their branches deleted: update and move on, trusting the tests.
 - **Docs change with code:** this README, [plan.md](plan.md) and [concept.md](concept.md) are updated in the same commit as the code they describe.

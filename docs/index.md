@@ -16,12 +16,28 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M1, making the words land
+
+The narration now gets checked, not just parsed. Every reply is checked against the schema, the rules, and the player's own words. Anything wrong goes back to the model once, and if that fails too, a plain spec is made from keywords.
+
+- **A bench, not a feeling.** Fourteen test narrations, each three times on the live model, scored against what they should contain. Tuning took it from 84% to **90%** of expectations met, with every reply valid and no fallbacks. Median 2.7 s, worst 8.1 s, and half as many retries.
+- **It wasn't Ollama.** M0's note said Ollama writes keys alphabetically. It doesn't: Godot's `JSON.stringify` sorts keys unless you tell it not to, so the schema we sent was alphabetical, and the model decided on buildings before deciding what kind of place it was. With the order fixed, the implied detail (the stables nobody mentioned) turns up nearly every time.
+- **Ask where it ends first.** A field before `kind`, "where does the narration leave the traveller?", did more than any rule. "We crossed the river on a hovercraft and came ashore at a jetty" now ends "at a jetty", so it's an arrival.
+- **Examples leak.** Twice the prompt's example paraphrased a test (a bridge beside a mill; a tent), and the model just copied it. Even an example's own substitution gets copied: awnings started turning up at inns. The examples now use things no test asks for.
+- **Mend, don't retry.** When the model builds the innkeeper as a building, or forgets to mark the stables it added unasked as the implied detail, code fixes it instead of asking again.
+- **Words, not embeddings, for substitutions.** Each catalogue asset lists what players call it. A feature called "station" built from the stable is caught as a substitution the model didn't own up to, and logged for `asset-wanted` issues.
+- **Still weak:** declaring substitutions on journeys ("a ruined tower" passed on the river goes unlogged), and "the road ran down to a bridge beside a mill" reads as a journey.
+
+**Setting decided:** rustic pastoral with a light early-railway edge.
+
+**Next:** M2. Put the setting in the prompt, then choose the kit and build the real catalogue.
+
 ## 2026-12-04: M0, the narration console
 
 The LLM is in from the first milestone. Type narration into a bare Godot console and it comes back as a world spec: what's there, how things relate, the weather and time, one implied detail and one twist.
 
 - **Speed:** the concept's inn narration gives a schema-valid spec in about 3 seconds on `llama3.1:8b`, once the model's loaded (about 13 seconds the first time).
-- **Ollama writes keys alphabetically.** With one schema for both arrivals and journeys, the inn came back as a journey with no inn in it. Two shapes, one per kind, fixed it: the model picks `arrive` first, and the place has to follow.
+- **Keys came back alphabetical.** (Not Ollama's doing, as it turned out in M1: Godot's `JSON.stringify` sorts keys unless told not to, so the schema we sent was alphabetical.) With one schema for both arrivals and journeys, the inn came back as a journey with no inn in it. Two shapes, one per kind, fixed it: the model picks `arrive` first, and the place has to follow.
 - **Rules can give away the answer.** An example in the prompt ("a carriage at an inn means stables and a yard") was the inn test's answer. With it swapped out, the model forgot the implied detail. That's the first thing M1's prompt tuning has to fix.
 - **Embeddings work:** "tent" finds the market stall, "tavern" the inn, "lamp" the lantern. "Hovercraft" finds the carriage, which is fair.
 - **Habits from KTBT:** gdUnit4 tests with a fake AI (36 tests, under 10 seconds), assets imported automatically before every test run and play, everything logged as JSON lines, and the same tests on GitHub.

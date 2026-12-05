@@ -1,0 +1,90 @@
+{
+  "source": "ollama llama3.1:8b, bench m1-final, seed 1",
+  "narration": "The train pulls into a station, where the secret contact is waiting.",
+  "state": {
+    "time_of_day": "night",
+    "weather": "rain",
+    "travel_mode": ""
+  },
+  "spec": {
+    "ends": "by a station platform, under the station's awning",
+    "kind": "arrive",
+    "time_of_day": {
+      "from": "night",
+      "to": "night"
+    },
+    "weather": {
+      "from": "rain",
+      "to": "rain"
+    },
+    "narration_echo": [
+      "train pulls into a station",
+      "secret contact is waiting"
+    ],
+    "place": {
+      "type": "inn",
+      "features": [
+        {
+          "id": "platform",
+          "asset": "ground_yard",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "on",
+              "target": "road"
+            }
+          ]
+        },
+        {
+          "id": "awning",
+          "asset": "lantern",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "near",
+              "target": "platform"
+            }
+          ]
+        },
+        {
+          "id": "stables",
+          "asset": "building_stable",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "faces",
+              "target": "platform"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "asset": "cart",
+          "count": 1.0,
+          "near": "stables"
+        }
+      ],
+      "people_hints": [
+        {
+          "role": "secret contact",
+          "count": 1.0,
+          "traits": [
+            "waiting"
+          ]
+        }
+      ]
+    },
+    "twist": "The contact's eyes flicker towards the platform's edge, as if watching for someone else.",
+    "substitutions": [
+      {
+        "asked": "train",
+        "used": "carriage"
+      },
+      {
+        "asked": "station",
+        "used": "building_inn"
+      }
+    ]
+  }
+}

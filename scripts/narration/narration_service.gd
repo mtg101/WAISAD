@@ -1,7 +1,10 @@
 extends RefCounted
-## Narration in, spec out: builds the prompt, asks the backend, parses and checks the reply
-## (schema, then the rules), retries once with the problems if the reply doesn't fit, and logs it
-## all to the run log.
+## Narration in, spec out: builds the prompt, asks the backend, and checks the reply: the schema,
+## then the rules (SpecRules), then that the world matches the words (Coverage). A reply with
+## problems gets one retry with them listed, and the better of the two is kept. If neither
+## attempt gives a spec that fits the schema, the spec is built from the narration's keywords
+## (FallbackSpec), so the world never stalls. Everything is logged; substitutions also go to the
+## substitution log.
 ##
 ##   var service := NarrationService.new(backend)
 ##   var result := await service.narrate("The road winds down to a river.", state)
@@ -10,10 +13,14 @@ const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
+const Coverage = preload("res://scripts/spec/coverage.gd")
+const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
+const SubstitutionLog = preload("res://scripts/spec/substitution_log.gd")
+const FallbackSpec = preload("res://scripts/narration/fallback_spec.gd")
 const Prompts = preload("res://scripts/narration/prompts.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
-## Tries in all: a reply that isn't JSON or doesn't fit the schema is asked for again, once.
+## Tries in all: the first, and one retry with the problems listed.
 const ATTEMPTS := 2
 
 var backend: Node
@@ -29,39 +36,59 @@ func _init(with_backend: Node, with_catalogue: Dictionary = {}) -> void:
 
 ## The spec for this narration.
 ## state: the world now ({"time_of_day", "weather", "travel_mode"}).
-## Returns {"ok": a spec that fits the schema, "spec", "raw" (the last reply), "error",
-## "schema_problems", "rule_problems", "attempts", "ms" (all attempts), "backend"}.
+## Returns {
+##   "ok": a spec that fits the schema (always, unless the narration was empty),
+##   "source": "llm" or "fallback" (built from keywords after the model failed),
+##   "spec", "raw" (the kept reply), "error" (why the model failed, if it did),
+##   "schema_problems", "rule_problems", "coverage_problems" (of the kept spec),
+##   "substitutions": [{"asked", "used", "how": "declared"|"detected"}],
+##   "missing": [words the player named that aren't built],
+##   "repairs": [what SpecRepair mended in the kept spec],
+##   "attempts", "ms" (all attempts), "backend" }.
 func narrate(narration: String, state: Dictionary) -> Dictionary:
+	var result := {"ok": false, "source": "llm", "spec": {}, "raw": "", "error": "", "schema_problems": [],
+		"rule_problems": [], "coverage_problems": [], "substitutions": [], "missing": [],
+		"repairs": [], "attempts": 0, "ms": 0, "backend": backend.describe()}
+	if narration.strip_edges() == "":
+		result["error"] = "Nothing was narrated."
+		return result
 	var chat := Prompts.messages(narration, state, catalogue)
-	var result := {"ok": false, "spec": {}, "raw": "", "error": "", "schema_problems": [], "rule_problems": [],
-		"attempts": 0, "ms": 0, "backend": backend.describe()}
+	var best := {}
 	for attempt in ATTEMPTS:
 		result["attempts"] = attempt + 1
 		var reply: Dictionary = await backend.ask_json(chat, schema)
 		result["ms"] += int(reply.get("ms", 0))
-		result["raw"] = str(reply.get("text", ""))
 		if not reply.get("ok", false):
 			result["error"] = str(reply.get("error", "the backend failed"))
+			if best.is_empty():
+				result["raw"] = str(reply.get("text", ""))
 			continue
-		var parsed = JSON.parse_string(result["raw"])
-		if not (parsed is Dictionary):
-			result["error"] = "The reply wasn't a JSON object."
-			chat = _with_feedback(chat, result["raw"], ["the reply must be a single JSON object"])
-			continue
-		result["spec"] = parsed
-		result["schema_problems"] = SchemaCheck.problems(parsed, schema)
-		if not result["schema_problems"].is_empty():
+		var judged := judge(narration, str(reply.get("text", "")))
+		if best.is_empty() or _worse(best, judged):
+			best = judged
+		var problems: Array = judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
+		if problems.is_empty():
+			break
+		if attempt + 1 < ATTEMPTS:
+			chat = _with_feedback(chat, judged["raw"], problems)
+
+	if not best.is_empty():
+		result.merge(best, true)
+	if not result["ok"]:
+		if result["error"] == "":
 			result["error"] = "The reply didn't fit the schema."
-			chat = _with_feedback(chat, result["raw"], result["schema_problems"])
-			continue
-		result["ok"] = true
+		var spec := FallbackSpec.build(narration, state, catalogue)
+		result.merge(judge(narration, JSON.stringify(spec, "", false)), true)
+		result["source"] = "fallback"
+	else:
 		result["error"] = ""
-		result["rule_problems"] = SpecRules.problems(parsed)
-		break
+
+	SubstitutionLog.write(result["substitutions"], narration, "%s (%s)" % [result["backend"], result["source"]])
 	RunLog.write("narration", {
 		"narration": narration,
 		"state": state,
 		"backend": result["backend"],
+		"source": result["source"],
 		"ok": result["ok"],
 		"error": result["error"],
 		"attempts": result["attempts"],
@@ -70,8 +97,35 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		"spec": result["spec"],
 		"schema_problems": result["schema_problems"],
 		"rule_problems": result["rule_problems"],
+		"coverage_problems": result["coverage_problems"],
+		"substitutions": result["substitutions"],
+		"missing": result["missing"],
+		"repairs": result["repairs"],
 	})
 	return result
+
+
+## A reply, checked: {"ok": fits the schema, "spec", "raw", "schema_problems", "rule_problems",
+## "coverage_problems", "substitutions", "missing"}.
+func judge(narration: String, raw: String) -> Dictionary:
+	var out := {"ok": false, "spec": {}, "raw": raw, "schema_problems": [], "rule_problems": [],
+		"coverage_problems": [], "substitutions": [], "missing": [], "repairs": []}
+	var parsed = JSON.parse_string(raw)
+	if not (parsed is Dictionary):
+		out["schema_problems"] = ["the reply must be a single JSON object"]
+		return out
+	out["spec"] = parsed
+	out["schema_problems"] = SchemaCheck.problems(parsed, schema)
+	if not out["schema_problems"].is_empty():
+		return out
+	out["ok"] = true
+	out["repairs"] = SpecRepair.repair(narration, parsed, catalogue)
+	out["rule_problems"] = SpecRules.problems(parsed)
+	var found := Coverage.check(narration, parsed, catalogue)
+	out["coverage_problems"] = Coverage.problems(found)
+	out["substitutions"] = found["substitutions"]
+	out["missing"] = found["missing"]
+	return out
 
 
 ## The world after this spec: its time of day, weather and way of travelling.
@@ -88,9 +142,18 @@ static func state_after(state: Dictionary, spec: Dictionary) -> Dictionary:
 	return next
 
 
+## Whether the kept reply is worse than a new one: one that fits the schema beats one that
+## doesn't; then fewer problems wins.
+static func _worse(kept: Dictionary, new: Dictionary) -> bool:
+	if kept["ok"] != new["ok"]:
+		return new["ok"]
+	var count := func(r): return r["schema_problems"].size() + r["rule_problems"].size() + r["coverage_problems"].size()
+	return count.call(new) < count.call(kept)
+
+
 static func _with_feedback(chat: Array, reply: String, problems: Array) -> Array:
 	var shown := PackedStringArray(problems.slice(0, 8))
 	return chat + [
 		{"role": "assistant", "content": reply},
-		{"role": "user", "content": "That reply had problems:\n- %s\nReply again with the corrected JSON only." % "\n- ".join(shown)},
+		{"role": "user", "content": "That reply had problems:\n- %s\nReply again with the whole corrected JSON." % "\n- ".join(shown)},
 	]

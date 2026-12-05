@@ -1,0 +1,188 @@
+extends RefCounted
+## Does the world match the words? Checks a spec against the narration it came from, using each
+## catalogue asset's "words" (what players call it):
+## - missing: a thing the player named ("the carriage pulled in") that isn't built or substituted;
+## - mismatched: a feature named for one thing but built from another ("stables" from the inn);
+## - detected substitutions: a feature named for something not in the catalogue ("station" built
+##   from the stable), which the model didn't own up to: logged like the ones it did.
+## Declared substitutions that aren't (asking for an inn and getting the inn) are dropped.
+
+const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
+
+## Feature-id words that say where or which, not what.
+const GENERIC_WORDS := ["main", "front", "back", "rear", "side", "left", "right", "north", "south", "east",
+	"west", "old", "new", "small", "big", "large", "little", "near", "far", "upper", "lower", "inner",
+	"outer", "first", "second", "third", "the", "of", "and", "by", "at", "a"]
+## Kinds of asset a journey passes rather than leaves from: a travel narration naming an inn is
+## usually setting off from it, so buildings and ground aren't expected to be built on the way.
+const PASSABLE_KINDS := ["structure", "prop", "foliage"]
+## What a journey travels in: on the move it's the mode, not something passed.
+const VEHICLES := ["carriage", "rowing_boat"]
+## Words for people: a feature named for one is a person built as a thing (no "innkeeper" inns).
+const PEOPLE_WORDS := ["person", "people", "man", "woman", "men", "women", "child", "children", "boy", "girl",
+	"wife", "husband", "driver", "traveller", "traveler", "guest", "stranger", "contact", "guard", "soldier",
+	"merchant", "seller", "farmer", "priest", "monk", "landlord", "landlady", "host", "maid", "servant", "crowd"]
+## Parts and rooms of a building: the kit's buildings come whole, so a feature named for one is
+## sent back rather than logged as an asset the kit lacks.
+const PART_WORDS := ["porch", "door", "doorway", "entrance", "exit", "window", "roof", "chimney", "wall", "room",
+	"kitchen", "hall", "bar", "stair", "staircase", "attic", "cellar", "fireplace", "hearth", "floor", "table", "sign"]
+## A journey's bridge segment is a bridge built on the way.
+const BRIDGE_ASSETS := ["bridge_stone", "bridge_wooden"]
+
+
+## A word as the checks compare it: lower case and singular ("stables" -> "stable", "ponies" -> "pony").
+static func stem(word: String) -> String:
+	var w := word.to_lower()
+	if w.length() > 4 and w.ends_with("ies"):
+		return w.left(-3) + "y"
+	for ending in ["ches", "shes", "xes", "sses"]:
+		if w.ends_with(ending):
+			return w.left(-2)
+	if w.length() > 3 and w.ends_with("s") and not w.ends_with("ss") and not w.ends_with("us"):
+		return w.left(-1)
+	return w
+
+
+## The text's words, stemmed, in order ("as well" isn't a well).
+static func words(text: String) -> Array:
+	var out := []
+	var regex := RegEx.create_from_string("[a-z]+")
+	for found in regex.search_all(text.to_lower().replace("as well", " ")):
+		out.append(stem(found.get_string()))
+	return out
+
+
+## {stemmed word: [asset ids it can mean]}, from the catalogue's words.
+static func word_index(catalogue: Dictionary) -> Dictionary:
+	var index := {}
+	for asset in catalogue.get("assets", []):
+		for word in asset.get("words", []):
+			var key := stem(str(word))
+			if not index.has(key):
+				index[key] = []
+			if not index[key].has(asset["id"]):
+				index[key].append(asset["id"])
+	return index
+
+
+## The catalogue things the narration names: [{"word", "assets": [ids it can mean]}], each word once.
+static func mentioned(narration: String, catalogue: Dictionary) -> Array:
+	var index := word_index(catalogue)
+	var out := []
+	var seen := {}
+	for word in words(narration):
+		if index.has(word) and not seen.has(word):
+			seen[word] = true
+			out.append({"word": word, "assets": index[word]})
+	return out
+
+
+## Every asset the spec builds: its features, props, and what a journey passes.
+static func built(spec: Dictionary) -> Dictionary:
+	var out := {}
+	var place = spec.get("place", null)
+	if place is Dictionary:
+		for feature in place.get("features", []):
+			out[str(feature.get("asset", ""))] = true
+		for prop in place.get("props", []):
+			out[str(prop.get("asset", ""))] = true
+	var travel = spec.get("travel", null)
+	if travel is Dictionary:
+		for segment in travel.get("segments", []):
+			if str(segment.get("feature", "")) == "bridge":
+				for asset in BRIDGE_ASSETS:
+					out[asset] = true
+			for asset in segment.get("passing", []):
+				out[str(asset)] = true
+	return out
+
+
+## Landmark words ("river", "road") name the setting, never a thing to build or substitute.
+static func _landmark(word: String) -> bool:
+	return SpecSchema.LANDMARKS.has(word)
+
+
+## A word for a person ("innkeeper", "ferryman" and the like included).
+## What a feature's id names if it isn't a thing to build: "person", "part" (of a building), or "".
+static func not_a_thing(id: String) -> String:
+	var id_words := _thing_words(id.replace("_", " "))
+	if id_words.any(func(w): return _person(w)):
+		return "person"
+	if id_words.any(func(w): return PART_WORDS.has(w)):
+		return "part"
+	return ""
+
+
+static func _person(word: String) -> bool:
+	return PEOPLE_WORDS.has(word) or word.ends_with("keeper") or word.ends_with("man") or word.ends_with("woman")
+
+
+## Everything the checks find: {"missing": [words], "mismatched": [problem lines],
+## "substitutions": [{"asked", "used", "how": "declared"|"detected"}], "dropped": [declared
+## substitutions that weren't]}.
+static func check(narration: String, spec: Dictionary, catalogue: Dictionary) -> Dictionary:
+	var index := word_index(catalogue)
+	var built_assets := built(spec)
+	var result := {"missing": [], "mismatched": [], "substitutions": [], "dropped": []}
+	var asked := {}
+
+	for sub in spec.get("substitutions", []):
+		var asked_words := _thing_words(str(sub.get("asked", "")))
+		var used := str(sub.get("used", ""))
+		var known := asked_words.any(func(w): return index.has(w) and (index[w] as Array).has(used))
+		if known:
+			result["dropped"].append({"asked": sub.get("asked", ""), "used": used})
+			continue
+		result["substitutions"].append({"asked": str(sub.get("asked", "")), "used": used, "how": "declared"})
+		for w in asked_words:
+			asked[w] = true
+
+	var place = spec.get("place", null)
+	if place is Dictionary:
+		for feature in place.get("features", []):
+			var id := str(feature.get("id", ""))
+			var asset := str(feature.get("asset", ""))
+			var id_words := _thing_words(id.replace("_", " ")).filter(func(w): return not _landmark(w))
+			if id_words.is_empty() or id_words.any(func(w): return index.has(w) and (index[w] as Array).has(asset)):
+				continue
+			if id_words.any(func(w): return _person(w)):
+				result["mismatched"].append("feature '%s' is a person: people go in people_hints, not features" % id)
+				continue
+			if id_words.any(func(w): return PART_WORDS.has(w)):
+				result["mismatched"].append("feature '%s' is part of a building: buildings come whole, so leave it out" % id)
+				continue
+			var others := id_words.filter(func(w): return index.has(w))
+			if not others.is_empty():
+				result["mismatched"].append("feature '%s' is built from %s, but a %s is %s" % [id, asset, others[0], " or ".join(PackedStringArray(index[others[0]]))])
+			elif not id_words.any(func(w): return asked.has(w)):
+				result["substitutions"].append({"asked": " ".join(PackedStringArray(id_words)), "used": asset, "how": "detected"})
+				for w in id_words:
+					asked[w] = true
+
+	var travelling := str(spec.get("kind", "")) == "travel"
+	var kinds := {}
+	for asset in catalogue.get("assets", []):
+		kinds[asset["id"]] = asset.get("kind", "")
+	for mention in mentioned(narration, catalogue):
+		if asked.has(mention["word"]):
+			continue
+		var options: Array = mention["assets"]
+		if travelling and not options.any(func(a): return PASSABLE_KINDS.has(kinds.get(a, "")) and not VEHICLES.has(a)):
+			continue
+		if not options.any(func(a): return built_assets.has(a)):
+			result["missing"].append(mention["word"])
+	return result
+
+
+## The check's findings as problems to send back to the model ([] if none).
+static func problems(found: Dictionary) -> Array:
+	var out := []
+	for word in found["missing"]:
+		out.append("the player named a %s, but nothing in the spec builds it: add it (as a feature, a prop, or something passed on the way)" % word)
+	out.append_array(found["mismatched"])
+	return out
+
+
+## The words of a name that say what the thing is (no "main", no numbers), stemmed.
+static func _thing_words(name: String) -> Array:
+	return words(name).filter(func(w): return w.length() > 1 and not GENERIC_WORDS.has(w))

@@ -4,8 +4,12 @@ extends RefCounted
 ## schema is checked again on our side (SchemaCheck) whatever the backend.
 ##
 ## Two shapes (anyOf), one per kind: an arrival has a place and a twist, a journey its route.
-## Ollama writes keys in alphabetical order, so "kind" comes first and the rest must fit it
-## (found in M0: with one shape for both, the inn narration came back as a journey with no place).
+##
+## The model writes the properties in the order they're given here, so the order is the order it
+## thinks in: what kind of narration this is, then the time and weather, then the player's details
+## (narration_echo) before anything's built, then the place's type before its features, and the
+## twist and substitutions last. (Send it with JSON.stringify's sort_keys off: Godot sorts keys by
+## default, which put "features" before "type" in M0.)
 
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 
@@ -22,30 +26,39 @@ const LANDMARKS := ["road", "river", "path", "square", "water"]
 static func build(catalogue: Dictionary) -> Dictionary:
 	var assets := Catalogue.ids(catalogue)
 	var place_types: Array = catalogue.get("place_types", [])
-	var shared := {
+	var substitutions := {
+		"type": "array",
+		"items": {
+			"type": "object",
+			"properties": {
+				"asked": {"type": "string", "minLength": 1},
+				"used": {"type": "string", "enum": assets},
+			},
+			"required": ["asked", "used"],
+			"additionalProperties": false,
+		},
+	}
+	var echo := {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
+	var ends := {"type": "string", "minLength": 1}
+	var arrive := {
+		"ends": ends,
+		"kind": {"type": "string", "enum": ["arrive"]},
 		"time_of_day": _change(TIME_OF_DAY),
 		"weather": _change(WEATHER),
-		"substitutions": {
-			"type": "array",
-			"items": {
-				"type": "object",
-				"properties": {
-					"asked": {"type": "string", "minLength": 1},
-					"used": {"type": "string", "enum": assets},
-				},
-				"required": ["asked", "used"],
-				"additionalProperties": false,
-			},
-		},
-		"narration_echo": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+		"narration_echo": echo,
+		"place": _place(assets, place_types),
+		"twist": {"type": "string", "minLength": 1},
+		"substitutions": substitutions,
 	}
-	var arrive := {"kind": {"type": "string", "enum": ["arrive"]}}
-	arrive.merge(shared)
-	arrive["place"] = _place(assets, place_types)
-	arrive["twist"] = {"type": "string", "minLength": 1}
-	var travel := {"kind": {"type": "string", "enum": ["travel"]}}
-	travel.merge(shared)
-	travel["travel"] = _travel(assets)
+	var travel := {
+		"ends": ends,
+		"kind": {"type": "string", "enum": ["travel"]},
+		"time_of_day": _change(TIME_OF_DAY),
+		"weather": _change(WEATHER),
+		"narration_echo": echo,
+		"travel": _travel(assets),
+		"substitutions": substitutions,
+	}
 	return {"anyOf": [_object(arrive), _object(travel)]}
 
 
@@ -77,7 +90,7 @@ static func _travel(assets: Array) -> Dictionary:
 						"scenery": {"type": "array", "items": {"type": "string", "enum": SCENERY}},
 						"passing": {"type": "array", "items": {"type": "string", "enum": assets}},
 					},
-					"required": ["feature", "scenery"],
+					"required": ["feature", "scenery", "passing"],
 					"additionalProperties": false,
 				},
 			},

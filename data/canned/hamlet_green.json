@@ -1,0 +1,143 @@
+{
+  "source": "ollama llama3.1:8b, bench m1-final, seed 1",
+  "narration": "By noon the road dropped into a little hamlet with a chapel and a well on the green, and an old woman feeding hens.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "clear",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "ends": "by a chapel and a well in a hamlet",
+    "kind": "arrive",
+    "time_of_day": {
+      "from": "day",
+      "to": "day"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "noon",
+      "road dropped into a hamlet",
+      "little hamlet",
+      "chapel and a well on the green",
+      "old woman feeding hens"
+    ],
+    "place": {
+      "type": "hamlet",
+      "features": [
+        {
+          "id": "green",
+          "asset": "ground_square",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "on",
+              "target": "road"
+            }
+          ]
+        },
+        {
+          "id": "chapel",
+          "asset": "building_chapel",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "on",
+              "target": "green"
+            }
+          ]
+        },
+        {
+          "id": "well",
+          "asset": "well",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "on",
+              "target": "green"
+            }
+          ]
+        },
+        {
+          "id": "cottage",
+          "asset": "building_cottage",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "faces",
+              "target": "green"
+            }
+          ]
+        },
+        {
+          "id": "yard",
+          "asset": "ground_yard",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "beside",
+              "target": "road"
+            }
+          ]
+        },
+        {
+          "id": "stall",
+          "asset": "market_stall",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "near",
+              "target": "well"
+            }
+          ]
+        },
+        {
+          "id": "fence",
+          "asset": "fence",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "beside",
+              "target": "green"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "asset": "tree_pine",
+          "count": 3.0,
+          "near": "road"
+        },
+        {
+          "asset": "tree_oak",
+          "count": 2.0,
+          "near": "green"
+        },
+        {
+          "asset": "bush",
+          "count": 5.0,
+          "near": "cottage"
+        }
+      ],
+      "people_hints": [
+        {
+          "role": "old woman",
+          "count": 1.0,
+          "traits": [
+            "feeding hens"
+          ]
+        }
+      ]
+    },
+    "twist": "The old woman's hens have a peculiar habit of pecking at her toes.",
+    "substitutions": [
+      {
+        "asked": "hamlet",
+        "used": "building_hut"
+      }
+    ]
+  }
+}

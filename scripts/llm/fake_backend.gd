@@ -37,7 +37,7 @@ func ask_json(messages: Array, _schema: Dictionary) -> Dictionary:
 	var fixture := best_fixture(narration)
 	if fixture.is_empty():
 		return {"ok": false, "text": "", "error": "The fake AI has no canned reply for that.", "ms": 0}
-	return {"ok": true, "text": JSON.stringify(fixture["spec"]), "error": "", "ms": 0}
+	return {"ok": true, "text": JSON.stringify(fixture["spec"], "", false), "error": "", "ms": 0}
 
 
 func embed(texts: Array, _kind: String = "") -> Array:

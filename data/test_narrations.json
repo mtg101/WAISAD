@@ -1,0 +1,89 @@
+{
+  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values).",
+  "narrations": [
+    {
+      "id": "inn_at_nightfall",
+      "narration": "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves.",
+      "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "inn", "build": [["building_inn"], ["carriage"]], "time": "night", "weather": "rain"}
+    },
+    {
+      "id": "inn_for_the_night",
+      "narration": "We stop at an inn for the night.",
+      "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "inn", "build": [["building_inn"]], "time": "night"}
+    },
+    {
+      "id": "hamlet_green",
+      "narration": "By noon the road dropped into a little hamlet with a chapel and a well on the green, and an old woman feeding hens.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "hamlet", "build": [["building_chapel"], ["well"], ["ground_square"]], "time": "day"}
+    },
+    {
+      "id": "mill_by_the_bridge",
+      "narration": "The road ran down to the river, where a stone bridge crossed beside a mill with a creaking wheel.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "river_crossing", "build": [["bridge_stone", "bridge_wooden"], ["building_mill"]]}
+    },
+    {
+      "id": "woodcutters_clearing",
+      "narration": "Deep in the pines we came to a clearing with a woodcutter's hut and a fire still smoking.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "forest_clearing", "build": [["building_hut"], ["campfire"], ["tree_pine"]]}
+    },
+    {
+      "id": "road_into_fog",
+      "narration": "We set off along the road through the woods and over a hill, as the fog came down.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": ""},
+      "expect": {"kind": "travel", "mode": "road", "weather": "fog"}
+    },
+    {
+      "id": "shrine_and_cart",
+      "narration": "Further on, the road passes a wayside shrine and a broken cart.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "mode": "road", "build": [["shrine"], ["cart"]]}
+    },
+    {
+      "id": "downriver_at_dusk",
+      "narration": "We took a boat down the river, past fields and a ruined tower, as dusk fell.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": ""},
+      "expect": {"kind": "travel", "mode": "river", "time": "dusk", "asked": ["tower"]}
+    },
+    {
+      "id": "hovercraft",
+      "narration": "We crossed the river on a hovercraft and came ashore at a jetty.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "river_crossing", "build": [["jetty"]], "asked": ["hovercraft"]}
+    },
+    {
+      "id": "market_of_tents",
+      "narration": "We arrived at a hamlet on market day, its green full of tents selling cheese.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "hamlet", "build": [["market_stall"], ["ground_square"]], "asked": ["tent"]}
+    },
+    {
+      "id": "station_contact",
+      "narration": "The train pulls into a station, where the secret contact is waiting.",
+      "state": {"time_of_day": "night", "weather": "rain", "travel_mode": ""},
+      "expect": {"kind": "arrive", "asked": ["station"]}
+    },
+    {
+      "id": "rain_clears",
+      "narration": "We wait out the storm under the trees until the rain clears and the sun comes out.",
+      "state": {"time_of_day": "day", "weather": "rain", "travel_mode": "road"},
+      "expect": {"weather": "clear"}
+    },
+    {
+      "id": "contradiction",
+      "narration": "At noon, under a midnight sky, we arrived at an inn that was also a river.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive"}
+    },
+    {
+      "id": "almost_nothing",
+      "narration": "Hmm.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {}
+    }
+  ]
+}

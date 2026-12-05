@@ -1,0 +1,88 @@
+{
+  "source": "ollama llama3.1:8b, bench m1-final, seed 1",
+  "narration": "We wait out the storm under the trees until the rain clears and the sun comes out.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "rain",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "ends": "by a pond under the elms",
+    "kind": "arrive",
+    "time_of_day": {
+      "from": "day",
+      "to": "dusk"
+    },
+    "weather": {
+      "from": "rain",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "wait out the storm",
+      "under the trees",
+      "rain clears",
+      "sun comes out"
+    ],
+    "place": {
+      "type": "forest_clearing",
+      "features": [
+        {
+          "id": "pond",
+          "asset": "ground_yard",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "beside",
+              "target": "road"
+            }
+          ]
+        },
+        {
+          "id": "trees",
+          "asset": "tree_oak",
+          "implied": false,
+          "relations": [
+            {
+              "rel": "near",
+              "target": "pond"
+            }
+          ]
+        },
+        {
+          "id": "shelter",
+          "asset": "bush",
+          "implied": true,
+          "relations": [
+            {
+              "rel": "faces",
+              "target": "pond"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "asset": "tree_pine",
+          "count": 5.0,
+          "near": "road"
+        },
+        {
+          "asset": "bush",
+          "count": 2.0,
+          "near": "trees"
+        }
+      ],
+      "people_hints": [
+        {
+          "role": "traveler",
+          "count": 1.0,
+          "traits": [
+            "waiting out the storm"
+          ]
+        }
+      ]
+    },
+    "twist": "The trees seem to be leaning in, as if listening.",
+    "substitutions": []
+  }
+}
