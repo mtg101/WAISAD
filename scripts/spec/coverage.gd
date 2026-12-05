@@ -57,9 +57,15 @@ const SCENERY_ASSETS := {
 }
 
 
+## Words that are the same one or many: "gallows" isn't a "gallow".
+const SAME_PLURAL := ["gallows", "bellows", "barracks", "stocks", "scissors"]
+
+
 ## A word as the checks compare it: lower case and singular ("stables" -> "stable", "ponies" -> "pony").
 static func stem(word: String) -> String:
 	var w := word.to_lower()
+	if SAME_PLURAL.has(w):
+		return w
 	if w.length() > 4 and w.ends_with("ies"):
 		return w.left(-3) + "y"
 	for ending in ["ches", "shes", "xes", "sses"]:

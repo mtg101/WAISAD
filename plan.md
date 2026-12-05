@@ -9,21 +9,13 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world)), brought forward. In this order:
 
-**1. The models' manager: what's left** (`scripts/llm/models.gd` waits for room before the storyteller and whisper load, and lets go of a spilled model only if it's the game's)
-- The embedder through it too (it's small, 0.7 GB, and loads itself on the first lookup for now).
-- Taking turns: before the shape-maker loads, let go of the storyteller (the game's own), and back after.
-- The live tests check the card before timing anything, as the bench and the shape try-out now do (`tools/card.py`).
+**1. Using the shapes** (they're made and kept now, by `scripts/mesh/workshop.gd`, but nothing shows them yet)
+- Swapped in for the stand-in before the reveal if the place is still hidden; otherwise there next time (a stand-in never changes in front of you).
+- Each scaled to the stand-in's footprint, and given a painted material the storyteller picks (wood, stone, thatch, cloth, iron).
+- Things built as nothing ("a ruined tower") get a place too: placed in the place, or by the road, as their stand-in would have been.
+- Found by meaning, as the kit's entries are (`KitMeaning`): "a pavilion" finds the tent already made. Kept by their words for now.
 
-**2. Making shapes in the game**
-- Made for each thing that would get a stand-in, queued, one at a time, a few tries each, the best by the checks kept.
-- Only while the storyteller's idle; the models' manager swaps them over and back.
-- The status line says the story's developing ("Shaping a windmill... 20 s"); if whisper has to make room, push to talk says "type it" until it's back.
-- F1 shows each load, each ask, how long it took, what the checks said, where it went.
-- Canon: saved in the world (`user://shapes/`, with its material and words), and found by meaning as the kit's entries are (`KitMeaning`), so the same thing, in any words for it, gets the same shape everywhere.
-- Swapped in before the reveal if the place is still hidden; otherwise there next time (a stand-in never changes in front of you).
-- Each shape scaled to the stand-in's footprint, and given a painted material the storyteller picks (wood, stone, thatch, cloth, iron).
-
-**3. A fake shape-maker** (canned OBJs), so all of it is tested without a graphics card; the live model gets an opt-in test, and `tools/mesh_try.py` is its bench.
+**2. The live shape test**: an opt-in test (`--llm`) that makes one shape through the game's workshop on the real model, the card checked first.
 
 **Facts to keep in mind**
 - Matching by meaning: the word lists first; other words looked up as "a hovel" by embeddinggemma, and only 0.52 or closer counts (the lighthouse, 0.508 to the lantern, is the nearest miss). `tests/data/meaning_words.json` and the bench grow with every miss from play.
@@ -37,9 +29,9 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 
 **Questions** (recommendations)
 - **A word that's near an entry but not close** (under 0.52): built this way for now: nothing in the kit (a stand-in, then a made shape), logged with its nearest entry. A wrong piece looks worse. Say if near ones should be the entry instead.
-- **How many tries per shape?** Three, keeping the first that passes the checks (or the best), so usually under a minute.
-- **A narration while a shape's being made?** Stop the shape: the story comes first.
-- **Many things wanted at once** (a market's worth)? Only what the narration named, at most three a place.
+- **How many tries per shape?** Built as three, keeping the first that passes the checks: usually a minute or two, and a thing that fails all three isn't tried again that session.
+- **A narration while a shape's being made?** Built as: the shape stops, and is tried again when it's quiet. The story comes first.
+- **Many things wanted at once** (a market's worth)? Built as: at most three from one narration.
 - **Let go of the game's models when it closes?** Ollama keeps a model 30 minutes after its last use, so the storyteller holds about 5 GB of the card for half an hour after you quit. Recommendation: yes, let go of the ones the game loaded; if KTBT has started using the same one since, it reloads it (a few seconds), which is better than the card staying full.
 
 ## Issues

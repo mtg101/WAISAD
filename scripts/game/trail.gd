@@ -81,6 +81,22 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 			return ["%s loaded (%.1f GB)%s" % [e.get("model", "?"), int(e.get("mb", 0)) / 1024.0, " after waiting %.0f s" % (int(e.get("waited_ms", 0)) / 1000.0) if int(e.get("waited_ms", 0)) > 1000 else ""]]
 		"model_released":
 			return ["Let go of %s" % e.get("model", "?")]
+		"shape_wanted":
+			return ["A shape wanted for \"%s\" (built as %s for now)" % [e.get("word", "?"), e.get("instead_of", "?")]]
+		"shaping":
+			return ["Shaping a %s while it's quiet" % e.get("word", "?")]
+		"shape_try":
+			if e.has("error"):
+				return [_problem("Shape try %d for %s: %s" % [int(e.get("try", 0)), e.get("word", "?"), e.get("error", "?")])]
+			var faults: Array = e.get("problems", [])
+			return ["Shape try %d for %s: %d faces in %.0f s, %s" % [int(e.get("try", 0)), e.get("word", "?"), int(e.get("faces", 0)), int(e.get("ms", 0)) / 1000.0,
+				"passes the checks" if faults.is_empty() else ", ".join(PackedStringArray(faults))]]
+		"shape_made":
+			return ["[color=%s]Shaped:[/color] a %s (%d faces, try %d), kept in the world" % [MENDED, e.get("word", "?"), int(e.get("faces", 0)), int(e.get("tries", 0))]]
+		"shape_failed":
+			return [_problem("No shape for %s: %s" % [e.get("word", "?"), e.get("why", "?")])]
+		"shape_stopped":
+			return ["Shaping the %s stopped for a narration (it's tried again later)" % e.get("word", "?")]
 		"meaning":
 			if e.get("sure", false):
 				return ["\"%s\" means the kit's %s (%.2f close)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]

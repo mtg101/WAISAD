@@ -3,7 +3,8 @@
 fake AI. Prints one pass or fail with the failures, and adds a line to reports/test_runs.log.
 
     python tools/run_tests.py                 # lint + every test (live LLM tests skipped)
-    python tools/run_tests.py --llm           # also the live tests against local Ollama
+    python tools/run_tests.py --llm           # also the live tests against local Ollama (not on a busy graphics card)
+    python tools/run_tests.py --llm --anyway  # even on a busy one
     python tools/run_tests.py test_prompts    # just these test files (no lint)
     python tools/run_tests.py --no-lint
     python tools/run_tests.py --golden                      # save the golden plans and footprints afresh (when a change is meant)
@@ -106,7 +107,17 @@ def main():
     ap.add_argument("--no-lint", action="store_true", help="skip gdlint")
     ap.add_argument("--golden", action="store_true", help="save the golden plans and footprints afresh instead of comparing")
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
+    ap.add_argument("--anyway", action="store_true", help="with --llm: run even if the graphics card is busy")
     args = ap.parse_args()
+    if args.llm:
+        # The live tests time the real models: on a busy card they'd be slow or crowded out.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import card
+        why = card.busy(own=["llama3.1:8b", "embeddinggemma"])
+        if why:
+            print(f"The graphics card isn't quiet: {why}. The live tests' timings would be off.")
+            if not args.anyway:
+                sys.exit("Stopped. Close it, or add --anyway.")
 
     godot = godot_binary(args.godot)
     REPORTS.mkdir(exist_ok=True)

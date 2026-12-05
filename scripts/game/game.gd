@@ -49,6 +49,9 @@ const PushToTalk = preload("res://scripts/voice/push_to_talk.gd")
 const WhisperBackend = preload("res://scripts/voice/whisper_backend.gd")
 const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
 const Trail = preload("res://scripts/game/trail.gd")
+const Workshop = preload("res://scripts/mesh/workshop.gd")
+const ShapeMaker = preload("res://scripts/mesh/shape_maker.gd")
+const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
@@ -70,6 +73,8 @@ const STAGES := {"asking": "The storyteller is reading it", "asking again": "Ask
 	"keywords": "The storyteller failed: building it from your keywords", "recalling": "Looking for somewhere you've been that it means"}
 ## How many lines the F1 trail keeps.
 const TRAIL_LINES := 400
+## How long the game's quiet (nothing said, heard or waiting) before a shape's made.
+const QUIET_SECONDS := 15.0
 const ON_THE := {"road": "On the road", "river": "On the river", "rail": "On the train", "sea": "At sea"}
 
 ## Tests: start on the fake AI, and skip the warm-up wait.
@@ -87,6 +92,8 @@ var backend: Node
 ## The models on the graphics card: waits for room before loading one (models.gd).
 var models: Models
 var busy := false
+## Makes shapes for things the kit hasn't got, while the game's quiet (workshop.gd).
+var workshop: Workshop
 var last_result := {}
 ## Canon: the places made, and the road between them.
 var store: WorldStore
@@ -147,6 +154,7 @@ var _shot_count := 0
 var _wait_until := 3.0
 var _worst_frame := 0.0
 var _just_shot := false
+var _quiet_since := 0.0
 
 
 func _ready() -> void:
@@ -226,6 +234,8 @@ func _ready() -> void:
 	_status.text = "On the road at %s. Getting the storyteller ready..." % state["time_of_day"]
 	_entry.editable = false
 	var warm: Dictionary = await models.ready_for("storyteller", backend.warm_up)
+	if warm["ok"]:
+		await models.ready_for("embedder", _warm_embedder)
 	RunLog.write("warm_up", {"backend": backend.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm.get("waited_ms", 0)})
 	if not warm["ok"] and not fake:
 		models.card = null
@@ -236,8 +246,30 @@ func _ready() -> void:
 		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it. Say what happens next." % warm["error"]
 	else:
 		_status.text = _opening()
+	_start_workshop(backend is FakeBackend)
 	_entry.editable = true
 	_entry.grab_focus()
+
+
+## The shape-maker: the fake one with the fake AI.
+func _start_workshop(fake: bool) -> void:
+	var maker: Node = FakeShapeMaker.new() if fake else ShapeMaker.new()
+	add_child(maker)
+	if not fake:
+		models.names["shape_maker"] = maker.model
+	workshop = Workshop.new()
+	add_child(workshop)
+	workshop.maker = maker
+	workshop.models = models
+	workshop.store = store
+	workshop.catalogue = service.catalogue
+	workshop.shaping.connect(_on_card_waiting)
+
+
+## Loads the embedding model (one small lookup), for the models' manager.
+func _warm_embedder() -> Dictionary:
+	var vectors: Array = await backend.embed(["a lantern"], "query")
+	return {"ok": not vectors.is_empty(), "error": "" if not vectors.is_empty() else "no embeddings"}
 
 
 ## The card's too busy to load a model: say so on the status line, and put back what it said
@@ -278,6 +310,11 @@ func narrate(text: String, entry := {}) -> Dictionary:
 	if text.strip_edges() == "":
 		return {}
 	_send_at = INF
+	_quiet_since = _clock
+	# A narration comes first: the shape being made is left for later.
+	if workshop != null and workshop.working:
+		workshop.stop()
+		_before_card = ""
 	if _entry.text == text:
 		_entry.text = ""
 	if busy:
@@ -300,8 +337,10 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	entry["at"] = _clock
 	RunLog.write("sent", {"said": text, "state": state})
 	_on_stage("asking", "")
-	# The storyteller may have been let go (Ollama's keep_alive) or pushed out: room first.
+	# The storyteller may have been let go (Ollama's keep_alive) or pushed out: room first. The
+	# embedder too (matching by meaning and going back use it).
 	await models.ready_for("storyteller", backend.warm_up)
+	await models.ready_for("embedder", _warm_embedder)
 	var result: Dictionary = await service.narrate(text, state)
 	last_result = result
 	busy = false
@@ -311,6 +350,8 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 		_status.text = "The storyteller didn't catch that: try saying it another way."
 		_settle(entry, "not understood: nothing changes", "failed")
 		return result
+	if workshop != null:
+		workshop.want_from(result.get("substitutions", []))
 	var spec: Dictionary = result["spec"]
 	state = NarrationService.state_after(state, spec)
 	store.set_state(state)
@@ -778,6 +819,10 @@ func _process(delta: float) -> void:
 			doing += " (%s)" % _stage_detail
 		var waiting := " %d more waiting." % _queue.size() if not _queue.is_empty() else ""
 		_status.text = "%s... %d s.%s" % [doing, int(_clock - _stage_since), waiting]
+	if busy or _hearing or not _queue.is_empty() or not _held.is_empty():
+		_quiet_since = _clock
+	elif workshop != null and workshop.has_work() and _clock - _quiet_since >= QUIET_SECONDS:
+		workshop.work()
 	if _clock >= _go_on_at:
 		_go_on_at = INF
 		if journey.place_state == "arrived":
