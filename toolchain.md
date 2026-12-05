@@ -11,7 +11,7 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 | `embeddinggemma` | Embeddings (matching by meaning) | through Ollama |
 | whisper.cpp | Speech to text: `whisper-server` (127.0.0.1:8178), started by the game when it's needed | release b5907, CUDA 12.4 build |
 | `ggml-large-v3-turbo-q5_0.bin` | The speech model: large-v3-turbo, compressed (q5_0). About 1.1 GB of graphics memory while the game runs, about 0.15 s a sentence on a 12 GB graphics card. `ggml-small.en.bin` (1.0 GB, as fast, hears a little worse) is the fallback | from Hugging Face (ggerganov/whisper.cpp), 574 MB |
-| Graphics memory | The local models share the card: llama3.1:8b 5.3 GB, embeddinggemma 0.7 GB, whisper 1.1 GB while the game runs; with the game and the desktop, about 10 to 11 GB of a 12 GB card | |
+| Graphics memory | The local models share the card: llama3.1:8b 5.3 GB, embeddinggemma 0.7 GB, whisper 1.1 GB while the game runs; with the game and the desktop, about 10 to 11 GB of a 12 GB card. The game reads the card with `nvidia-smi` (it comes with NVIDIA's driver) and waits for room before loading a model (`scripts/llm/models.gd`) | |
 | Python | Tools: tests, bench, LFS check, asset requests | 3.12+, with a `.venv` for gdtoolkit |
 | gdtoolkit | `gdlint` | pinned in `tools/requirements.txt` (Dependabot keeps it current) |
 | Git and Git LFS | Version control; LFS for models, textures and other big files | Git LFS 3.x |

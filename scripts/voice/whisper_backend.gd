@@ -73,6 +73,11 @@ func warm_up() -> Dictionary:
 	return {"ok": false, "error": "whisper-server didn't start within %d seconds" % int(start_seconds), "ms": Time.get_ticks_msec() - started}
 
 
+## Whether the server's already up (started by the game or anyone), so nothing new will load.
+func running() -> bool:
+	return await _healthy()
+
+
 func _exit_tree() -> void:
 	if _pid > 0:
 		OS.kill(_pid)

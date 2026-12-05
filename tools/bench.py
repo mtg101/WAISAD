@@ -7,6 +7,10 @@ across the last runs, and what got worse (tools/bench_history.py).
     python tools/bench.py                                  # seeds 1,2,3, every narration
     python tools/bench.py --seeds 1 --only hovercraft      # one narration, one seed
     python tools/bench.py --label after-echo-rule          # names the report
+    python tools/bench.py --anyway                         # even on a busy graphics card
+
+It stops if the graphics card's busy (tools/card.py: another program's model in Ollama, or other
+programs using much of the card), since the timings would be wrong.
 """
 import argparse
 import subprocess
@@ -15,6 +19,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_tests import ROOT, godot_binary  # noqa: E402
+import card  # noqa: E402
+
+# The game's own models: the only ones that may be loaded while the bench runs.
+OWN = ["llama3.1:8b", "embeddinggemma"]
 
 
 def main():
@@ -23,7 +31,13 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated narration ids (default all)")
     ap.add_argument("--label", default="bench", help="name for the report")
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
+    ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
     args = ap.parse_args()
+    why = card.busy(own=OWN)
+    if why:
+        print(f"The graphics card isn't quiet: {why}. Timings would be off.")
+        if not args.anyway:
+            sys.exit("Stopped. Close it, or add --anyway.")
     godot = godot_binary(args.godot)
     print("Importing assets...", flush=True)
     subprocess.run([godot, "--headless", "--path", str(ROOT), "--import"], cwd=ROOT,

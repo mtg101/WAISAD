@@ -9,14 +9,10 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world)), brought forward. In this order:
 
-**1. Managing the models on the graphics card** (`scripts/llm/models.gd`, the only thing that loads or unloads)
-- Knows each model (storyteller, embedder, whisper, shape-maker), its memory, and which is needed now.
-- Only unloads its own: Ollama is shared with KTBT, which uses some of the same models.
-- Never loads what won't fit: it waits, says so ("Waiting for the graphics card: something else is using 4.1 GB"), and checks again every few seconds. Narrations wait their turn meanwhile.
-- After loading, checks nothing spilled into ordinary memory (`/api/ps`: `size_vram` < `size`); if it did, unloads and waits.
-- Names memory in use that isn't the game's, on the status line and in F1.
-- The tools (bench, try-outs, live tests) do the same: say so and stop on a busy card, unless told to go on.
-- Tests on a fake card.
+**1. The models' manager: what's left** (`scripts/llm/models.gd` waits for room before the storyteller and whisper load, and lets go of a spilled model only if it's the game's)
+- The embedder through it too (it's small, 0.7 GB, and loads itself on the first lookup for now).
+- Taking turns: before the shape-maker loads, let go of the storyteller (the game's own), and back after.
+- The live tests check the card before timing anything, as the bench and the shape try-out now do (`tools/card.py`).
 
 **2. Making shapes in the game**
 - Made for each thing that would get a stand-in, queued, one at a time, a few tries each, the best by the checks kept.
@@ -44,6 +40,7 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 - **How many tries per shape?** Three, keeping the first that passes the checks (or the best), so usually under a minute.
 - **A narration while a shape's being made?** Stop the shape: the story comes first.
 - **Many things wanted at once** (a market's worth)? Only what the narration named, at most three a place.
+- **Let go of the game's models when it closes?** Ollama keeps a model 30 minutes after its last use, so the storyteller holds about 5 GB of the card for half an hour after you quit. Recommendation: yes, let go of the ones the game loaded; if KTBT has started using the same one since, it reloads it (a few seconds), which is better than the card staying full.
 
 ## Issues
 

@@ -71,6 +71,16 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 			for repair in e.get("repairs", []):
 				out.append("[color=%s]Mended:[/color] %s" % [MENDED, repair])
 			return out
+		"card_busy":
+			return [_problem("The graphics card's busy: %s needs %.1f GB, %.1f GB free. Waiting." % [e.get("role", "?"), int(e.get("need_mb", 0)) / 1024.0, int(e.get("free_mb", 0)) / 1024.0])]
+		"card_spilled":
+			return [_problem("%s didn't all fit on the graphics card (%.1f of %.1f GB)%s" % [e.get("model", "?"), int(e.get("card_mb", 0)) / 1024.0, int(e.get("mb", 0)) / 1024.0, ": let go, waiting for room" if e.get("ours", false) else ": another program's, left alone"])]
+		"card_unreadable":
+			return ["Can't read the graphics card (%s): loading %s without checking" % [e.get("error", "?"), e.get("role", "?")]]
+		"model_ready":
+			return ["%s loaded (%.1f GB)%s" % [e.get("model", "?"), int(e.get("mb", 0)) / 1024.0, " after waiting %.0f s" % (int(e.get("waited_ms", 0)) / 1000.0) if int(e.get("waited_ms", 0)) > 1000 else ""]]
+		"model_released":
+			return ["Let go of %s" % e.get("model", "?")]
 		"meaning":
 			if e.get("sure", false):
 				return ["\"%s\" means the kit's %s (%.2f close)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]

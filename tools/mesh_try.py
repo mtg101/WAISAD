@@ -23,12 +23,13 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import card  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = "http://127.0.0.1:11434"
 MODEL = "hf.co/bartowski/LLaMA-Mesh-GGUF:Q4_K_M"
 STORYTELLER = "llama3.1:8b"
-# A quiet card: Windows, the desktop and an editor use about this much (MB) with no model loaded.
-QUIET_MB = 3500
 # Things the kit hasn't got (the substitution log's and the plan's), and two it has, to compare.
 # Llama 3.1's chat format, written out: Ollama takes the community copy's template for Llama
 # Guard's (a safety checker), so every request came back "Unsafe. S2, S11, S12". Sent raw instead.
@@ -125,12 +126,10 @@ def main():
         load(STORYTELLER)
     time.sleep(2)
     before = memory_used()
-    others = [m["name"] for m in loaded() if m["name"] != args.model and not (args.alongside and m["name"] == STORYTELLER)]
     print(f"Video memory before: {before} MB{' (storyteller loaded)' if args.alongside else ''}")
-    busy = before > QUIET_MB + (6000 if args.alongside else 0)
-    if others or busy:
-        print(f"The graphics card isn't quiet: {', '.join(others) or 'nothing of Ollama'} loaded, {before} MB in use. "
-              "Something else (KTBT?) may be running: timings and memory will be off.")
+    why = card.busy(own=[args.model] + ([STORYTELLER] if args.alongside else []))
+    if why:
+        print(f"The graphics card isn't quiet: {why}. Timings and memory will be off.")
         if not args.anyway:
             sys.exit("Stopped. Close it, or add --anyway.")
 

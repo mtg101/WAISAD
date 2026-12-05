@@ -35,6 +35,8 @@ const Journey = preload("res://scripts/journey/journey.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
+const Models = preload("res://scripts/llm/models.gd")
+const Card = preload("res://scripts/llm/card.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
@@ -82,6 +84,8 @@ var journey: Journey
 var atmosphere: Atmosphere
 var service: NarrationService
 var backend: Node
+## The models on the graphics card: waits for room before loading one (models.gd).
+var models: Models
 var busy := false
 var last_result := {}
 ## Canon: the places made, and the road between them.
@@ -137,6 +141,8 @@ var _every := 2.0
 var _until := 90.0
 var _clock := 0.0
 var _next_shot := 0.0
+## What the status line said before the card was busy, to put back after.
+var _before_card := ""
 var _shot_count := 0
 var _wait_until := 3.0
 var _worst_frame := 0.0
@@ -194,6 +200,14 @@ func _ready() -> void:
 	else:
 		backend = OllamaBackend.new()
 	add_child(backend)
+	models = Models.new()
+	add_child(models)
+	models.waiting.connect(_on_card_waiting)
+	if not fake:
+		var card := Card.new()
+		models.add_child(card)
+		models.card = card
+		models.names = {"storyteller": backend.model, "embedder": backend.embed_model}
 	_use_service(NarrationService.new(backend))
 	journey.catalogue = service.catalogue
 	settings = Settings.load_from()
@@ -211,9 +225,10 @@ func _ready() -> void:
 		_warm_speech()
 	_status.text = "On the road at %s. Getting the storyteller ready..." % state["time_of_day"]
 	_entry.editable = false
-	var warm: Dictionary = await backend.warm_up()
-	RunLog.write("warm_up", {"backend": backend.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm.get("ms", 0)})
+	var warm: Dictionary = await models.ready_for("storyteller", backend.warm_up)
+	RunLog.write("warm_up", {"backend": backend.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm.get("waited_ms", 0)})
 	if not warm["ok"] and not fake:
+		models.card = null
 		backend.queue_free()
 		backend = FakeBackend.new()
 		add_child(backend)
@@ -223,6 +238,18 @@ func _ready() -> void:
 		_status.text = _opening()
 	_entry.editable = true
 	_entry.grab_focus()
+
+
+## The card's too busy to load a model: say so on the status line, and put back what it said
+## before once it isn't.
+func _on_card_waiting(text: String) -> void:
+	if text != "":
+		if _before_card == "":
+			_before_card = _status.text
+		_status.text = text
+	elif _before_card != "":
+		_status.text = _before_card
+		_before_card = ""
 
 
 ## What's said when the game's ready: a new world, or carrying on from the last place.
@@ -273,6 +300,8 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	entry["at"] = _clock
 	RunLog.write("sent", {"said": text, "state": state})
 	_on_stage("asking", "")
+	# The storyteller may have been let go (Ollama's keep_alive) or pushed out: room first.
+	await models.ready_for("storyteller", backend.warm_up)
 	var result: Dictionary = await service.narrate(text, state)
 	last_result = result
 	busy = false
@@ -609,7 +638,11 @@ func set_voice(mode: String) -> void:
 func _warm_speech() -> void:
 	speech_state = "starting"
 	_show_voice()
-	var warm: Dictionary = await speech.warm_up()
+	var warm: Dictionary
+	if speech.has_method("running") and not await speech.running():
+		warm = await models.ready_for("speech", speech.warm_up)  # starting whisper: room first
+	else:
+		warm = await speech.warm_up()
 	speech_state = "ready" if warm["ok"] else str(warm["error"])
 	RunLog.write("speech_warm_up", {"backend": speech.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm["ms"]})
 	_show_voice()

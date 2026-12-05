@@ -1,0 +1,139 @@
+extends GdUnitTestSuite
+# gdlint: disable=max-line-length
+## The models on the graphics card (M9), on a fake card: a model that fits is loaded; one that
+## doesn't waits, says so, and loads once there's room; one already loaded (by anyone) isn't
+## loaded again; one that spills is let go and waited for, if the game loaded it; another
+## program's model is never let go; with no card it just warms up.
+
+const Models = preload("res://scripts/llm/models.gd")
+const Card = preload("res://scripts/llm/card.gd")
+
+
+## A card whose memory and loaded models are set by the test; warming a model "loads" it.
+class FakeCard extends "res://scripts/llm/card.gd":
+	var used_mb := 3000
+	var total_mb := 12288
+	var models := []
+	var unloaded := []
+	var readable := true
+
+	func memory() -> Dictionary:
+		return {"ok": readable, "used_mb": used_mb, "total_mb": total_mb, "error": "" if readable else "no nvidia-smi"}
+
+	func loaded() -> Dictionary:
+		await get_tree().process_frame
+		return {"ok": true, "models": models.duplicate(true)}
+
+	func unload(model_name: String, _embedder := false) -> void:
+		await get_tree().process_frame
+		unloaded.append(model_name)
+		for m in models:
+			if m["name"] == model_name:
+				used_mb -= int(m["card_mb"])
+		models = models.filter(func(m): return m["name"] != model_name)
+
+
+var card: FakeCard
+var models: Models
+var warms := 0
+var said := []
+## What warming loads: {"name", "mb", "card_mb"} ({} for nothing).
+var loads := {"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}
+
+
+func before_test() -> void:
+	card = auto_free(FakeCard.new())
+	add_child(card)
+	models = auto_free(Models.new())
+	add_child(models)
+	models.card = card
+	models.check_seconds = 0.05
+	models.waiting.connect(func(text): said.append(text))
+	warms = 0
+	said = []
+	loads = {"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}
+
+
+func _warm() -> Dictionary:
+	await get_tree().process_frame
+	warms += 1
+	if not loads.is_empty():
+		card.models.append(loads.duplicate())
+		card.used_mb += int(loads["card_mb"])
+	return {"ok": true, "error": ""}
+
+
+func test_a_model_that_fits_is_loaded_and_counted_as_ours() -> void:
+	var result: Dictionary = await models.ready_for("storyteller", _warm)
+	assert_bool(result["ok"]).is_true()
+	assert_int(warms).is_equal(1)
+	assert_bool(models.ours.has("llama3.1:8b")).is_true()
+	assert_int(models.size_of("storyteller")).is_equal(5035)
+
+
+func test_one_that_doesnt_fit_waits_and_says_so_then_loads_when_theres_room() -> void:
+	card.used_mb = 9000  # 3.3 GB free: not enough for the storyteller and some to spare
+	var free_up := func() -> void:
+		await get_tree().create_timer(0.2).timeout
+		card.used_mb = 3000
+	free_up.call()
+	var result: Dictionary = await models.ready_for("storyteller", _warm)
+	assert_bool(result["ok"]).is_true()
+	assert_int(warms).is_equal(1)
+	assert_str(said[0]).contains("Waiting for the graphics card").contains("the storyteller needs 5.7 GB")
+	assert_str(said[-1]).is_equal("")
+	assert_int(result["waited_ms"]).is_greater_equal(150)
+
+
+func test_one_already_loaded_by_anyone_isnt_loaded_again() -> void:
+	card.used_mb = 11000  # full, but it's already there
+	card.models = [{"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}]
+	var result: Dictionary = await models.ready_for("storyteller", _warm)
+	assert_bool(result["ok"]).is_true()
+	assert_int(warms).is_equal(0)
+	assert_bool(models.ours.has("llama3.1:8b")).is_false()
+
+
+func test_one_that_spills_is_let_go_and_waited_for() -> void:
+	loads = {"name": "llama3.1:8b", "mb": 5035, "card_mb": 4000}  # a gigabyte in ordinary memory
+	var fix := func() -> void:
+		await get_tree().create_timer(0.1).timeout
+		loads = {"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}
+	fix.call()
+	var result: Dictionary = await models.ready_for("storyteller", _warm)
+	assert_bool(result["ok"]).is_true()
+	assert_array(card.unloaded).contains(["llama3.1:8b"])
+	assert_int(warms).is_greater_equal(2)
+	assert_bool(said.any(func(t): return str(t).contains("didn't fit"))).is_true()
+
+
+func test_another_programs_model_is_never_let_go() -> void:
+	card.models = [{"name": "llama3.1:8b", "mb": 5035, "card_mb": 4000}]  # KTBT's, already spilled
+	loads = {}
+	var result: Dictionary = await models.ready_for("storyteller", _warm)
+	assert_bool(result["ok"]).is_true()
+	assert_array(card.unloaded).is_empty()
+	await models.release("storyteller")
+	assert_array(card.unloaded).is_empty()
+
+
+func test_release_lets_go_of_ours() -> void:
+	await models.ready_for("storyteller", _warm)
+	await models.release("storyteller")
+	assert_array(card.unloaded).is_equal(["llama3.1:8b"])
+	assert_bool(models.ours.has("llama3.1:8b")).is_false()
+
+
+func test_with_no_card_or_an_unreadable_one_it_just_warms_up() -> void:
+	card.readable = false
+	assert_bool((await models.ready_for("speech", _warm))["ok"]).is_true()
+	models.card = null
+	assert_bool((await models.ready_for("storyteller", _warm))["ok"]).is_true()
+	assert_int(warms).is_equal(2)
+
+
+func test_reading_nvidia_smi_and_ollama() -> void:
+	assert_dict(Card.parse_memory("9477, 12288\n")).contains_key_value("used_mb", 9477).contains_key_value("total_mb", 12288)
+	assert_bool(Card.parse_memory("NVIDIA-SMI has failed")["ok"]).is_false()
+	var models_there := Card.parse_loaded({"models": [{"name": "embeddinggemma:latest", "size": 685768704, "size_vram": 685768704}]})
+	assert_dict(Card.find(models_there, "embeddinggemma")).contains_key_value("mb", 654)
