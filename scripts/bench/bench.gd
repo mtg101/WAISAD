@@ -101,7 +101,7 @@ static func score(expect: Dictionary, result: Dictionary) -> Dictionary:
 	if expect.has("time"):
 		checks["time"] = str(spec.get("time_of_day", {}).get("to", "")) == expect["time"]
 	if expect.has("weather"):
-		checks["weather"] = str(spec.get("weather", {}).get("to", "")) == expect["weather"]
+		checks["weather"] = str(expect["weather"]).split("|").has(str(spec.get("weather", {}).get("to", "")))
 	if expect.has("build"):
 		var built := Coverage.built(spec)
 		checks["build"] = (expect["build"] as Array).all(func(group): return (group as Array).any(func(a): return built.has(a)))

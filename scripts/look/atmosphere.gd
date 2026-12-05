@@ -2,7 +2,9 @@ extends Node3D
 # gdlint: disable=max-line-length
 ## The time of day and the weather, and everything they change: the sun (or the moon), the painted
 ## sky, the ambient light, fog and haze, the colour grade and bloom, rain, wind in the plants, wet
-## surfaces, lamps and lit windows. Times: day, dusk, night. Weather: clear, rain, fog.
+## surfaces, lamps and lit windows, lightning. Times: day, dusk, night. Weather: clear (a blue sky
+## with a few small clouds, bright sun), cloudy (grey, no rain), rain, storm (dark, heavy rain, wind
+## and lightning), fog.
 ##
 ## A look is a flat dictionary of numbers and colours (settings()), so any two can be blended, and
 ## set_state() moves smoothly from the look on screen to a new one. The time sets the light; the
@@ -15,7 +17,7 @@ extends Node3D
 const SKY_SHADER := preload("res://shaders/painted_sky.gdshader")
 
 const TIMES_OF_DAY := ["day", "dusk", "night"]
-const WEATHERS := ["clear", "rain", "fog"]
+const WEATHERS := ["clear", "cloudy", "rain", "storm", "fog"]
 
 ## The light for each time of day, in clear weather.
 const TIME_LOOKS := {
@@ -52,12 +54,19 @@ const TIME_LOOKS := {
 }
 
 ## What the weather does to that light: greys it (overcast), darkens the sky and fog (gloom), dims
-## the sun, thickens the fog (and low mist), and brings rain, wet surfaces and wind.
+## the sun, thickens the fog (and low mist), and brings rain, wet surfaces, wind and lightning.
+## Clear was a third clouded until M8 ("we're in Manchester: there are always clouds"): a few small
+## ones now.
 const WEATHER_LOOKS := {
-	"clear": {"gloom": 0.0, "overcast": 0.0, "cloud_cover": 0.35, "sun_dim": 1.0, "fog_add": 0.0, "fog_sky": 0.0, "mist": 0.0, "stars_seen": 1.0, "rain": 0.0, "wetness": 0.0, "wind": 0.35},
-	"rain": {"gloom": 0.35, "overcast": 0.6, "cloud_cover": 0.95, "sun_dim": 0.35, "fog_add": 0.018, "fog_sky": 0.3, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 0.9},
-	"fog": {"gloom": 0.1, "overcast": 0.55, "cloud_cover": 0.75, "sun_dim": 0.45, "fog_add": 0.045, "fog_sky": 0.85, "mist": 0.12, "stars_seen": 0.0, "rain": 0.0, "wetness": 0.3, "wind": 0.1},
+	"clear": {"gloom": 0.0, "overcast": 0.0, "cloud_cover": 0.14, "sun_dim": 1.0, "fog_add": 0.0, "fog_sky": 0.0, "mist": 0.0, "stars_seen": 1.0, "rain": 0.0, "wetness": 0.0, "wind": 0.3, "lightning": 0.0},
+	"cloudy": {"gloom": 0.14, "overcast": 0.5, "cloud_cover": 0.85, "sun_dim": 0.3, "fog_add": 0.004, "fog_sky": 0.1, "mist": 0.0, "stars_seen": 0.15, "rain": 0.0, "wetness": 0.0, "wind": 0.55, "lightning": 0.0},
+	"rain": {"gloom": 0.35, "overcast": 0.6, "cloud_cover": 0.95, "sun_dim": 0.35, "fog_add": 0.018, "fog_sky": 0.3, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 0.9, "lightning": 0.0},
+	"storm": {"gloom": 0.55, "overcast": 0.7, "cloud_cover": 1.0, "sun_dim": 0.2, "fog_add": 0.024, "fog_sky": 0.4, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 1.0, "lightning": 1.0},
+	"fog": {"gloom": 0.1, "overcast": 0.55, "cloud_cover": 0.75, "sun_dim": 0.45, "fog_add": 0.045, "fog_sky": 0.85, "mist": 0.12, "stars_seen": 0.0, "rain": 0.0, "wetness": 0.3, "wind": 0.1, "lightning": 0.0},
 }
+## Lightning in a storm: a flash every so often (seconds, least and most), bright for a moment.
+const LIGHTNING_EVERY := [4.0, 12.0]
+const LIGHTNING_SECONDS := 0.35
 
 const OVERCAST_GREY := Color(0.62, 0.65, 0.7)
 ## How thick a fog bank's fog is, at its thickest (on top of the weather's).
@@ -86,6 +95,9 @@ var _from := {}
 var _to := {}
 var _seconds := 0.0
 var _elapsed := 0.0
+## Lightning: seconds to the next flash, and how far through one (1 down to 0).
+var _next_flash := 6.0
+var _flash := 0.0
 
 
 func _ready() -> void:
@@ -122,6 +134,7 @@ func _process(delta: float) -> void:
 		_elapsed = minf(_elapsed + delta, _seconds)
 		current = blend(_from, _to, smoothstep(0.0, 1.0, _elapsed / _seconds))
 		_apply(current)
+	_lightning(delta)
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if camera != null and rain != null:
 		var ahead := -camera.global_transform.basis.z
@@ -143,7 +156,7 @@ static func settings(time: String, sky: String) -> Dictionary:
 	out["saturation"] = float(light["saturation"]) * (1.0 - 0.2 * grey)
 	out["stars"] = float(light["stars"]) * float(air["stars_seen"])
 	out["fog_density"] = float(light["fog_density"]) + float(air["fog_add"])
-	for key in ["cloud_cover", "fog_sky", "mist", "rain", "wetness", "wind"]:
+	for key in ["cloud_cover", "fog_sky", "mist", "rain", "wetness", "wind", "lightning"]:
 		out[key] = air[key]
 	return out
 
@@ -159,6 +172,26 @@ static func blend(from: Dictionary, to: Dictionary, t: float) -> Dictionary:
 		else:
 			out[key] = lerpf(float(start), float(target), t)
 	return out
+
+
+## A storm's lightning: now and then the sky and everything under it flash bright, twice, quickly.
+func _lightning(delta: float) -> void:
+	if environment == null or current.is_empty():
+		return
+	var storm := float(current.get("lightning", 0.0))
+	if storm < 0.5 and _flash <= 0.0:
+		return
+	if _flash <= 0.0:
+		_next_flash -= delta
+		if _next_flash > 0.0:
+			return
+		_next_flash = randf_range(LIGHTNING_EVERY[0], LIGHTNING_EVERY[1])
+		_flash = 1.0
+	_flash = maxf(_flash - delta / LIGHTNING_SECONDS, 0.0)
+	# Two flickers as it fades.
+	var bright := _flash * (0.6 + 0.4 * absf(sin(_flash * 14.0))) * storm
+	environment.ambient_light_energy = float(current["ambient_energy"]) * (1.0 + 5.0 * bright)
+	environment.background_energy_multiplier = 1.0 + 2.5 * bright
 
 
 static func _overcast(colour: Color, amount: float) -> Color:

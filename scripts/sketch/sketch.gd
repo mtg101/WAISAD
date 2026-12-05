@@ -109,14 +109,17 @@ func _save(path: String) -> void:
 ## (clear, rain, fog), each a third of the size.
 func _save_sheet() -> void:
 	var first := Image.load_from_file(_looks_saved[0])
-	var w := int(first.get_width() / 3.0)
-	var h := int(first.get_height() / 3.0)
-	var sheet := Image.create(w * 3, h * 3, false, first.get_format())
+	# A row for each time of day, a column for each weather.
+	var columns: int = Atmosphere.WEATHERS.size()
+	var rows: int = Atmosphere.TIMES_OF_DAY.size()
+	var w := int(first.get_width() / float(columns))
+	var h := int(first.get_height() / float(columns))
+	var sheet := Image.create(w * columns, h * rows, false, first.get_format())
 	for i in _looks_saved.size():
 		var tile := Image.load_from_file(_looks_saved[i])
 		tile.convert(first.get_format())
 		tile.resize(w, h, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(tile, Rect2i(0, 0, w, h), Vector2i((i % 3) * w, int(i / 3.0) * h))
+		sheet.blit_rect(tile, Rect2i(0, 0, w, h), Vector2i((i % columns) * w, int(i / float(columns)) * h))
 	var path := "%s/%s_looks.png" % [looks_dir, scene_name()]
 	sheet.save_png(path)
 	print("Saved %s" % path)

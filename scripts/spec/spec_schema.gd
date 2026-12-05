@@ -14,7 +14,7 @@ extends RefCounted
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 
 const TIME_OF_DAY := ["day", "dusk", "night"]
-const WEATHER := ["clear", "rain", "fog"]
+const WEATHER := ["clear", "cloudy", "rain", "storm", "fog"]
 const TRAVEL_MODE := ["road", "river", "rail", "sea"]
 const SEGMENT_FEATURE := ["straight", "bend", "fork", "turn", "hill_crest", "uphill", "downhill", "valley", "crossroads", "bridge", "tunnel",
 	"fog_bank", "open_water"]

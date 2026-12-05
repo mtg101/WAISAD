@@ -21,7 +21,13 @@ const GRASS_DEFAULT := Color(0.38, 0.46, 0.23)
 const MUD := Color(0.4, 0.35, 0.26)
 const DIRT := Color(0.47, 0.39, 0.28)
 
+## How much of each kind of painted ground (painterly_ground.gdshader: moor, fields, woods, sand) a
+## place type's ground is; the rest is grass.
+const GROUND_KINDS := {"forest_clearing": Color(0, 0, 0.45, 0)}
+
 static var _ground_material: StandardMaterial3D
+static var _painted_ground: ShaderMaterial
+static var _painted_road: ShaderMaterial
 
 
 ## Lays out a spec's place, builds it and paints it, and logs the plan: {"plan", "node"}.
@@ -97,6 +103,8 @@ static func _ground(terrain: Dictionary) -> MeshInstance3D:
 	var grass: Color = GRASS.get(terrain["type"], GRASS_DEFAULT)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var kinds: Color = GROUND_KINDS.get(terrain["type"], Color(0, 0, 0, 0))
 	var cells := int(Terrain.HALF * 2.0 / CELL)
 	var heights := []
 	var colours := []
@@ -117,13 +125,14 @@ static func _ground(terrain: Dictionary) -> MeshInstance3D:
 				var cj: int = corners[k][1]
 				var n := cj * (cells + 1) + ci
 				tool.set_color(colours[n])
+				tool.set_custom(0, kinds)
 				tool.add_vertex(Vector3(-Terrain.HALF + ci * CELL, heights[n], -Terrain.HALF + cj * CELL))
 	tool.index()
 	tool.generate_normals()
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = tool.commit()
-	ground.material_override = vertex_coloured()
+	ground.material_override = ground_material()
 	return ground
 
 
@@ -153,7 +162,7 @@ static func _beyond(terrain: Dictionary) -> MeshInstance3D:
 ## The road: a strip along its line, a little above the ground, broken where a bridge carries it.
 static func _road(terrain: Dictionary) -> MeshInstance3D:
 	var points := _resample(terrain["road"]["points"], 1.0)
-	var half := float(terrain["road"]["width"]) / 2.0
+	var half := float(terrain["road"]["width"]) / 2.0 * 1.2  # its painted edges are ragged (painterly_road.gdshader)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
@@ -169,14 +178,17 @@ static func _road(terrain: Dictionary) -> MeshInstance3D:
 		var shades := [0.0, 0.0, 0.0, 0.0]
 		for k in 4:
 			shades[k] = Terrain.noise((corners[k] as Vector2) * 0.4) * 0.25
+		var sides := [1.0, 1.0, -1.0, -1.0]
 		for k in [0, 1, 2, 0, 2, 3]:
 			var p: Vector2 = corners[k]
 			tool.set_color(DIRT.darkened(shades[k]).srgb_to_linear())
+			tool.set_uv(Vector2(sides[k], i))
 			tool.add_vertex(Vector3(p.x, Terrain.height(terrain, p) + 0.05, p.y))
 	var road := MeshInstance3D.new()
 	road.name = "Road"
 	road.mesh = tool.commit()
-	road.material_override = vertex_coloured()
+	road.material_override = road_material()
+	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return road
 
 
@@ -275,7 +287,27 @@ static func _smoke(house: Node3D) -> void:
 	house.add_child(smoke)
 
 
-## The material for ground, roads and anything coloured by its vertices: one, shared (so it's painted once).
+## The ground's own material, painted with patterns by its kinds of ground (painterly_ground.gdshader):
+## one, shared.
+static func ground_material() -> ShaderMaterial:
+	if _painted_ground == null:
+		_painted_ground = ShaderMaterial.new()
+		_painted_ground.shader = preload("res://shaders/painterly_ground.gdshader")
+		_painted_ground.resource_name = "Ground (painted)"
+	return _painted_ground
+
+
+## Roads' and lanes' own material: ruts, a grassy middle, gravel, ragged edges
+## (painterly_road.gdshader). One, shared.
+static func road_material() -> ShaderMaterial:
+	if _painted_road == null:
+		_painted_road = ShaderMaterial.new()
+		_painted_road.shader = preload("res://shaders/painterly_road.gdshader")
+		_painted_road.resource_name = "Road (painted)"
+	return _painted_road
+
+
+## The material for anything else coloured by its vertices: one, shared (so it's painted once).
 static func vertex_coloured() -> StandardMaterial3D:
 	if _ground_material == null:
 		_ground_material = StandardMaterial3D.new()

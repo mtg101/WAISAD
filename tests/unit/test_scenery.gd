@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 const Route = preload("res://scripts/journey/route.gd")
 const Scenery = preload("res://scripts/journey/scenery.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
+const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 
 var catalogue := {}
 
@@ -105,3 +106,70 @@ func test_a_stream_up_high_is_just_below_the_way() -> void:
 	var node: Node3D = auto_free(Scenery.build_ground(piece))
 	var stream: MeshInstance3D = node.find_child("Stream", false, false)
 	assert_float(stream.get_aabb().position.y).is_equal_approx(float(piece["end_level"]) + Route.WATER_LEVEL, 0.05)
+
+
+func test_the_ground_has_a_carpet_off_the_way() -> void:
+	Scenery.GroundCover.prepare()
+	var piece := _piece({"feature": "bridge", "scenery": ["meadow"], "passing": []})
+	var planned := Scenery.GroundCover.plan(piece, func(s: float, lat: float) -> bool: return Scenery._open(piece, s, lat, "small"))
+	var count := 0
+	for model in planned:
+		for place in planned[model]:
+			count += 1
+			var at: Vector3 = place.origin
+			# Nothing on the road, nothing in the stream.
+			var nearest := INF
+			for point in piece["points"]:
+				nearest = minf(nearest, Vector2(at.x, at.z).distance_to(Vector2(point[0], point[1])))
+			assert_float(nearest).is_greater(Route.ROAD_WIDTH / 2.0)
+	assert_int(count).is_greater(500)
+	var node: Node3D = auto_free(Scenery.build_ground(piece))
+	var carpet := node.find_child("Carpet", false, false)
+	assert_object(carpet).is_not_null()
+	assert_int(carpet.get_child_count()).is_greater(3)
+	# The same piece, the same carpet; and none at sea.
+	assert_dict(Scenery.GroundCover.plan(piece, func(_s: float, _lat: float) -> bool: return true)).is_equal(Scenery.GroundCover.plan(piece, func(_s: float, _lat: float) -> bool: return true))
+	assert_dict(Scenery.GroundCover.plan(_piece({"feature": "straight", "scenery": [], "passing": [], "mode": "sea"}), func(_s: float, _lat: float) -> bool: return true)).is_empty()
+
+
+func test_the_ground_is_painted_by_its_scenery() -> void:
+	var piece := _piece({"feature": "straight", "scenery": ["moor", "woods"], "passing": []})
+	assert_bool(Scenery.ground_kinds(piece["scenery"]).is_equal_approx(Color(0.5, 0, 0.5, 0))).is_true()
+	var node: Node3D = auto_free(Scenery.build_ground(piece))
+	var ground: MeshInstance3D = node.find_child("Ground", false, false)
+	assert_object(ground.material_override).is_equal(PlaceBuilder.ground_material())
+	var custom: PackedFloat32Array = ground.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+	assert_float(custom[0]).is_equal_approx(0.5, 0.001)
+	assert_float(custom[2]).is_equal_approx(0.5, 0.001)
+
+
+func test_the_road_is_painted_and_the_ground_beside_it_worn() -> void:
+	var piece := _piece({"feature": "straight", "scenery": ["meadow"], "passing": []})
+	var node: Node3D = auto_free(Scenery.build_ground(piece))
+	var road: MeshInstance3D = node.find_child("Road", false, false)
+	assert_object(road.material_override).is_equal(PlaceBuilder.road_material())
+	# UV.x runs across the road, edge to edge.
+	var across: PackedVector2Array = road.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var widest := 0.0
+	for uv in across:
+		widest = maxf(widest, absf(uv.x))
+	assert_float(widest).is_equal_approx(1.0, 0.001)
+	# The ground knows how far each point is from the road (its verge), on a road but not a river.
+	var ground: MeshInstance3D = node.find_child("Ground", false, false)
+	var verge: PackedFloat32Array = ground.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM1]
+	assert_float(verge[1]).is_equal(1.0)
+	var river := _piece({"feature": "straight", "scenery": ["meadow"], "passing": [], "mode": "river"})
+	var wet: Node3D = auto_free(Scenery.build_ground(river))
+	var bank: MeshInstance3D = wet.find_child("Ground", false, false)
+	assert_float((bank.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM1] as PackedFloat32Array)[1]).is_equal(0.0)
+
+
+func test_a_dale_floor_is_grass_not_mud() -> void:
+	var down := Route.next_piece({}, {"feature": "downhill", "scenery": ["meadow"], "passing": []}, 1, 0)
+	var piece := Route.next_piece(down, {"feature": "straight", "scenery": ["meadow"], "passing": []}, 1, 1)
+	assert_float(Route.height(piece, 40.0, 10.0)).is_less(-1.0)
+	var node: Node3D = auto_free(Scenery.build_ground(piece))
+	var ground: MeshInstance3D = node.find_child("Ground", false, false)
+	var mud := PlaceBuilder.MUD.srgb_to_linear()
+	for colour in ground.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		assert_float((colour as Color).g - mud.g).is_greater(0.0)

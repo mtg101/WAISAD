@@ -28,7 +28,8 @@ const TRAVEL_WORDS := ["set", "off", "road", "travel", "travelled", "ride", "rod
 	"rowed", "wind", "winding", "past", "pass", "passed", "through", "along", "onward", "journey", "leave", "left"]
 const MODE_WORDS := {"river": ["boat", "barge", "row", "rowed", "downstream", "upstream"], "rail": ["train", "rail", "railway", "station", "locomotive"], "sea": ["ship", "sea", "sail", "sailed", "ocean"]}
 const TIME_WORDS := {"night": ["night", "midnight", "dark", "darkness"], "dusk": ["dusk", "evening", "sunset", "twilight"], "day": ["morning", "noon", "midday", "day", "dawn", "afternoon", "sunrise"]}
-const WEATHER_WORDS := {"rain": ["rain", "storm", "drizzle", "shower", "downpour"], "fog": ["fog", "mist", "haze", "misty", "foggy"], "clear": ["clear", "sunny", "sunshine", "cleared"]}
+const WEATHER_WORDS := {"storm": ["storm", "stormy", "thunder", "lightning", "gale", "tempest"], "rain": ["rain", "drizzle", "shower", "downpour"], "fog": ["fog", "mist", "haze", "misty", "foggy"],
+	"cloudy": ["cloudy", "overcast", "grey", "gray", "gloomy"], "clear": ["clear", "sunny", "sunshine", "cleared", "bright", "cloudless", "blue"]}
 const SCENERY_WORDS := {"woods": ["wood", "forest", "tree", "pine", "oak"], "meadow": ["meadow", "grass"], "fields": ["field", "farm", "farmland"], "river_bank": ["river", "bank", "stream"], "hills": ["hill", "slope", "valley"], "moor": ["moor", "heath"], "village_edge": ["village", "hamlet", "cottage"], "open_water": ["sea", "lake", "water"]}
 ## Words for the way forking, turning or bending (ways_named).
 const WAY_WORDS := {

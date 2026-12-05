@@ -103,7 +103,7 @@ Goal: find out whether going round the corner into a river you just described gi
 - One way of travelling to start (road by carriage), then river, train and boat.
 - Three or four kinds of place from one kit: inn, river crossing, hamlet, forest clearing.
 - Typed narration → LLM → spec → layout → kit → reveal.
-- Weather (clear, rain, fog) and time of day (day, dusk, night).
+- Weather (clear, cloudy, rain, storm, fog) and time of day (day, dusk, night).
 - Hiding generation behind corners, fog and hill crests.
 - Logged substitutions for missing assets.
 - A fake AI mode, so it can be tested without a GPU.

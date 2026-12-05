@@ -13,6 +13,7 @@ const Route = preload("res://scripts/journey/route.gd")
 const Builder = preload("res://scripts/build/builder.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const Footprint = preload("res://scripts/layout/footprint.gd")
+const GroundCover = preload("res://scripts/journey/ground_cover.gd")
 const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 const SeededRng = preload("res://scripts/util/seeded_rng.gd")
 const Terrain = preload("res://scripts/layout/terrain.gd")
@@ -49,12 +50,20 @@ const GROUND := {
 	"woods": Color(0.27, 0.36, 0.18), "meadow": Color(0.38, 0.47, 0.22), "fields": Color(0.5, 0.5, 0.25),
 	"hills": Color(0.36, 0.45, 0.22), "moor": Color(0.42, 0.4, 0.28), "river_bank": Color(0.35, 0.45, 0.23), "village_edge": Color(0.38, 0.46, 0.23),
 }
+## How much of each kind of painted ground a scenery is (painterly_ground.gdshader's CUSTOM0: moor,
+## fields, woods, sand); anything not listed is grass.
+const GROUND_KINDS := {"moor": Color(1, 0, 0, 0), "fields": Color(0, 1, 0, 0), "woods": Color(0, 0, 1, 0)}
 const SAND := Color(0.62, 0.56, 0.4)
 const STONE := Color(0.5, 0.47, 0.42)
 const BALLAST := Color(0.4, 0.37, 0.34)
 const SLEEPER := Color(0.3, 0.22, 0.15)
 const RAIL := Color(0.45, 0.45, 0.48)
 const CELL := 4.0
+## Roads and lanes are drawn this much wider than they are: their painted edges are ragged, and give
+## out into the grass about where the way's edge is (painterly_road.gdshader).
+const ROAD_RAGGED := 1.2
+## Half a lane's width (a crossing's, or a way not taken).
+const LANE := 1.6
 ## The track's rails, either side of the middle.
 const GAUGE := 0.72
 
@@ -175,32 +184,46 @@ static func build_ground(piece: Dictionary) -> Node3D:
 	var cols := lats.size() - 1
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	tool.set_custom_format(1, SurfaceTool.CUSTOM_RG_FLOAT)
+	var kinds := ground_kinds(piece["scenery"])
+	# How far each point is from the road's middle, and whether there's a road (the ground's verge).
+	var on_road := 1.0 if str(piece.get("mode", "road")) == "road" else 0.0
 	var grid := []
 	var sea := Route.is_sea(piece)
 	for j in rows + 1:
 		var s := minf(j * CELL, length)
+		var way_y := float(Route.along(piece, s)["y"])
 		for lat in lats:
 			var p := Route.spot(piece, s, lat)
 			var h := Route.height(piece, s, lat)
+			# Mud where the ground's dug down below the land around (a river's or stream's bed), not
+			# just low: a dale's whole floor is below the start.
+			var dug := h - (way_y - Route.level_away(piece, s, absf(lat)))
 			var c := colour.lerp(colour.darkened(0.22), Terrain.noise(p * 0.12))
+			var k := kinds
 			if sea and h < 0.6:
-				c = c.lerp(SAND, clampf((0.6 - h) / 0.8, 0.0, 1.0))
-			if h < -0.2:
-				c = c.lerp(PlaceBuilder.MUD, clampf(-h / 0.8, 0.0, 1.0))
-			grid.append([Vector3(p.x, h, p.y), c.srgb_to_linear()])
+				var sandy := clampf((0.6 - h) / 0.8, 0.0, 1.0)
+				c = c.lerp(SAND, sandy)
+				k = k.lerp(Color(0, 0, 0, 1), sandy)
+			if dug < -0.2:
+				c = c.lerp(PlaceBuilder.MUD, clampf(-dug / 0.8, 0.0, 1.0))
+			grid.append([Vector3(p.x, h, p.y), c.srgb_to_linear(), k, Color(absf(lat), on_road, 0, 0)])
 	for j in rows:
 		for i in cols:
 			var corners := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
 			for k in [0, 2, 1, 0, 3, 2]:
 				var cell: Array = grid[corners[k][1] * (cols + 1) + corners[k][0]]
 				tool.set_color(cell[1])
+				tool.set_custom(0, cell[2])
+				tool.set_custom(1, cell[3])
 				tool.add_vertex(cell[0])
 	tool.index()
 	tool.generate_normals()
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = tool.commit()
-	ground.material_override = PlaceBuilder.vertex_coloured()
+	ground.material_override = PlaceBuilder.ground_material()
 	root.add_child(ground)
 	var way := str(piece.get("mode", "road"))
 	if way == "road":
@@ -222,11 +245,22 @@ static func build_ground(piece: Dictionary) -> Node3D:
 		root.add_child(_tunnel(piece))
 	if piece["feature"] == "viaduct":
 		root.add_child(_viaduct(piece))
+	var carpet := GroundCover.build(piece, func(s: float, lat: float) -> bool: return _open(piece, s, lat, "small"))
+	if carpet != null:
+		root.add_child(carpet)
 	var stones := _solid_tool()
 	for each in platforms(piece):
 		_platform(stones, piece, float(each[0]), float(each[1]))
 	root.add_child(_solid_mesh(stones, "Platforms"))
 	return root
+
+
+## How much of each kind of painted ground (GROUND_KINDS) a piece's sceneries make, shared evenly.
+static func ground_kinds(sceneries: Array) -> Color:
+	var out := Color(0, 0, 0, 0)
+	for each in sceneries:
+		out += GROUND_KINDS.get(each, Color(0, 0, 0, 0))
+	return out / maxf(sceneries.size(), 1.0)
 
 
 ## The ground's columns across the way: close together near the middle (a river's banks, a
@@ -388,7 +422,7 @@ static func _kind_of(model: String) -> String:
 ## The road: a dirt strip along the piece, a little above the ground, broken over a stream and
 ## where it's still water (coming ashore).
 static func _road(piece: Dictionary) -> MeshInstance3D:
-	var half := Route.ROAD_WIDTH / 2.0
+	var half := Route.ROAD_WIDTH / 2.0 * ROAD_RAGGED
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
@@ -405,12 +439,14 @@ static func _road(piece: Dictionary) -> MeshInstance3D:
 			var c: Array = corners[k]
 			var p := Route.spot(piece, c[0], c[1])
 			tool.set_color(PlaceBuilder.DIRT.darkened(Terrain.noise(p * 0.4) * 0.25).srgb_to_linear())
+			tool.set_uv(Vector2(float(c[1]) / half, float(c[0])))
 			tool.add_vertex(Vector3(p.x, Route.height(piece, c[0], c[1]) + 0.05, p.y))
 		s = next
 	var road := MeshInstance3D.new()
 	road.name = "Road"
 	road.mesh = tool.commit()
-	road.material_override = PlaceBuilder.vertex_coloured()
+	road.material_override = PlaceBuilder.road_material()
+	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return road
 
 
@@ -580,19 +616,22 @@ static func _crossing_road(piece: Dictionary) -> MeshInstance3D:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	var at := float(piece["cross"])
+	var half := LANE * ROAD_RAGGED
 	var lat := -Route.SIDE
 	while lat < Route.SIDE - 0.01:
-		var corners := [[at - 1.6, lat], [at - 1.6, lat + 2.0], [at + 1.6, lat + 2.0], [at + 1.6, lat]]
+		var corners := [[at - half, lat], [at - half, lat + 2.0], [at + half, lat + 2.0], [at + half, lat]]
 		for k in [0, 2, 1, 0, 3, 2]:
 			var c: Array = corners[k]
 			var p := Route.spot(piece, c[0], c[1])
 			tool.set_color(PlaceBuilder.DIRT.darkened(0.1 + Terrain.noise(p * 0.4) * 0.2).srgb_to_linear())
+			tool.set_uv(Vector2((float(c[0]) - at) / half, float(c[1])))
 			tool.add_vertex(Vector3(p.x, Route.height(piece, c[0], c[1]) + 0.04, p.y))
 		lat += 2.0
 	var lane := MeshInstance3D.new()
 	lane.name = "Crossing"
 	lane.mesh = tool.commit()
-	lane.material_override = PlaceBuilder.vertex_coloured()
+	lane.material_override = PlaceBuilder.road_material()
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return lane
 
 
@@ -615,17 +654,20 @@ static func _branch_road(piece: Dictionary, branch: Array) -> MeshInstance3D:
 	for i in branch.size() - 1:
 		var a := Vector2(branch[i][0], branch[i][1])
 		var b := Vector2(branch[i + 1][0], branch[i + 1][1])
-		var across := (b - a).normalized().orthogonal() * 1.6
+		var across := (b - a).normalized().orthogonal() * LANE * ROAD_RAGGED
 		var corners := [a - across, b - across, b + across, a + across]
+		var sides := [-1.0, -1.0, 1.0, 1.0]
 		for k in [0, 2, 1, 0, 3, 2]:
 			var c: Vector2 = corners[k]
 			var p := Route.spot(piece, c.x, c.y)
 			tool.set_color(PlaceBuilder.DIRT.darkened(0.1 + Terrain.noise(p * 0.4) * 0.2).srgb_to_linear())
+			tool.set_uv(Vector2(sides[k], i * Route.STEP))
 			tool.add_vertex(Vector3(p.x, Route.height(piece, c.x, c.y) + 0.04, p.y))
 	var lane := MeshInstance3D.new()
 	lane.name = "Branch"
 	lane.mesh = tool.commit()
-	lane.material_override = PlaceBuilder.vertex_coloured()
+	lane.material_override = PlaceBuilder.road_material()
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return lane
 
 

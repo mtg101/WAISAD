@@ -113,6 +113,7 @@ func begin(the_catalogue: Dictionary, the_seed: int) -> void:
 	catalogue = the_catalogue
 	world_seed = the_seed
 	Footprint.of(catalogue.get("assets", [{}])[0], 0)  # loads the saved footprints before any thread needs them
+	Scenery.GroundCover.prepare()  # the ground's carpet of tufts and pebbles, loaded and painted here, not on a thread
 	camera = Camera3D.new()
 	camera.name = "Eye"
 	camera.fov = 62.0

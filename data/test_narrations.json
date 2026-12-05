@@ -1,5 +1,5 @@
 {
-  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice; and two misheard (a small time: a town; them in: an inn). Then a fork and a turn (ways: each segment feature, or several split by |, with its side, in order), and the same narration told where it has already happened and where it hasn't (not_built: assets that mustn't be built; state's where: where the last narration left the traveller).",
+  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice; and two misheard (a small time: a town; them in: an inn). Then a fork and a turn (ways: each segment feature, or several split by |, with its side, in order), and the same narration told where it has already happened and where it hasn't (not_built: assets that mustn't be built; state's where: where the last narration left the traveller). Then the clouds rolling in, a storm, and the sun coming out (weather can give several answers split by |: the rain easing off is clear or cloudy).",
   "narrations": [
     {
       "id": "inn_at_nightfall",
@@ -116,6 +116,24 @@
       "expect": {"kind": "arrive"}
     },
     {
+      "id": "clouds_roll_in",
+      "narration": "Clouds rolled in from the west and the whole sky turned a dull grey.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "weather": "cloudy"}
+    },
+    {
+      "id": "the_storm_breaks",
+      "narration": "Thunder cracked overhead, and the storm broke over the carriage.",
+      "state": {"time_of_day": "dusk", "weather": "rain", "travel_mode": "road"},
+      "expect": {"kind": "travel", "weather": "storm"}
+    },
+    {
+      "id": "the_sun_comes_out",
+      "narration": "By midday the sun was out and there wasn't a cloud in the sky.",
+      "state": {"time_of_day": "day", "weather": "cloudy", "travel_mode": "road"},
+      "expect": {"weather": "clear"}
+    },
+    {
       "id": "fork_by_an_oak",
       "narration": "Not long after, the road forked by an old oak, and we took the right-hand way.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
@@ -149,13 +167,13 @@
       "id": "after_the_bridge_already_crossed",
       "narration": "After we crossed the bridge, the rain eased off and the road climbed into the woods.",
       "state": {"time_of_day": "day", "weather": "rain", "travel_mode": "road", "where": "on the road, just over a stone bridge"},
-      "expect": {"kind": "travel", "weather": "clear", "not_built": ["bridge_stone", "bridge_wooden"]}
+      "expect": {"kind": "travel", "weather": "clear|cloudy", "not_built": ["bridge_stone", "bridge_wooden"]}
     },
     {
       "id": "after_the_bridge_still_to_come",
       "narration": "After we crossed the bridge, the rain eased off and the road climbed into the woods.",
       "state": {"time_of_day": "day", "weather": "rain", "travel_mode": "road", "where": "on the road through the fields"},
-      "expect": {"kind": "travel", "weather": "clear", "build": [["bridge_stone", "bridge_wooden"]]}
+      "expect": {"kind": "travel", "weather": "clear|cloudy", "build": [["bridge_stone", "bridge_wooden"]]}
     },
     {
       "id": "almost_nothing",

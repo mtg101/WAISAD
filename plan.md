@@ -23,7 +23,7 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 - Places shown with a slow turn on the spot (no player controller).
 - Journeys on rails, starting with **road by carriage**; then river, train, boat.
 - Four kinds of place from one kit: **inn, river crossing, hamlet, forest clearing**.
-- Weather: clear, rain, fog. Time of day: day, dusk, night.
+- Weather: clear, cloudy, rain, storm, fog. Time of day: day, dusk, night.
 - Generation hidden behind corners, hill crests and fog.
 - Canon: places and journeys persist and can be revisited.
 - Substitution log for assets that don't exist.
@@ -67,6 +67,7 @@ From M7's ways of travelling:
 - **No locks on the river.** The plan had meanders, banks and locks; there's no lock, since the spec has no feature for one, and adding one means a prompt change and a bench run. Recommendation: leave it.
 - **The way of travelling for an arrival is a guess** when the narration doesn't say: "the train pulled in" is by rail and "the boat came in" by water, but "we came to a hamlet" carries on the way it's going. Recommendation: leave it; the model's arrival has no mode in the spec, and words do well enough.
 - **Turns are gentle.** A turn off the road curves round a radius of about 80 m, not a corner, because the ground is laid as a strip 70 m either side of the way and a tighter curve folds it; the road you left running on ahead is what makes it read as a turn. Recommendation: leave it until play says it doesn't read; a sharp corner needs the ground laid out round the junction in its own way (a patch, not a strip).
+- **No snow, wind or a rainbow yet.** The weathers are clear, cloudy, rain, storm and fog. Snow needs more than falling flakes: white on the ground, roofs and trees, which every material would have to learn (as they learnt wetness); the painted ground and road shaders are where it would start. Recommendation: add snow with the seasons (Stage 2's time passing), and a windy day and a rainbow after rain when sound comes, since wind is mostly heard.
 - **From up high, the far country is flat and hazy.** On a ridge the ground falls away to the land, and beyond the ground built along the way the distance is one flat plane, which in the haze can look like a lake. Recommendation: leave it until play; if it jars, give the distance some low hills of its own.
 - **Things passed stand halfway along, on either side,** whatever the narration says ("an inn on the left", "the fork by an old oak"). Recommendation: next, if play wants it: a side for each thing passed, like the way's, and things at a fork standing by the junction.
 - **A viaduct's valley is hidden from far off,** under the level ground that fills the distance (it's at the height of the land), and opens up within about 110 m. Recommendation: leave it; fog and distance mostly hide it.

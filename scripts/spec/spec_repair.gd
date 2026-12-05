@@ -33,7 +33,8 @@ const TIME_SAID := ["night", "midnight", "dark", "darkness", "nightfall", "dusk"
 const FOG_SAID := ["fog", "foggy", "mist", "misty", "haze", "hazy", "murk"]
 const WEATHER_SAID := ["rain", "raining", "rained", "storm", "drizzle", "shower", "downpour", "fog", "mist", "misty",
 	"foggy", "haze", "clear", "cleared", "sunny", "sunshine", "sun", "cloud", "cloudy", "snow", "wet", "dry",
-	"thunder", "lightning"]
+	"thunder", "lightning", "overcast", "grey", "gray", "gale", "stormy", "bright", "blue", "brighten", "brightens",
+	"brightened", "clears", "clearing", "darken", "darkens", "darkened", "gloomy", "sunlit", "cloudless"]
 
 
 static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, where := "") -> Array:
