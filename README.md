@@ -26,7 +26,7 @@ Your words decide **what** is there. The world decides **what's going on** there
 | Engine | Godot 4.7, GDScript |
 | LLM | Local via [Ollama](https://ollama.com) (`llama3.1:8b` to start); NobodyWho (llama.cpp in Godot) later |
 | Embeddings | `embeddinggemma` via Ollama, for finding the nearest asset, matching places you've already made, and NPC memory |
-| Assets | One CC0 kit family; Blender for fixes |
+| Assets | [Quaternius](https://quaternius.com) (CC0), starting with the free Medieval Village MegaKit; Blender for fixes |
 | Look | Painterly, soft light, one shared shader and post-process pass |
 | Voice (later) | whisper.cpp for speech to text, Piper for NPC voices |
 

@@ -30,7 +30,9 @@ The narration now gets checked, not just parsed. Every reply is checked against 
 
 **Setting decided:** rustic pastoral with a light early-railway edge.
 
-**Next:** M2. Put the setting in the prompt, then choose the kit and build the real catalogue.
+**Kit chosen: Quaternius.** We compared Quaternius and Kenney (both CC0, which matters because the repo is public: Synty-style paid packs can't be shared). Kenney reads as top-down, isometric 3D. Quaternius looks like a village you could walk through and look up at the clocktower, and it's modular, walls and roofs that snap together, which suits building things from parts. The free tier is plenty to learn on.
+
+**Next:** M2. Put the setting in the prompt, import the free Quaternius kit, and build the inn at dusk by hand to see what's missing.
 
 ## 2026-12-04: M0, the narration console
 

@@ -33,7 +33,7 @@ Spec format and embeddings are needed for M0. The setting shapes the prompt, so 
 | Decision | Recommendation | Why |
 |---|---|---|
 | Setting | **Decided (5 Dec):** rustic pastoral with a light early-railway edge | Fits the painterly look, keeps carriage/river/train/boat all plausible, and steers players away from asking for hovercraft. |
-| Asset kit | Pick **one** CC0 low-poly medieval/village kit family (evaluate Quaternius, KayKit, Kenney) | One family avoids scale and style mismatches. Judge each under the painterly shader, not raw. |
+| Asset kit | **Decided (5 Dec): Quaternius**, starting with the free tier of the [Medieval Village MegaKit](https://quaternius.com/packs/medievalvillagemegakit.html) and their matching nature packs | Made to be seen at eye level (you could walk through it and look up at the clocktower), which suits the reveal, later walking and interiors, and sitting inside a train; modular walls and roofs suit build-from-parts. Kenney reads as top-down/isometric. Must be CC0 (or similar) because the repo is public: Synty and most paid marketplace packs can't be redistributed. Free tier is enough to learn on; Pro ($9.99, also CC0) only if the test shows key pieces missing. |
 | Spec format | JSON, enforced by Ollama's `format` (JSON schema) | Constrains the LLM to real asset IDs and known enums; easy to validate and log. |
 | Save format | JSON world file (places, journeys, seeds) | Human-readable, diffable, matches "log everything". |
 | Embeddings | `embeddinggemma` via Ollama (`/api/embed`); KTBT tried `nomic-embed-text` first and it didn't work well. Model name is a setting, and cached vectors record which model made them behind the same `LLMBackend` interface; FakeBackend returns deterministic hash-based vectors | Used for matching by meaning: asset substitution and finding places in canon in the PoC, NPC memory later. |
@@ -216,7 +216,8 @@ Each milestone ends with something you can run and a "done when" check.
 ### M2 — Kit and catalogue
 - Say the setting (rustic pastoral, light early-railway edge) in one line at the top of the prompt; bench it against `m1-repair`.
 - List every pack chosen in `LICENSE-ASSETS.md` with its source and licence.
-- Choose and import the kit. Judge each pack on its **parts** as well as its whole pieces (posts, planks, poles, cloth, roof sections, walls, barrels), since later things the kit hasn't got are built from parts (see [After the PoC](#after-the-poc-rough-order)). Replace the stub with the real `catalogue.json`: ID, description, tags (`building`, `prop`, `foliage`…), footprint, door/front direction, snap points, which place types it suits.
+- Import the free tier of Quaternius's Medieval Village MegaKit (and a matching nature pack). First test: build the inn narration's place by hand from its pieces, render it at dusk from round the corner under a rough painterly shader, and list what's missing (carts, boats, trains, small props). Those gaps get filled from other Quaternius packs, then other CC0 models that look right under the shader, then parts.
+- Houses are assembled from walls, roofs, doors and windows, so the catalogue needs **house recipes** (an inn, a cottage, a stable) as well as single pieces: the start of build-from-parts. Replace the stub with the real `catalogue.json`: ID, description, tags (`building`, `prop`, `foliage`…), footprint, door/front direction, snap points, which place types it suits.
 - Map stub IDs to real ones; re-run the M1 test narrations against the real catalogue and refresh fixtures.
 - Script that checks every catalogue entry resolves to a real scene/mesh.
 - **Done when:** a debug scene spawns every catalogue item in a grid with no errors, and the console narrations still pass.
