@@ -7,9 +7,15 @@ extends Node3D
 ## When you've arrived, the place's twist shows at the foot of the screen. F1 shows what the AI
 ## made of the last narration.
 ##
+## Everywhere you arrive is canon (M6): saved, with the road narrated on the way, in the world file,
+## and the world carries on from it next time. Narrate going back ("we went back to the inn by the
+## river") and the road goes back the way you came, to the same place, laid out the same.
+##
 ## After  --  on Godot's command line:
 ##   --fake                  answer from the fixtures (no Ollama)
-##   --seed=<n>              the world's seed (default 1)
+##   --seed=<n>              a new world's seed (default 1)
+##   --new                   start a new world (the saved one is replaced at the first narration)
+##   --world=<file>          the world file (default user://world.json; none for --say and --shots)
 ##   --say="first||second"   narrate these in turn: each after the last has been ridden out
 ##   --shots=<folder>        save a picture every --every=<seconds> (default 2) until --until=<s>, then quit
 
@@ -21,12 +27,16 @@ const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
+const WorldStore = preload("res://scripts/world/world_store.gd")
+const Recall = preload("res://scripts/world/recall.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
 
 ## Tests: start on the fake AI, and skip the warm-up wait.
 static var start_fake := false
+## Where the world's saved ("": nowhere). Tests point it somewhere of their own.
+static var world_path := "user://world.json"
 
 var state := START_STATE.duplicate()
 var journey: Journey
@@ -35,6 +45,13 @@ var service: NarrationService
 var backend: Node
 var busy := false
 var last_result := {}
+## Canon: the places made, and the road between them.
+var store: WorldStore
+## The place the traveller's at ("" on the road), and the one they're going back to ("" if none).
+var here := ""
+var going_back := ""
+
+var _arriving := {}
 
 var _entry: LineEdit
 var _status: Label
@@ -55,9 +72,17 @@ var _just_shot := false
 func _ready() -> void:
 	var world_seed := 1
 	var fake := start_fake
+	var fresh := false
+	var at := world_path
+	var chosen_world := false
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--fake":
 			fake = true
+		elif arg == "--new":
+			fresh = true
+		elif arg.begins_with("--world="):
+			at = arg.trim_prefix("--world=")
+			chosen_world = true
 		elif arg.begins_with("--seed="):
 			world_seed = int(arg.trim_prefix("--seed="))
 		elif arg.begins_with("--say="):
@@ -68,6 +93,14 @@ func _ready() -> void:
 			_every = float(arg.trim_prefix("--every="))
 		elif arg.begins_with("--until="):
 			_until = float(arg.trim_prefix("--until="))
+	if (not _said.is_empty() or _shots_dir != "") and not chosen_world:
+		at = ""
+	store = WorldStore.open("" if fresh else at, world_seed)
+	store.path = at
+	if not store.data["state"].is_empty():
+		state.merge(store.data["state"], true)
+	world_seed = store.world_seed()
+	RunLog.write("world", {"file": at, "seed": world_seed, "places": store.places().size(), "new": store.is_new()})
 	KitLoader.start()
 	atmosphere = Atmosphere.new()
 	atmosphere.time_of_day = state["time_of_day"]
@@ -98,12 +131,21 @@ func _ready() -> void:
 		service = NarrationService.new(backend)
 		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it. Say what happens next." % warm["error"]
 	else:
-		_status.text = "On the road at %s. Say what happens next: where the road goes, or where you arrive." % state["time_of_day"]
+		_status.text = _opening()
 	_entry.editable = true
 	_entry.grab_focus()
 
 
-## Narrates text: the world's time and weather follow, and the journey goes on or arrives.
+## What's said when the game's ready: a new world, or carrying on from the last place.
+func _opening() -> String:
+	var last := store.last_place()
+	if last.is_empty():
+		return "On the road at %s. Say what happens next: where the road goes, or where you arrive." % state["time_of_day"]
+	return "On the road again, from %s, at %s. Say what happens next, or go back somewhere you've been." % [WorldStore.name_of(last), state["time_of_day"]]
+
+
+## Narrates text: the world's time and weather follow, and the journey goes on, arrives, or goes
+## back somewhere it's been.
 func narrate(text: String) -> Dictionary:
 	if busy or text.strip_edges() == "":
 		return {}
@@ -123,24 +165,73 @@ func narrate(text: String) -> Dictionary:
 	state = NarrationService.state_after(state, spec)
 	atmosphere.set_state(state["time_of_day"], state["weather"], CHANGE_SECONDS)
 	journey.weather = state["weather"]
-	if str(spec.get("kind", "")) == "arrive":
-		if journey.arrive(spec["place"]):
+	store.set_state(state)
+	var narrated: Array = []
+	if spec.get("travel", null) is Dictionary:
+		narrated = spec["travel"].get("segments", [])
+	var back := {}
+	if journey.place_state in ["", "arrived"]:
+		busy = true
+		back = await Recall.find(text, store, backend, service.catalogue, here)
+		busy = false
+	if not back.is_empty():
+		_go_back(back, narrated)
+		result["back_to"] = back["place"]["id"]
+	elif str(spec.get("kind", "")) == "arrive":
+		if journey.arrive(spec["place"], store.next_seed()):
+			_arriving = {"spec": spec, "narration": text}
+			here = ""
+			going_back = ""
 			_twist.text = ""
 			_status.text = "The road goes on a little further..."
 		else:
 			_status.text = "You haven't reached the last place yet."
 	else:
-		journey.travel(spec.get("travel", {}).get("segments", []))
+		journey.travel(narrated)
+		store.add_road(narrated)
+		here = ""
 		_twist.text = ""
 		_status.text = "On the road: %s." % ", ".join(PackedStringArray(spec.get("narration_echo", [])))
 	return result
 
 
+## Back the way you came, to a place already made: any road narrated now that's more than a plain
+## stretch, then the road ridden since you were last there, in reverse.
+func _go_back(back: Dictionary, narrated: Array) -> void:
+	var made: Dictionary = back["place"]
+	var route := narrated.filter(func(s): return not (s.get("feature", "") in ["straight", "bend"] and s.get("passing", []).is_empty()))
+	route.append_array(store.route_back(made["id"]))
+	journey.travel(route)
+	store.add_road(route)
+	journey.arrive(made["spec"], int(made["seed"]))
+	here = ""
+	going_back = made["id"]
+	_twist.text = ""
+	_status.text = "Back the way you came, to %s..." % WorldStore.name_of(made)
+	_details.text += "\n[b]Going back to:[/b] %s (%s; of %d it could be, nearest in meaning %.2f), by %d stretches of road narrated before" % [made["id"], made["type"], back["candidates"], back["score"], route.size()]
+	RunLog.write("going_back", {"place": made["id"], "type": made["type"], "score": back["score"], "candidates": back["candidates"], "route": route})
+
+
 func _on_arrived(plan: Dictionary) -> void:
-	_status.text = "You've arrived: %s. Say where you go next." % str(plan["type"]).replace("_", " ")
-	if last_result.get("ok", false):
-		_twist.text = str(last_result["spec"].get("twist", ""))
 	_wait_until = _clock + 4.0
+	if going_back != "":
+		here = going_back
+		going_back = ""
+		store.visit(here)
+		_status.text = "You're back at %s. Say where you go next." % WorldStore.name_of(store.place(here))
+		return
+	_status.text = "You've arrived: %s. Say where you go next." % str(plan["type"]).replace("_", " ")
+	if _arriving.is_empty():
+		return
+	var spec: Dictionary = _arriving["spec"]
+	_twist.text = str(spec.get("twist", ""))
+	var made := store.add_place(spec, str(_arriving["narration"]), int(journey.place["seed"]))
+	_arriving = {}
+	here = made["id"]
+	store.visit(here)
+	var vectors: Array = await backend.embed([WorldStore.description(made)], "document")
+	if not vectors.is_empty():
+		store.set_embedding(made["id"], vectors[0])
 
 
 func _process(delta: float) -> void:

@@ -13,6 +13,8 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 Bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid with no keyword fallbacks; **92%** of expectations met (89% at `m2-catalogue`, 84% before M1's tuning; runs vary by about 3 points). Median **2.0 s**, worst **6.2 s** with retries; 13 of 42 retried. Implied detail 23/23, twist 23/23, weather 9/9, travel mode 9/9, substitutions caught ("asked") 11/12. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
 
+**Going back** (M6) uses only the embedding model, `embeddinggemma`: no prompt change. With a narration naming the place and saying it's a return, the right place scores about 0.62 to 0.69 cosine; two inns, one "by the water" and one "on the windy hills", were each picked correctly (`tests/llm/test_live_recall.gd`).
+
 ## Open
 
 - **"The road ran down to the river, where a stone bridge crossed beside a mill"** comes back as a journey past a bridge and a mill (0 of 3). It's a fair reading. **Recommendation:** leave it: in the game it's ridden as a journey (the bridge and mill go by), and the player's next line can stop there.

@@ -16,6 +16,20 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M6, canon: going back
+
+![The same inn twice, from two separate runs of the game: on the left, made the first time at night; on the right, the game quit and started again, the next day, after "We went back to the inn by the river."](media/2026-12-05-back-to-the-inn.webp)
+
+Where you've been stays put now. Every place you arrive at is saved, with the road you narrated on the way, and the game carries on from it next time. Above, with the live model: "As night fell we came to an inn by a river, its windows glowing", then on over a stone bridge and through the woods past a shrine to a hamlet. Then the game was quit and started again. "We went back to the inn by the river" took the carriage back past the shrine and over the bridge, over a hill crest, and down to the same inn: the same rock by the road, the same signpost, the same bridge over the same river, by daylight now.
+
+- **A place is its spec and its seed.** The layout is seeded, so a place saved as the model's spec plus the seed it was laid out with comes back exactly. Each new place gets a seed of its own, so two inns aren't the same inn.
+- **Going back needs two things:** the narration says it's a return ("back", "again", "returned", "once more"...) and names something the place has (its type, or a feature: "the inn", "the chapel"). Of the places that pass, the one nearest in meaning wins, by embeddings of each place's description and of the narration. With the live embedding model, an inn "by the water" and a lonely inn "on the windy hills" were told apart, each picked correctly. "Back on the road" goes nowhere, since every place has a road.
+- **The way back is the way you came:** the road narrated since you were last there, in reverse (eight stretches at most). The road between those stretches is made afresh, so it's the same journey, not the same tarmac.
+- **The world file** is `world.json` in Godot's user folder: the seed, the time and weather, each place, and each arrival with the road before it. It's plain JSON, so you can read where you've been.
+- **"Play WAISAD (a new world)"** in Run and Debug starts again; F5 carries on.
+
+**Next:** M7, more ways of travelling: rivers, trains and boats.
+
 ## 2026-12-05: M5, the journey and the reveal
 
 ![Riding with the live model: over a stone bridge, a hill crest hiding what's next, the inn by the river rising as the carriage comes down, and arriving](media/2026-12-05-ride-and-reveal.webp)
@@ -28,8 +42,6 @@ The game exists now. F5 puts you on a carriage seat, riding along a road at dusk
 - **Smooth.** Laying out a place used to load every model just to measure it (4 to 8 s). The sizes are saved in a file now, so it takes half a second, and kit models load in the background from the start. Planning a stretch of woods used to check every tree against every other (about 140 ms in one frame); now each checks only its neighbours. Riding, the worst frame is about 50 ms, and most are under 17.
 - **Things the kit hasn't got are noticed on journeys too.** "A ruined tower" passed on the river was never logged, because the checks only looked at what the model built. Now they also read your words: a thing named with "a" or "an" that the catalogue doesn't know is logged as wanted. On the bench that caught the tower every time, and the mill's "creaking wheel" (there's no waterwheel in the kit), with no false alarms.
 - **The console is still there** for seeing what the AI makes of a narration: "Console" in Run and Debug.
-
-**Next:** M6, canon: the places you've been stay put, and you can go back to them.
 
 ## 2026-12-05: M4, places built from narration
 

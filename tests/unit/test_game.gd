@@ -2,9 +2,12 @@ extends GdUnitTestSuite
 # gdlint: disable=max-line-length
 ## The game scene, on the fake AI: it starts on the road, an arrival sends the journey to build
 ## the place, a journey's segments join the road ahead, and the time and weather follow the words.
+## Canon: quit, start again, go back, and it's the same place.
 
 const Game = preload("res://scripts/game/game.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+
+const WORLD := "user://test_game_world.json"
 
 var game: Node3D
 
@@ -13,15 +16,35 @@ func before_test() -> void:
 	RunLog.folder = ProjectSettings.globalize_path("user://test_game_log")
 	RunLog.new_file()
 	Game.start_fake = true
-	game = auto_free(load("res://scenes/game.tscn").instantiate())
-	add_child(game)
-	while game.service == null or not game._entry.editable:
+	Game.world_path = ""
+	game = await _start()
+
+
+func _start() -> Node3D:
+	var started: Node3D = auto_free(load("res://scenes/game.tscn").instantiate())
+	add_child(started)
+	while started.service == null or not started._entry.editable:
 		await get_tree().process_frame
-	game.journey.threaded = false
+	started.journey.threaded = false
+	return started
+
+
+## Rides until the traveller's arrived (and the arrival's been saved).
+func _ride_to_arrival(on: Node3D) -> void:
+	for i in 600:
+		on.journey.finish_work()
+		on.journey.step(0.25)
+		if on.journey.place_state == "arrived":
+			break
+	for i in 3:
+		await get_tree().process_frame
 
 
 func after_test() -> void:
 	Game.start_fake = false
+	Game.world_path = "user://world.json"
+	if FileAccess.file_exists(WORLD):
+		DirAccess.remove_absolute(WORLD)
 	if FileAccess.file_exists(RunLog.path()):
 		DirAccess.remove_absolute(RunLog.path())
 	RunLog.folder = ""
@@ -56,3 +79,34 @@ func test_a_journey_joins_the_road_ahead() -> void:
 		game.journey.step(0.25)
 	var passing: Array = game.journey.history.slice(before_count).map(func(p): return p["passing"])
 	assert_bool(passing.has(["shrine"])).override_failure_message(str(game.journey.history.slice(before_count))).is_true()
+
+
+func test_quit_come_back_and_go_back_to_the_same_place() -> void:
+	Game.world_path = WORLD
+	var first: Node3D = await _start()
+	await first.narrate("As night approached the carriage pulled into an inn, just as the rain started to fall.")
+	await _ride_to_arrival(first)
+	var inn_plan: Dictionary = first.journey.place["plan"]
+	await first.narrate("We set off on the road again, winding through the woods and over a hill, passing a little shrine.")
+	await first.narrate("At dusk we came to a hamlet round a green, with a chapel and a well.")
+	await _ride_to_arrival(first)
+	assert_int(first.store.places().size()).is_equal(2)
+	var time_then: String = first.state["time_of_day"]
+	first.queue_free()
+	await get_tree().process_frame
+	# Quit, and start again: the world carries on from the hamlet.
+	var again: Node3D = await _start()
+	assert_int(again.store.places().size()).is_equal(2)
+	assert_str(again._status.text).contains("hamlet")
+	assert_str(again.state["time_of_day"]).is_equal(time_then)
+	var result: Dictionary = await again.narrate("We went back to the inn.")
+	assert_str(result.get("back_to", "")).is_equal(again.store.places()[0]["id"])
+	assert_str(again._status.text).contains("Back")
+	var so_far: int = again.journey.history.size()
+	await _ride_to_arrival(again)
+	assert_str(again._status.text).contains("back at the inn")
+	assert_array(again.journey.place["plan"]["placements"]).is_equal(inn_plan["placements"])
+	assert_int(again.store.places().size()).is_equal(2)
+	# The way back is the road narrated since the inn: the woods and the hill, with the shrine.
+	var passed: Array = again.journey.history.slice(so_far).map(func(p): return p["passing"])
+	assert_bool(passed.has(["shrine"])).is_true()

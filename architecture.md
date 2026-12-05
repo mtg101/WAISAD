@@ -29,8 +29,8 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
       │                                                   ▼
       ▼                                            ┌──────────────┐
  ┌──────────────┐                                  │ Weather/Time │  built in M3: atmosphere.gd
- │  WorldStore  │  canon: places, journeys, seeds  └──────────────┘
- └──────────────┘  (to build: M6)
+ │  WorldStore  │  canon: places, the road between └──────────────┘
+ └──────────────┘  them, seeds; Recall goes back (M6)
 ```
 
 ## Turning narration into a spec (built in M0 and M1)
@@ -178,6 +178,12 @@ The game (`scenes/game.tscn`, `scripts/game/game.gd`) is the main scene: the tra
 - **The game's screen:** the view fills the window; at the foot, a status line and the narration box (Enter to narrate), and the place's twist once you've arrived. F1 shows what the AI made of the last narration. If Ollama doesn't answer, the game says so and uses the fake AI. After `--` on the command line: `--fake`, `--seed=`, `--say="first||second"` (narrations in turn), `--shots=<folder> --every= --until=` (`tools/shot.py res://scenes/game.tscn --shots` runs it).
 - **Undeclared substitutions** (`coverage.gd`): besides features named for things the kit hasn't got, a thing named with "a" or "an" in the narration, none of whose words the catalogue knows (or are scenery, a place, the time, the weather, a person or part of a building), is logged as built from nothing ("a ruined tower", "a hovercraft"). That catches them on journeys, which have no feature names.
 
+## Canon and going back (M6)
+
+- **The world file** (`scripts/world/world_store.gd`), `user://world.json` by default, plain JSON: the world's seed; the time of day, weather and way of travelling; `places`, each `{id, type, narration, spec (its place, as built), twist, seed, embedding}`; `visits`, each arrival in order with the road narrated on the way (`route`, as the spec's segments); and `road`, what's been narrated since the last arrival. It's saved at every change. A place is rebuilt from its spec and seed: layout is seeded, so it's the same plan, tested after a save and load. `next_seed()` gives each new place a seed of its own (`SeededRng.seed_for(world seed, "place/<n>")`). `route_back(id)` is the road since the traveller was last there, reversed, at most eight segments (the four nearest each end).
+- **Going back** (`scripts/world/recall.gd`): `find(narration, store, backend, catalogue, here)` returns the place a narration goes back to, or nothing. It must say it's a return (`RETURN_WORDS`, `RETURN_PHRASES`), and name something the place has: a word of its type, its features' ids or their assets' catalogue words, not "road" or "path". Of the places that pass (never the one the traveller's at), the nearest by cosine between the narration's embedding (as a query) and the place's description's (as a document: its type, its features, the narration that made it) wins. A place with no embedding yet, or one from another model (the fake AI's are 256 long), is embedded then.
+- **In the game** (`game.gd`): the world opens at start (`--new` starts a new one, `--world=<file>` picks the file; `--say` and `--shots` runs keep theirs in memory unless given one), and the time and weather carry on. A narration is checked for a return before anything else; if it is one, the road narrated now (if it's more than a plain stretch) and the way back are queued, and the place is arrived at with its own spec and seed, whatever the model made of the narration. Otherwise an arrival gets `next_seed()`. On arriving, a new place is saved and embedded, and either way the visit's recorded.
+
 ## Where things are
 
 ```
@@ -195,6 +201,7 @@ shaders/                 # the painterly look: buildings and props, plants, glas
 scripts/
   game/                  # the game: the screen, narrating, the world's state
   journey/               # route.gd (the road ahead), scenery.gd (what's along it), journey.gd (riding and the reveal), kit_loader.gd
+  world/                 # world_store.gd (canon, saved), recall.gd (going back somewhere)
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
@@ -215,8 +222,6 @@ docs/                    # the devlog, published by GitHub Pages; media/ for its
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
 
-Still to come (see [plan.md](plan.md)): `scripts/world/` (canon: places and journeys saved).
-
 ## Decisions made
 
 | Decision | Choice | Why |
@@ -227,6 +232,7 @@ Still to come (see [plan.md](plan.md)): `scripts/world/` (canon: places and jour
 | Spec format | JSON, enforced by Ollama's `format` (a JSON schema) | Constrains the model to real asset ids and known values; easy to check and log. |
 | Embeddings | `embeddinggemma` through Ollama (KTBT found `nomic-embed-text` didn't work well) | Matching by meaning: finding places you've been (M6) and NPC memory later. Substitutions turned out not to need them: catalogue words catch those. |
 | Save format | JSON world file (places, journeys, seeds) | Human-readable, diffable, matches "log everything". |
+| Canon (5 Dec) | Save each place's spec and seed, and only the narrated road; recognise a return in code (return words, a thing the place has, then embeddings) | The layout is seeded, so spec and seed rebuild a place exactly at a few kilobytes. Code before the model: no prompt or schema change, so the bench is untouched, and a return is found the same way whatever kind the model makes the narration. |
 | Big files | Git LFS, watched by `tools/lfs_size.py` | Models and textures stay out of git's history; 10 GB free per account. |
 | Layout (5 Dec) | Score candidate spots against the relations, seeded | Simple and repeatable; the model's relations are few and loose, so trying 72 spots and keeping the best is enough for small places. Sightlines from the camera are scored, so nothing important hides behind the inn. |
 | The reveal (5 Dec) | Build the place first, then put a hiding piece of road in front of it; things rise out of the ground | Nothing can pop in while it's being built, and a slow model only lengthens the ride. Rising nearest first makes the reveal something to watch, not a cut. |

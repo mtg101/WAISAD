@@ -14,7 +14,6 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 
 | After | You'll see |
 |---|---|
-| **M6** | Places you've been stay put: quit, come back, travel back to the inn by the river, and it's the same inn. |
 | **M7** | More ways to travel: along a river, by train (a seat by the window, the world going past), by boat through fog. |
 | **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
 
@@ -34,25 +33,18 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
 
-## Next: M6, canon and revisiting
+## Next: M7, more ways of travelling
 
 Each milestone ends with something you can run and a "done when" check.
 
-- `WorldStore`: places and journeys saved with their specs and seeds; rebuilt identically on load.
-- Choose a known route to go back along.
-- Store an embedding of each place's description, so narration like "back to that inn by the river" finds the right place in canon instead of building a new one.
-- **You'll see:** the same places when you go back, even after quitting.
-- **Done when:** quit, relaunch, travel back to an earlier place, and it's the same.
-
-## Then
-
-### M7: More ways of travelling
 - River (meanders, banks, locks; hide behind bends and overhanging trees).
 - Train (cuttings, viaducts; hide in tunnels). Seen from a seat by the window: a small carriage interior, built from parts or modelled once, with the world going past outside. The next place appears in the window as the train slows.
 - Boat (open water, islands; hide in fog, show a distant silhouette first).
 - Trains, boats and animals for carriages from Quaternius's older packs, if they look right under the shader.
 - **You'll see:** river, train and boat journeys as well as the road.
 - **Done when:** each mode can link two places and reveal the second one.
+
+## Then
 
 ### Gate: is the reveal any good?
 Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
@@ -80,6 +72,12 @@ From M5's journeys:
 - **The road doesn't draw itself out.** The plan said the road would draw out as the place builds; only the things on it rise. Recommendation: leave it unless the Gate finds the reveal flat.
 - **A second arrival waits.** Narrating another arrival before reaching the first is turned down ("You haven't reached the last place yet"). Recommendation: leave it; it's rare, and the message says why.
 - **From narration to arriving takes about 35 s** (the road already built ahead, a hiding piece, then the place). Recommendation: leave it until the Gate: it feels like a journey, and shorter would mean building closer, in view.
+
+From M6's canon:
+- **Only the places and the narrated road are canon.** Going back, you pass the same things in reverse order (the shrine, the bridge), but the road between them, its bends and the scenery, is made afresh, and so is the piece that hides the place. Recommendation: leave it until the Gate shows whether anyone notices; saving every piece of road is possible (the road is seeded data) but makes the world file much bigger.
+- **Going back needs a word for it.** "Back", "again", "returned", "once more" and the like, and naming something the place has ("the inn", "the chapel"). "We came to the inn where we'd slept" with no such word builds a new inn. Recommendation: leave it until play shows misses; then ask the model whether the narration returns somewhere, in the spec.
+- **A new session starts on the road from the last place,** not at it. Recommendation: leave it; it's a ride of a few seconds back, and starting there means building it with no reveal.
+- **One world.** Starting a new one ("Play WAISAD (a new world)") replaces the old. Recommendation: leave it for the PoC.
 
 ## Risks
 

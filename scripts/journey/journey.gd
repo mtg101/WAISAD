@@ -98,28 +98,30 @@ func travel(segments: Array) -> void:
 	_segments.append_array(segments)
 
 
-## The narration arrives somewhere: lays it out and builds it, out of sight. False if a place is
-## already on its way (the traveller has to get there first).
-func arrive(spec_place: Dictionary) -> bool:
+## The narration arrives somewhere: lays it out (with the place's own seed; the world's if it has
+## none) and builds it, out of sight. False if a place is already on its way (the traveller has to
+## get there first).
+func arrive(spec_place: Dictionary, place_seed := -1) -> bool:
 	if place_state == "arrived":
 		depart()
 	if place_state != "":
 		return false
-	place = {"spec": spec_place, "seed": world_seed, "started": Time.get_ticks_msec()}
+	var layout_seed := world_seed if place_seed < 0 else place_seed
+	place = {"spec": spec_place, "seed": layout_seed, "started": Time.get_ticks_msec()}
 	place_state = "laying_out"
 	if threaded:
 		WorkerThreadPool.add_task(func():
-			var made := _lay_out_now(spec_place)
+			var made := _lay_out_now(spec_place, layout_seed)
 			_laid_out.call_deferred(made[0], made[1]))
 	else:
-		_laid_out.callv(_lay_out_now(spec_place))
+		_laid_out.callv(_lay_out_now(spec_place, layout_seed))
 	return true
 
 
 ## The plan, and the place's ground (the slow part of building it: thousands of heights), made off
 ## the main thread: [plan, ground node].
-func _lay_out_now(spec_place: Dictionary) -> Array:
-	var plan := Layout.plan(spec_place, catalogue, world_seed)
+func _lay_out_now(spec_place: Dictionary, layout_seed: int) -> Array:
+	var plan := Layout.plan(spec_place, catalogue, layout_seed)
 	return [plan, PlaceBuilder.build_ground(plan, false)]
 
 
