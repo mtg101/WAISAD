@@ -9,6 +9,10 @@ extends RefCounted
 ##   var service := NarrationService.new(backend)
 ##   var result := await service.narrate("The road winds down to a river.", state)
 
+## Each step, as it starts, in a few words for the player: "asking", "checking", "asking again (it
+## left out the well)", "keywords" (the model failed).
+signal stage(what: String, detail: String)
+
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
@@ -54,15 +58,19 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		return result
 	var chat := Prompts.messages(narration, state, catalogue)
 	var best := {}
+	var why := ""
 	for attempt in ATTEMPTS:
 		result["attempts"] = attempt + 1
+		stage.emit("asking" if attempt == 0 else "asking again", why)
 		var reply: Dictionary = await backend.ask_json(chat, schema)
 		result["ms"] += int(reply.get("ms", 0))
 		if not reply.get("ok", false):
 			result["error"] = str(reply.get("error", "the backend failed"))
+			why = result["error"]
 			if best.is_empty():
 				result["raw"] = str(reply.get("text", ""))
 			continue
+		stage.emit("checking", "")
 		var judged := judge(narration, str(reply.get("text", "")), str(state.get("where", "")))
 		if best.is_empty() or _worse(best, judged):
 			best = judged
@@ -71,12 +79,14 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 			break
 		if attempt + 1 < ATTEMPTS:
 			chat = _with_feedback(chat, judged["raw"], problems)
+			why = _in_brief(judged)
 
 	if not best.is_empty():
 		result.merge(best, true)
 	if not result["ok"]:
 		if result["error"] == "":
 			result["error"] = "The reply didn't fit the schema."
+		stage.emit("keywords", str(result["error"]))
 		var spec := FallbackSpec.build(narration, state, catalogue)
 		result.merge(judge(narration, JSON.stringify(spec, "", false)), true)
 		result["source"] = "fallback"
@@ -171,6 +181,15 @@ static func _worse(kept: Dictionary, new: Dictionary) -> bool:
 		return new["ok"]
 	var count := func(r): return r["schema_problems"].size() + r["rule_problems"].size() + r["coverage_problems"].size()
 	return count.call(new) < count.call(kept)
+
+
+## What was wrong with a reply, in a few words for the player: "it left out the well".
+static func _in_brief(judged: Dictionary) -> String:
+	if not judged["missing"].is_empty():
+		return "it left out " + ", ".join(PackedStringArray(judged["missing"].slice(0, 3)))
+	if not judged["schema_problems"].is_empty():
+		return "its answer wasn't in the right form"
+	return "its answer broke a rule"
 
 
 static func _with_feedback(chat: Array, reply: String, problems: Array) -> Array:

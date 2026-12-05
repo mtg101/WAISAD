@@ -197,3 +197,39 @@ func test_the_right_stick_turns_the_head_where_it_stays_until_recentred() -> voi
 	for i in 60:
 		journey.step(0.05)
 	assert_float(rad_to_deg((-journey.camera.global_transform.basis.z).angle_to(-journey._base.z))).is_less(1.0)
+
+
+func test_the_traveller_hurries_to_a_ready_place_but_not_through_the_reveal() -> void:
+	assert_bool(journey.hurrying()).is_false()
+	journey.arrive(_place("hamlet_green"))
+	journey.finish_work()
+	var fastest := 0.0
+	var at_reveal := -1.0
+	var progress_seen := {}
+	for i in 600:
+		journey.finish_work()
+		journey.step(0.25)
+		fastest = maxf(fastest, journey.speed)
+		progress_seen[journey.arrival_progress()["state"]] = true
+		if journey.place_state == "revealing" and at_reveal < 0.0:
+			at_reveal = journey.speed
+		if journey.place_state == "arrived":
+			break
+	assert_float(fastest).is_greater(Journey.SPEED * 1.3)
+	assert_float(at_reveal).is_less_equal(Journey.SPEED + 0.01)
+	assert_str(journey.place_state).is_equal("arrived")
+	assert_str(str(journey.arrival_progress()["type"])).is_equal("hamlet")
+
+
+func test_narrated_road_is_not_hurried() -> void:
+	journey.travel([{"feature": "straight", "scenery": ["meadow"], "passing": []}, {"feature": "straight", "scenery": ["meadow"], "passing": []}])
+	journey.arrive(_place("hamlet_green"))
+	journey.finish_work()
+	assert_bool(journey.arrival_progress().get("after_road", false)).is_true()
+	for i in 400:
+		journey.finish_work()
+		journey.step(0.25)
+		if journey._riding_narrated():
+			assert_bool(journey.hurrying()).is_false()
+		if journey.place_state == "attached":
+			break

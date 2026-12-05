@@ -58,7 +58,7 @@ const TIME_LOOKS := {
 ## Clear was a third clouded until M8 ("we're in Manchester: there are always clouds"): a few small
 ## ones now.
 const WEATHER_LOOKS := {
-	"clear": {"gloom": 0.0, "overcast": 0.0, "cloud_cover": 0.14, "sun_dim": 1.0, "fog_add": 0.0, "fog_sky": 0.0, "mist": 0.0, "stars_seen": 1.0, "rain": 0.0, "wetness": 0.0, "wind": 0.3, "lightning": 0.0},
+	"clear": {"gloom": 0.0, "overcast": 0.0, "cloud_cover": 0.1, "sun_dim": 1.0, "fog_add": 0.0, "fog_sky": 0.0, "mist": 0.0, "stars_seen": 1.0, "rain": 0.0, "wetness": 0.0, "wind": 0.3, "lightning": 0.0},
 	"cloudy": {"gloom": 0.14, "overcast": 0.5, "cloud_cover": 0.85, "sun_dim": 0.3, "fog_add": 0.004, "fog_sky": 0.1, "mist": 0.0, "stars_seen": 0.15, "rain": 0.0, "wetness": 0.0, "wind": 0.55, "lightning": 0.0},
 	"rain": {"gloom": 0.35, "overcast": 0.6, "cloud_cover": 0.95, "sun_dim": 0.35, "fog_add": 0.018, "fog_sky": 0.3, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 0.9, "lightning": 0.0},
 	"storm": {"gloom": 0.55, "overcast": 0.7, "cloud_cover": 1.0, "sun_dim": 0.2, "fog_add": 0.024, "fog_sky": 0.4, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 1.0, "lightning": 1.0},

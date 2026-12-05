@@ -30,10 +30,18 @@ const Painterly = preload("res://scripts/look/painterly.gd")
 const Vehicles = preload("res://scripts/journey/vehicles.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
-## Metres a second (a brisk carriage), and how far ahead the road is built and behind it's kept.
+## Metres a second (a brisk carriage), and how far ahead the road is built and behind it's kept
+## (ahead: it was 130 m, but a piece is added whole once there's less, so there was often 200 m in
+## hand, and a place waited behind it all: M8).
 const SPEED := 10.0
-const AHEAD := 130.0
+const AHEAD := 100.0
 const BEHIND := 80.0
+## Once a place is built and waiting, the traveller hurries along the road that isn't narrated (this
+## many times as fast), easing back to the usual speed this far before it comes into view, so the
+## reveal isn't rushed. Braking to a stop there, metres a second each second.
+const HURRY := 1.7
+const EASE_BEFORE := 45.0
+const BRAKE := 2.0
 ## The traveller's eye above the road, on the carriage's seat (other modes: Route.EYE).
 const EYE := 2.4
 ## Milliseconds a frame the building may take.
@@ -169,9 +177,19 @@ func progress(said: int) -> Dictionary:
 
 
 ## How far along the arrival is: {"state": place_state, "metres": to where it comes into view, once
-## it's in the way (INF before)}.
+## it's in the way (INF before), "built" and "things": how many of its things are built so far, of
+## how many, "type": what it is, "road": metres of road built before it and "after_road": whether that's
+## narrated road it waits for (while it's ready)}.
 func arrival_progress() -> Dictionary:
-	return {"state": place_state, "metres": _reveal_at - travelled if place_state == "attached" else INF}
+	var out := {"state": place_state, "metres": _reveal_at - travelled if place_state == "attached" else INF, "built": 0, "things": 0, "type": "", "road": 0.0}
+	if place.has("plan"):
+		out["things"] = (place["plan"]["placements"] as Array).size()
+		out["built"] = (place.get("things", []) as Array).size()
+		out["type"] = str(place["plan"]["type"]).replace("_", " ")
+	if place_state == "ready":
+		out["road"] = maxf(0.0, path_length() - travelled)
+		out["after_road"] = has_road_queued() or _riding_narrated()
+	return out
 
 
 ## The way's mode at a distance along the path.
@@ -289,8 +307,10 @@ func pieces() -> Array:
 
 func _move(delta: float) -> void:
 	var target := SPEED
+	if hurrying():
+		target = SPEED * HURRY
 	if stop_at != INF:
-		target = SPEED * clampf((stop_at - travelled) / 22.0, 0.12, 1.0)
+		target = minf(target, maxf(sqrt(2.0 * BRAKE * maxf(stop_at - travelled, 0.0)), 0.8))
 	speed = move_toward(speed, target, delta * 3.0)
 	if stop_at != INF and travelled >= stop_at - 0.05:
 		travelled = stop_at
@@ -306,6 +326,28 @@ func _move(delta: float) -> void:
 	travelled += speed * delta
 	if place_state == "attached" and travelled >= _reveal_at:
 		_start_reveal()
+
+
+## Whether the traveller's hurrying on to a place that's ready: on road nobody narrated, and not
+## yet near where it comes into view.
+func hurrying() -> bool:
+	if place_state == "ready":
+		return not _riding_narrated()
+	if place_state == "attached":
+		return travelled < _reveal_at - EASE_BEFORE and not _riding_narrated()
+	return false
+
+
+func _riding_narrated() -> bool:
+	for record in _pieces:
+		if record["kind"] == "piece" and float(record["start"]) <= travelled and travelled < float(record["end"]):
+			return int(record.get("said", -1)) >= 0
+	return false
+
+
+## Whether there's narrated road still to be built (it's ridden after the place, if one's in the way).
+func has_road_queued() -> bool:
+	return not _segments.is_empty()
 
 
 ## Builds road ahead until there's enough; puts a ready place in, behind something that hides it.

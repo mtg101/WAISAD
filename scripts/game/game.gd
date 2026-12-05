@@ -12,7 +12,10 @@ extends Node3D
 ## river") and the road goes back the way you came, to the same place, laid out the same.
 ##
 ## Above the box, the last few narrations: what the storyteller made of each, and where it's got to
-## (coming up in so many metres, being ridden, being built out of sight, round the next corner...).
+## (with the storyteller, waiting its turn, coming up in so many metres, being ridden, being built
+## out of sight, round the next corner...). While the storyteller's working, the line above the box
+## says what it's doing and for how long. Say something else meanwhile and it waits its turn: the
+## storyteller takes narrations one at a time, in order (M8).
 ##
 ## Narrate out loud (M8): hold Alt, or a controller's top face button, say it, and let go. What was
 ## heard shows in the box for a moment before it's sent (type to change it first). Esc (or the
@@ -55,7 +58,13 @@ const WAYS := {"road": "by road", "river": "by river", "rail": "by train", "sea"
 ## How far the right stick must go before the view turns (so a stick resting off-centre doesn't).
 const LOOK_DEAD_ZONE := 0.2
 ## How many narrations the list above the box shows.
-const STORY_LINES := 3
+const STORY_LINES := 4
+## How long the traveller stays at a place before going on, when the road after it was narrated
+## on the way there.
+const STAY_SECONDS := 8.0
+## What the storyteller's doing, by NarrationService's stage (and looking for a place gone back to).
+const STAGES := {"asking": "The storyteller is reading it", "asking again": "Asking the storyteller again", "checking": "Checking what it made of it",
+	"keywords": "The storyteller failed: building it from your keywords", "recalling": "Looking for somewhere you've been that it means"}
 const ON_THE := {"road": "On the road", "river": "On the river", "rail": "On the train", "sea": "At sea"}
 
 ## Tests: start on the fake AI, and skip the warm-up wait.
@@ -85,11 +94,24 @@ var recorder: Recorder
 ## "" until the speech backend's warmed up, then "ready", or why it isn't.
 var speech_state := ""
 
-## The last few narrations, for the list above the box: {said, made, kind ("travel", "arrive",
-## "back", "failed", "refused"), journey (travel()'s number), done}.
+## The last few narrations, for the list above the box: {said, made, kind ("thinking", "waiting",
+## "travel", "arrive", "back", "failed", "refused"), journey (travel()'s number), done, at (sent)}.
 var story: Array = []
 
 var _arriving := {}
+## Narrations said while the storyteller was busy, in order (their story entries).
+var _queue: Array = []
+## What was said, after a place still on its way, to do after it: in order, each {entry, spec, text,
+## narrated (road), state (the time and weather it brings), arrive (whether it's a place)}.
+var _held: Array = []
+## What the storyteller's doing now (STAGES), why (asking again), and since when.
+var _stage := ""
+var _stage_detail := ""
+var _stage_since := 0.0
+## Hearing what was said (whisper's working).
+var _hearing := false
+## When the traveller goes on from a place, if the road after it's been narrated already (INF: not).
+var _go_on_at := INF
 var _ptt := PushToTalk.new()
 ## What was heard, and when it's sent (INF: not waiting to send).
 var _heard := ""
@@ -166,7 +188,7 @@ func _ready() -> void:
 	else:
 		backend = OllamaBackend.new()
 	add_child(backend)
-	service = NarrationService.new(backend)
+	_use_service(NarrationService.new(backend))
 	journey.catalogue = service.catalogue
 	settings = Settings.load_from()
 	recorder = Recorder.new()
@@ -188,7 +210,7 @@ func _ready() -> void:
 		backend.queue_free()
 		backend = FakeBackend.new()
 		add_child(backend)
-		service = NarrationService.new(backend)
+		_use_service(NarrationService.new(backend))
 		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it. Say what happens next." % warm["error"]
 	else:
 		_status.text = _opening()
@@ -204,75 +226,181 @@ func _opening() -> String:
 	return "On the road again, from %s, at %s. Say what happens next, or go back somewhere you've been." % [WorldStore.name_of(last), state["time_of_day"]]
 
 
+func _use_service(with_service: NarrationService) -> void:
+	service = with_service
+	service.stage.connect(_on_stage)
+
+
+func _on_stage(what: String, detail: String) -> void:
+	_stage = what
+	_stage_detail = detail
+	_stage_since = _clock
+
+
 ## Narrates text: the world's time and weather follow, and the journey goes on, arrives, or goes
-## back somewhere it's been.
-func narrate(text: String) -> Dictionary:
-	if busy or text.strip_edges() == "":
+## back somewhere it's been. If the storyteller's busy with one already, it waits its turn
+## ({"queued": true}); each is sent when the one before is done.
+func narrate(text: String, entry := {}) -> Dictionary:
+	if text.strip_edges() == "":
 		return {}
 	_send_at = INF
+	if _entry.text == text:
+		_entry.text = ""
+	if busy:
+		_queue.append(_tell(text, "", "waiting"))
+		_status.text = "Got it: that's next, once the storyteller's finished the one before."
+		return {"queued": true}
+	if entry.is_empty():
+		entry = _tell(text, "", "thinking")
+	var result := await _narrate_now(text, entry)
+	if not _queue.is_empty():
+		var next: Dictionary = _queue.pop_front()
+		narrate.call_deferred(str(next["said"]), next)
+	return result
+
+
+func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	busy = true
-	_entry.editable = false
-	_status.text = "..."
+	entry["kind"] = "thinking"
+	entry["at"] = _clock
+	_on_stage("asking", "")
 	var result: Dictionary = await service.narrate(text, state)
 	last_result = result
 	busy = false
-	_entry.editable = true
-	_entry.text = ""
+	_stage = ""
 	_show_details(result)
 	if not result["ok"]:
 		_status.text = "The storyteller didn't catch that: try saying it another way."
-		_tell(text, "not understood: nothing changes", "failed")
+		_settle(entry, "not understood: nothing changes", "failed")
 		return result
 	var spec: Dictionary = result["spec"]
 	state = NarrationService.state_after(state, spec)
-	atmosphere.set_state(state["time_of_day"], state["weather"], CHANGE_SECONDS)
-	journey.weather = state["weather"]
 	store.set_state(state)
 	var narrated: Array = []
 	var mode := ""
 	if spec.get("travel", null) is Dictionary:
 		mode = str(spec["travel"].get("mode", ""))
 		narrated = spec["travel"].get("segments", []).map(func(each): return _with_mode(each, mode))
+	var arriving := str(spec.get("kind", "")) == "arrive"
+	# Another place said before the one on its way is reached, or anything after that: held, and
+	# done in order after a look round (its time and weather too).
+	if not _held.is_empty() or (arriving and not journey.place_state in ["", "arrived"]):
+		var before := _last_place_said()
+		var hold := {"entry": entry, "spec": spec, "text": text, "narrated": narrated, "state": state.duplicate(), "arrive": arriving}
+		_held.append(hold)
+		entry["held"] = true
+		entry["after"] = before
+		_settle(entry, _made_of(text, result, spec, state), "arrive" if arriving else "travel")
+		_status.text = "Got it: after the %s, %s." % [before, "on to the next place" if arriving else "that road"]
+		return result
+	_show_weather(state)
 	var back := {}
 	if journey.place_state in ["", "arrived"]:
 		busy = true
+		_on_stage("recalling", "")
 		back = await Recall.find(text, store, backend, service.catalogue, here)
 		busy = false
+		_stage = ""
 	if not back.is_empty():
 		_go_back(back, narrated)
 		state["where"] = "on the way back to " + WorldStore.name_of(back["place"])
 		result["back_to"] = back["place"]["id"]
-		_tell(text, "back to %s, the way you came" % WorldStore.name_of(back["place"]), "back")
-	elif str(spec.get("kind", "")) == "arrive":
-		if journey.arrive(spec["place"], store.next_seed(), FallbackSpec.mode_named(text)):
-			_arriving = {"spec": spec, "narration": text}
-			here = ""
-			going_back = ""
-			_twist.text = ""
-			_status.text = GOING_ON.get(journey.mode_ahead() if FallbackSpec.mode_named(text) == "" else FallbackSpec.mode_named(text), GOING_ON["road"])
-			_tell(text, _made_of(text, result, spec, state), "arrive")
-		else:
-			_status.text = "You haven't reached the last place yet."
-			_tell(text, "not yet: you haven't reached the last place", "refused")
+		_settle(entry, "back to %s, the way you came" % WorldStore.name_of(back["place"]), "back")
+	elif arriving:
+		_settle(entry, _made_of(text, result, spec, state), "arrive")
+		_start_arrival(spec, text)
 	else:
-		var said := journey.travel(narrated)
-		_tell(text, _made_of(text, result, spec, state), "travel", said)
-		store.add_road(narrated)
-		here = ""
-		_twist.text = ""
+		# Road narrated while a place is on its way: before it, if it's not in the way yet (it
+		# waits), or after it (ridden once you've looked round).
+		var coming := journey.arrival_progress()
+		var when := ""
+		if str(coming["state"]) in ["laying_out", "building", "ready"]:
+			when = " (before the %s: it waits)" % coming["type"] if coming["type"] != "" else " (before the place: it waits)"
+		elif str(coming["state"]) in ["attached", "revealing"]:
+			when = " (after the %s)" % coming["type"]
+		_settle(entry, _made_of(text, result, spec, state) + when, "travel")
+		_start_road(entry, narrated)
 		_status.text = "%s: %s." % [ON_THE.get(mode, ON_THE["road"]), ", ".join(PackedStringArray(spec.get("narration_echo", [])))]
 	return result
 
 
-## A narration, at the top of the list above the box (the last few are kept).
-func _tell(said: String, made: String, kind: String, journey_number := -1) -> void:
-	for entry in story:
-		if kind in ["arrive", "back"] and entry["kind"] in ["arrive", "back"]:
-			entry["done"] = true
-	story.append({"said": said, "made": made, "kind": kind, "journey": journey_number, "done": false})
+func _show_weather(now: Dictionary) -> void:
+	atmosphere.set_state(now["time_of_day"], now["weather"], CHANGE_SECONDS)
+	journey.weather = now["weather"]
+
+
+func _start_arrival(spec: Dictionary, text: String) -> void:
+	journey.arrive(spec["place"], store.next_seed(), FallbackSpec.mode_named(text))
+	_arriving = {"spec": spec, "narration": text}
+	here = ""
+	going_back = ""
+	_go_on_at = INF
+	_twist.text = ""
+	_status.text = GOING_ON.get(journey.mode_ahead() if FallbackSpec.mode_named(text) == "" else FallbackSpec.mode_named(text), GOING_ON["road"])
+
+
+func _start_road(entry: Dictionary, narrated: Array) -> void:
+	entry["journey"] = journey.travel(narrated)
+	store.add_road(narrated)
+	here = ""
+	_twist.text = ""
+
+
+## The place the traveller's on the way to, or the last one held after it ("the hamlet").
+func _last_place_said() -> String:
+	for i in range(_held.size() - 1, -1, -1):
+		if _held[i]["arrive"]:
+			return str(_held[i]["spec"]["place"].get("type", "place")).replace("_", " ")
+	var coming := str(journey.arrival_progress()["type"])
+	if coming == "" and not _arriving.is_empty():
+		coming = str(_arriving["spec"]["place"].get("type", "place")).replace("_", " ")
+	return coming if coming != "" else "place"
+
+
+## After a look round: what was said on the way here, in order, up to and including the next place.
+func _go_on() -> void:
+	if _held.is_empty():
+		journey.depart()
+		here = ""
+		_twist.text = ""
+		_status.text = GOING_ON.get(journey.mode_ahead(), GOING_ON["road"])
+		return
+	while not _held.is_empty():
+		var hold: Dictionary = _held.pop_front()
+		var entry: Dictionary = hold["entry"]
+		entry["held"] = false
+		_show_weather(hold["state"])
+		if hold["arrive"]:
+			for other in story:
+				if other != entry and other["kind"] in ["arrive", "back"]:
+					other["done"] = true
+			_start_arrival(hold["spec"], str(hold["text"]))
+			break
+		_start_road(entry, hold["narrated"])
+		if journey.place_state == "arrived":
+			journey.depart()
+		_status.text = GOING_ON.get(journey.mode_ahead(), GOING_ON["road"])
+	_show_story()
+
+
+## A narration, at the foot of the list above the box (the last few are kept): its entry.
+func _tell(said: String, made: String, kind: String) -> Dictionary:
+	var entry := {"said": said, "made": made, "kind": kind, "journey": -1, "done": false, "at": _clock}
+	story.append(entry)
 	while story.size() > STORY_LINES:
 		story.pop_front()
-	RunLog.write("story", {"said": said, "made": made, "kind": kind})
+	_show_story()
+	return entry
+
+
+## What the storyteller made of a narration, now it's done.
+func _settle(entry: Dictionary, made: String, kind: String) -> void:
+	for other in story:
+		if other != entry and kind in ["arrive", "back"] and other["kind"] in ["arrive", "back"] and not entry.get("held", false):
+			other["done"] = true
+	entry["made"] = made
+	entry["kind"] = kind
+	RunLog.write("story", {"said": entry["said"], "made": made, "kind": kind})
 	_show_story()
 
 
@@ -330,7 +458,10 @@ func _show_story() -> void:
 		var said: String = entry["said"]
 		if said.length() > 60:
 			said = said.left(57) + "..."
-		lines.append("\"%s\"  →  %s  (%s)" % [said, entry["made"], _where(entry)])
+		if entry["made"] == "":
+			lines.append("\"%s\"  →  %s" % [said, _where(entry)])
+		else:
+			lines.append("\"%s\"  →  %s  (%s)" % [said, entry["made"], _where(entry)])
 	_story_label.text = "\n".join(PackedStringArray(lines))
 
 
@@ -338,8 +469,14 @@ func _show_story() -> void:
 func _where(entry: Dictionary) -> String:
 	if entry["done"]:
 		return "done"
+	if entry.get("held", false):
+		return "after the %s, once you've looked round" % entry["after"]
 	var out := ""
 	match str(entry["kind"]):
+		"thinking":
+			return "with the storyteller, %d s" % int(_clock - float(entry["at"]))
+		"waiting":
+			return "waiting its turn: the storyteller takes them one at a time"
 		"failed", "refused":
 			out = "skipped"
 		"travel":
@@ -364,14 +501,18 @@ static func _where_on_the_way(way: Dictionary) -> String:
 
 static func _where_the_place_is(place_now: Dictionary) -> String:
 	match str(place_now["state"]):
-		"laying_out", "building":
-			return "being built, out of sight"
+		"laying_out":
+			return "being laid out, out of sight"
+		"building":
+			return "being built out of sight: %d of %d things" % [int(place_now["built"]), int(place_now["things"])]
 		"ready":
-			return "built; after the way already narrated"
+			if place_now.get("after_road", false):
+				return "built; it comes after the road you narrated before it"
+			return "built; hurrying on to it"
 		"attached":
-			return "comes into view in %d m" % int(place_now["metres"])
+			return "hidden ahead: in view in %d m" % int(place_now["metres"])
 		"revealing":
-			return "coming into view"
+			return "rising into view"
 	return "arrived"
 
 
@@ -402,13 +543,18 @@ func _go_back(back: Dictionary, narrated: Array) -> void:
 
 func _on_arrived(plan: Dictionary) -> void:
 	_wait_until = _clock + 4.0
+	var going_on := ""
+	if journey.has_road_queued() or not _held.is_empty():
+		# What comes after it was narrated on the way here: look round, then go on.
+		_go_on_at = _clock + STAY_SECONDS
+		going_on = " Going on in %d s: you've said what's next." % int(STAY_SECONDS)
 	if going_back != "":
 		here = going_back
 		going_back = ""
 		store.visit(here)
-		_status.text = "You're back at %s. Say where you go next." % WorldStore.name_of(store.place(here))
+		_status.text = ("You're back at %s." % WorldStore.name_of(store.place(here))) + (going_on if going_on != "" else " Say where you go next.")
 		return
-	_status.text = "You've arrived: %s. Say where you go next." % str(plan["type"]).replace("_", " ")
+	_status.text = ("You've arrived: %s." % str(plan["type"]).replace("_", " ")) + (going_on if going_on != "" else " Say where you go next.")
 	if _arriving.is_empty():
 		return
 	var spec: Dictionary = _arriving["spec"]
@@ -459,8 +605,8 @@ func _warm_speech() -> void:
 
 ## Push to talk pressed: listen (unless the storyteller's busy, or there's nothing to listen with).
 func start_listening() -> void:
-	if busy:
-		_status.text = "Wait for the storyteller to finish, then say it."
+	if _hearing:
+		_status.text = "Still hearing the last one: a moment."
 		return
 	if speech_state != "ready":
 		_status.text = "Voice isn't working (%s): type it instead. Esc for options." % ("still starting" if speech_state == "starting" else speech_state)
@@ -494,10 +640,10 @@ func stop_listening(send: bool) -> void:
 
 ## Words from a recording, into the narration box; sent after heard_seconds unless they're changed.
 func hear(wav: PackedByteArray, seconds := 0.0, loudest := 0.0) -> void:
-	busy = true
+	_hearing = true
 	_status.text = "Hearing..."
 	var heard: Dictionary = await speech.transcribe(wav)
-	busy = false
+	_hearing = false
 	RunLog.write("heard", {"backend": speech.describe(), "ok": heard["ok"], "text": heard["text"], "error": heard["error"], "ms": heard["ms"], "seconds": seconds, "peak": loudest})
 	if not heard["ok"]:
 		_status.text = "Couldn't hear that (%s): say it again, or type it." % heard["error"]
@@ -579,8 +725,18 @@ func _process(delta: float) -> void:
 		_show_story()
 	if _clock >= _send_at:
 		_send_at = INF
-		if _entry.text == _heard and not busy:
+		if _entry.text == _heard:
 			narrate(_heard)
+	if busy and _stage != "":
+		var doing: String = STAGES.get(_stage, _stage)
+		if _stage_detail != "":
+			doing += " (%s)" % _stage_detail
+		var waiting := " %d more waiting." % _queue.size() if not _queue.is_empty() else ""
+		_status.text = "%s... %d s.%s" % [doing, int(_clock - _stage_since), waiting]
+	if _clock >= _go_on_at:
+		_go_on_at = INF
+		if journey.place_state == "arrived":
+			_go_on()
 	atmosphere.extra_fog = journey.fog_amount()
 	if _clock > 3.0 and not _just_shot:
 		_worst_frame = maxf(_worst_frame, delta)

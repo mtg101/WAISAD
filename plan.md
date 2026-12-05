@@ -32,10 +32,6 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, map/storybook, generated assets. (Voice narration, push to talk, came in early: M8.)
 
-## Watch for: the stutter
-
-A stutter every few seconds while riding was seen in play on 5 Dec, and was gone the next time (after the M8 commits; nothing was done to it, so the cause isn't known). If it comes back: the run log and Godot's profiler (building a piece's things a few a frame, freeing what's behind, the work queue, shaders compiling the first time a model's seen). A hitch at the corner would spoil the reveal, so it's worth fixing before the Gate.
-
 ## Gate: is the reveal any good?
 The last step of the proof of concept: everything in its scope is built. Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
 
@@ -59,8 +55,7 @@ From M4's places:
 From M5's journeys:
 - **Leaving a place with no bridge crosses the water.** Where the road stops at a river (a ferry), setting off again carries the traveller straight over the water, as if on the ferry, with no boat. Recommendation: leave it until the Gate; making it a real crossing means the place's river and the way joining up.
 - **The road doesn't draw itself out.** The plan said the road would draw out as the place builds; only the things on it rise. Recommendation: leave it unless the Gate finds the reveal flat.
-- **A second arrival waits.** Narrating another arrival before reaching the first is turned down ("You haven't reached the last place yet"). Recommendation: leave it; it's rare, and the message says why.
-- **From narration to arriving takes about 35 s** (the road already built ahead, a hiding piece, then the place). Recommendation: leave it until the Gate: it feels like a journey, and shorter would mean building closer, in view.
+- **From the model's answer to arriving takes about 22 s** (was 31 s: the road built ahead, the hiding piece, the reveal and stopping). Recommendation: see how it feels at the Gate before cutting further; shorter still would mean building closer, in view.
 
 From M7's ways of travelling:
 - **Arriving by water or rail, you step off at the place's edge and go on in at a carriage's pace,** gliding up from the jetty or the platform. Recommendation: leave it until the Gate; walking would want a slower pace and a step down from the boat.

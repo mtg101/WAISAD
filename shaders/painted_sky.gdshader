@@ -66,7 +66,10 @@ void sky() {
 	if (up > 0.0) {
 		vec2 at = d.xz / (up + 0.12) * 0.6 + vec2(TIME * 0.004, TIME * 0.0015);
 		float shape = sky_fbm(at);
-		float cover = smoothstep(1.0 - cloud_cover - 0.08, 1.0 - cloud_cover + 0.12, shape + 0.25);
+		// Little cover means little cloud: the shape's lift shrinks with it, and none at all is none
+		// (a "clear" sky at 0.14 was still a quarter cloud, mostly low down: M8).
+		float cover = smoothstep(1.0 - cloud_cover - 0.08, 1.0 - cloud_cover + 0.12, shape + 0.25 * smoothstep(0.0, 0.5, cloud_cover));
+		cover *= smoothstep(0.0, 0.08, cloud_cover);
 		// Light from the sun's side: compare with a sample shifted toward it, in two flat-ish tones.
 		float toward = sky_fbm(at + toward_light.xz * 0.08);
 		float lit = smoothstep(-0.04, 0.06, toward - shape + 0.02);
