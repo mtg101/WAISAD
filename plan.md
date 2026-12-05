@@ -92,18 +92,34 @@ From M5's journeys:
 | Layout looks random or cramped | Simple constraint scoring first, tune against the four place types; keep places small. |
 | Reveal feels flat | It's the whole point: the Gate exists to catch this before people and agents are built. |
 
-## After the PoC (rough order)
+## After the PoC: three stages
 
-1. **People in places:** LLM agents built from `people_hints`, with goals, secrets and memory of you. Memories are stored as short text entries with embeddings; when you talk to someone, the most relevant ones (by similarity, recency and importance) are pulled into their prompt, so the 8B model's small context window isn't a limit.
-2. **A director** that stirs things up: arrivals, clashing goals, returning grudges and promises.
-3. **Player controller and interiors.**
-4. **Wilderness, events, time passing, thresholds.**
-5. **Voice:** whisper.cpp in, Piper for NPC voices; separate narrate/speak modes.
-6. **Payoffs:** hand-drawn map, storybook, returning home to changes.
-7. **NobodyWho backend** (llama.cpp inside Godot) as an alternative to Ollama.
-8. **Things built from parts** ("said and done": what you name gets made). When the kit hasn't got a whole piece, build it from a recipe of parts before falling back to the nearest piece: a tent is two poles, a ridge pole and cloth over them; a tower is walls stacked under a roof. The order becomes: whole piece, then a recipe, then the nearest piece (logged as wanted). Recipes are hand-written at first; later the LLM proposes them and code checks them, as with specs. The M4 builder places a recipe's parts the same way it places a place's buildings, so a recipe is a very small place. The substitution log says which recipes to write first.
-9. **Background generation of missing assets** from the substitution log, for what parts can't make.
-10. **Releases** with exported builds, once there's a way to ship or point at the model.
+In this order, each finished before the next. Within a stage the order is rough.
+
+### Stage 1: Voice narration
+Narrate out loud instead of typing.
+- whisper.cpp for speech to text, running locally, feeding the same narration → spec path as typing.
+- Push to talk (or a key held down) to start with; what was heard shown as text, so a mishearing can be fixed before it's built.
+- Typing stays, for testing and for anyone who'd rather.
+
+### Stage 2: Improving the uninhabited world
+Still no people: make the world itself richer to narrate and to be in.
+- **Player controller and interiors:** get out and walk round a place; go inside buildings.
+- **Things built from parts** ("said and done": what you name gets made). When the kit hasn't got a whole piece, build it from a recipe of parts before falling back to the nearest piece: a tent is two poles, a ridge pole and cloth over them; a tower is walls stacked under a roof. The order becomes: whole piece, then a recipe, then the nearest piece (logged as wanted). Recipes are hand-written at first; later the LLM proposes them and code checks them, as with specs. The M4 builder places a recipe's parts the same way it places a place's buildings, so a recipe is a very small place. The substitution log says which recipes to write first.
+- **More kit:** the packs for the kit gaps (boats, horses and the like; see Issues), if the Gate showed they matter.
+- **Background generation of missing assets** from the substitution log, for what parts can't make.
+- **Wilderness, events, time passing, thresholds.**
+- **Payoffs:** hand-drawn map, storybook.
+
+### Stage 3: Adding NPCs
+- **People in places:** LLM agents built from `people_hints`, with goals, secrets and memory of you. Memories are stored as short text entries with embeddings; when you talk to someone, the most relevant ones (by similarity, recency and importance) are pulled into their prompt, so the 8B model's small context window isn't a limit.
+- **Talking to people:** by voice, with Piper for their voices; separate modes for narrating and speaking to someone (two buttons, or inferred from how it's phrased).
+- **A director** that stirs things up: arrivals, clashing goals, returning grudges and promises.
+- **Returning home to changes:** places you go back to have moved on, and the people there remember you.
+
+### Whenever it's needed
+- **NobodyWho backend** (llama.cpp inside Godot) as an alternative to Ollama.
+- **Releases** with exported builds, once there's a way to ship or point at the model.
 
 ## Open questions (from the concept)
 

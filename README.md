@@ -78,7 +78,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 ## Roadmap
 
 - **Proof of concept:** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
-- **Then:** people as LLM agents with memory, a director that stirs things up, walking and interiors, voice, a hand-drawn map and a storybook of your journey.
+- **Then, in three stages:** (1) voice narration; (2) a richer world with no people yet: walking and interiors, things built from parts, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
 
 ## Licence
 
