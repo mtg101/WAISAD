@@ -2,38 +2,34 @@
 
 What's left to build for [When All Is Said and Done](concept.md). **Only what's still to do goes here, never what's done:** when something's built, it comes out, into the [devlog](docs/index.md) (and how it works, into [architecture.md](architecture.md)), and a part-built item keeps only what's still to do. The model's quirks are in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md).
 
-The first goal is a **proof of concept**, and it asks one question:
-
-> Does going round the corner into a place you just described give you a little thrill?
-
-Everything in the PoC serves that question. If the answer is no, stop and find out why before building more (see the [Gate](#gate-is-the-reveal-any-good)).
+The proof of concept asked one question, "does going round the corner into a place you just described give you a little thrill?", and the answer was yes (5 Dec 2026). What's left is [the three stages](#after-the-poc-three-stages), with the issues below picked up as they matter.
 
 What exists now, and how to see it, is in the [README](README.md#status); how it got built, in the [devlog](docs/index.md).
 
-## What you'll see at each stage
+## Next: M9, the kit matched by meaning, and shapes the model makes
 
-| After | You'll see |
-|---|---|
-| **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
+Stage 2's first and fourth rungs (below), brought forward: what you name is found in the kit by meaning, and when the kit has nothing for it, LLaMA-Mesh makes a low-poly shape of it, in the background. Until rungs 2 and 3 exist, the ladder is: the kit's piece (by meaning), a generated shape, the nearest piece. In this order: the try-out first (it says whether shapes are worth building in at all, and needs nothing else); then matching by meaning (it's what decides that the kit has nothing, so no shape is made for a "hovel" when there's a hut, and a saved windmill is found again for "the old mill"); then shapes in the game. Variations (rung 2) and recipes (rung 3) after, in the order the try-out's sheet and the substitution log suggest: recipes stay in the kit's style, shapes cover anything. The model: LLaMA-Mesh (NVIDIA's Llama 3.1 8B taught to write meshes as text), from a community 4-bit copy (Q4_K_M, about 4.9 GB; bartowski's or another on Hugging Face), pulled into Ollama with `ollama pull hf.co/<repo>:Q4_K_M`. Its licence is Llama 3.1's, as the storyteller's is. The game, with all its models, stays under 10 GB of video memory (an RTX 3080 Ti's 12 GB, with room to watch something else while it runs); the storyteller is about 5 to 6 GB, whisper and Godot about 1 GB each. TRELLIS.2 and Hunyuan3D make far better models but need about 16 GB: out.
 
-## Scope of the proof of concept
+**1. Try it out (a tool; nothing in the game changes).** `tools/mesh_try.py`: asks LLaMA-Mesh for a list of things the kit lacks (from the substitution log: a windmill, gallows, a cart, a scarecrow, a beehive, a signpost with arms, a rowing boat, a hay cart), several times each, and keeps each mesh as an OBJ with its timing, its length, and the video memory in use (`nvidia-smi`) with the storyteller loaded alongside and without. A sketch scene puts them in a row in the painted look, for shot.py, and a sheet goes in the devlog.
+*You'll see:* a sheet of generated things in the game's look, with how long each took. *It answers:* how long a shape takes (guess: 30 s to a minute); whether it and the storyteller fit together under 10 GB (about 5 + 5 GB, plus whisper and Godot: probably not, so they take turns); and whether the shapes are good enough close up, only far off, or not at all. If not at all, M9 stops here, and the devlog says why.
 
-**In**
-- Typed narration → LLM → spec → checks → layout → kit assembly → reveal.
-- Places shown with a slow turn on the spot (no player controller).
-- Journeys on rails, starting with **road by carriage**; then river, train, boat.
-- Four kinds of place from one kit: **inn, river crossing, hamlet, forest clearing**.
-- Weather: clear, cloudy, rain, storm, fog. Time of day: day, dusk, night.
-- Generation hidden behind corners, hill crests and fog.
-- Canon: places and journeys persist and can be revisited.
-- Substitution log for assets that don't exist.
-- Fake AI mode and seeded randomness, so everything runs and tests without a GPU.
+**2. The kit matched by meaning** (rung 1). Each catalogue entry gets a one-line description, embedded by Ollama's embedding model (as places are for going back); a word the narration names is matched to the nearest entry by meaning, over a threshold, replacing the hand-kept word lists (coverage's words, substitutions' synonyms). Saved shapes join the catalogue with their own descriptions, so they're found the same way. On the bench first: it mustn't lose any of its 94%.
 
-**Out (for now)**
-People and agents, walking, interiors, wilderness, events, time skips, map/storybook, generated assets. (Voice narration, push to talk, came in early: M8.)
+**3. Checking a shape.** `scripts/mesh/mesh_check.gd`: reads the OBJ the model wrote (it often stops early or repeats itself), and turns it down if it doesn't parse, has too few or too many faces, is flat, or is in pieces. A good one is stood on the ground, centred, and scaled to the size of the thing it replaces (the stand-in's footprint), and given its material: the storyteller picks one of the painted materials (wood, stone, thatch, cloth, iron) for it, since the mesh has no colours. Tests on canned replies, good and broken.
 
-## Gate: is the reveal any good?
-The last step of the proof of concept: everything in its scope is built. Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
+**4. Making them in the game.** A shape is made for each thing that would get a stand-in (nothing in the kit near enough in meaning), queued, one at a time:
+- **Taking turns with the storyteller.** Shapes are made only when the storyteller's idle: nothing being asked, nothing waiting its turn. Ollama is told to unload the storyteller (`keep_alive: 0`) and load LLaMA-Mesh, and back again after. A narration while a shape's being made comes first: the shape is stopped and tried again later.
+- **Saying so.** While a shape's being made, the status line says the story's developing ("Shaping a windmill... 20 s"), and the list shows it. If the try-out finds whisper must make room too, push to talk says "not now, the story's developing: type it" until it's back; typing always works and waits its turn.
+- **The F1 trail** shows each model loading and unloading, each shape asked for, how long it took, what the checks said, and where it went.
+- **Canon.** Each shape is saved in the world (`user://shapes/<thing>.obj`, its material and its description), so the same thing, said in any words that mean it, gets the same shape from then on, in every place.
+- **Swapping it in.** Where the place is still hidden ahead, the shape replaces its stand-in before the reveal; where it's been seen, it's there next time (a stand-in never changes in front of you).
+
+**5. A fake shape-maker** (canned OBJs) so all of it is tested without a GPU, as the fake storyteller does; the live model gets an opt-in test, and the try-out tool doubles as its bench.
+
+**Questions** (recommendations; answered by the try-out unless said):
+- **A narration while a shape's being made: stop the shape, or let it finish first?** Recommendation: stop it; the story comes first, and a shape can wait.
+- **Shapes that are only good far off:** use them only beyond a distance (on the skyline, across the river), with the stand-in nearer? Recommendation: decide from the try-out's sheet.
+- **Many things wanted at once** (a market's worth): make them all, or only the ones named? Recommendation: only what the narration named, and not more than three a place.
 
 ## Issues
 
@@ -49,16 +45,16 @@ From the bench (details and recommendations in [llm-tuning.md](llm-tuning.md#ope
 - The hovercraft narration is sometimes read as a journey, which fails the live places test (`--llm`). Recommendation: give that test a river-crossing narration that plainly arrives.
 
 From M4's places:
-- **The model's places vary a lot between runs.** The same narration can come back with the bridge as a prop, the jetty and boat as features, or a "shore" made of a yard. The layout copes (river things go to the river however they're listed), but some runs are sparse. Recommendation: leave it until the Gate shows whether it matters.
-- **Places are small and open.** Everything stands near the road on open grass; there are no fences, walls or paths between buildings yet. Recommendation: add paths and fences before the Gate, now that the reveal shows what the corner needs (from the hill, the place reads as a few houses on a lawn).
+- **The model's places vary a lot between runs.** The same narration can come back with the bridge as a prop, the jetty and boat as features, or a "shore" made of a yard. The layout copes (river things go to the river however they're listed), but some runs are sparse. Recommendation: leave it unless it shows in play.
+- **Places are small and open.** Everything stands near the road on open grass; there are no fences, walls or paths between buildings yet. Recommendation: add paths and fences next, since the reveal shows what the corner needs (from the hill, the place reads as a few houses on a lawn).
 
 From M5's journeys:
-- **Leaving a place with no bridge crosses the water.** Where the road stops at a river (a ferry), setting off again carries the traveller straight over the water, as if on the ferry, with no boat. Recommendation: leave it until the Gate; making it a real crossing means the place's river and the way joining up.
-- **The road doesn't draw itself out.** The plan said the road would draw out as the place builds; only the things on it rise. Recommendation: leave it unless the Gate finds the reveal flat.
-- **From the model's answer to arriving takes about 22 s** (was 31 s: the road built ahead, the hiding piece, the reveal and stopping). Recommendation: see how it feels at the Gate before cutting further; shorter still would mean building closer, in view.
+- **Leaving a place with no bridge crosses the water.** Where the road stops at a river (a ferry), setting off again carries the traveller straight over the water, as if on the ferry, with no boat. Recommendation: leave it for now; making it a real crossing means the place's river and the way joining up.
+- **The road doesn't draw itself out.** The plan said the road would draw out as the place builds; only the things on it rise. Recommendation: leave it: the reveal works without it.
+- **From the model's answer to arriving takes about 22 s** (was 31 s: the road built ahead, the hiding piece, the reveal and stopping). Recommendation: leave it unless it feels slow in play; shorter still would mean building closer, in view.
 
 From M7's ways of travelling:
-- **Arriving by water or rail, you step off at the place's edge and go on in at a carriage's pace,** gliding up from the jetty or the platform. Recommendation: leave it until the Gate; walking would want a slower pace and a step down from the boat.
+- **Arriving by water or rail, you step off at the place's edge and go on in at a carriage's pace,** gliding up from the jetty or the platform. Recommendation: leave it until walking (Stage 2's player controller); walking would want a slower pace and a step down from the boat.
 - **No locks on the river.** The plan had meanders, banks and locks; there's no lock, since the spec has no feature for one, and adding one means a prompt change and a bench run. Recommendation: leave it.
 - **The way of travelling for an arrival is a guess** when the narration doesn't say: "the train pulled in" is by rail and "the boat came in" by water, but "we came to a hamlet" carries on the way it's going. Recommendation: leave it; the model's arrival has no mode in the spec, and words do well enough.
 - **Turns are gentle.** A turn off the road curves round a radius of about 80 m, not a corner, because the ground is laid as a strip 70 m either side of the way and a tighter curve folds it; the road you left running on ahead is what makes it read as a turn. Recommendation: leave it until play says it doesn't read; a sharp corner needs the ground laid out round the junction in its own way (a patch, not a strip).
@@ -68,10 +64,10 @@ From M7's ways of travelling:
 - **A viaduct's valley is hidden from far off,** under the level ground that fills the distance (it's at the height of the land), and opens up within about 110 m. Recommendation: leave it; fog and distance mostly hide it.
 
 From M6's canon:
-- **Only the places and the narrated road are canon.** Going back, you pass the same things in reverse order (the shrine, the bridge), but the road between them, its bends and the scenery, is made afresh, and so is the piece that hides the place. Recommendation: leave it until the Gate shows whether anyone notices; saving every piece of road is possible (the road is seeded data) but makes the world file much bigger.
+- **Only the places and the narrated road are canon.** Going back, you pass the same things in reverse order (the shrine, the bridge), but the road between them, its bends and the scenery, is made afresh, and so is the piece that hides the place. Recommendation: leave it unless anyone notices; saving every piece of road is possible (the road is seeded data) but makes the world file much bigger.
 - **Going back needs a word for it.** "Back", "again", "returned", "once more" and the like, and naming something the place has ("the inn", "the chapel"). "We came to the inn where we'd slept" with no such word builds a new inn. Recommendation: leave it until play shows misses; then ask the model whether the narration returns somewhere, in the spec.
 - **A new session starts on the road from the last place,** not at it. Recommendation: leave it; it's a ride of a few seconds back, and starting there means building it with no reveal.
-- **One world.** Starting a new one ("Play WAISAD (a new world)") replaces the old. Recommendation: leave it for the PoC.
+- **One world.** Starting a new one ("Play WAISAD (a new world)") replaces the old. Recommendation: leave it until a second world is wanted.
 
 ## Risks
 
@@ -82,22 +78,25 @@ From M6's canon:
 | Kit looks cheap or mismatched | One kit family, one shader pass, judge under the shader before layout work. |
 | Assembling houses from parts is hard | Recipes start hand-written and few (inn, cottage, stable); one place type at a time. |
 | Layout looks random or cramped | Simple constraint scoring first, tune against the four place types; keep places small. |
-| Reveal feels flat | It's the whole point: the Gate exists to catch this before people and agents are built. |
 
 ## After the PoC: three stages
 
-In this order, each finished before the next. Within a stage the order is rough.
+Roughly in this order. Stage 1's last part, always on, waits until push to talk has been used for a while, so Stage 2 starts alongside it. Within a stage the order is rough.
 
 ### Stage 1: Voice narration
-Brought forward: push to talk is M8 (above). What's left of it:
+Push to talk came in M8. What's left:
 - **Always on** (greyed out in the options for now): narration taken whenever you speak, ended by a pause. Knowing when someone's finished is the hard part: the usual way is to wait for about a second of silence (whisper.cpp has voice activity detection for this), but narration has natural pauses mid-thought, so it would sometimes cut you off or wait too long; and once the game has sounds and music, the microphone hears them too unless you wear headphones. Build it once push to talk has been tried, with the silence's length as a setting.
 
 ### Stage 2: Improving the uninhabited world
 Still no people: make the world itself richer to narrate and to be in.
 - **Player controller and interiors:** get out and walk round a place; go inside buildings.
-- **Things built from parts** ("said and done": what you name gets made). When the kit hasn't got a whole piece, build it from a recipe of parts before falling back to the nearest piece: a tent is two poles, a ridge pole and cloth over them; a tower is walls stacked under a roof. The order becomes: whole piece, then a recipe, then the nearest piece (logged as wanted). Recipes are hand-written at first; later the LLM proposes them and code checks them, as with specs. The M4 builder places a recipe's parts the same way it places a place's buildings, so a recipe is a very small place. The substitution log says which recipes to write first.
-- **More kit:** the packs for the kit gaps (boats, horses and the like; see Issues), if the Gate showed they matter.
-- **Background generation of missing assets** from the substitution log, for what parts can't make.
+- **What you name gets made, without listing everything** ("said and done"). Not a word list per thing, but a ladder, each rung tried in turn:
+  1. **The kit's piece, matched by meaning:** [M9](#next-m9-the-kit-matched-by-meaning-and-shapes-the-model-makes), brought forward.
+  2. **A variation of it.** States that work on anything: ruined (pieces knocked out, the top lowered), overgrown (the ground's carpet up the walls, greened), burnt (blackened, roofless), abandoned (dark windows, no smoke), and size, age and colour. Buildings become generators with settings (footprint, storeys, roof, materials, condition) rather than fixed models. The model says "chapel, ruined, overgrown"; 100 assets with 10 states are 1,000 things.
+  3. **A recipe of parts.** A tent is two poles, a ridge pole and cloth over them; a windmill a round tower, a cone roof and four sails. Hand-written at first; later the model proposes them and code checks them, as with specs. The M4 builder places a recipe's parts as it places a place's buildings, so a recipe is a very small place.
+  4. **Generated by LLaMA-Mesh:** [M9](#next-m9-the-kit-matched-by-meaning-and-shapes-the-model-makes), brought forward.
+  5. **The nearest piece**, logged as wanted (the substitution log).
+- **More kit:** the packs for the kit gaps (boats, horses and the like; see Issues), when the substitution log shows they matter.
 - **Wilderness, events, time passing, thresholds.**
 - **Payoffs:** hand-drawn map, storybook.
 - **Looking round from the keyboard:** a controller's right stick looks round (M8), but the keyboard's keys go to the narration box. Work out typing against controls first (a key to switch between them, say, or the mouse to look while the box keeps the keys), then give the keyboard and mouse a way to look round.

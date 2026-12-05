@@ -385,7 +385,7 @@ func _add_piece(piece: Dictionary, said := -1) -> void:
 			_ground_ready.call_deferred(record, ground, planned)))
 	else:
 		_work.append(func(): _ground_ready(record, Scenery.build_ground(piece), Scenery.plan(piece, catalogue)))
-	RunLog.write("road", {"index": piece["index"], "feature": piece["feature"], "mode": piece["mode"], "scenery": piece["scenery"], "passing": piece["passing"], "at": piece["points"][0]})
+	RunLog.write("road", {"said": said, "index": piece["index"], "feature": piece["feature"], "mode": piece["mode"], "scenery": piece["scenery"], "passing": piece["passing"], "at": piece["points"][0]})
 
 
 ## A piece's ground is made: it goes in, and its things are queued to be built.
@@ -424,6 +424,7 @@ func _laid_out(plan: Dictionary, node: Node3D) -> void:
 		return
 	place["plan"] = plan
 	place["laid_out_ms"] = Time.get_ticks_msec() - int(place["started"])
+	RunLog.write("place_laid_out", {"type": plan["type"], "things": (plan["placements"] as Array).size(), "ms": place["laid_out_ms"]})
 	place_state = "building"
 	node.visible = false
 	Painterly.paint(node)
@@ -442,7 +443,8 @@ func _laid_out(plan: Dictionary, node: Node3D) -> void:
 				place["things"].append({"node": thing, "placement": placement}))
 	_work.append(func():
 		place_state = "ready"
-		place["built_ms"] = Time.get_ticks_msec() - int(place["started"]))
+		place["built_ms"] = Time.get_ticks_msec() - int(place["started"])
+		RunLog.write("place_built", {"type": plan["type"], "ms": place["built_ms"], "after_road": has_road_queued()}))
 
 
 ## The way gets a piece that hides what's after it (and by water or rail, a landing or a halt),
@@ -493,7 +495,7 @@ func _attach_place() -> void:
 	# The road beyond, so there's something there to see and somewhere to go next.
 	var exit := to_world * exit_local
 	_add_piece(Route.next_piece({}, {}, world_seed, _index, Vector2(exit.x, exit.z), rad_to_deg(heading)))
-	RunLog.write("place_attached", {"type": plan["type"], "mode": mode, "hidden_by": cover["feature"], "laid_out_ms": place["laid_out_ms"], "built_ms": place["built_ms"], "stop_at": stop_at})
+	RunLog.write("place_attached", {"type": plan["type"], "mode": mode, "hidden_by": cover["feature"], "in_view_in": _reveal_at - travelled, "laid_out_ms": place["laid_out_ms"], "built_ms": place["built_ms"], "stop_at": stop_at})
 
 
 ## The place rises out of the ground: features nearest the traveller first, scatter alongside.

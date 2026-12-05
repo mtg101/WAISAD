@@ -124,6 +124,7 @@ func test_the_story_list_says_what_was_made_of_each_narration_and_where_it_has_g
 	await game.narrate("At dusk we came to a hamlet round a green, with a chapel and a well.")
 	var arrival: Dictionary = game.story[-1]
 	assert_str(arrival["made"]).contains("arriving at a hamlet")
+	assert_str(game._where(arrival)).is_not_equal("done")
 	await game.narrate("As night approached the carriage pulled into an inn, just as the rain started to fall.")
 	var next_place: Dictionary = game.story[-1]
 	assert_str(next_place["kind"]).is_equal("arrive")
@@ -189,3 +190,13 @@ func test_road_narrated_on_the_way_to_a_place_comes_after_it_and_the_traveller_g
 		game.journey.finish_work()
 		game.journey.step(0.25)
 	assert_bool(game.journey.history.slice(so_far).map(func(p): return p["passing"]).has(["shrine"])).is_true()
+
+
+func test_f1_shows_every_step() -> void:
+	await game.narrate("At dusk we came to a hamlet round a green, with a chapel and a well.")
+	for i in 40:
+		game.journey.finish_work()
+		game.journey.step(0.25)
+	var trail: String = game._details.text
+	for step in ["Sent to the storyteller", "Asking", "Answer in", "Spec", "Made of it", "laid out", "built, hidden", "Road built ahead"]:
+		assert_str(trail).override_failure_message("no '%s' in the trail: %s" % [step, trail]).contains(step)

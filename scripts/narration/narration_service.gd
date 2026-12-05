@@ -62,11 +62,13 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 	for attempt in ATTEMPTS:
 		result["attempts"] = attempt + 1
 		stage.emit("asking" if attempt == 0 else "asking again", why)
+		RunLog.write("ask", {"attempt": attempt + 1, "backend": result["backend"], "why": why})
 		var reply: Dictionary = await backend.ask_json(chat, schema)
 		result["ms"] += int(reply.get("ms", 0))
 		if not reply.get("ok", false):
 			result["error"] = str(reply.get("error", "the backend failed"))
 			why = result["error"]
+			RunLog.write("reply", {"attempt": attempt + 1, "ms": int(reply.get("ms", 0)), "ok": false, "error": why})
 			if best.is_empty():
 				result["raw"] = str(reply.get("text", ""))
 			continue
@@ -75,6 +77,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		if best.is_empty() or _worse(best, judged):
 			best = judged
 		var problems: Array = judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
+		RunLog.write("reply", {"attempt": attempt + 1, "ms": int(reply.get("ms", 0)), "ok": true, "problems": problems, "repairs": judged["repairs"]})
 		if problems.is_empty():
 			break
 		if attempt + 1 < ATTEMPTS:
@@ -87,6 +90,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		if result["error"] == "":
 			result["error"] = "The reply didn't fit the schema."
 		stage.emit("keywords", str(result["error"]))
+		RunLog.write("keywords", {"error": result["error"]})
 		var spec := FallbackSpec.build(narration, state, catalogue)
 		result.merge(judge(narration, JSON.stringify(spec, "", false)), true)
 		result["source"] = "fallback"

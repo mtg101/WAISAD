@@ -8,13 +8,13 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 ## Status
 
-The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
+The first goal was a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good? It does (5 Dec 2026).
 
-**Where it's got to** (5 Dec 2026, M8 done): the proof of concept is built. You ride a carriage along a road, seen from its seat, a boat on a river or the sea, or a train, and type what happens next. The local LLM turns your words into a world spec, checked against the schema, the rules and the words themselves. A journey ("through the woods and over a hill, past a shrine"; "by train through a tunnel"; "down the river under a bridge") is built ahead of you as you ride. An arrival at an inn, a river crossing, a hamlet or a forest clearing is laid out and built from the Quaternius kit out of sight, then revealed round a bend, over a hill, out of a tunnel or out of a fog bank, rising out of the ground as you come to it. It's all drawn in a soft painterly look, by day, dusk or night, under a clear blue sky, cloud, rain, a thunderstorm or fog, as the narration says. Everywhere you arrive is canon: saved, so the world carries on next time, and "we went back to the inn by the river" takes you back the way you came to the same inn, laid out the same. You can say it instead of typing: hold Alt (or Y on a controller), speak, and let go; whisper.cpp hears it on this PC.
+**Where it's got to** (5 Dec 2026, M8 done): the proof of concept is built. You ride a carriage along a road, seen from its seat, a boat on a river or the sea, or a train, and type what happens next. The local LLM turns your words into a world spec, checked against the schema, the rules and the words themselves. A journey ("through the woods and over a hill, past a shrine"; "by train through a tunnel"; "down the river under a bridge") is built ahead of you as you ride. An arrival at an inn, a river crossing, a hamlet or a forest clearing is laid out and built from the Quaternius kit out of sight, then revealed round a bend, over a hill, out of a tunnel or out of a fog bank, rising out of the ground as you come to it. It's all drawn in a soft painterly look, by day, dusk or night, under a clear blue sky, cloud, rain, a thunderstorm or fog, as the narration says. Everywhere you arrive is canon: saved, so the world carries on next time, and "we went back to the inn by the river" takes you back the way you came to the same inn, laid out the same. You can say it instead of typing: hold Alt (or Y on a controller), speak, and let go; whisper.cpp hears it on this PC. Say things as often as you like: the storyteller takes them one at a time, in order, and a place said before you've reached the last one waits until you've looked round it. Above the box, each narration shows what it became and where it's got to; F1 shows every step and decision as it happens.
 
-**To see it:** F5 in VS Code starts the game, carrying on the saved world ("Play WAISAD (a new world)" in Run and Debug starts again): type what happens next and press Enter, or hold Alt (Y on a controller) and say it; a controller's right stick looks round, and clicking it looks ahead again (F1 shows what the AI made of it; Esc the options). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
+**To see it:** F5 in VS Code starts the game, carrying on the saved world ("Play WAISAD (a new world)" in Run and Debug starts again): type what happens next and press Enter, or hold Alt (Y on a controller) and say it; a controller's right stick looks round, and clicking it looks ahead again (F1 shows what's going on, step by step; Esc the options). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
 
-**Next:** the Gate: other people play it, to see whether the corner gives them a little thrill. The milestones, and what you'll see after each: [plan.md](plan.md).
+**Next:** the proof of concept's question is answered (the corner does give a little thrill), so Stage 2, starting with M9: what you name is found in the kit by meaning, not word lists, and when the kit has nothing for it, a local model (LLaMA-Mesh) makes a low-poly shape of it in the background. What's left: [plan.md](plan.md).
 
 ## How it works
 
@@ -69,7 +69,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 ## Documents
 
 - [concept.md](concept.md): the idea, core loop, art direction and open questions.
-- [plan.md](plan.md): what's left to build: the proof of concept's scope, the next milestone, the ones after, issues and risks.
+- [plan.md](plan.md): what's left to build: the three stages after the proof of concept, issues and risks.
 - [Devlog](https://mtg101.github.io/WAISAD/) ([source](docs/index.md)): what's been built and learned, newest first, with screenshots and clips.
 - [architecture.md](architecture.md): how it works and where things are: the narration pipeline, the spec, the catalogue and kit, the look, laying out and building places, decisions made.
 - [llm-tuning.md](llm-tuning.md): what we've learned about the model's replies, open and fixed.
@@ -78,8 +78,8 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 
 ## Roadmap
 
-- **Proof of concept:** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
-- **Then, in three stages:** (1) voice narration (push to talk is built; always on is next); (2) a richer world with no people yet: walking and interiors, things built from parts, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
+- **Proof of concept (done, 5 Dec 2026):** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
+- **Then, in three stages:** (1) voice narration (push to talk is built; always on is next); (2) a richer world with no people yet: what you name gets made without a list for everything (matched by meaning, variations, recipes of parts, generated shapes), walking and interiors, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
 
 ## Licence
 

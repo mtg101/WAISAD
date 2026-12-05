@@ -37,7 +37,10 @@ Brought forward from after the proof of concept, to make testing quicker: you ca
 - **Clear means clear.** "Not a cloud in the sky" did make the weather clear, but clear still drew a quarter of the sky in cloud, mostly low down, where the pattern bunches up. Now a clear sky is blue (or a sunset, or stars), and cloudy is the one with clouds.
 - **Tested without a microphone.** The tests hear through a fake ear that hears whatever it's told; the live test plays whisper a recording of Windows' own synthesised voice. Trying it with a real microphone and a controller is next.
 
-**Next:** try it with a microphone and controller, then the Gate. (The stutter every few seconds while riding only happens while the tests are running alongside; played on its own, it's smooth.)
+- **F1 shows everything.** The panel showed only what the model made of the last narration. Now it's a trail of every step and decision, in plain words, with times: heard, sent, asking the storyteller (and again, and why), each answer's problems and what the code mended, the spec, what it was made into, what's queued or held, the road built ahead (greyed when nobody narrated it), and a place laid out, built, put in the road, rising and arrived. It reads the run log as it's written, so the two never disagree. Friendlier ways to show it come later; for now, seeing the steps is what matters.
+- **The reveal is good.** The proof of concept asked one question: does going round the corner into a place you just described give you a little thrill? It does. So the proof of concept is done, and what's next is making the world richer to narrate.
+
+**Next:** M9: first a try-out of LLaMA-Mesh (a Llama 3.1 8B taught to write 3D models as text), to see if its shapes are any good; then what you name found in the kit by meaning, not word lists; then, when the kit has nothing for it, a low-poly shape made in the background, taking turns with the storyteller on the graphics card. Variations (ruined, overgrown, burnt) and recipes of parts after. (The stutter every few seconds while riding only happens while the tests are running alongside; played on its own, it's smooth.)
 
 ## 2026-12-05: M7, by river, rail and sea
 

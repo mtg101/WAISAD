@@ -9,6 +9,9 @@ extends RefCounted
 static var folder := ""
 ## This run's file name; made at the first write.
 static var _file_name := ""
+## Called with each line as it's written (the game's F1 trail): on the main thread, even when the
+## line was written on a worker thread.
+static var watchers: Array[Callable] = []
 
 
 static func log_folder() -> String:
@@ -35,6 +38,12 @@ static func new_file() -> void:
 static func write(event: String, data: Dictionary = {}) -> void:
 	var line := {"t": Time.get_datetime_string_from_system(false, true), "event": event}
 	line.merge(data)
+	watchers = watchers.filter(func(w: Callable) -> bool: return w.is_valid())
+	for watcher in watchers:
+		if OS.get_thread_caller_id() == OS.get_main_thread_id():
+			watcher.call(line)
+		else:
+			watcher.call_deferred(line)
 	DirAccess.make_dir_recursive_absolute(log_folder())
 	var file_path := path()
 	var file := FileAccess.open(file_path, FileAccess.READ_WRITE if FileAccess.file_exists(file_path) else FileAccess.WRITE)
