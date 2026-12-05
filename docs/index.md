@@ -16,6 +16,19 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M8, narrating out loud
+
+Brought forward from after the proof of concept, to make testing quicker: you can say what happens now, not just type it. Hold **Alt**, or **Y** (Triangle on PlayStation) on a controller, say "we took the road over the hill, past an old shrine", and let go. What was heard appears in the narration box for a moment and is then sent, as if typed. Typing something first stops it, so a mishearing can be fixed before the world's built from it.
+
+- **whisper.cpp hears it, on this PC.** Its server runs beside Ollama, and the game starts it when it isn't already running (hidden, no window) and stops it on the way out. The `small.en` model hears a seven-second sentence in about 0.3 s on the graphics card, word for word, and starts in about 3 s.
+- **Why Alt:** Space types a space and Ctrl is copy and paste, but Alt on its own does nothing while typing. Alt with another key (Alt+Tab, Alt+F4) drops the recording, and so does AltGr (which Windows sends as Ctrl with Alt, for é and €), and so does a tap too short to say anything in.
+- **An options screen** (Esc, or Start on a controller), kept between sessions: voice narration off or push to talk. **Always on** is there but greyed out: knowing when someone's finished speaking, with no key held, needs trying out first (narration has pauses mid-thought, and later the game's own sounds would be heard too).
+- **The first try heard nothing.** Godot's usual way to record (the microphone played as a sound, caught on its way through the mixer) gave recordings chopped into pieces with silence between them, three times too long, and whisper found no words. Reading the microphone directly (new in Godot 4.5) gives clean, continuous sound. Each recording's loudness is logged now, and the last one is kept to listen to.
+- **The storyteller got some of it wrong**, which wasn't the voice's fault: whisper heard every word. "It starts to rain" also made it night, and "we stop at a small farm" was taken as riding on, so no farm appeared. Both are mended in code now (the time and weather only change if you say so; stopping somewhere is an arrival, and a farm becomes a hamlet until the kit has farm buildings), and both narrations are on the bench: 93% of its checks met, from 91%.
+- **Tested without a microphone.** The tests hear through a fake ear that hears whatever it's told; the live test plays whisper a recording of Windows' own synthesised voice. Trying it with a real microphone and a controller is next.
+
+**Next:** try it with a microphone and controller, then the stutter every few seconds while riding, then the Gate.
+
 ## 2026-12-05: M7, by river, rail and sea
 
 ![Four views from the live model's journeys: a tunnel ahead through the train's window, passing under a stone bridge in the boat, a shore coming out of the sea fog, and the jetty at the landing](media/2026-12-05-river-rail-sea.webp)

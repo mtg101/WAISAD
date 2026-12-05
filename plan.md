@@ -14,6 +14,8 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 
 | After | You'll see |
 |---|---|
+| **M8** | (Built: to try with a microphone and a controller.) Narrate out loud: hold Alt or a controller's top face button, speak, let go; or keep typing. Esc for the options. |
+| **M9** | No more stutter every few seconds while riding. |
 | **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
 
 ## Scope of the proof of concept
@@ -32,8 +34,19 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
 
+## Next: try M8 with a microphone and a controller
+
+Voice narration is built (see the devlog), and tested with a recording; it needs trying with a real microphone and controller, which can't be automated.
+
+- **Try:** F5, hold Alt, say what happens, let go; the same with a controller's Y (or Triangle). Esc opens the options. If anything's wrong, the run log in `logs/` has each recording's length, what was heard and how long it took (`heard`), and whether the speech server started (`speech_warm_up`).
+- **To watch for:** the first word cut off (the microphone only opens when Alt goes down: if it's slow to start, keep it open while push to talk is on); a tap of Alt doing something in Windows (opening the window's menu, say: untried); hearing nothing at all (Windows' microphone privacy settings, or audio input in Godot).
+
+## Then: M9, the stutter
+
+There's a stutter every few seconds while riding (seen in play, 5 Dec). Find what it is (the run log and Godot's profiler: building a piece's things a few a frame, freeing what's behind, the garbage of the work queue, shaders compiling the first time a model's seen) and fix it before the Gate, since a hitch at the corner would spoil the reveal.
+
 ## Gate: is the reveal any good?
-Next, and the last step of the proof of concept: everything in its scope is built. Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
+The last step of the proof of concept: everything in its scope is built. Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
 
 ## Issues
 
@@ -86,10 +99,8 @@ From M6's canon:
 In this order, each finished before the next. Within a stage the order is rough.
 
 ### Stage 1: Voice narration
-Narrate out loud instead of typing.
-- whisper.cpp for speech to text, running locally, feeding the same narration → spec path as typing.
-- Push to talk (or a key held down) to start with; what was heard shown as text, so a mishearing can be fixed before it's built.
-- Typing stays, for testing and for anyone who'd rather.
+Brought forward: push to talk is M8 (above). What's left of it:
+- **Always on** (greyed out in the options for now): narration taken whenever you speak, ended by a pause. Knowing when someone's finished is the hard part: the usual way is to wait for about a second of silence (whisper.cpp has voice activity detection for this), but narration has natural pauses mid-thought, so it would sometimes cut you off or wait too long; and once the game has sounds and music, the microphone hears them too unless you wear headphones. Build it once push to talk has been tried, with the silence's length as a setting.
 
 ### Stage 2: Improving the uninhabited world
 Still no people: make the world itself richer to narrate and to be in.
@@ -99,6 +110,11 @@ Still no people: make the world itself richer to narrate and to be in.
 - **Background generation of missing assets** from the substitution log, for what parts can't make.
 - **Wilderness, events, time passing, thresholds.**
 - **Payoffs:** hand-drawn map, storybook.
+- **Sound:** the world's own (wind, birds, rain, the river, the sea; by place, time of day and weather), the way of travelling's (hooves and wheels, oars and water, the train on its rails, the tunnel's roar), and music you can narrate ("a slow fiddle tune drifted from the inn", "the music swelled as the town came into view"): the narration sets the music's mood and instruments, as it sets the weather.
+- **Other views, as options** (first person stays the default):
+  - **Third person:** the camera behind and above the carriage, the boat or the train, so you see yourself travelling.
+  - **Second person:** seeing yourself through someone else's eyes. It's rare in games but possible, and suits this one: the camera is an onlooker in the place you're arriving at (at the inn's window, on the bridge), watching you come round the corner. Since the camera's on rails and the place is built before you arrive, it's a matter of placing a watcher in the place's plan and pointing them at the road. Worth trying for the arrival.
+  - Both need models seen from outside: a carriage and horses, a boat, a train (the kit gaps).
 
 ### Stage 3: Adding NPCs
 - **People in places:** LLM agents built from `people_hints`, with goals, secrets and memory of you. Memories are stored as short text entries with embeddings; when you talk to someone, the most relevant ones (by similarity, recency and importance) are pulled into their prompt, so the 8B model's small context window isn't a limit.

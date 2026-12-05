@@ -8,6 +8,8 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 | Ollama | Runs the local models over HTTP (127.0.0.1:11434) | Latest |
 | `llama3.1:8b` | Turns narration into a spec | through Ollama |
 | `embeddinggemma` | Embeddings (matching by meaning) | through Ollama |
+| whisper.cpp | Speech to text: `whisper-server` (127.0.0.1:8178), started by the game when it's needed | release b5907, CUDA 12.4 build |
+| `ggml-small.en.bin` | The speech model | from Hugging Face (ggerganov/whisper.cpp), 466 MB |
 | Python | Tools: tests, bench, LFS check, asset requests | 3.12+, with a `.venv` for gdtoolkit |
 | gdtoolkit | `gdlint` | pinned in `tools/requirements.txt` (Dependabot keeps it current) |
 | Git and Git LFS | Version control; LFS for models, textures and other big files | Git LFS 3.x |
@@ -18,9 +20,10 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 
 1. **Godot:** install 4.7.2 (standard) and put the full path of its console `.exe` in `tools/godot_path.txt` (one line; this PC's own, not in git).
 2. **Ollama:** install it, then `ollama pull llama3.1:8b` and `ollama pull embeddinggemma`.
-3. **Python tools:** `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
-4. **Git LFS:** `git lfs install` once, before cloning (or `git lfs pull` after), so the models arrive as real files, not pointers.
-5. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays the game, carrying on the saved world ("Play WAISAD (a new world)" starts again; "Console" in Run and Debug opens the narration console, and the "Look:" entries the sketch scenes), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
+3. **whisper.cpp** (for narrating out loud): from its [releases](https://github.com/ggml-org/whisper.cpp/releases), unzip `whisper-bin-win-cuda-12.4.0-x64.zip` (or `whisper-bin-x64.zip` with no NVIDIA card: slower) so `whisper-server.exe` is in `%LOCALAPPDATA%\Programs\whisper.cpp\`, and put [`ggml-small.en.bin`](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin) in its `models\` folder. The game starts the server when it needs it and stops it when it quits; if the game's killed, a server may be left running, which the next run uses. Elsewhere: `[voice] server` and `model` in `settings.cfg` in Godot's user folder.
+4. **Python tools:** `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
+5. **Git LFS:** `git lfs install` once, before cloning (or `git lfs pull` after), so the models arrive as real files, not pointers.
+6. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays the game, carrying on the saved world ("Play WAISAD (a new world)" starts again; "Console" in Run and Debug opens the narration console, and the "Look:" entries the sketch scenes), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
 
 Assets are imported automatically before tests and play (`tools/import.bat`, run by `run_tests.py`, the VS Code tasks and F5): nobody opens the editor just to import.
 

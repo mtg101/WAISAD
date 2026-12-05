@@ -1,4 +1,5 @@
 extends GdUnitTestSuite
+# gdlint: disable=max-line-length
 ## The rules a spec keeps beyond the schema: arrivals have a place, an implied feature and a
 ## twist; journeys have segments; relations point at real things.
 
@@ -37,3 +38,14 @@ func test_an_arrival_needs_a_place_and_a_journey_needs_segments() -> void:
 	assert_array(SpecRules.problems({"kind": "arrive"})).contains_exactly(["an arrival needs a 'place'"])
 	assert_array(SpecRules.problems({"kind": "travel"})).has_size(1)
 	assert_array(SpecRules.problems({"kind": "travel", "travel": {"mode": "road", "segments": []}})).contains_exactly(["a journey needs at least one segment"])
+
+
+func test_a_journey_that_stops_somewhere_is_reported() -> void:
+	var journey := {"kind": "travel", "travel": {"mode": "road", "segments": [{"feature": "straight", "scenery": [], "passing": []}]}}
+	for said in ["We stopped at a mill to water the horses.", "The coach pulled up at a toll house.", "At last we came to a manor.", "We reached a little chapel."]:
+		var problems := SpecRules.narration_problems(said, journey)
+		assert_int(problems.size()).override_failure_message(said).is_equal(1)
+		assert_str(problems[0]).contains("arrive")
+	for said in ["We rode on through the woods, past a shrine.", "The road came out of the trees and went on."]:
+		assert_array(SpecRules.narration_problems(said, journey)).override_failure_message(said).is_empty()
+	assert_array(SpecRules.narration_problems("We stopped at a mill.", Prompts.EXAMPLE_SPEC)).is_empty()

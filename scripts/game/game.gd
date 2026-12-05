@@ -11,6 +11,10 @@ extends Node3D
 ## and the world carries on from it next time. Narrate going back ("we went back to the inn by the
 ## river") and the road goes back the way you came, to the same place, laid out the same.
 ##
+## Narrate out loud (M8): hold Alt, or a controller's top face button, say it, and let go. What was
+## heard shows in the box for a moment before it's sent (type to change it first). Esc (or the
+## controller's Start) opens the options: voice narration off or push to talk.
+##
 ## After  --  on Godot's command line:
 ##   --fake                  answer from the fixtures (no Ollama)
 ##   --seed=<n>              a new world's seed (default 1)
@@ -30,9 +34,16 @@ const KitLoader = preload("res://scripts/journey/kit_loader.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Recall = preload("res://scripts/world/recall.gd")
 const FallbackSpec = preload("res://scripts/narration/fallback_spec.gd")
+const Settings = preload("res://scripts/game/settings.gd")
+const Recorder = preload("res://scripts/voice/recorder.gd")
+const PushToTalk = preload("res://scripts/voice/push_to_talk.gd")
+const WhisperBackend = preload("res://scripts/voice/whisper_backend.gd")
+const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
+## The last thing said out loud, as recorded (to listen to if it was misheard).
+const LAST_RECORDING := "user://last_heard.wav"
 ## What's said while the next place is on its way, and on a journey, by the way of travelling.
 const GOING_ON := {"road": "The road goes on a little further...", "river": "The river winds on a little further...", "rail": "The train runs on a little further...", "sea": "The boat sails on a little further..."}
 const ON_THE := {"road": "On the road", "river": "On the river", "rail": "On the train", "sea": "At sea"}
@@ -41,6 +52,8 @@ const ON_THE := {"road": "On the road", "river": "On the river", "rail": "On the
 static var start_fake := false
 ## Where the world's saved ("": nowhere). Tests point it somewhere of their own.
 static var world_path := "user://world.json"
+## How long what was heard shows in the box before it's sent (seconds).
+static var heard_seconds := 1.5
 
 var state := START_STATE.duplicate()
 var journey: Journey
@@ -55,7 +68,22 @@ var store: WorldStore
 var here := ""
 var going_back := ""
 
+## The options (Settings), and the ear: speech to text, and the microphone.
+var settings: ConfigFile
+var speech: Node
+var recorder: Recorder
+## "" until the speech backend's warmed up, then "ready", or why it isn't.
+var speech_state := ""
+
 var _arriving := {}
+var _ptt := PushToTalk.new()
+## What was heard, and when it's sent (INF: not waiting to send).
+var _heard := ""
+var _send_at := INF
+var _options: PanelContainer
+var _voice_choice: OptionButton
+var _voice_note: Label
+var _hint: Label
 
 var _entry: LineEdit
 var _status: Label
@@ -125,6 +153,19 @@ func _ready() -> void:
 	add_child(backend)
 	service = NarrationService.new(backend)
 	journey.catalogue = service.catalogue
+	settings = Settings.load_from()
+	recorder = Recorder.new()
+	add_child(recorder)
+	if start_fake or not _said.is_empty() or _shots_dir != "":
+		speech = FakeSpeech.new()
+	else:
+		speech = WhisperBackend.new()
+		speech.executable = str(settings.get_value("voice", "server", speech.executable))
+		speech.model = str(settings.get_value("voice", "model", speech.model))
+	add_child(speech)
+	_show_voice()
+	if voice() != "off":
+		_warm_speech()
 	_status.text = "On the road at %s. Getting the storyteller ready..." % state["time_of_day"]
 	_entry.editable = false
 	var warm: Dictionary = await backend.warm_up()
@@ -153,6 +194,7 @@ func _opening() -> String:
 func narrate(text: String) -> Dictionary:
 	if busy or text.strip_edges() == "":
 		return {}
+	_send_at = INF
 	busy = true
 	_entry.editable = false
 	_status.text = "..."
@@ -248,8 +290,147 @@ func _on_arrived(plan: Dictionary) -> void:
 		store.set_embedding(made["id"], vectors[0])
 
 
+## Voice narration: "off", "push" (push to talk) or "always" (not yet).
+func voice() -> String:
+	return str(settings.get_value("voice", "narration"))
+
+
+func set_voice(mode: String) -> void:
+	settings.set_value("voice", "narration", mode)
+	Settings.save_to(settings)
+	RunLog.write("settings", {"voice": mode})
+	if mode != "off" and speech_state == "":
+		_warm_speech()
+	_show_voice()
+
+
+func _warm_speech() -> void:
+	speech_state = "starting"
+	_show_voice()
+	var warm: Dictionary = await speech.warm_up()
+	speech_state = "ready" if warm["ok"] else str(warm["error"])
+	RunLog.write("speech_warm_up", {"backend": speech.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm["ms"]})
+	_show_voice()
+
+
+## Push to talk pressed: listen (unless the storyteller's busy, or there's nothing to listen with).
+func start_listening() -> void:
+	if busy:
+		_status.text = "Wait for the storyteller to finish, then say it."
+		return
+	if speech_state != "ready":
+		_status.text = "Voice isn't working (%s): type it instead. Esc for options." % ("still starting" if speech_state == "starting" else speech_state)
+		return
+	_send_at = INF
+	recorder.start()
+	_status.text = "Listening... let go to send."
+
+
+## Push to talk let go: what was said is heard and sent (or, if `send` is false, dropped).
+func stop_listening(send: bool) -> void:
+	if not recorder.is_listening():
+		return
+	var seconds := recorder.seconds()
+	var wav := recorder.stop()
+	var loudest := recorder.peak()
+	if not send:
+		_status.text = "Not sent: hold Alt and say it again."
+		RunLog.write("heard", {"dropped": true, "seconds": seconds, "peak": loudest})
+		return
+	# The last recording's kept, to listen to if it was misheard.
+	var file := FileAccess.open(LAST_RECORDING, FileAccess.WRITE)
+	if file != null:
+		file.store_buffer(wav)
+	if loudest < 0.001 and not speech is FakeSpeech:
+		_status.text = "The microphone gave nothing: check it's the default recording device in Windows' sound settings."
+		RunLog.write("heard", {"silent": true, "seconds": seconds, "peak": loudest})
+		return
+	await hear(wav, seconds, loudest)
+
+
+## Words from a recording, into the narration box; sent after heard_seconds unless they're changed.
+func hear(wav: PackedByteArray, seconds := 0.0, loudest := 0.0) -> void:
+	busy = true
+	_status.text = "Hearing..."
+	var heard: Dictionary = await speech.transcribe(wav)
+	busy = false
+	RunLog.write("heard", {"backend": speech.describe(), "ok": heard["ok"], "text": heard["text"], "error": heard["error"], "ms": heard["ms"], "seconds": seconds, "peak": loudest})
+	if not heard["ok"]:
+		_status.text = "Couldn't hear that (%s): say it again, or type it." % heard["error"]
+		return
+	if str(heard["text"]) == "":
+		_status.text = "No words heard: hold Alt and say it again."
+		return
+	_heard = heard["text"]
+	_entry.text = _heard
+	_entry.caret_column = _heard.length()
+	_status.text = "Heard: \"%s\". Type to change it first." % _heard
+	_send_at = _clock + heard_seconds
+
+
+func _on_entry_changed(_text: String) -> void:
+	if _send_at < INF:
+		_send_at = INF
+		_status.text = "Change it and press Enter."
+
+
+func _input(event: InputEvent) -> void:
+	var options_key: bool = (event is InputEventKey and event.keycode == KEY_ESCAPE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
+	if options_key and event.is_pressed() and not event.is_echo():
+		show_options(not _options.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if voice() != "push" or _options.visible:
+		return
+	match _ptt.handle(event, Time.get_ticks_msec()):
+		"start":
+			start_listening()
+		"send":
+			stop_listening(true)
+		"drop":
+			stop_listening(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _ptt.reset() == "drop":
+		stop_listening(false)
+
+
+func show_options(on: bool) -> void:
+	_options.visible = on
+	if on:
+		_voice_choice.grab_focus()
+	elif _entry.editable:
+		_entry.grab_focus()
+
+
+## The options' voice choice, its note, and the hint at the top, as they are now.
+func _show_voice() -> void:
+	if _voice_choice == null:
+		return
+	_voice_choice.select(Settings.VOICE.find(voice()))
+	var mode := voice()
+	var state_note := ""
+	match speech_state:
+		"ready":
+			state_note = "Listening with %s." % speech.describe()
+		"starting", "":
+			state_note = "Getting %s ready..." % speech.describe() if mode != "off" else ""
+		_:
+			state_note = "Voice isn't working: %s." % speech_state
+	_voice_note.text = ("Hold Alt (either one), or Y / Triangle on a controller, say what happens, and let go. What was heard shows in the box for a moment before it's sent: type to change it first.\n" if mode == "push" else "") + state_note
+	var keys := "F1: what the AI made of it     Esc: options"
+	if mode == "push":
+		keys += "     Alt: hold to speak" if speech_state in ["ready", "starting"] else "     Voice isn't working (Esc)"
+	_hint.text = keys
+
+
 func _process(delta: float) -> void:
 	_clock += delta
+	if _clock >= _send_at:
+		_send_at = INF
+		if _entry.text == _heard and not busy:
+			narrate(_heard)
 	atmosphere.extra_fog = journey.fog_amount()
 	if _clock > 3.0 and not _just_shot:
 		_worst_frame = maxf(_worst_frame, delta)
@@ -307,6 +488,7 @@ func _build_ui() -> void:
 	_entry.add_theme_stylebox_override("normal", box)
 	_entry.add_theme_stylebox_override("focus", box)
 	_entry.text_submitted.connect(func(text): narrate(text))
+	_entry.text_changed.connect(_on_entry_changed)
 	bottom.add_child(_entry)
 	_details = RichTextLabel.new()
 	_details.bbcode_enabled = true
@@ -323,12 +505,53 @@ func _build_ui() -> void:
 	_details.add_theme_stylebox_override("normal", panel)
 	_details.text = "Nothing narrated yet."
 	layer.add_child(_details)
-	var hint := _label(13, Color(1, 1, 1, 0.55))
-	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-	hint.text = "F1: what the AI made of it"
-	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	hint.position = Vector2(16, 12)
-	layer.add_child(hint)
+	_hint = _label(13, Color(1, 1, 1, 0.55))
+	_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_hint.text = "F1: what the AI made of it     Esc: options"
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_hint.position = Vector2(16, 12)
+	layer.add_child(_hint)
+	_build_options(layer)
+
+
+## The options (Esc): voice narration off, push to talk, or always on (not yet, so greyed out).
+func _build_options(layer: CanvasLayer) -> void:
+	_options = PanelContainer.new()
+	_options.visible = false
+	_options.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_options.custom_minimum_size = Vector2(620, 0)
+	_options.position = Vector2(-310, -140)
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.05, 0.05, 0.08, 0.88)
+	panel.set_corner_radius_all(8)
+	panel.set_content_margin_all(20)
+	_options.add_theme_stylebox_override("panel", panel)
+	layer.add_child(_options)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	_options.add_child(column)
+	column.add_child(_label(24, Color(1.0, 0.93, 0.8)))
+	column.get_child(0).text = "Options"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	column.add_child(row)
+	var name_label := _label(18, Color(0.92, 0.92, 0.9))
+	name_label.text = "Voice narration"
+	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(name_label)
+	_voice_choice = OptionButton.new()
+	_voice_choice.add_theme_font_size_override("font_size", 18)
+	for item in ["Off", "Push to talk", "Always on (not yet)"]:
+		_voice_choice.add_item(item)
+	_voice_choice.set_item_disabled(2, true)
+	_voice_choice.set_item_tooltip(2, "Coming later: knowing when you've finished speaking, without a key held, needs trying out first.")
+	_voice_choice.item_selected.connect(func(i): set_voice(Settings.VOICE[i]))
+	row.add_child(_voice_choice)
+	_voice_note = _label(15, Color(0.85, 0.85, 0.82))
+	column.add_child(_voice_note)
+	var close := _label(13, Color(1, 1, 1, 0.55))
+	close.text = "Esc (or Start on a controller) to close"
+	column.add_child(close)
 
 
 func _label(size: int, colour: Color) -> Label:

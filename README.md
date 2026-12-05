@@ -10,11 +10,11 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
 
-**Where it's got to** (5 Dec 2026, M7 done): the proof of concept is built. You ride a carriage along a road, seen from its seat, a boat on a river or the sea, or a train, and type what happens next. The local LLM turns your words into a world spec, checked against the schema, the rules and the words themselves. A journey ("through the woods and over a hill, past a shrine"; "by train through a tunnel"; "down the river under a bridge") is built ahead of you as you ride. An arrival at an inn, a river crossing, a hamlet or a forest clearing is laid out and built from the Quaternius kit out of sight, then revealed round a bend, over a hill, out of a tunnel or out of a fog bank, rising out of the ground as you come to it. It's all drawn in a soft painterly look, by day, dusk or night, in clear weather, rain or fog, as the narration says. Everywhere you arrive is canon: saved, so the world carries on next time, and "we went back to the inn by the river" takes you back the way you came to the same inn, laid out the same.
+**Where it's got to** (5 Dec 2026, M8 done): the proof of concept is built. You ride a carriage along a road, seen from its seat, a boat on a river or the sea, or a train, and type what happens next. The local LLM turns your words into a world spec, checked against the schema, the rules and the words themselves. A journey ("through the woods and over a hill, past a shrine"; "by train through a tunnel"; "down the river under a bridge") is built ahead of you as you ride. An arrival at an inn, a river crossing, a hamlet or a forest clearing is laid out and built from the Quaternius kit out of sight, then revealed round a bend, over a hill, out of a tunnel or out of a fog bank, rising out of the ground as you come to it. It's all drawn in a soft painterly look, by day, dusk or night, in clear weather, rain or fog, as the narration says. Everywhere you arrive is canon: saved, so the world carries on next time, and "we went back to the inn by the river" takes you back the way you came to the same inn, laid out the same. You can say it instead of typing: hold Alt (or Y on a controller), speak, and let go; whisper.cpp hears it on this PC.
 
-**To see it:** F5 in VS Code starts the game, carrying on the saved world ("Play WAISAD (a new world)" in Run and Debug starts again): type what happens next and press Enter (F1 shows what the AI made of it). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
+**To see it:** F5 in VS Code starts the game, carrying on the saved world ("Play WAISAD (a new world)" in Run and Debug starts again): type what happens next and press Enter, or hold Alt and say it (F1 shows what the AI made of it; Esc the options). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
 
-**Next:** the Gate: other people play it, to see whether the corner gives them a little thrill. The milestones, and what you'll see after each: [plan.md](plan.md).
+**Next:** trying voice narration with a microphone and controller, fixing a stutter while riding, then the Gate: other people play it, to see whether the corner gives them a little thrill. The milestones, and what you'll see after each: [plan.md](plan.md).
 
 ## How it works
 
@@ -34,7 +34,7 @@ The first goal is a **proof of concept** that shows the world only (no people) a
 | Embeddings | `embeddinggemma` via Ollama, for matching places you've already made (M6) and NPC memory later |
 | Assets | [Quaternius](https://quaternius.com) (CC0): the free Medieval Village, Fantasy Props and Stylized Nature MegaKits, plus recipes that build houses and other things from their parts |
 | Look | Painterly: three shared shaders (buildings and props, plants, glass) with soft banded light, plus Godot's fog, colour grade and bloom |
-| Voice (later) | whisper.cpp for speech to text, Piper for NPC voices |
+| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`small.en`, on the GPU) for speech to text, push to talk; Piper for NPC voices later |
 
 Everything runs locally. A **fake AI mode** with canned specs and seeded randomness lets the whole pipeline run and be tested without a GPU.
 
@@ -46,16 +46,17 @@ Everything runs locally. A **fake AI mode** with canned specs and seeded randomn
    ollama pull llama3.1:8b
    ollama pull embeddinggemma
    ```
-3. For linting: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
-4. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That starts the game: you're on the road; type what happens next and press Enter.
-5. No GPU or Ollama? The game uses the **fake AI** (answers from the fixtures in `data/canned/`) when Ollama doesn't answer, and says so; the console has a choice of the two.
+3. For narrating out loud: install whisper.cpp and its `small.en` model (see [toolchain.md](toolchain.md#setting-up)); the game starts it when it needs it. Without it, you type.
+4. For linting: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
+5. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That starts the game: you're on the road; type what happens next and press Enter.
+6. No GPU or Ollama? The game uses the **fake AI** (answers from the fixtures in `data/canned/`) when Ollama doesn't answer, and says so; the console has a choice of the two.
 
 ## Development
 
 A solo project: work is committed to `main` and synced from VS Code. Tests run locally before committing, and on GitHub after every push.
 
 - **Run the tests locally:** `python tools/run_tests.py` (or VS Code's Run Test Task). It lints, imports the assets, and runs every test headless with the fake AI, so no GPU is needed.
-- **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (a schema-valid spec in time, embeddings, each of the four place types built from live narration, and going back to the right place).
+- **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (a schema-valid spec in time, embeddings, each of the four place types built from live narration, and going back to the right place) and whisper.cpp (a recording heard word for word, in time).
 - **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task starts the game: type what happens next ("we took the road through the woods...", "at dusk we came to an inn by the river...", "we went back to the inn") and press Enter. The world is saved as you go (`world.json` in Godot's user folder, `%APPDATA%/Godot/app_userdata/WAISAD/` on Windows) and carried on next time; "Play WAISAD (a new world)" starts again. "Console" in Run and Debug opens the narration console instead (the spec beside a 3D view; Tab hides the console). For the sketch scenes, pick "Look: a place", "Look: the inn" or "Look: the catalogue" (in "a place", N shows the next fixture and S another seed; T changes the time of day, W the weather). What there is to see at each stage: [plan.md](plan.md#what-youll-see-at-each-stage). Assets are imported first automatically, for tests and play alike.
 - **Bench the prompt:** `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model (seeds 1, 2, 3) and scores each against what it should contain. The summary goes in `reports/bench/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down.
 - **Fixtures:** in the console, **Save as fixture** keeps the model's last reply in `data/canned/`, so the fake AI replays what the real model said.
@@ -78,7 +79,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 ## Roadmap
 
 - **Proof of concept:** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
-- **Then, in three stages:** (1) voice narration; (2) a richer world with no people yet: walking and interiors, things built from parts, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
+- **Then, in three stages:** (1) voice narration (push to talk is built; always on is next); (2) a richer world with no people yet: walking and interiors, things built from parts, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
 
 ## Licence
 

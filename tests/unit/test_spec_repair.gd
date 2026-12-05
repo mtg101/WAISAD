@@ -50,3 +50,24 @@ func test_a_spec_that_needs_nothing_is_left_alone() -> void:
 	var unchanged := spec.duplicate(true)
 	assert_array(SpecRepair.repair(INN, spec, catalogue)).is_empty()
 	assert_dict(spec).is_equal(unchanged)
+
+
+func test_the_time_and_weather_stay_put_unless_the_narration_changes_them() -> void:
+	var journey := func(time_to: String, weather_to: String) -> Dictionary:
+		return {"kind": "travel", "time_of_day": {"from": "dusk", "to": time_to}, "weather": {"from": "clear", "to": weather_to}, "travel": {"mode": "road", "segments": [{"feature": "straight", "scenery": [], "passing": []}]}}
+	# Only the weather's said: the time stays at dusk.
+	var spec: Dictionary = journey.call("night", "rain")
+	var notes := SpecRepair.repair("Then the heavens opened and it rained.", spec, catalogue)
+	assert_str(spec["time_of_day"]["to"]).is_equal("dusk")
+	assert_str(spec["weather"]["to"]).is_equal("rain")
+	assert_int(notes.size()).is_equal(1)
+	# Nothing's said of either: both stay.
+	spec = journey.call("night", "fog")
+	SpecRepair.repair("We kept going along the lane.", spec, catalogue)
+	assert_str(spec["time_of_day"]["to"]).is_equal("dusk")
+	assert_str(spec["weather"]["to"]).is_equal("clear")
+	# Both said: both change.
+	spec = journey.call("night", "fog")
+	SpecRepair.repair("By midnight a thick mist had come down.", spec, catalogue)
+	assert_str(spec["time_of_day"]["to"]).is_equal("night")
+	assert_str(spec["weather"]["to"]).is_equal("fog")

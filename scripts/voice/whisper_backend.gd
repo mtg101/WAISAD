@@ -1,0 +1,106 @@
+extends "res://scripts/voice/speech_backend.gd"
+# gdlint: disable=max-line-length
+## Speech to text on this PC, through whisper.cpp's server (whisper-server): a recording's POSTed
+## to /inference and the words come back as JSON. If the server isn't running, warm_up starts it
+## (hidden, no console window) from where toolchain.md installs it, and it's stopped again when
+## the game ends; one that was already running is left alone.
+
+## Not 8080 (whisper-server's own default, and everyone else's). 127.0.0.1 for the same reason as
+## Ollama's: on Windows "localhost" can resolve to IPv6 first.
+@export var server := "http://127.0.0.1:8178"
+## Where toolchain.md installs it (Settings' [voice] server and model can say otherwise).
+@export var executable := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/whisper-server.exe")
+@export var model := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/models/ggml-small.en.bin")
+## Long enough for a long sentence on the CPU; on the GPU one takes under half a second.
+@export var hear_seconds := 20.0
+## How long to wait for a server that's just been started to load its model.
+@export var start_seconds := 30.0
+
+## The server's process id, if this started it (it's stopped when this goes).
+var _pid := -1
+
+
+func describe() -> String:
+	return "whisper " + model.get_file().trim_prefix("ggml-").trim_suffix(".bin")
+
+
+func transcribe(wav: PackedByteArray) -> Dictionary:
+	var started := Time.get_ticks_msec()
+	var boundary := "waisad%d" % started
+	var body := PackedByteArray()
+	body.append_array(_part(boundary, "response_format", "json"))
+	body.append_array(_part(boundary, "temperature", "0"))
+	body.append_array(("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"said.wav\"\r\nContent-Type: audio/wav\r\n\r\n" % boundary).to_utf8_buffer())
+	body.append_array(wav)
+	body.append_array(("\r\n--%s--\r\n" % boundary).to_utf8_buffer())
+	var reply := await _request("/inference", HTTPClient.METHOD_POST, PackedStringArray(["Content-Type: multipart/form-data; boundary=" + boundary]), body, hear_seconds)
+	var ms := Time.get_ticks_msec() - started
+	if not reply["ok"]:
+		return {"ok": false, "text": "", "error": reply["error"], "ms": ms}
+	var data = reply["data"]
+	if not (data is Dictionary) or not data.has("text"):
+		return {"ok": false, "text": "", "error": "whisper sent back something unexpected.", "ms": ms}
+	return {"ok": true, "text": clean(str(data["text"])), "error": "", "ms": ms}
+
+
+## Ready if the server answers; if it doesn't, starts it and waits for it to load its model.
+func warm_up() -> Dictionary:
+	var started := Time.get_ticks_msec()
+	if await _healthy():
+		return {"ok": true, "error": "", "ms": Time.get_ticks_msec() - started}
+	if not FileAccess.file_exists(executable):
+		return {"ok": false, "error": "whisper.cpp isn't installed at %s (see toolchain.md)" % executable, "ms": 0}
+	if not FileAccess.file_exists(model):
+		return {"ok": false, "error": "the speech model isn't at %s (see toolchain.md)" % model, "ms": 0}
+	var port := server.get_slice(":", 2)
+	_pid = OS.create_process(executable, ["-m", model, "--host", "127.0.0.1", "--port", port, "-nt"], false)
+	if _pid <= 0:
+		return {"ok": false, "error": "couldn't start %s" % executable, "ms": 0}
+	while Time.get_ticks_msec() - started < start_seconds * 1000.0:
+		await get_tree().create_timer(0.25).timeout
+		if not is_inside_tree():
+			break
+		if await _healthy():
+			return {"ok": true, "error": "", "ms": Time.get_ticks_msec() - started}
+	return {"ok": false, "error": "whisper-server didn't start within %d seconds" % int(start_seconds), "ms": Time.get_ticks_msec() - started}
+
+
+func _exit_tree() -> void:
+	if _pid > 0:
+		OS.kill(_pid)
+		_pid = -1
+
+
+func _healthy() -> bool:
+	var reply := await _request("/health", HTTPClient.METHOD_GET, PackedStringArray(), PackedByteArray(), 2.0)
+	return reply["ok"]
+
+
+static func _part(boundary: String, field: String, value: String) -> PackedByteArray:
+	return ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % [boundary, field, value]).to_utf8_buffer()
+
+
+## A request to the server: {"ok", "data" (the parsed reply), "error"}.
+func _request(path: String, method: int, headers: PackedStringArray, body: PackedByteArray, seconds: float) -> Dictionary:
+	if not is_inside_tree():
+		return {"ok": false, "data": null, "error": "gone"}
+	var http := HTTPRequest.new()
+	http.timeout = seconds
+	add_child(http)
+	var err := http.request_raw(server + path, headers, method, body)
+	if err != OK:
+		http.queue_free()
+		return {"ok": false, "data": null, "error": "Couldn't start the request (Godot error %d)." % err}
+	var result: Array = await http.request_completed
+	http.queue_free()
+	if result[0] != HTTPRequest.RESULT_SUCCESS:
+		match int(result[0]):
+			HTTPRequest.RESULT_TIMEOUT:
+				return {"ok": false, "data": null, "error": "whisper took longer than %d seconds." % int(seconds)}
+			_:
+				return {"ok": false, "data": null, "error": "Can't reach whisper-server at %s." % server}
+	var text := (result[3] as PackedByteArray).get_string_from_utf8()
+	var data = JSON.parse_string(text) if text != "" else null
+	if int(result[1]) != 200:
+		return {"ok": false, "data": data, "error": "whisper said no (HTTP %d): %s" % [int(result[1]), text.left(200)]}
+	return {"ok": true, "data": data, "error": ""}

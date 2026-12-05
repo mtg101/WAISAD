@@ -2,7 +2,7 @@
 
 What we've noticed about the model's replies (`llama3.1:8b` through Ollama), why, and what we did about it. Open issues are waiting for a fix; fixed ones stay as a record of what works with a small local model.
 
-Every prompt or schema change is measured on the **bench** (`python tools/bench.py --label <name>`: 14 test narrations, 3 seeds each, scored; see [tests.md](tests.md#the-bench)), not judged from a couple of tries.
+Every prompt or schema change is measured on the **bench** (`python tools/bench.py --label <name>`: 16 test narrations, 3 seeds each, scored; see [tests.md](tests.md#the-bench)), not judged from a couple of tries.
 
 **Lessons so far:**
 - **Change what the model is asked to produce, not just the instructions.** A field the model fills in first (`ends`) did more than any rule.
@@ -11,12 +11,16 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
-Bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid with no keyword fallbacks; **92%** of expectations met (89% at `m2-catalogue`, 84% before M1's tuning; runs vary by about 3 points). Median **2.0 s**, worst **6.2 s** with retries; 13 of 42 retried. Implied detail 23/23, twist 23/23, weather 9/9, travel mode 9/9, substitutions caught ("asked") 11/12. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
+Bench `m8-said-and-stops` (5 Dec, 48 runs, with two narrations said out loud in play added): **93%** of expectations met (91% for the same narrations before the change, `m8-baseline`). Median **1.9 s**, worst **6.6 s**; 13 of 48 retried. Kind 36/39, time 14/15, weather 12/12, implied 28/28, twist 28/28. The farm arrives as a hamlet 3 of 3 (was 2 of 3), and "It starts to rain" keeps dusk 3 of 3 (was 2 of 3, and 0 of 3 with a rule in the prompt alone).
+
+Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid with no keyword fallbacks; **92%** of expectations met (89% at `m2-catalogue`, 84% before M1's tuning; runs vary by about 3 points). Median **2.0 s**, worst **6.2 s** with retries; 13 of 42 retried. Implied detail 23/23, twist 23/23, weather 9/9, travel mode 9/9, substitutions caught ("asked") 11/12. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
 
 **Going back** (M6) uses only the embedding model, `embeddinggemma`: no prompt change. With a narration naming the place and saying it's a return, the right place scores about 0.62 to 0.69 cosine; two inns, one "by the water" and one "on the windy hills", were each picked correctly (`tests/llm/test_live_recall.gd`).
 
 ## Open
 
+- **Fog banks and stretches nobody asked for:** "It starts to rain" came with a stretch of open water, and "we take a boat across the river" with a fog bank on the moor (in play, M8). The journey's segments copy the worked example's (which ends in a fog bank on the moor). **Recommendation:** watch for it in play; if it keeps spoiling journeys, drop segments the narration has no words for, in code, as the time and weather now are.
+- **The shrine and the cart:** "Further on, the road passes a wayside shrine and a broken cart" misses the cart 2 or 3 times in 3 (`m8-baseline`, `m8-said-and-stops`), where M5's bench met it every time. Runs vary; watch it.
 - **"The road ran down to the river, where a stone bridge crossed beside a mill"** comes back as a journey past a bridge and a mill (0 of 3). It's a fair reading. **Recommendation:** leave it: in the game it's ridden as a journey (the bridge and mill go by), and the player's next line can stop there.
 - **Staying at dusk:** "as night approached" sometimes stays at dusk (1 to 2 of 3), and "inn_for_the_night" missed its time all 3 times with the bigger catalogue.
 - **The station is logged as "platform"**, since the model names the feature for the platform. It's caught every time; the word is just different.
@@ -26,6 +30,8 @@ Bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid with no keywo
 
 ## Fixed
 
+- **A place that isn't a place type was a journey** (M8, said out loud in play): "To get out of the rain we stop at a small farm we see ahead" came back as travel, with "ends" saying "still on the road, in the farm's yard", so nothing was built. A rule in the prompt (a place that isn't one of the types is still an arrival, at the nearest type, declared as a substitution) didn't change it (2 of 3 before and after). What worked was code: a journey whose narration stops somewhere ("stop at", "pulled into", "came to", "reached") is a rule problem, so the retry is told "kind is arrive". 3 of 3, as a hamlet. The prompt rule stays: it says what to do once it's an arrival.
+- **The time moved on by itself** (M8): "It starts to rain" took dusk to night (1 of 3 before; 3 of 3 with a prompt rule saying "if the narration says nothing about the time, keep it", which made it worse). Now mended in code: if the narration has no word about the time of day (or the weather), it stays as it was. 3 of 3.
 - **Substitutions on journeys went undeclared** (M5): "a ruined tower" passed on the river was echoed but never declared, and a hovercraft wasn't logged, because coverage only looked at feature names and a journey has none. Now coverage also reads the narration itself: a thing named with "a" or "an", none of whose words the catalogue knows (or are scenery, a place, the time, the weather, a person or part of a building), is logged as built from nothing. Code, not the prompt. Bench `m5-named-things`: "asked" 11 of 12 (was 8), with no false alarms; the only new finds were the ruined tower (3 of 3) and the mill's "creaking wheel" (3 of 3: the kit has no waterwheel, a known gap).
 
 - **No setting in the prompt** (M2): one line saying the setting (rustic, pastoral, a light early-railway edge). Bench `m2-setting`: 89% met (within the 88 to 91% runs vary by), substitutions declared 8 of 12 times (was 4), and quicker: median 2.1 s, worst 6.4 s.

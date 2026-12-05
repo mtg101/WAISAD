@@ -1,5 +1,5 @@
 {
-  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values).",
+  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing.",
   "narrations": [
     {
       "id": "inn_at_nightfall",
@@ -72,6 +72,18 @@
       "narration": "We wait out the storm under the trees until the rain clears and the sun comes out.",
       "state": {"time_of_day": "day", "weather": "rain", "travel_mode": "road"},
       "expect": {"weather": "clear"}
+    },
+    {
+      "id": "farm_out_of_the_rain",
+      "narration": "To get out of the rain we stop at a small farm we see ahead.",
+      "state": {"time_of_day": "night", "weather": "rain", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "hamlet", "asked": ["farm"]}
+    },
+    {
+      "id": "it_starts_to_rain",
+      "narration": "It starts to rain.",
+      "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"},
+      "expect": {"time": "dusk", "weather": "rain"}
     },
     {
       "id": "contradiction",

@@ -1,9 +1,25 @@
 extends RefCounted
+# gdlint: disable=max-line-length
 ## The rules a spec must keep that the schema can't say: an arrival has a place, one implied
 ## detail and a twist; a journey has its route; relations point at real things. In M0 these are
 ## reported (the console shows them); M1 repairs what it can.
 
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
+
+
+## Saying the narration stops somewhere: stop at, pull into, draw up at, come to, arrive at, reach.
+const STOPS_AT := "\\b(?:(?:stop(?:s|ped|ping)?|pull(?:s|ed|ing)?(?: up)?|dr[ae]ws? up|c[oa]mes?|arriv(?:e|es|ed|ing)) (?:at|in|into|to)|reach(?:es|ed)?)\\b"
+
+
+## A journey whose narration says it stops somewhere: the model sometimes calls stopping at a place
+## that isn't one of the place types (a farm) travel, with "ends" still on the road (M8). [] if fine.
+static func narration_problems(narration: String, spec: Dictionary) -> Array:
+	if str(spec.get("kind", "")) != "travel":
+		return []
+	var found := RegEx.create_from_string(STOPS_AT).search(narration.to_lower())
+	if found == null:
+		return []
+	return ["the narration stops at a place ('%s'): unless it goes on past it, kind is \"arrive\", with the place (the nearest place type if it is none of them)" % found.get_string()]
 
 
 ## Every broken rule, in plain words; [] if none. Assumes the spec already fits the schema.

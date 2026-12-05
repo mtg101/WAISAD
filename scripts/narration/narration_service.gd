@@ -120,7 +120,7 @@ func judge(narration: String, raw: String) -> Dictionary:
 		return out
 	out["ok"] = true
 	out["repairs"] = SpecRepair.repair(narration, parsed, catalogue)
-	out["rule_problems"] = SpecRules.problems(parsed)
+	out["rule_problems"] = SpecRules.problems(parsed) + SpecRules.narration_problems(narration, parsed)
 	var found := Coverage.check(narration, parsed, catalogue)
 	out["coverage_problems"] = Coverage.problems(found)
 	out["substitutions"] = found["substitutions"]

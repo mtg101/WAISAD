@@ -41,8 +41,8 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
 2. **Schema** (`scripts/spec/spec_schema.gd`), built from the catalogue and sent to Ollama as `format`, so the reply can only use real asset ids and known values. Two shapes, one per kind (`anyOf`). Keys are sent in the order the model should think in: Godot's `JSON.stringify` sorts keys unless its third argument is `false`, so every call passes `false`.
 3. **Judging** a reply (`judge()`):
    - **Schema check** (`schema_check.gd`): must fit, or it's not used.
-   - **Repair** (`spec_repair.gd`): mends what's mechanical without spending a retry. Features that are people ("innkeeper") or parts of a building ("porch") are taken out, and an unmarked implied feature is marked.
-   - **Rules** (`spec_rules.gd`): an arrival has a place, a twist and exactly one implied feature; relations point at real features or landmarks.
+   - **Repair** (`spec_repair.gd`): mends what's mechanical without spending a retry. Features that are people ("innkeeper") or parts of a building ("porch") are taken out, and an unmarked implied feature is marked. The time of day and the weather are put back as they were if they changed and the narration has no word about them (`TIME_SAID`, `WEATHER_SAID`).
+   - **Rules** (`spec_rules.gd`): an arrival has a place, a twist and exactly one implied feature; relations point at real features or landmarks. `narration_problems()` also reads the words: a journey whose narration stops somewhere ("stop at", "pulled into", "came to", "reached": `STOPS_AT`) is a problem, so the retry is asked to make it an arrival.
    - **Coverage** (`coverage.gd`): does the world match the words? It uses each catalogue asset's `words` (what players call it) to find things named but not built (*missing*), features built from the wrong asset (*mismatched*), and features named for something the kit hasn't got (*detected substitutions*, logged as if the model had declared them).
 4. **Retry once** with every problem sent back, keeping the better reply. If neither fits the schema, **`fallback_spec.gd`** builds a plainer spec from keywords, so the world never stalls.
 5. **Logs:** every narration, raw reply, spec, problem and repair goes to the run log (`scripts/util/run_log.gd`, JSON lines in `logs/`). Every substitution also goes to `logs/substitutions.jsonl` (`substitution_log.gd`), which `tools/file_asset_requests.py` turns into `asset-wanted` issues.
@@ -196,6 +196,14 @@ The game (`scenes/game.tscn`, `scripts/game/game.gd`) is the main scene: the tra
 - **The vehicle** (`scripts/journey/vehicles.gd`) follows the mode under the traveller: nothing by road, the rowing boat by water (only while it's on the water), and by rail a carriage's inside made of boxes, round a seat by the right-hand window, with wide windows down both sides and across the front. On the train the camera looks 28° out of the window, until there's a place to look at. At sea the distant ground is sea: a second horizon ring, at the water's level.
 - **Building off the main thread:** each piece's ground and the plan of what stands on it are made on a worker thread (a tunnel's or viaduct's stonework takes about 100 ms), then its things are built a few a frame. The journey waits for its threads before it's freed.
 
+## Voice narration (M8)
+
+- **Push to talk** (`scripts/voice/push_to_talk.gd`): `handle(event, now)` turns input into `"start"`, `"send"`, `"drop"` or nothing. Alt (either) or `JOY_BUTTON_Y` (Y, or Triangle) held starts; letting go sends, unless it was held under `SHORTEST_MS` (300) or another key went down meanwhile (Alt+Tab, Alt+F4). Alt pressed with Ctrl, Shift or Meta (AltGr is Ctrl+Alt on Windows) isn't talking. The game calls `reset()` when the window loses focus.
+- **The microphone** (`scripts/voice/recorder.gd`): read directly, with `AudioServer.get_input_frames()` (Godot 4.5 on), emptied every frame while listening; the input device is active only between `start()` and `stop()`. Not `AudioStreamMicrophone` into a bus with an `AudioEffectCapture`: that came out chopped, padded with blocks of silence wherever the stream ran dry, about three times too long, and whisper heard nothing in it. Each recording's loudest moment (`peak()`) is logged; one with nothing in it isn't sent, and the last recording's kept in `user://last_heard.wav`. `stop()` returns a WAV file's bytes, 16 kHz mono 16-bit (`to_mono()` averages the frames each sample covers; `wav()` writes the header). Needs `audio/driver/enable_input` (on in `project.godot`). At most 60 s.
+- **Speech to text** (`scripts/voice/`): `SpeechBackend` (`transcribe(wav)` → `{ok, text, error, ms}`, `warm_up()`, `clean()` drops whisper's marks for sounds that aren't words: `[BLANK_AUDIO]`, `(wind blowing)`); `WhisperBackend` POSTs the WAV to whisper.cpp's server (`/inference`, multipart, `response_format=json`, temperature 0) at 127.0.0.1:8178. Its `warm_up()` checks `/health`; if nothing answers, it starts `whisper-server` (from `%LOCALAPPDATA%/Programs/whisper.cpp/`, with `models/ggml-small.en.bin`, or wherever the settings say) with no console window, waits up to 30 s for it, and kills it when it leaves the tree. A server already running is used and left alone. `FakeSpeech` hears whatever's queued in `FakeSpeech.heard` (tests, and `--say`/`--shots` runs).
+- **In the game** (`game.gd`): the speech backend warms up alongside Ollama, unless voice is off. On "start", the recorder listens (not while the storyteller's busy, or if speech isn't ready: the status says why). On "send", the recording's transcribed and put in the narration box, and narrated after `heard_seconds` (1.5) unless the box was changed meanwhile. Every hearing is logged (`heard`: recording length, text, ms; or `dropped`).
+- **Options** (`scripts/game/settings.gd`, `user://settings.cfg`): `[voice] narration` is `off`, `push` (the default) or `always` (offered but disabled); `[voice] server` and `model` override where whisper is. The options panel (Esc or Start) shows the choice, how to use it and whether speech is working.
+
 ## Where things are
 
 ```
@@ -211,9 +219,10 @@ scenes/console.tscn      # the narration console and its 3D view, for seeing wha
 scenes/sketch/           # scenes for looking at things: a place, the inn, the catalogue grid
 shaders/                 # the painterly look: buildings and props, plants, glass, the sky, water
 scripts/
-  game/                  # the game: the screen, narrating, the world's state
+  game/                  # the game: the screen, narrating, the world's state, the options (settings.gd)
   journey/               # route.gd (the way ahead, by mode), scenery.gd (what's along it), journey.gd (riding and the reveal), vehicles.gd (the boat, the train's inside), kit_loader.gd
   world/                 # world_store.gd (canon, saved), recall.gd (going back somewhere)
+  voice/                 # push_to_talk.gd, recorder.gd (the microphone), speech_backend.gd, whisper_backend.gd, fake_speech.gd
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
@@ -227,7 +236,7 @@ scripts/
 data/
   canned/                # fixtures: narration → spec, replayed by FakeBackend
   test_narrations.json   # the bench's narrations and what each should contain
-tests/                   # unit/, data/, golden/ (saved plans), llm/ (opt-in): see tests.md
+tests/                   # unit/, data/ (and data/voice/: a recording for the live speech test), golden/ (saved plans), llm/ (opt-in): see tests.md
 tools/                   # run_tests.py, bench.py, shot.py, lfs_size.py, file_asset_requests.py, import.bat, play.bat
 docs/                    # the devlog, published by GitHub Pages; media/ for its pictures
 .github/                 # tests workflow, Dependabot

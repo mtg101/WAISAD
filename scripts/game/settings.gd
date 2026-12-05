@@ -1,0 +1,32 @@
+extends RefCounted
+# gdlint: disable=max-line-length
+## The player's options, kept between sessions in user://settings.cfg:
+##   [voice] narration = "off", "push" (push to talk) or "always" (not yet: greyed out);
+##           server, model = where whisper-server and its model are, if not where toolchain.md puts them.
+##
+##   var settings := Settings.load_from(); settings.set_value("voice", "narration", "off"); Settings.save_to(settings)
+
+const VOICE := ["off", "push", "always"]
+const DEFAULTS := {"voice": {"narration": "push"}}
+
+## Where they're kept ("": nowhere: tests).
+static var path := "user://settings.cfg"
+
+
+## The saved settings, with the defaults for anything not saved.
+static func load_from(at: String = path) -> ConfigFile:
+	var config := ConfigFile.new()
+	if at != "" and FileAccess.file_exists(at):
+		config.load(at)
+	for section in DEFAULTS:
+		for key in DEFAULTS[section]:
+			if not config.has_section_key(section, key):
+				config.set_value(section, key, DEFAULTS[section][key])
+	if not VOICE.has(str(config.get_value("voice", "narration"))):
+		config.set_value("voice", "narration", DEFAULTS["voice"]["narration"])
+	return config
+
+
+static func save_to(config: ConfigFile, at: String = path) -> void:
+	if at != "":
+		config.save(at)
