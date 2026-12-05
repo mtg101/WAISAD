@@ -85,6 +85,8 @@ var _modes: Array = [[0.0, "road"]]
 var _vehicle_mode := ""
 ## Work on worker threads not yet waited for (it has to be, before the journey goes).
 var _tasks: Array[int] = []
+## Each narration's journey is numbered (travel() returns it), so how far along it is can be told.
+var _said_next := 0
 var _arrive_mode := ""
 
 
@@ -113,15 +115,44 @@ func begin(the_catalogue: Dictionary, the_seed: int) -> void:
 
 
 ## The narration says the journey goes on (or sets off again): its segments join the queue, by
-## `mode` (road, river, rail, sea; "" for each segment's own, or the way's as it is).
-func travel(segments: Array, mode := "") -> void:
+## `mode` (road, river, rail, sea; "" for each segment's own, or the way's as it is). Returns its
+## number, for progress().
+func travel(segments: Array, mode := "") -> int:
 	if place_state == "arrived":
 		depart()
+	var said := _said_next
+	_said_next += 1
 	for segment in segments:
 		var each: Dictionary = segment.duplicate()
 		if mode != "" and not each.has("mode"):
 			each["mode"] = mode
+		each["said"] = said
 		_segments.append(each)
+	return said
+
+
+## How far along a narrated journey is (its number from travel()): {"state": "queued" (after the
+## way already built, "metres" to the end of that), "ahead" ("metres" to its start), "here" (being
+## ridden) or "passed"}.
+func progress(said: int) -> Dictionary:
+	var queued := _segments.any(func(s): return int(s.get("said", -1)) == said)
+	var records := _pieces.filter(func(r): return int(r.get("said", -1)) == said)
+	if records.is_empty():
+		if queued:
+			return {"state": "queued", "metres": maxf(0.0, path_length() - travelled)}
+		return {"state": "passed"}
+	var start := float(records[0]["start"])
+	if travelled < start:
+		return {"state": "ahead", "metres": start - travelled}
+	if queued or travelled <= float(records[-1]["end"]):
+		return {"state": "here"}
+	return {"state": "passed"}
+
+
+## How far along the arrival is: {"state": place_state, "metres": to where it comes into view, once
+## it's in the way (INF before)}.
+func arrival_progress() -> Dictionary:
+	return {"state": place_state, "metres": _reveal_at - travelled if place_state == "attached" else INF}
 
 
 ## The way's mode at a distance along the path.
@@ -265,10 +296,10 @@ func _extend() -> void:
 			_attach_place()
 			return
 		var segment: Dictionary = _segments.pop_front() if not _segments.is_empty() else {}
-		_add_piece(Route.next_piece(_last_piece, segment, world_seed, _index))
+		_add_piece(Route.next_piece(_last_piece, segment, world_seed, _index), int(segment.get("said", -1)))
 
 
-func _add_piece(piece: Dictionary) -> void:
+func _add_piece(piece: Dictionary, said := -1) -> void:
 	_index += 1
 	_last_piece = piece
 	var start := path_length()
@@ -277,7 +308,7 @@ func _add_piece(piece: Dictionary) -> void:
 		_append_path(Vector3(points[i][0], float(piece["eyes"][i]), points[i][1]))
 	_mark_mode(start, str(piece["mode"]))
 	history.append({"index": piece["index"], "feature": piece["feature"], "scenery": piece["scenery"], "passing": piece["passing"], "mode": piece["mode"]})
-	var record := {"piece": piece, "node": null, "start": start, "end": path_length(), "kind": "piece"}
+	var record := {"piece": piece, "node": null, "start": start, "end": path_length(), "kind": "piece", "said": said}
 	_pieces.append(record)
 	# The ground (thousands of heights; a tunnel's or viaduct's stonework) and what stands on it
 	# are worked out on a worker thread; then the things are built a few a frame.

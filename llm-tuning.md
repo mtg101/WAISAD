@@ -2,7 +2,7 @@
 
 What we've noticed about the model's replies (`llama3.1:8b` through Ollama), why, and what we did about it. Open issues are waiting for a fix; fixed ones stay as a record of what works with a small local model.
 
-Every prompt or schema change is measured on the **bench** (`python tools/bench.py --label <name>`: 16 test narrations, 3 seeds each, scored; see [tests.md](tests.md#the-bench)), not judged from a couple of tries.
+Every prompt or schema change is measured on the **bench** (`python tools/bench.py --label <name>`: 18 test narrations, 3 seeds each, scored; see [tests.md](tests.md#the-bench)), not judged from a couple of tries.
 
 **Lessons so far:**
 - **Change what the model is asked to produce, not just the instructions.** A field the model fills in first (`ends`) did more than any rule.
@@ -11,7 +11,11 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
-Bench `m8-only-whats-passed` (5 Dec, 48 runs): **96%** of expectations met, the best yet (91% at `m8-baseline` for the same 16 narrations). Median **2.2 s**, worst **7.4 s**; 14 of 48 retried, none fell back. Build 24/24, asked 15/15, weather 12/12, mode 9/9, twist 28/28, implied 27/28, time 14/15, kind 37/39 (the mill by the bridge, a journey 2 of 3: see Open). The farm arrives as a hamlet and "It starts to rain" keeps dusk, 3 of 3 each; no journey passes anything the narration doesn't name, and there are no fog banks unasked.
+Bench `m8-last-way-named` (5 Dec, 54 runs, 18 narrations): **93%**, with the game being played at the same time (median 2.1 s, worst 10.4 s). Both train narrations go by rail 3 of 3 (mode 15/15); the misses are arrivals (the inn's build, the mill as a journey, an implied feature), which nothing since `m8-named-way` touched: run-to-run variation, about 3 points.
+
+Before that, bench `m8-named-way` (5 Dec, 51 runs, 17 narrations): **96%** of expectations met, the best yet (91% at `m8-baseline`). Median **3.2 s**, worst **9.6 s** (slower than the run before with the same prompt, 2.2 s and 7.4 s: the PC was busier, since the repairs take no time); 14 of 51 retried, none fell back. Build 24/24, asked 15/15, weather 12/12, mode 12/12, twist 28/28, implied 27/28, time 14/15, kind 37/39 (the mill by the bridge, a journey 2 of 3: see Open). The farm arrives as a hamlet and "It starts to rain" keeps dusk, 3 of 3 each; no journey passes anything the narration doesn't name, there are no fog banks unasked, and a train taken from the river goes by rail, 3 of 3.
+
+Before that, `m8-only-whats-passed` (96%, 48 runs, median 2.2 s).
 
 On the way (`m8-said-and-stops`, 93%): the farm and the rain fixed in code. Then `m8-plain-journey` (96%): the journey example made plain.
 
@@ -31,6 +35,7 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 
 ## Fixed
 
+- **"Take a train" went by river** (M8, said out loud in play): "The next village is a long way away so you take a train to get there", said while on the river, came back with "ends" saying "aboard a steam train" and the mode still river, the way the traveller was going (3 of 3 on the bench), with a fog bank nobody asked for. Mended in code: a journey goes the way the narration names (`FallbackSpec.mode_named`: train, railway or station is rail; boat, barge or rowing is river; ship, sea or sailing is sea), and a fog bank where the narration says nothing of fog, mist or haze is a plain stretch. 3 of 3, by rail. Then "After the boat, we got on a train" stayed on the river: the boat was found first. The way named **last** wins now, since it's the one you end up on (`boat_then_train`, 3 of 3).
 - **The worked journey example was copied whole** (M8). It ended over a hill crest and into a fog bank on the moor, and those turned up where nobody said them: a fog bank on a boat across the river, in play; and "Further on, the road passes a wayside shrine and a broken cart" answered on one seed with the example's own route (crossroads, hill crest, fog bank) and neither the shrine nor the cart (missed 2 or 3 of 3). Replaced with a plain one: a lane along a meadow past barrels by a fence, round a bend by a stream; only what's said, nothing a test asks for. Bench `m8-plain-journey`: 96% (from 93%), shrine and cart 3 of 3, no fog banks in 28 segments. But the copying just moved: the river journey passed the new example's barrels and fence. So, in code too: things a journey passes that the narration doesn't name (or a declared substitution doesn't use) are taken out (`m8-only-whats-passed`: 96%, build 24/24, nothing unnamed passed). **Lesson:** an example's specific things will be copied; mend in code what can't be worded away.
 - **A place that isn't a place type was a journey** (M8, said out loud in play): "To get out of the rain we stop at a small farm we see ahead" came back as travel, with "ends" saying "still on the road, in the farm's yard", so nothing was built. A rule in the prompt (a place that isn't one of the types is still an arrival, at the nearest type, declared as a substitution) didn't change it (2 of 3 before and after). What worked was code: a journey whose narration stops somewhere ("stop at", "pulled into", "came to", "reached") is a rule problem, so the retry is told "kind is arrive". 3 of 3, as a hamlet. The prompt rule stays: it says what to do once it's an arrival.
 - **The time moved on by itself** (M8): "It starts to rain" took dusk to night (1 of 3 before; 3 of 3 with a prompt rule saying "if the narration says nothing about the time, keep it", which made it worse). Now mended in code: if the narration has no word about the time of day (or the weather), it stays as it was. 3 of 3.

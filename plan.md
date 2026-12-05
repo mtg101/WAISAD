@@ -15,7 +15,6 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 | After | You'll see |
 |---|---|
 | **M8** | (Built: to try with a microphone and a controller.) Narrate out loud: hold Alt or a controller's top face button, speak, let go; or keep typing. Esc for the options. |
-| **M9** | No more stutter every few seconds while riding. |
 | **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
 
 ## Scope of the proof of concept
@@ -36,14 +35,14 @@ People and agents, walking, interiors, wilderness, events, time skips, voice, ma
 
 ## Next: try M8 with a microphone and a controller
 
-Voice narration is built (see the devlog), and tested with a recording; it needs trying with a real microphone and controller, which can't be automated.
+Voice narration is built (see the devlog) and works with the keyboard and a real microphone (5 Dec). Still to try: a controller.
 
 - **Try:** F5, hold Alt, say what happens, let go; the same with a controller's Y (or Triangle). Esc opens the options. If anything's wrong, the run log in `logs/` has each recording's length, what was heard and how long it took (`heard`), and whether the speech server started (`speech_warm_up`).
 - **To watch for:** the first word cut off (the microphone only opens when Alt goes down: if it's slow to start, keep it open while push to talk is on); a tap of Alt doing something in Windows (opening the window's menu, say: untried); hearing nothing at all (Windows' microphone privacy settings, or audio input in Godot).
 
-## Then: M9, the stutter
+## Watch for: the stutter
 
-There's a stutter every few seconds while riding (seen in play, 5 Dec). Find what it is (the run log and Godot's profiler: building a piece's things a few a frame, freeing what's behind, the garbage of the work queue, shaders compiling the first time a model's seen) and fix it before the Gate, since a hitch at the corner would spoil the reveal.
+A stutter every few seconds while riding was seen in play on 5 Dec, and was gone the next time (after the M8 commits; nothing was done to it, so the cause isn't known). If it comes back: the run log and Godot's profiler (building a piece's things a few a frame, freeing what's behind, the work queue, shaders compiling the first time a model's seen). A hitch at the corner would spoil the reveal, so it's worth fixing before the Gate.
 
 ## Gate: is the reveal any good?
 The last step of the proof of concept: everything in its scope is built. Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.

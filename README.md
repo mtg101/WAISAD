@@ -14,7 +14,7 @@ The first goal is a **proof of concept** that shows the world only (no people) a
 
 **To see it:** F5 in VS Code starts the game, carrying on the saved world ("Play WAISAD (a new world)" in Run and Debug starts again): type what happens next and press Enter, or hold Alt and say it (F1 shows what the AI made of it; Esc the options). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
 
-**Next:** trying voice narration with a microphone and controller, fixing a stutter while riding, then the Gate: other people play it, to see whether the corner gives them a little thrill. The milestones, and what you'll see after each: [plan.md](plan.md).
+**Next:** the Gate: other people play it, to see whether the corner gives them a little thrill. The milestones, and what you'll see after each: [plan.md](plan.md).
 
 ## How it works
 

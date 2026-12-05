@@ -11,6 +11,9 @@ extends "res://scripts/voice/speech_backend.gd"
 ## Where toolchain.md installs it (Settings' [voice] server and model can say otherwise).
 @export var executable := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/whisper-server.exe")
 @export var model := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/models/ggml-small.en.bin")
+## What whisper's told to expect before it listens: the setting's words, so "an inn" isn't heard as
+## "them in" (M8). Tried on silence and hiss, it doesn't make whisper say them.
+@export var prompt := "A traveller tells the story of a journey by carriage, boat or train: an inn, a hamlet, a mill, a chapel, a shrine, a well, a jetty, a ford, a bridge, the river, the road."
 ## Long enough for a long sentence on the CPU; on the GPU one takes under half a second.
 @export var hear_seconds := 20.0
 ## How long to wait for a server that's just been started to load its model.
@@ -30,6 +33,8 @@ func transcribe(wav: PackedByteArray) -> Dictionary:
 	var body := PackedByteArray()
 	body.append_array(_part(boundary, "response_format", "json"))
 	body.append_array(_part(boundary, "temperature", "0"))
+	if prompt != "":
+		body.append_array(_part(boundary, "prompt", prompt))
 	body.append_array(("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"said.wav\"\r\nContent-Type: audio/wav\r\n\r\n" % boundary).to_utf8_buffer())
 	body.append_array(wav)
 	body.append_array(("\r\n--%s--\r\n" % boundary).to_utf8_buffer())

@@ -1,5 +1,5 @@
 {
-  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing.",
+  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice.",
   "narrations": [
     {
       "id": "inn_at_nightfall",
@@ -84,6 +84,18 @@
       "narration": "It starts to rain.",
       "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"},
       "expect": {"time": "dusk", "weather": "rain"}
+    },
+    {
+      "id": "train_from_the_river",
+      "narration": "The next village is a long way away so you take a train to get there.",
+      "state": {"time_of_day": "night", "weather": "rain", "travel_mode": "river"},
+      "expect": {"kind": "travel", "mode": "rail"}
+    },
+    {
+      "id": "boat_then_train",
+      "narration": "After the boat, we got on a train.",
+      "state": {"time_of_day": "night", "weather": "clear", "travel_mode": "river"},
+      "expect": {"kind": "travel", "mode": "rail"}
     },
     {
       "id": "contradiction",

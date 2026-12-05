@@ -72,8 +72,14 @@ static func _kind(said: Array) -> String:
 
 
 ## The way of travelling the narration names ("the train pulled in": rail), or "" if none.
+## The last one named wins: it's the one you end up on ("after the boat, we got on a train": rail).
 static func mode_named(narration: String) -> String:
-	return _pick(Coverage.words(narration), MODE_WORDS, "")
+	var out := ""
+	for word in Coverage.words(narration):
+		for mode in MODE_WORDS:
+			if (MODE_WORDS[mode] as Array).has(word):
+				out = mode
+	return out
 
 
 static func _pick(said: Array, table: Dictionary, otherwise: String) -> String:

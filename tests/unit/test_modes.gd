@@ -155,3 +155,5 @@ func test_an_arrival_says_how_it_comes() -> void:
 	assert_str(FallbackSpec.mode_named("The boat came in to a mill by the river")).is_equal("river")
 	assert_str(FallbackSpec.mode_named("We sailed into a harbour by the sea")).is_equal("sea")
 	assert_str(FallbackSpec.mode_named("We came to an inn")).is_equal("")
+	assert_str(FallbackSpec.mode_named("After the boat, we got on a train.")).is_equal("rail")
+	assert_str(FallbackSpec.mode_named("We left the train and took a boat downstream.")).is_equal("river")

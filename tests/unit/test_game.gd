@@ -110,3 +110,22 @@ func test_quit_come_back_and_go_back_to_the_same_place() -> void:
 	# The way back is the road narrated since the inn: the woods and the hill, with the shrine.
 	var passed: Array = again.journey.history.slice(so_far).map(func(p): return p["passing"])
 	assert_bool(passed.has(["shrine"])).is_true()
+
+
+func test_the_story_list_says_what_was_made_of_each_narration_and_where_it_has_got_to() -> void:
+	await game.narrate("Further on, the road passes a wayside shrine and a broken cart.")
+	var journey_entry: Dictionary = game.story[-1]
+	assert_str(journey_entry["kind"]).is_equal("travel")
+	assert_str(journey_entry["made"]).contains("by road")
+	assert_str(game._where(journey_entry)).is_not_equal("done")
+	assert_str(game._story_label.text).contains("wayside shrine")
+	await game.narrate("At dusk we came to a hamlet round a green, with a chapel and a well.")
+	var arrival: Dictionary = game.story[-1]
+	assert_str(arrival["made"]).contains("arriving at a hamlet")
+	await game.narrate("As night approached the carriage pulled into an inn, just as the rain started to fall.")
+	assert_str(game.story[-1]["kind"]).is_equal("refused")
+	assert_str(game._where(game.story[-1])).is_equal("skipped")
+	await _ride_to_arrival(game)
+	assert_str(game._where(journey_entry)).is_equal("done")
+	assert_str(game._where(arrival)).is_equal("arrived")
+	assert_int(game.story.size()).is_equal(Game.STORY_LINES)

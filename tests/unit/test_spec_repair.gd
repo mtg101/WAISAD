@@ -79,3 +79,15 @@ func test_what_a_journey_passes_is_only_what_was_said() -> void:
 		"substitutions": [{"asked": "old tower", "used": "building_mill"}]}
 	SpecRepair.repair("We drifted past an old tower and a signpost.", spec, catalogue)
 	assert_array(spec["travel"]["segments"][0]["passing"]).contains_exactly(["building_mill", "signpost"])
+
+
+func test_a_journey_goes_the_way_it_says_and_fog_banks_need_fog() -> void:
+	var spec := {"kind": "travel", "time_of_day": {"from": "night", "to": "night"}, "weather": {"from": "rain", "to": "rain"},
+		"travel": {"mode": "river", "segments": [{"feature": "fog_bank", "scenery": ["hills"], "passing": []}]}, "substitutions": []}
+	SpecRepair.repair("It's too far to walk, so we catch the railway north.", spec, catalogue)
+	assert_str(spec["travel"]["mode"]).is_equal("rail")
+	assert_str(spec["travel"]["segments"][0]["feature"]).is_equal("straight")
+	spec["travel"]["segments"][0]["feature"] = "fog_bank"
+	SpecRepair.repair("We rowed on into the mist.", spec, catalogue)
+	assert_str(spec["travel"]["mode"]).is_equal("river")
+	assert_str(spec["travel"]["segments"][0]["feature"]).is_equal("fog_bank")

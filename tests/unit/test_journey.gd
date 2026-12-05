@@ -148,3 +148,17 @@ func _ride_on(ride: Journey, until: String) -> void:
 		ride.step(0.25)
 		if ride.place_state == until:
 			return
+
+
+func test_a_narrated_journey_says_how_far_along_it_is() -> void:
+	var said: int = journey.travel([{"feature": "bend"}, {"feature": "hill_crest"}])
+	assert_str(journey.progress(said)["state"]).is_equal("queued")
+	assert_float(float(journey.progress(said)["metres"])).is_greater(0.0)
+	var seen := {}
+	for i in 400:
+		journey.finish_work()
+		journey.step(0.25)
+		seen[journey.progress(said)["state"]] = true
+		if journey.progress(said)["state"] == "passed":
+			break
+	assert_bool(seen.has("ahead") and seen.has("here") and seen.has("passed")).override_failure_message(str(seen)).is_true()
