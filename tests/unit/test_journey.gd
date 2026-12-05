@@ -97,3 +97,54 @@ func test_leaving_carries_on_past_the_place() -> void:
 	assert_float(journey.travelled).is_greater(stopped + 150.0)
 	assert_bool(journey.pieces().any(func(p): return p["feature"] == "bend" and p["scenery"] == ["woods"])).is_true()
 	assert_bool(journey.arrive(_place("inn_at_nightfall"))).is_true()
+
+
+## M7's "done when": each mode links two places and reveals the second.
+func test_each_mode_links_two_places_and_reveals_the_second() -> void:
+	for mode in ["road", "river", "rail", "sea"]:
+		var ride: Journey = auto_free(Journey.new())
+		ride.threaded = false
+		add_child(ride)
+		ride.begin(Catalogue.load_from(), 3)
+		assert_bool(ride.arrive(_place("inn_at_nightfall"))).is_true()
+		_ride_on(ride, "arrived")
+		ride.travel([{"feature": "straight", "scenery": ["meadow"], "passing": []}], mode)
+		assert_bool(ride.arrive(_place("hamlet_green"))).is_true()
+		var revealed := false
+		var modes := {}
+		for i in 800:
+			ride.finish_work()
+			ride.step(0.25)
+			modes[ride.mode_at(ride.travelled)] = true
+			revealed = revealed or ride.place_state == "revealing"
+			if ride.place_state == "arrived":
+				break
+		assert_str(ride.place_state).override_failure_message(mode).is_equal("arrived")
+		assert_bool(revealed).override_failure_message(mode).is_true()
+		assert_bool(modes.has(mode)).override_failure_message("%s: rode in %s" % [mode, modes.keys()]).is_true()
+		var features: Array = ride.history.map(func(p): return p["feature"])
+		if mode in ["river", "sea"]:
+			assert_bool(features.has("landing")).override_failure_message(mode).is_true()
+		elif mode == "rail":
+			assert_bool(features.has("halt")).override_failure_message(mode).is_true()
+		ride.queue_free()
+
+
+## The fog bank brings its own fog: thick in the middle, none outside it.
+func test_a_fog_bank_brings_fog() -> void:
+	journey.travel([{"feature": "fog_bank", "scenery": ["woods"], "passing": []}], "sea")
+	var most := 0.0
+	for i in 200:
+		journey.finish_work()
+		journey.step(0.25)
+		most = maxf(most, journey.fog_amount())
+	assert_float(most).is_greater(0.9)
+	assert_float(journey.fog_amount()).is_less(0.01)
+
+
+func _ride_on(ride: Journey, until: String) -> void:
+	for i in 600:
+		ride.finish_work()
+		ride.step(0.25)
+		if ride.place_state == until:
+			return

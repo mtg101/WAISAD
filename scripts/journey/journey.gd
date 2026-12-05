@@ -1,7 +1,8 @@
 extends Node3D
 # gdlint: disable=max-line-length
-## The journey: the traveller rides along a road (seen from the carriage, on rails) that is built
-## ahead of them as they go and taken away behind. What the narration says the road does (bends,
+## The journey: the traveller rides along a way (seen from the carriage, a boat or a train's
+## window, on rails) that is built ahead of them as they go and taken away behind. Each stretch
+## has a mode (road, river, rail, sea: route.gd), and the vehicle round the camera follows it. What the narration says the road does (bends,
 ## hill crests, a crossroads, a bridge, things passed) is queued and built in order; when nothing's
 ## been said, the road carries on by itself.
 ##
@@ -9,7 +10,10 @@ extends Node3D
 ## all hidden. Only when it's ready does the road get a piece that hides what's after it (a bend in
 ## woods, a hill crest, a fog bank) with the place beyond; so if the model or the build is slow,
 ## the journey just goes on longer. As the carriage comes round, the place rises out of the ground,
-## nearest first, and the carriage slows and stops where the traveller looks round.
+## nearest first, and the carriage slows and stops where the traveller looks round. By water the
+## boat comes in to a landing at the place's edge, and by rail the train to a halt, and the
+## traveller goes on into the place on foot; a fog bank (always, at sea) brings its own fog, and
+## the place rises inside it, a silhouette first.
 ##
 ## Coordinates as route.gd: the road sets out from the origin along +x.
 
@@ -23,13 +27,14 @@ const Terrain = preload("res://scripts/layout/terrain.gd")
 const Footprint = preload("res://scripts/layout/footprint.gd")
 const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 const Painterly = preload("res://scripts/look/painterly.gd")
+const Vehicles = preload("res://scripts/journey/vehicles.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## Metres a second (a brisk carriage), and how far ahead the road is built and behind it's kept.
 const SPEED := 10.0
 const AHEAD := 130.0
 const BEHIND := 80.0
-## The traveller's eye above the road, on the carriage's seat.
+## The traveller's eye above the road, on the carriage's seat (other modes: Route.EYE).
 const EYE := 2.4
 ## Milliseconds a frame the building may take.
 const BUDGET_MS := 6.0
@@ -38,6 +43,8 @@ const RISE_SECONDS := 1.8
 const RISE_GAP := 0.3
 ## Seconds for the traveller's slow look round, once there.
 const LOOK_PERIOD := 48.0
+## On the train, how far the traveller looks out of the window (to the right) as it goes.
+const WINDOW_TURN := 28.0
 
 var catalogue := {}
 var world_seed := 1
@@ -56,6 +63,8 @@ var place_state := ""
 var place := {}
 ## Every piece built (what it was, not its points), for tests and the log.
 var history: Array = []
+## What the traveller rides in, following the way's mode.
+var vehicle: Node3D
 
 var _path_points := PackedVector3Array()
 var _path_dist := PackedFloat32Array()
@@ -70,6 +79,13 @@ var _reveal_time := 0.0
 var _look_time := 0.0
 var _look := Vector3.ZERO
 var _horizon: MeshInstance3D
+var _sea_horizon: MeshInstance3D
+## Where each mode starts along the path: [[distance, mode]].
+var _modes: Array = [[0.0, "road"]]
+var _vehicle_mode := ""
+## Work on worker threads not yet waited for (it has to be, before the journey goes).
+var _tasks: Array[int] = []
+var _arrive_mode := ""
 
 
 ## Sets out from the origin along +x, with the first stretch of road built straight away.
@@ -82,8 +98,13 @@ func begin(the_catalogue: Dictionary, the_seed: int) -> void:
 	camera.fov = 62.0
 	camera.far = 2000.0
 	add_child(camera)
-	_horizon = _make_horizon()
+	_horizon = _make_horizon(Scenery.GROUND["meadow"].darkened(0.12), -0.25, 110.0)
 	add_child(_horizon)
+	_sea_horizon = _make_horizon(Color(0.16, 0.3, 0.36), Route.WATER_LEVEL - 0.02, 40.0)
+	_sea_horizon.visible = false
+	add_child(_sea_horizon)
+	vehicle = Node3D.new()
+	add_child(vehicle)
 	_path_points.append(Vector3(0, EYE, 0))
 	_path_dist.append(0.0)
 	_extend()
@@ -91,28 +112,50 @@ func begin(the_catalogue: Dictionary, the_seed: int) -> void:
 	_place_camera(0.0)
 
 
-## The narration says the journey goes on (or sets off again): its segments join the queue.
-func travel(segments: Array) -> void:
+## The narration says the journey goes on (or sets off again): its segments join the queue, by
+## `mode` (road, river, rail, sea; "" for each segment's own, or the way's as it is).
+func travel(segments: Array, mode := "") -> void:
 	if place_state == "arrived":
 		depart()
-	_segments.append_array(segments)
+	for segment in segments:
+		var each: Dictionary = segment.duplicate()
+		if mode != "" and not each.has("mode"):
+			each["mode"] = mode
+		_segments.append(each)
+
+
+## The way's mode at a distance along the path.
+func mode_at(d: float) -> String:
+	var out := "road"
+	for mark in _modes:
+		if float(mark[0]) <= d:
+			out = mark[1]
+	return out
+
+
+## The mode the way's in at its far end (what filler and an arrival carry on in).
+func mode_ahead() -> String:
+	if not _segments.is_empty() and _segments[-1].has("mode"):
+		return str(_segments[-1]["mode"])
+	return str(_last_piece.get("mode", "road"))
 
 
 ## The narration arrives somewhere: lays it out (with the place's own seed; the world's if it has
-## none) and builds it, out of sight. False if a place is already on its way (the traveller has to
-## get there first).
-func arrive(spec_place: Dictionary, place_seed := -1) -> bool:
+## none) and builds it, out of sight. `mode`: how it's reached ("" the way as it is). False if a
+## place is already on its way (the traveller has to get there first).
+func arrive(spec_place: Dictionary, place_seed := -1, mode := "") -> bool:
 	if place_state == "arrived":
 		depart()
 	if place_state != "":
 		return false
+	_arrive_mode = mode
 	var layout_seed := world_seed if place_seed < 0 else place_seed
 	place = {"spec": spec_place, "seed": layout_seed, "started": Time.get_ticks_msec()}
 	place_state = "laying_out"
 	if threaded:
-		WorkerThreadPool.add_task(func():
+		_tasks.append(WorkerThreadPool.add_task(func():
 			var made := _lay_out_now(spec_place, layout_seed)
-			_laid_out.call_deferred(made[0], made[1]))
+			_laid_out.call_deferred(made[0], made[1])))
 	else:
 		_laid_out.callv(_lay_out_now(spec_place, layout_seed))
 	return true
@@ -136,8 +179,17 @@ func depart() -> void:
 	place = {}
 
 
+## Waits for the work still on worker threads (they use the journey), before it goes.
+func _exit_tree() -> void:
+	for id in _tasks:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_tasks.clear()
+
+
 ## Runs one frame's worth: building, moving, the reveal, the look round.
 func step(delta: float) -> void:
+	if not _tasks.is_empty() and WorkerThreadPool.is_task_completed(_tasks[0]):
+		WorkerThreadPool.wait_for_task_completion(_tasks.pop_front())
 	_do_work(BUDGET_MS)
 	_move(delta)
 	_extend()
@@ -222,25 +274,44 @@ func _add_piece(piece: Dictionary) -> void:
 	var start := path_length()
 	var points: Array = piece["points"]
 	for i in range(1, points.size()):
-		_append_path(Vector3(points[i][0], float(piece["heights"][i]) + EYE, points[i][1]))
-	history.append({"index": piece["index"], "feature": piece["feature"], "scenery": piece["scenery"], "passing": piece["passing"]})
+		_append_path(Vector3(points[i][0], float(piece["eyes"][i]), points[i][1]))
+	_mark_mode(start, str(piece["mode"]))
+	history.append({"index": piece["index"], "feature": piece["feature"], "scenery": piece["scenery"], "passing": piece["passing"], "mode": piece["mode"]})
 	var record := {"piece": piece, "node": null, "start": start, "end": path_length(), "kind": "piece"}
 	_pieces.append(record)
-	_work.append(func():
-		var node := Scenery.build_ground(piece)
-		Painterly.paint(node)
-		add_child(node)
-		record["node"] = node
-		var items := Scenery.plan(piece, catalogue)
-		for k in range(0, items.size(), 6):
-			_work.append(func():
-				if not is_instance_valid(node):
-					return
-				for item in items.slice(k, k + 6):
-					var thing := Scenery.build_item(item, catalogue, world_seed)
-					Painterly.paint(thing)
-					node.add_child(thing, true)))
-	RunLog.write("road", {"index": piece["index"], "feature": piece["feature"], "scenery": piece["scenery"], "passing": piece["passing"], "at": piece["points"][0]})
+	# The ground (thousands of heights; a tunnel's or viaduct's stonework) and what stands on it
+	# are worked out on a worker thread; then the things are built a few a frame.
+	if threaded:
+		_tasks.append(WorkerThreadPool.add_task(func():
+			var ground := Scenery.build_ground(piece)
+			var planned := Scenery.plan(piece, catalogue)
+			_ground_ready.call_deferred(record, ground, planned)))
+	else:
+		_work.append(func(): _ground_ready(record, Scenery.build_ground(piece), Scenery.plan(piece, catalogue)))
+	RunLog.write("road", {"index": piece["index"], "feature": piece["feature"], "mode": piece["mode"], "scenery": piece["scenery"], "passing": piece["passing"], "at": piece["points"][0]})
+
+
+## A piece's ground is made: it goes in, and its things are queued to be built.
+func _ground_ready(record: Dictionary, node: Node3D, items: Array) -> void:
+	if not is_inside_tree():
+		node.free()
+		return
+	Painterly.paint(node)
+	add_child(node)
+	record["node"] = node
+	for k in range(0, items.size(), 6):
+		_work.append(func():
+			if not is_instance_valid(node):
+				return
+			for item in items.slice(k, k + 6):
+				var thing := Scenery.build_item(item, catalogue, world_seed)
+				Painterly.paint(thing)
+				node.add_child(thing, true))
+
+
+func _mark_mode(d: float, mode: String) -> void:
+	if str(_modes[-1][1]) != mode:
+		_modes.append([d, mode])
 
 
 func _append_path(p: Vector3) -> void:
@@ -251,7 +322,7 @@ func _append_path(p: Vector3) -> void:
 
 ## The place's plan and ground are ready: build each thing on it, hidden, a few a frame.
 func _laid_out(plan: Dictionary, node: Node3D) -> void:
-	if place.is_empty():
+	if place.is_empty() or not is_inside_tree():
 		node.free()
 		return
 	place["plan"] = plan
@@ -277,17 +348,22 @@ func _laid_out(plan: Dictionary, node: Node3D) -> void:
 		place["built_ms"] = Time.get_ticks_msec() - int(place["started"]))
 
 
-## The road gets a piece that hides what's after it, then the place, then the road beyond it.
+## The way gets a piece that hides what's after it (and by water or rail, a landing or a halt),
+## then the place, then the road beyond it.
 func _attach_place() -> void:
-	var cover := Route.concealing(_last_piece, weather, world_seed, _index)
+	var mode := _arrive_mode if _arrive_mode != "" else str(_last_piece.get("mode", "road"))
+	var cover := Route.concealing(_last_piece, weather, world_seed, _index, mode)
 	var cover_start := path_length()
 	_add_piece(cover)
+	var approach := Route.arrival(cover, mode, world_seed, _index)
+	if not approach.is_empty():
+		_add_piece(approach)
 	var plan: Dictionary = place["plan"]
 	var terrain: Dictionary = plan["terrain"]
 	var road: Array = terrain["road"]["points"]
-	var heading := deg_to_rad(float(cover["end_heading"]))
+	var heading := deg_to_rad(float(_last_piece["end_heading"]))
 	var turned := Basis(Vector3.UP, -heading)
-	var end := Vector3(cover["end"][0], 0.0, cover["end"][1])
+	var end := Vector3(_last_piece["end"][0], 0.0, _last_piece["end"][1])
 	var origin := end - turned * Vector3(road[0][0], 0.0, road[0][1])
 	var to_world := Transform3D(turned, origin)
 	var node: Node3D = place["node"]
@@ -296,6 +372,7 @@ func _attach_place() -> void:
 	add_child(node)
 	# The road through the place, to where the traveller stops, and on to the far edge.
 	var along_start := path_length()
+	_mark_mode(along_start, "road")
 	for i in range(1, road.size()):
 		var local := Vector2(road[i][0], road[i][1])
 		_append_path(to_world * Vector3(local.x, Terrain.height(terrain, local) + EYE, local.y))
@@ -304,8 +381,13 @@ func _attach_place() -> void:
 		_append_path(to_world * exit_local)
 	var stand := Vector2(terrain["camera"][0], terrain["camera"][1])
 	stop_at = along_start + float(Terrain.nearest(road, stand)["along"])
-	# Just after the place comes into view: over the crest, or partway round the bend.
+	# Just after the place comes into view: over the crest, partway round the bend, out of the
+	# tunnel; in a fog bank, while it's still thick (so it shows as a silhouette first).
 	_reveal_at = cover_start + float(cover["length"]) * (0.5 if cover["feature"] == "hill_crest" else 0.55) + 15.0
+	if cover["feature"] == "tunnel":
+		_reveal_at = cover_start + float(Route.bore(cover)[1]) - 6.0
+	elif cover["feature"] == "fog_bank":
+		_reveal_at = cover_start + 25.0
 	var look: Array = plan["camera"]["look"]
 	_look = to_world * Vector3(look[0], look[1], look[2])
 	place["to_world"] = to_world
@@ -314,7 +396,7 @@ func _attach_place() -> void:
 	# The road beyond, so there's something there to see and somewhere to go next.
 	var exit := to_world * exit_local
 	_add_piece(Route.next_piece({}, {}, world_seed, _index, Vector2(exit.x, exit.z), rad_to_deg(heading)))
-	RunLog.write("place_attached", {"type": plan["type"], "hidden_by": cover["feature"], "laid_out_ms": place["laid_out_ms"], "built_ms": place["built_ms"], "stop_at": stop_at})
+	RunLog.write("place_attached", {"type": plan["type"], "mode": mode, "hidden_by": cover["feature"], "laid_out_ms": place["laid_out_ms"], "built_ms": place["built_ms"], "stop_at": stop_at})
 
 
 ## The place rises out of the ground: features nearest the traveller first, scatter alongside.
@@ -404,6 +486,9 @@ func _place_camera(delta: float) -> void:
 	eye.y += bob
 	var ahead := path_point(travelled + 16.0)
 	ahead.y -= 0.6
+	# On the train, looking out of the window a little, until there's somewhere to look at.
+	if mode_at(travelled) == "rail":
+		ahead = eye + (ahead - eye).rotated(Vector3.UP, -deg_to_rad(WINDOW_TURN))
 	if stop_at != INF and _look != Vector3.ZERO:
 		ahead = ahead.lerp(_look, 1.0 - smoothstep(0.0, 45.0, stop_at - travelled))
 	if place_state == "arrived":
@@ -419,26 +504,65 @@ func _place_camera(delta: float) -> void:
 		var smooth := 1.0 - exp(-delta * 4.0)
 		camera.global_transform = Transform3D(camera.global_transform.basis.slerp(want.basis, smooth).orthonormalized(), eye)
 	_horizon.global_position = Vector3(eye.x, -0.25, eye.z)
+	_sea_horizon.global_position = Vector3(eye.x, -0.25, eye.z)
+	_place_vehicle()
 
 
-## A ring of level grass just below the ground, from a little way out to the horizon, round the
-## traveller: the ground's far edges show grass (fogged) rather than sky. It's a ring, not a disc,
-## so it doesn't cover the river channels close by.
-func _make_horizon() -> MeshInstance3D:
+## Fog from a fog bank at the traveller (0 to 1): thickening as they go in, thinning towards its end.
+func fog_amount() -> float:
+	for each in _pieces:
+		if each["kind"] == "piece" and travelled >= float(each["start"]) and travelled < float(each["end"]):
+			var piece: Dictionary = each["piece"]
+			if piece["feature"] != "fog_bank":
+				return 0.0
+			var s := travelled - float(each["start"])
+			var length := float(piece["length"])
+			return smoothstep(0.0, 20.0, s) * (1.0 - smoothstep(length - 35.0, length, s))
+	return 0.0
+
+
+## The vehicle round the camera: the mode's own, set on the way under the traveller.
+func _place_vehicle() -> void:
+	var mode := mode_at(travelled)
+	if mode != _vehicle_mode:
+		_vehicle_mode = mode
+		for child in vehicle.get_children():
+			child.queue_free()
+		var made := Vehicles.make(mode, catalogue)
+		Painterly.paint(made)
+		vehicle.add_child(made)
+		_horizon.visible = mode != "sea"
+		_sea_horizon.visible = mode == "sea"
+	var here := path_point(travelled)
+	var ahead := path_point(travelled + 3.0)
+	ahead.y = here.y
+	here.y -= float(Route.EYE.get(mode, EYE))
+	ahead.y = here.y
+	# A boat only shows on the water (not as the traveller steps ashore, or before they're afloat).
+	vehicle.visible = not (Route.WET.has(mode) and here.y > Route.WATER_LEVEL + 0.3)
+	if here.distance_to(ahead) < 0.01:
+		return
+	vehicle.global_transform = Transform3D.IDENTITY.translated(here).looking_at(ahead, Vector3.UP)
+
+
+## A ring of level ground (or sea) just below the ground, from a little way out to the horizon,
+## round the traveller: the ground's far edges show grass (fogged) rather than sky. It's a ring,
+## not a disc, so it doesn't cover the river channels close by.
+func _make_horizon(colour: Color, y: float, inner: float) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
-	tool.set_color(Scenery.GROUND["meadow"].darkened(0.12).srgb_to_linear())
+	tool.set_color(colour.srgb_to_linear())
 	var sides := 48
 	for i in sides:
 		var a := TAU * i / sides
 		var b := TAU * (i + 1) / sides
-		var inner_a := Vector3(cos(a), 0, sin(a)) * 110.0
-		var inner_b := Vector3(cos(b), 0, sin(b)) * 110.0
+		var inner_a := Vector3(cos(a), 0, sin(a)) * inner
+		var inner_b := Vector3(cos(b), 0, sin(b)) * inner
 		var outer_a := Vector3(cos(a), 0, sin(a)) * 1800.0
 		var outer_b := Vector3(cos(b), 0, sin(b)) * 1800.0
 		for v in [inner_a, outer_b, outer_a, inner_a, inner_b, outer_b]:
-			tool.add_vertex(v)
+			tool.add_vertex(v + Vector3(0, y + 0.25, 0))
 	var horizon := MeshInstance3D.new()
 	horizon.name = "Horizon"
 	horizon.mesh = tool.commit()

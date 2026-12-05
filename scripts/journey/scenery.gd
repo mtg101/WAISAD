@@ -1,11 +1,13 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## What stands along a piece of road (route.gd), and the piece's ground, road and water. plan()
+## What stands along a piece of the way (route.gd), and the piece's ground, way and water. plan()
 ## gives the things as data (what, where, which way), by the piece's scenery: woods, meadow,
-## fields, hills, moor, river_bank, village_edge. The spec's "passing" things stand by the road
-## halfway along, facing it, and a bridge carries the road over a stream. A bend that hides what's
-## after it ("conceals") has woods thick on its inside. build_ground() and build_item() make the
-## nodes, a little at a time (journey.gd spreads them over frames).
+## fields, hills, moor, river_bank, village_edge. The spec's "passing" things stand beside the way
+## halfway along, facing it (at sea, each on an islet of its own), and a bridge carries the road
+## over a stream (or the river under a road). A bend that hides what's after it ("conceals") has
+## woods thick on its inside. Jetties stand where land meets water; platforms where the railway
+## starts or ends. build_ground() and build_item() make the nodes, a little at a time (journey.gd
+## spreads them over frames).
 
 const Route = preload("res://scripts/journey/route.gd")
 const Builder = preload("res://scripts/build/builder.gd")
@@ -28,7 +30,7 @@ const FERNS := ["nature/Fern_1", "nature/Plant_1", "nature/Plant_1_Big", "nature
 const ROCKS := ["nature/Rock_Medium_1", "nature/Rock_Medium_2", "nature/Rock_Medium_3"]
 const REEDS := ["nature/Plant_1_Big", "nature/Grass_Wispy_Tall", "nature/Plant_7"]
 
-## What each scenery has, per 100 m of road (both sides together): [list, count, nearest, farthest].
+## What each scenery has, per 100 m of the way (both sides together): [list, count].
 const KINDS := {
 	"woods": [[OAKS, 70], [PINES, 60], [BUSHES, 16], [FERNS, 24], [GRASS, 12]],
 	"meadow": [[OAKS, 6], [BUSHES, 8], [FLOWERS, 22], [GRASS, 34]],
@@ -38,14 +40,23 @@ const KINDS := {
 	"river_bank": [[OAKS, 10], [BUSHES, 6], [GRASS, 20], [FLOWERS, 6]],
 	"village_edge": [[OAKS, 8], [BUSHES, 8], [FLOWERS, 12], [GRASS, 16]],
 }
-## How far from the road's edge each kind of thing keeps (big things further).
+## An island at sea: per island, whatever its size.
+const ISLAND := [[PINES, 5], [OAKS, 3], [ROCKS, 5], [BUSHES, 3], [GRASS, 8]]
+## How far from the way's edge each kind of thing keeps (big things further).
 const CLEAR := {"tree": 3.5, "bush": 1.2, "rock": 1.2, "small": 0.3}
 ## The ground's colour by scenery.
 const GROUND := {
 	"woods": Color(0.27, 0.36, 0.18), "meadow": Color(0.38, 0.47, 0.22), "fields": Color(0.5, 0.5, 0.25),
 	"hills": Color(0.36, 0.45, 0.22), "moor": Color(0.42, 0.4, 0.28), "river_bank": Color(0.35, 0.45, 0.23), "village_edge": Color(0.38, 0.46, 0.23),
 }
+const SAND := Color(0.62, 0.56, 0.4)
+const STONE := Color(0.5, 0.47, 0.42)
+const BALLAST := Color(0.4, 0.37, 0.34)
+const SLEEPER := Color(0.3, 0.22, 0.15)
+const RAIL := Color(0.45, 0.45, 0.48)
 const CELL := 4.0
+## The track's rails, either side of the middle.
+const GAUGE := 0.72
 
 
 ## Everything that stands along a piece: [{"model" or "asset", "variant", "at": [x, y, z], "turn", "s", "lat", "kind"}].
@@ -55,9 +66,10 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 	# What's been placed, for keeping clear: the big things, and trees by 8 m cell.
 	var near := {"big": [], "trees": {}}
 	var length := float(piece["length"])
-	var road_half := Route.ROAD_WIDTH / 2.0
+	var way := str(piece.get("mode", "road"))
+	var half: float = Route.HALF[way]
 	var share := 1.0 / maxf(piece["scenery"].size(), 1.0)
-	# Bridges first, then what's passed, so the scenery keeps clear of them.
+	# Bridges and jetties first, then what's passed, so the scenery keeps clear of them.
 	if float(piece["stream"]) >= 0.0:
 		var bridge := "bridge_stone"
 		for asset in piece["passing"]:
@@ -66,7 +78,13 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 		var here := Route.along(piece, float(piece["stream"]))
 		var h := deg_to_rad(float(here["heading"]))
 		var deck: float = {"bridge_wooden": 1.25, "bridge_stone": 1.65}.get(bridge, 1.65)
-		_add(out, near, _thing({"asset": bridge, "variant": 0}, piece, float(piece["stream"]), 0.0, rad_to_deg(atan2(cos(h), sin(h))), "bridge", float(here["y"]) - deck + 0.05))
+		if way == "river":
+			# Across the river, high enough to pass under.
+			_add(out, near, _thing({"asset": bridge, "variant": 0}, piece, float(piece["stream"]), 0.0, rad_to_deg(atan2(-sin(h), cos(h))), "bridge", float(here["y"]) + Route.BRIDGE_DECK - deck + 0.05))
+		else:
+			_add(out, near, _thing({"asset": bridge, "variant": 0}, piece, float(piece["stream"]), 0.0, rad_to_deg(atan2(cos(h), sin(h))), "bridge", float(here["y"]) - deck + 0.05))
+	for jetty in _jetties(piece):
+		_add(out, near, _thing({"asset": "jetty", "variant": 0}, piece, jetty[0], 2.4, _along_turn(piece, jetty[0], jetty[1]), "bridge", Route.WATER_LEVEL + 0.25))
 	var passing: Array = piece["passing"].filter(func(a): return not str(a).begins_with("bridge_"))
 	for k in passing.size():
 		var entry := Catalogue.find(catalogue, str(passing[k]))
@@ -76,9 +94,18 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 		var size: Array = Footprint.of(entry, variant)["size"]
 		var side := 1.0 if k % 2 == 0 else -1.0
 		var s := length * (k + 1) / (passing.size() + 1.0)
-		var lat := side * (road_half + 2.0 + float(size[1]) / 2.0)
+		var lat := side * (half + 2.0 + float(size[1]) / 2.0)
+		if way == "sea":
+			lat = side * 20.0
 		_add(out, near, _thing({"asset": entry["id"], "variant": variant}, piece, s, lat, _facing_road(piece, s, side), "passing"))
-	# A village's edge: a cottage or two facing the road.
+	if way == "sea":
+		for island in piece["islands"]:
+			if not island.has("passing"):
+				for kind in ISLAND:
+					for k in int(kind[1]):
+						_on_island(out, near, piece, island, kind[0], rng)
+		return out
+	# A village's edge: a cottage or two facing the way.
 	if piece["scenery"].has("village_edge"):
 		var cottage := Catalogue.find(catalogue, "building_cottage")
 		for k in rng.randi_range(1, 2):
@@ -86,16 +113,16 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 			var s := rng.randf_range(20.0, length - 20.0)
 			var variant := rng.randi_range(0, Builder.variants(cottage) - 1)
 			var depth := float(Footprint.of(cottage, variant)["size"][1])
-			var spot := _thing({"asset": "building_cottage", "variant": variant}, piece, s, side * (road_half + 4.0 + depth / 2.0), _facing_road(piece, s, side), "building")
-			if _clear(near, spot, 0.0):
+			var spot := _thing({"asset": "building_cottage", "variant": variant}, piece, s, side * (half + 4.0 + depth / 2.0), _facing_road(piece, s, side), "building")
+			if _clear(near, spot, 0.0) and _open(piece, s, float(spot["lat"]), "small"):
 				_add(out, near, spot)
-	# Fields have hedges along the road.
+	# Fields have hedges along the way.
 	if piece["scenery"].has("fields"):
 		for side in [-1.0, 1.0]:
 			var s := 2.0
 			while s < length - 2.0:
-				if _open(piece, s, 9.5 * side, "bush"):
-					_add(out, near, _thing({"model": BUSHES[0]}, piece, s, side * rng.randf_range(9.0, 10.0), rng.randf_range(0.0, 360.0), "bush"))
+				if _open(piece, s, (half + 7.5) * side, "bush"):
+					_add(out, near, _thing({"model": BUSHES[0]}, piece, s, side * rng.randf_range(half + 7.0, half + 8.0), rng.randf_range(0.0, 360.0), "bush"))
 				s += rng.randf_range(3.5, 5.0)
 	# The scenery itself, scattered either side.
 	for scenery in piece["scenery"]:
@@ -104,7 +131,7 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 			var count := int(round(float(kind[1]) * length / 100.0 * share))
 			for k in count:
 				_scatter(out, near, piece, models, rng, 0.0)
-	# A bend that hides what's after it: woods thick on its inside, right up to the road.
+	# A bend that hides what's after it: woods thick on its inside, right up to the way.
 	if piece["conceals"] and piece["feature"] == "bend":
 		var inside := signf(float(piece["turn"]))
 		for k in int(length * 0.5):
@@ -112,25 +139,52 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 	return out
 
 
-## The ground under a piece (grass coloured by its scenery, following its heights), its road,
-## and its water: a stream under the bridge, a river alongside.
+## Where jetties stand, [s, which way they point (1: along the way, -1: back)]: where the way
+## takes to the water, comes ashore, and at a landing.
+static func _jetties(piece: Dictionary) -> Array:
+	var out := []
+	if piece.get("change", "") == "embark":
+		out.append([Route.SHORE[0] + 1.0, 1.0])
+	elif piece.get("change", "") == "ashore":
+		out.append([Route.SHORE[1] - 3.0, -1.0])
+	if piece["feature"] == "landing":
+		out.append([float(piece["length"]) - 9.0, -1.0])
+	return out
+
+
+## Where platforms stand, [from s, to s]: at a change to or from the railway, and at a halt.
+static func platforms(piece: Dictionary) -> Array:
+	var out := []
+	if piece.get("platform", false):
+		out.append([Route.SHORE[1], Route.SHORE[1] + 30.0])
+	if piece["feature"] == "halt":
+		out.append([float(piece["length"]) - 36.0, float(piece["length"]) - 6.0])
+	return out
+
+
+## The ground under a piece (grass coloured by its scenery, following its heights), its way (road
+## or track), and its water: a stream under the bridge, a river alongside or along, the sea; and a
+## tunnel, a viaduct, platforms.
 static func build_ground(piece: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Piece%d" % int(piece["index"])
 	var colour: Color = GROUND.get(piece["scenery"][0], GROUND["meadow"])
 	var length := float(piece["length"])
 	var rows := int(ceil(length / CELL))
-	var cols := int(Route.SIDE * 2.0 / CELL)
+	var lats := _lats()
+	var cols := lats.size() - 1
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var grid := []
+	var sea := Route.is_sea(piece)
 	for j in rows + 1:
 		var s := minf(j * CELL, length)
-		for i in cols + 1:
-			var lat := -Route.SIDE + i * CELL
+		for lat in lats:
 			var p := Route.spot(piece, s, lat)
 			var h := Route.height(piece, s, lat)
 			var c := colour.lerp(colour.darkened(0.22), Terrain.noise(p * 0.12))
+			if sea and h < 0.6:
+				c = c.lerp(SAND, clampf((0.6 - h) / 0.8, 0.0, 1.0))
 			if h < -0.2:
 				c = c.lerp(PlaceBuilder.MUD, clampf(-h / 0.8, 0.0, 1.0))
 			grid.append([Vector3(p.x, h, p.y), c.srgb_to_linear()])
@@ -148,14 +202,39 @@ static func build_ground(piece: Dictionary) -> Node3D:
 	ground.mesh = tool.commit()
 	ground.material_override = PlaceBuilder.vertex_coloured()
 	root.add_child(ground)
-	root.add_child(_road(piece))
+	var way := str(piece.get("mode", "road"))
+	if way == "road":
+		root.add_child(_road(piece))
+	elif way == "rail":
+		root.add_child(_track(piece))
 	if float(piece["cross"]) >= 0.0:
 		root.add_child(_crossing_road(piece))
-	if float(piece["stream"]) >= 0.0:
+	if float(piece["stream"]) >= 0.0 and way != "river":
 		root.add_child(_stream(piece))
 	if not piece["river"].is_empty():
 		root.add_child(_river(piece))
+	if Route.water_at(piece, 0.0) > 0.0 or Route.water_at(piece, length) > 0.0 or Route.water_at(piece, length / 2.0) > 0.0:
+		root.add_child(_sea(piece) if sea else _channel(piece))
+	if piece["feature"] == "tunnel":
+		root.add_child(_tunnel(piece))
+	if piece["feature"] == "viaduct":
+		root.add_child(_viaduct(piece))
+	var stones := _solid_tool()
+	for each in platforms(piece):
+		_platform(stones, piece, float(each[0]), float(each[1]))
+	root.add_child(_solid_mesh(stones, "Platforms"))
 	return root
+
+
+## The ground's columns across the way: close together near the middle (a river's banks, a
+## tunnel's cutting), further apart beyond.
+static func _lats() -> Array:
+	var out := []
+	var lat := -Route.SIDE
+	while lat < Route.SIDE + 0.01:
+		out.append(lat)
+		lat += 1.0 if absf(lat) < 14.0 else CELL
+	return out
 
 
 ## One thing from plan(), built and set in place.
@@ -175,15 +254,16 @@ static func build_item(item: Dictionary, catalogue: Dictionary, world_seed: int)
 static func _scatter(out: Array, near: Dictionary, piece: Dictionary, models: Array, rng: RandomNumberGenerator, only_side: float) -> void:
 	var model := str(models[rng.randi_range(0, models.size() - 1)])
 	var kind := _kind_of(model)
+	var half: float = Route.HALF[str(piece.get("mode", "road"))]
 	for attempt in 6:
 		var s := rng.randf_range(0.0, float(piece["length"]))
 		var side := only_side if only_side != 0.0 else (1.0 if rng.randf() < 0.5 else -1.0)
 		var far := 40.0 if only_side != 0.0 else Route.SIDE - 4.0
 		if kind == "tree" and piece["scenery"].has("woods") and rng.randf() < 0.6:
 			far = 28.0
-		var lat := side * rng.randf_range(Route.ROAD_WIDTH / 2.0 + CLEAR[kind], far)
+		var lat := side * rng.randf_range(half + CLEAR[kind], far)
 		if kind != "tree" and kind != "rock":
-			lat = side * rng.randf_range(Route.ROAD_WIDTH / 2.0 + CLEAR[kind], 30.0)
+			lat = side * rng.randf_range(half + CLEAR[kind], 30.0)
 		if not _open(piece, s, lat, kind):
 			continue
 		var item := _thing({"model": model}, piece, s, lat, snappedf(rng.randf_range(0.0, 360.0), 5.0), kind)
@@ -195,9 +275,28 @@ static func _scatter(out: Array, near: Dictionary, piece: Dictionary, models: Ar
 		return
 
 
-## Whether (s, lat) is free ground: off the road, out of the water, clear of a crossing road.
+## A thing on an island, above the water.
+static func _on_island(out: Array, near: Dictionary, piece: Dictionary, island: Dictionary, models: Array, rng: RandomNumberGenerator) -> void:
+	var model := str(models[rng.randi_range(0, models.size() - 1)])
+	var kind := _kind_of(model)
+	for attempt in 6:
+		var at := Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, float(island["r"]) * 0.6)
+		var s := float(island["s"]) + at.x
+		var lat := float(island["lat"]) + at.y
+		if s < 0.0 or s > float(piece["length"]) or Route.height(piece, s, lat) < 0.3:
+			continue
+		var item := _thing({"model": model}, piece, s, lat, snappedf(rng.randf_range(0.0, 360.0), 5.0), kind)
+		if not _clear(near, item, 3.0 if kind == "tree" else 0.0):
+			continue
+		_add(out, near, item)
+		return
+
+
+## Whether (s, lat) is free ground: off the way, out of the water, clear of a crossing road, off a
+## tunnel's hill above its bore and out of a viaduct's way.
 static func _open(piece: Dictionary, s: float, lat: float, kind: String) -> bool:
-	if absf(lat) < Route.ROAD_WIDTH / 2.0 + CLEAR.get(kind, 0.5):
+	var way := str(piece.get("mode", "road"))
+	if absf(lat) < float(Route.HALF[way]) + CLEAR.get(kind, 0.5):
 		return false
 	if float(piece["stream"]) >= 0.0 and absf(s - float(piece["stream"])) < Route.STREAM["bank"] + (1.0 if kind == "rock" else 2.5):
 		return false
@@ -206,6 +305,15 @@ static func _open(piece: Dictionary, s: float, lat: float, kind: String) -> bool
 	var river: Dictionary = piece["river"]
 	if not river.is_empty() and Route.river_flow(piece, s) > 0.05 and signf(lat) == float(river["side"]):
 		if absf(absf(lat) - float(river["middle"])) < float(river["bank"]) + (0.5 if kind == "rock" else 1.5):
+			return false
+	if piece["feature"] == "tunnel" and absf(lat) < Route.BORE + 8.0:
+		return false
+	if piece["feature"] == "viaduct" and absf(lat) < 7.0:
+		return false
+	if Route.water_at(piece, s) > 0.02 and Route.height(piece, s, lat) < Route.WATER_LEVEL + 0.4:
+		return false
+	for platform in platforms(piece):
+		if s > float(platform[0]) - 2.0 and s < float(platform[1]) + 2.0 and absf(lat) < float(Route.HALF[way]) + 6.0:
 			return false
 	return true
 
@@ -250,10 +358,16 @@ static func _thing(what: Dictionary, piece: Dictionary, s: float, lat: float, tu
 	return out
 
 
-## The turn that faces a thing on `side` of the road towards it (things face their +z).
+## The turn that faces a thing on `side` of the way towards it (things face their +z).
 static func _facing_road(piece: Dictionary, s: float, side: float) -> float:
 	var h := deg_to_rad(float(Route.along(piece, s)["heading"]))
 	return rad_to_deg(atan2(side * sin(h), -side * cos(h)))
+
+
+## The turn that points a thing's +z along the way (dir 1) or back (-1).
+static func _along_turn(piece: Dictionary, s: float, dir: float) -> float:
+	var h := deg_to_rad(float(Route.along(piece, s)["heading"]))
+	return rad_to_deg(atan2(dir * cos(h), dir * sin(h)))
 
 
 static func _kind_of(model: String) -> String:
@@ -266,7 +380,8 @@ static func _kind_of(model: String) -> String:
 	return "small"
 
 
-## The road: a dirt strip along the piece, a little above the ground, broken over a stream.
+## The road: a dirt strip along the piece, a little above the ground, broken over a stream and
+## where it's still water (coming ashore).
 static func _road(piece: Dictionary) -> MeshInstance3D:
 	var half := Route.ROAD_WIDTH / 2.0
 	var tool := SurfaceTool.new()
@@ -277,7 +392,7 @@ static func _road(piece: Dictionary) -> MeshInstance3D:
 	var length := float(piece["length"])
 	while s < length - 0.01:
 		var next := minf(s + 1.0, length)
-		if stream >= 0.0 and absf((s + next) / 2.0 - stream) < Route.STREAM["water"] + 1.0:
+		if (stream >= 0.0 and absf((s + next) / 2.0 - stream) < Route.STREAM["water"] + 1.0) or Route.water_at(piece, next) > 0.05:
 			s = next
 			continue
 		var corners := [[s, -half], [next, -half], [next, half], [s, half]]
@@ -294,7 +409,167 @@ static func _road(piece: Dictionary) -> MeshInstance3D:
 	return road
 
 
-## A lane crossing the road at a crossroads, out to the ground's edges.
+## The railway: ballast, sleepers and two rails, at the way's own height (over a viaduct's valley
+## too, where the viaduct carries it). It ends at the end of a halt's platform.
+static func _track(piece: Dictionary) -> MeshInstance3D:
+	var tool := _solid_tool()
+	var length := float(piece["length"])
+	var start := Route.SHORE[1] - 2.0 if piece.get("change", "") == "ashore" else 0.0
+	var finish := length - 6.0 if piece["feature"] == "halt" else length
+	var s := start
+	while s < finish - 0.01:
+		var next := minf(s + 2.0, finish)
+		_box_along(tool, piece, s, next, -1.7, 1.7, -0.25, 0.08, BALLAST.darkened(Terrain.noise(Vector2(s, 0.0) * 0.3) * 0.2))
+		for side in [-GAUGE, GAUGE]:
+			_box_along(tool, piece, s, next, side - 0.035, side + 0.035, 0.2, 0.34, RAIL)
+		s = next
+	s = start + 0.4
+	while s < finish - 0.3:
+		_box_along(tool, piece, s - 0.13, s + 0.13, -1.3, 1.3, 0.08, 0.2, SLEEPER)
+		s += 0.75
+	return _solid_mesh(tool, "Track")
+
+
+## A tunnel: its bore (dark stone, seen from inside), its hill's top over the bore, and the stone
+## portals at each end round the bore's mouth.
+static func _tunnel(piece: Dictionary) -> MeshInstance3D:
+	var tool := _solid_tool()
+	var span := Route.bore(piece)
+	var sides := 14
+	var s := float(span[0])
+	while s < float(span[1]) - 0.01:
+		var next := minf(s + 2.0, float(span[1]))
+		for k in sides:
+			var a := PI * k / sides
+			var b := PI * (k + 1) / sides
+			var shade := STONE.darkened(0.55 + Terrain.noise(Vector2(s, k) * 0.5) * 0.15)
+			_quad3(tool, [_bore_point(piece, s, a), _bore_point(piece, s, b), _bore_point(piece, next, b), _bore_point(piece, next, a)], shade)
+		s = next
+	# The hill's top over the bore, where the ground's cut down to the track.
+	var wide := Route.BORE + 7.0
+	s = float(span[0])
+	while s < float(span[1]) - 0.01:
+		var next := minf(s + 2.0, float(span[1]))
+		var lat := -wide
+		while lat < wide - 0.01:
+			var top := func(at_s: float, at_lat: float) -> Vector3:
+				var p := Route.spot(piece, at_s, at_lat)
+				return Vector3(p.x, float(Route.along(piece, at_s)["y"]) + Route.tunnel_hill(piece, at_s) + 0.05, p.y)
+			_quad3(tool, [top.call(s, lat), top.call(s, lat + 1.0), top.call(next, lat + 1.0), top.call(next, lat)], GROUND["hills"].darkened(Terrain.noise(Vector2(s, lat) * 0.12) * 0.22))
+			lat += 1.0
+		s = next
+	for end in span:
+		_portal(tool, piece, float(end), wide)
+	return _solid_mesh(tool, "Tunnel")
+
+
+static func _bore_point(piece: Dictionary, s: float, angle: float) -> Vector3:
+	var lat := cos(angle) * Route.BORE
+	var p := Route.spot(piece, s, lat)
+	return Vector3(p.x, float(Route.along(piece, s)["y"]) + sin(angle) * Route.BORE, p.y)
+
+
+## A portal: a stone wall across the cutting, from the bore's arch out to the cutting's sides and
+## up to the hill's top.
+static func _portal(tool: SurfaceTool, piece: Dictionary, s: float, wide: float) -> void:
+	var road := float(Route.along(piece, s)["y"])
+	var top := Route.tunnel_hill(piece, s) + 0.1
+	var steps := 14
+	for k in steps:
+		var a := PI * k / steps
+		var b := PI * (k + 1) / steps
+		var inner_a := Vector2(cos(a), sin(a)) * Route.BORE
+		var inner_b := Vector2(cos(b), sin(b)) * Route.BORE
+		var outer_a := _to_rectangle(Vector2(cos(a), sin(a)), wide, top)
+		var outer_b := _to_rectangle(Vector2(cos(b), sin(b)), wide, top)
+		var corners := []
+		for q in [inner_a, inner_b, outer_b, outer_a]:
+			var p := Route.spot(piece, s, q.x)
+			corners.append(Vector3(p.x, road + q.y, p.y))
+		_quad3(tool, corners, STONE.darkened(0.1), true)
+
+
+## Where a ray from the bore's middle meets the portal's edge.
+static func _to_rectangle(dir: Vector2, wide: float, top: float) -> Vector2:
+	var t := INF
+	if absf(dir.x) > 0.001:
+		t = minf(t, wide / absf(dir.x))
+	if dir.y > 0.001:
+		t = minf(t, top / dir.y)
+	return dir * t
+
+
+## A viaduct: a stone deck under the track across the valley, piers down to the ground, and low
+## walls along its sides.
+static func _viaduct(piece: Dictionary) -> MeshInstance3D:
+	var tool := _solid_tool()
+	var length := float(piece["length"])
+	var s := 0.0
+	while s < length - 0.01:
+		var next := minf(s + 2.0, length)
+		if Route.valley(piece, s) > 0.3 or Route.valley(piece, next) > 0.3:
+			var shade := STONE.darkened(Terrain.noise(Vector2(s, 3.0) * 0.4) * 0.2)
+			_box_along(tool, piece, s, next, -2.4, 2.4, -1.4, -0.24, shade)
+			_box_along(tool, piece, s, next, -2.4, -2.0, -0.24, 0.7, shade)
+			_box_along(tool, piece, s, next, 2.0, 2.4, -0.24, 0.7, shade)
+		s = next
+	s = 6.0
+	while s < length - 6.0:
+		if Route.valley(piece, s) > 1.5:
+			var ground := Route.height(piece, s, 0.0)
+			var road := float(Route.along(piece, s)["y"])
+			_box_along(tool, piece, s - 1.2, s + 1.2, -2.0, 2.0, ground - road - 0.5, -1.4, STONE.darkened(0.08))
+		s += 11.0
+	return _solid_mesh(tool, "Viaduct")
+
+
+## A platform beside the track (on the right), its top at a carriage's step.
+static func _platform(tool: SurfaceTool, piece: Dictionary, from_s: float, to_s: float) -> void:
+	var half: float = Route.HALF["rail"]
+	var s := from_s
+	while s < to_s - 0.01:
+		var next := minf(s + 2.0, to_s)
+		_box_along(tool, piece, s, next, half - 0.6, half + 2.6, -0.4, 0.9, STONE.lightened(0.05))
+		s = next
+
+
+## A box along the way from s0 to s1, from lat0 to lat1, from y0 to y1 above the way's height.
+static func _box_along(tool: SurfaceTool, piece: Dictionary, s0: float, s1: float, lat0: float, lat1: float, y0: float, y1: float, colour: Color) -> void:
+	var p := func(s: float, lat: float, y: float) -> Vector3:
+		var at := Route.spot(piece, s, lat)
+		return Vector3(at.x, float(Route.along(piece, s)["y"]) + y, at.y)
+	var shade := colour
+	# Top, then the four sides.
+	_quad3(tool, [p.call(s0, lat0, y1), p.call(s1, lat0, y1), p.call(s1, lat1, y1), p.call(s0, lat1, y1)], shade)
+	_quad3(tool, [p.call(s0, lat0, y0), p.call(s1, lat0, y0), p.call(s1, lat0, y1), p.call(s0, lat0, y1)], shade.darkened(0.15), true)
+	_quad3(tool, [p.call(s0, lat1, y0), p.call(s1, lat1, y0), p.call(s1, lat1, y1), p.call(s0, lat1, y1)], shade.darkened(0.15))
+	_quad3(tool, [p.call(s0, lat0, y0), p.call(s0, lat1, y0), p.call(s0, lat1, y1), p.call(s0, lat0, y1)], shade.darkened(0.1))
+	_quad3(tool, [p.call(s1, lat0, y0), p.call(s1, lat1, y0), p.call(s1, lat1, y1), p.call(s1, lat0, y1)], shade.darkened(0.1), true)
+
+
+static func _solid_tool() -> SurfaceTool:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return tool
+
+
+## A quad, both sides (so winding never hides it), in one colour.
+static func _quad3(tool: SurfaceTool, corners: Array, colour: Color, _flip := false) -> void:
+	tool.set_color(colour.srgb_to_linear())
+	for k in [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]:
+		tool.add_vertex(corners[k])
+
+
+static func _solid_mesh(tool: SurfaceTool, label: String) -> MeshInstance3D:
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = tool.commit()
+	node.material_override = PlaceBuilder.vertex_coloured()
+	return node
+
+
+## A lane crossing the way at a crossroads (or a level crossing), out to the ground's edges.
 static func _crossing_road(piece: Dictionary) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -343,6 +618,30 @@ static func _river(piece: Dictionary) -> MeshInstance3D:
 	for quad in quads:
 		_quad(tool, quad, side < 0.0)
 	return _water_mesh(tool, "River")
+
+
+## The river travelled along: water from bank to bank wherever the way is water.
+static func _channel(piece: Dictionary) -> MeshInstance3D:
+	return _water_along(piece, Route.CHANNEL["bank"] + 2.0, "Channel")
+
+
+## The sea: water out to the ground's edges wherever the way is water.
+static func _sea(piece: Dictionary) -> MeshInstance3D:
+	return _water_along(piece, Route.SIDE, "Sea")
+
+
+static func _water_along(piece: Dictionary, half: float, label: String) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	var s := 0.0
+	var length := float(piece["length"])
+	while s < length - 0.01:
+		var next := minf(s + 4.0, length)
+		if Route.water_at(piece, s) > 0.0 or Route.water_at(piece, next) > 0.0:
+			_quad(tool, [Route.spot(piece, s, -half), Route.spot(piece, next, -half), Route.spot(piece, next, half), Route.spot(piece, s, half)], false)
+		s = next
+	return _water_mesh(tool, label)
 
 
 static func _water_strip(corners: Array, label: String) -> MeshInstance3D:

@@ -6,8 +6,8 @@ extends RefCounted
 ##   state: the time of day, weather and way of travelling when last saved;
 ##   places: [{id, type, narration (the words that made it), spec (its place, as built), twist,
 ##            seed (its layout's), embedding (of its description, for finding it again)}];
-##   visits: [{place, route}]: each arrival in order, with the road narrated on the way there
-##           (segments as the spec gives them: {feature, scenery, passing});
+##   visits: [{place, route}]: each arrival in order, with the way narrated on the way there
+##           (segments as the spec gives them, with their mode: {feature, scenery, passing, mode});
 ##   road: the road narrated since the last arrival.
 ## A place is rebuilt from its spec and seed: the layout's the same, so the place is.
 ##
@@ -84,10 +84,11 @@ func set_state(state: Dictionary) -> void:
 	save()
 
 
-## Road narrated on the way: it's the route to wherever comes next.
-func add_road(segments: Array) -> void:
+## The way narrated on the journey, by `mode` (or each segment's own): it's the route to
+## wherever comes next.
+func add_road(segments: Array, mode := "") -> void:
 	for segment in segments:
-		data["road"].append({"feature": str(segment.get("feature", "")), "scenery": segment.get("scenery", []).duplicate(), "passing": segment.get("passing", []).duplicate()})
+		data["road"].append({"feature": str(segment.get("feature", "")), "scenery": segment.get("scenery", []).duplicate(), "passing": segment.get("passing", []).duplicate(), "mode": str(segment.get("mode", mode if mode != "" else "road"))})
 	save()
 
 

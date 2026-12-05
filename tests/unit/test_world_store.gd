@@ -89,3 +89,13 @@ func test_the_way_back_is_the_road_since_in_reverse() -> void:
 		store.add_road([_segment("straight")])
 	assert_int(store.route_back(inn["id"]).size()).is_equal(WorldStore.ROUTE_MOST)
 	assert_str(store.route_back(inn["id"])[-1]["feature"]).is_equal("crossroads")
+
+
+func test_the_way_back_keeps_how_each_stretch_was_travelled() -> void:
+	var store: WorldStore = WorldStore.open("", 1)
+	var inn: Dictionary = store.add_place(_spec("inn_at_nightfall"), "", 1)
+	store.visit(inn["id"])
+	store.add_road([_segment("straight")], "river")
+	store.add_road([{"feature": "tunnel", "scenery": [], "passing": [], "mode": "rail"}])
+	var back := store.route_back(inn["id"])
+	assert_array(back.map(func(s): return s["mode"])).is_equal(["rail", "river"])

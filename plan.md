@@ -14,7 +14,6 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 
 | After | You'll see |
 |---|---|
-| **M7** | More ways to travel: along a river, by train (a seat by the window, the world going past), by boat through fog. |
 | **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
 
 ## Scope of the proof of concept
@@ -33,26 +32,14 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
 
-## Next: M7, more ways of travelling
-
-Each milestone ends with something you can run and a "done when" check.
-
-- River (meanders, banks, locks; hide behind bends and overhanging trees).
-- Train (cuttings, viaducts; hide in tunnels). Seen from a seat by the window: a small carriage interior, built from parts or modelled once, with the world going past outside. The next place appears in the window as the train slows.
-- Boat (open water, islands; hide in fog, show a distant silhouette first).
-- Trains, boats and animals for carriages from Quaternius's older packs, if they look right under the shader.
-- **You'll see:** river, train and boat journeys as well as the road.
-- **Done when:** each mode can link two places and reveal the second one.
-
-## Then
-
-### Gate: is the reveal any good?
-Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
+## Gate: is the reveal any good?
+Next, and the last step of the proof of concept: everything in its scope is built. Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
 
 ## Issues
 
 **Kit gaps** (things parts can't make well). **Decided (5 Dec):** the three free packs are enough for the proof of concept, and stand-ins do for these. More packs only after the PoC, if they matter.
-- **A rowing boat:** a plank box stands in. Quaternius's older LowPoly Ship Pack may have one.
+- **A rowing boat:** a plank box stands in, in the places and as the boat you ride in (M7). Quaternius's older LowPoly Ship Pack may have one.
+- **A train:** you only ride inside one, a carriage made of plain boxes (M7); there's no engine or carriage to see from outside. Quaternius's older train pack may have one.
 - **A carriage and horses:** the farm wagon stands in for the carriage. Quaternius's animal packs have horses.
 - **A waterwheel for the mill, a bell for the chapel:** not in the free kits; could be made from parts.
 
@@ -66,12 +53,16 @@ From M4's places:
 - **Places are small and open.** Everything stands near the road on open grass; there are no fences, walls or paths between buildings yet. Recommendation: add paths and fences before the Gate, now that the reveal shows what the corner needs (from the hill, the place reads as a few houses on a lawn).
 
 From M5's journeys:
-- **Only the road is ridden.** A journey by river, rail or sea (and a tunnel, or open water) is ridden as a road for now. Recommendation: leave it for M7, which builds those.
-- **Leaving a place with no bridge crosses the water.** Where the road stops at a river (a ferry), setting off again carries the traveller straight over the water, as if on the ferry, with no boat. Recommendation: leave it until M7's river travel, which can make it a real crossing.
-- **A fog bank is woods in the fog.** It hides a place only when the weather's already foggy; there's no patch of fog of its own. Recommendation: leave it; a bend or a hill crest does the hiding in other weather.
+- **Leaving a place with no bridge crosses the water.** Where the road stops at a river (a ferry), setting off again carries the traveller straight over the water, as if on the ferry, with no boat. Recommendation: leave it until the Gate; making it a real crossing means the place's river and the way joining up.
 - **The road doesn't draw itself out.** The plan said the road would draw out as the place builds; only the things on it rise. Recommendation: leave it unless the Gate finds the reveal flat.
 - **A second arrival waits.** Narrating another arrival before reaching the first is turned down ("You haven't reached the last place yet"). Recommendation: leave it; it's rare, and the message says why.
 - **From narration to arriving takes about 35 s** (the road already built ahead, a hiding piece, then the place). Recommendation: leave it until the Gate: it feels like a journey, and shorter would mean building closer, in view.
+
+From M7's ways of travelling:
+- **Arriving by water or rail, you step off at the place's edge and go on in at a carriage's pace,** gliding up from the jetty or the platform. Recommendation: leave it until the Gate; walking would want a slower pace and a step down from the boat.
+- **No locks on the river.** The plan had meanders, banks and locks; there's no lock, since the spec has no feature for one, and adding one means a prompt change and a bench run. Recommendation: leave it.
+- **The way of travelling for an arrival is a guess** when the narration doesn't say: "the train pulled in" is by rail and "the boat came in" by water, but "we came to a hamlet" carries on the way it's going. Recommendation: leave it; the model's arrival has no mode in the spec, and words do well enough.
+- **A viaduct's valley is hidden from far off,** under the level ground that fills the distance (it's at the height of the land), and opens up within about 110 m. Recommendation: leave it; fog and distance mostly hide it.
 
 From M6's canon:
 - **Only the places and the narrated road are canon.** Going back, you pass the same things in reverse order (the shrine, the bridge), but the road between them, its bends and the scenery, is made afresh, and so is the piece that hides the place. Recommendation: leave it until the Gate shows whether anyone notices; saving every piece of road is possible (the road is seeded data) but makes the world file much bigger.

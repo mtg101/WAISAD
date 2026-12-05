@@ -71,6 +71,11 @@ static func _kind(said: Array) -> String:
 	return "travel" if travelling else "arrive"
 
 
+## The way of travelling the narration names ("the train pulled in": rail), or "" if none.
+static func mode_named(narration: String) -> String:
+	return _pick(Coverage.words(narration), MODE_WORDS, "")
+
+
 static func _pick(said: Array, table: Dictionary, otherwise: String) -> String:
 	for value in table:
 		if (table[value] as Array).any(func(w): return said.has(w)):

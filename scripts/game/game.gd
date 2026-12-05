@@ -29,9 +29,13 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Recall = preload("res://scripts/world/recall.gd")
+const FallbackSpec = preload("res://scripts/narration/fallback_spec.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
+## What's said while the next place is on its way, and on a journey, by the way of travelling.
+const GOING_ON := {"road": "The road goes on a little further...", "river": "The river winds on a little further...", "rail": "The train runs on a little further...", "sea": "The boat sails on a little further..."}
+const ON_THE := {"road": "On the road", "river": "On the river", "rail": "On the train", "sea": "At sea"}
 
 ## Tests: start on the fake AI, and skip the warm-up wait.
 static var start_fake := false
@@ -167,8 +171,10 @@ func narrate(text: String) -> Dictionary:
 	journey.weather = state["weather"]
 	store.set_state(state)
 	var narrated: Array = []
+	var mode := ""
 	if spec.get("travel", null) is Dictionary:
-		narrated = spec["travel"].get("segments", [])
+		mode = str(spec["travel"].get("mode", ""))
+		narrated = spec["travel"].get("segments", []).map(func(each): return _with_mode(each, mode))
 	var back := {}
 	if journey.place_state in ["", "arrived"]:
 		busy = true
@@ -178,12 +184,12 @@ func narrate(text: String) -> Dictionary:
 		_go_back(back, narrated)
 		result["back_to"] = back["place"]["id"]
 	elif str(spec.get("kind", "")) == "arrive":
-		if journey.arrive(spec["place"], store.next_seed()):
+		if journey.arrive(spec["place"], store.next_seed(), FallbackSpec.mode_named(text)):
 			_arriving = {"spec": spec, "narration": text}
 			here = ""
 			going_back = ""
 			_twist.text = ""
-			_status.text = "The road goes on a little further..."
+			_status.text = GOING_ON.get(journey.mode_ahead() if FallbackSpec.mode_named(text) == "" else FallbackSpec.mode_named(text), GOING_ON["road"])
 		else:
 			_status.text = "You haven't reached the last place yet."
 	else:
@@ -191,8 +197,16 @@ func narrate(text: String) -> Dictionary:
 		store.add_road(narrated)
 		here = ""
 		_twist.text = ""
-		_status.text = "On the road: %s." % ", ".join(PackedStringArray(spec.get("narration_echo", [])))
+		_status.text = "%s: %s." % [ON_THE.get(mode, ON_THE["road"]), ", ".join(PackedStringArray(spec.get("narration_echo", [])))]
 	return result
+
+
+## A segment with its way of travelling (the spec gives one for the whole journey).
+static func _with_mode(segment: Dictionary, mode: String) -> Dictionary:
+	var each := segment.duplicate()
+	if mode != "" and not each.has("mode"):
+		each["mode"] = mode
+	return each
 
 
 ## Back the way you came, to a place already made: any road narrated now that's more than a plain
@@ -203,7 +217,7 @@ func _go_back(back: Dictionary, narrated: Array) -> void:
 	route.append_array(store.route_back(made["id"]))
 	journey.travel(route)
 	store.add_road(route)
-	journey.arrive(made["spec"], int(made["seed"]))
+	journey.arrive(made["spec"], int(made["seed"]), str(route[-1].get("mode", "")) if not route.is_empty() else "")
 	here = ""
 	going_back = made["id"]
 	_twist.text = ""
@@ -236,6 +250,7 @@ func _on_arrived(plan: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	atmosphere.extra_fog = journey.fog_amount()
 	if _clock > 3.0 and not _just_shot:
 		_worst_frame = maxf(_worst_frame, delta)
 	_just_shot = false

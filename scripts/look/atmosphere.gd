@@ -60,12 +60,22 @@ const WEATHER_LOOKS := {
 }
 
 const OVERCAST_GREY := Color(0.62, 0.65, 0.7)
+## How thick a fog bank's fog is, at its thickest (on top of the weather's).
+const FOG_BANK := 0.06
 const GREYED := ["sky_top", "sky_horizon", "sky_ground", "cloud_color", "cloud_shade", "fog_color", "ambient_color"]
 
 var time_of_day := "dusk"
 var weather := "clear"
 ## The look on screen now.
 var current := {}
+## Fog of the place's own on top of the weather's (0 to 1): a fog bank on the way (journey.gd).
+var extra_fog := 0.0:
+	set(value):
+		if absf(value - extra_fog) < 0.001:
+			return
+		extra_fog = value
+		if environment != null and not current.is_empty():
+			_apply(current)
 var environment: Environment
 var sun: DirectionalLight3D
 var sky_material: ShaderMaterial
@@ -233,8 +243,8 @@ func _apply(look: Dictionary) -> void:
 	environment.ambient_light_color = look["ambient_color"]
 	environment.ambient_light_energy = look["ambient_energy"]
 	environment.fog_light_color = look["fog_color"]
-	environment.fog_density = look["fog_density"]
-	environment.fog_sky_affect = look["fog_sky"]
+	environment.fog_density = float(look["fog_density"]) + FOG_BANK * extra_fog
+	environment.fog_sky_affect = lerpf(float(look["fog_sky"]), 1.0, extra_fog)
 	environment.fog_height_density = look["mist"]
 	environment.tonemap_exposure = look["exposure"]
 	environment.adjustment_saturation = look["saturation"]

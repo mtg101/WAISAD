@@ -16,6 +16,21 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M7, by river, rail and sea
+
+![Four views from the live model's journeys: a tunnel ahead through the train's window, passing under a stone bridge in the boat, a shore coming out of the sea fog, and the jetty at the landing](media/2026-12-05-river-rail-sea.webp)
+
+The way can be a river, a railway or the sea now, not just a road. Above, from rides with the live model: "We boarded the train and rode east through the hills, over a viaduct and into a tunnel"; "We took a little boat down the river, round the bends and under an old stone bridge"; "We set sail across the open sea in a little boat, past rocky islands", then "Out of the sea fog we came ashore at a fishing hamlet".
+
+- **Every stretch of the way has a mode.** By river you're low in a boat (the plank-box stand-in, its bow in front of you) on a channel between banks, round meanders and under bridges high enough to pass. By rail you sit by the right-hand window of a carriage, looking a little out of it, on a track with sleepers and rails: through cuttings, into tunnels through hills (dark inside, the far mouth bright), over viaducts across valleys, past level crossings. At sea there's open water to the horizon, with wooded islands; anything passed stands on an islet of its own.
+- **Changing mode happens at the water's edge or a platform.** The road runs down to a jetty and the river opens out from it; coming ashore, the channel closes behind you. The railway starts and ends at a platform. Your eye eases from the carriage's seat down to the boat and back.
+- **Each mode hides a place its own way:** by river a bend with trees thick on its inside, by rail a tunnel or a cutting, at sea a fog bank. Fog banks bring their own fog now, so they hide whatever the weather. At sea the place starts to rise while the fog's still thick, so its shore shows as a silhouette first.
+- **Arriving by water or rail,** the boat comes in to a landing with a jetty at the place's edge, or the train to a halt with a platform. The reveal is seen from the boat or through the train's window, then you go on into the place to look round.
+- **The model already knew.** Its specs have always had a travel mode and features like tunnels; nothing in the prompt changed. An arrival that names its way ("the train pulled into...") comes that way; otherwise it carries on the way it's going.
+- **Smooth again.** A tunnel's or a viaduct's stonework took about 100 ms to make, in one frame. Every stretch's ground is made on a worker thread now, as the places' already were: the worst frame riding the train was 49 ms, most under 20.
+
+**Next:** the Gate: other people play it, to see whether the corner gives them a little thrill.
+
 ## 2026-12-05: M6, canon: going back
 
 ![The same inn twice, from two separate runs of the game: on the left, made the first time at night; on the right, the game quit and started again, the next day, after "We went back to the inn by the river."](media/2026-12-05-back-to-the-inn.webp)
@@ -27,8 +42,6 @@ Where you've been stays put now. Every place you arrive at is saved, with the ro
 - **The way back is the way you came:** the road narrated since you were last there, in reverse (eight stretches at most). The road between those stretches is made afresh, so it's the same journey, not the same tarmac.
 - **The world file** is `world.json` in Godot's user folder: the seed, the time and weather, each place, and each arrival with the road before it. It's plain JSON, so you can read where you've been.
 - **"Play WAISAD (a new world)"** in Run and Debug starts again; F5 carries on.
-
-**Next:** M7, more ways of travelling: rivers, trains and boats.
 
 ## 2026-12-05: M5, the journey and the reveal
 
