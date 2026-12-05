@@ -215,7 +215,8 @@ Each milestone ends with something you can run and a "done when" check.
 
 ### M2 — Kit and catalogue
 - Say the setting (rustic pastoral, light early-railway edge) in one line at the top of the prompt; bench it against `m1-repair`.
-- Choose and import the kit. Replace the stub with the real `catalogue.json`: ID, description, tags (`building`, `prop`, `foliage`…), footprint, door/front direction, snap points, which place types it suits.
+- List every pack chosen in `LICENSE-ASSETS.md` with its source and licence.
+- Choose and import the kit. Judge each pack on its **parts** as well as its whole pieces (posts, planks, poles, cloth, roof sections, walls, barrels), since later things the kit hasn't got are built from parts (see [After the PoC](#after-the-poc-rough-order)). Replace the stub with the real `catalogue.json`: ID, description, tags (`building`, `prop`, `foliage`…), footprint, door/front direction, snap points, which place types it suits.
 - Map stub IDs to real ones; re-run the M1 test narrations against the real catalogue and refresh fixtures.
 - Script that checks every catalogue entry resolves to a real scene/mesh.
 - **Done when:** a debug scene spawns every catalogue item in a grid with no errors, and the console narrations still pass.
@@ -335,7 +336,8 @@ Development is done properly from M0. It's a solo project: work is committed to 
 5. **Voice:** whisper.cpp in, Piper for NPC voices; separate narrate/speak modes.
 6. **Payoffs:** hand-drawn map, storybook, returning home to changes.
 7. **NobodyWho backend** (llama.cpp inside Godot) as an alternative to Ollama.
-8. **Background generation of missing assets** from the substitution log.
+8. **Things built from parts** ("said and done": what you name gets made). When the kit hasn't got a whole piece, build it from a recipe of parts before falling back to the nearest piece: a tent is two poles, a ridge pole and cloth over them; a tower is walls stacked under a roof. The order becomes: whole piece, then a recipe, then the nearest piece (logged as wanted). Recipes are hand-written at first; later the LLM proposes them and code checks them, as with specs. The M4 builder places a recipe's parts the same way it places a place's buildings, so a recipe is a very small place. The substitution log says which recipes to write first.
+9. **Background generation of missing assets** from the substitution log, for what parts can't make.
 
 ---
 

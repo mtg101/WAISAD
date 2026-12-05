@@ -68,3 +68,11 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 
 - **Proof of concept:** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
 - **Then:** people as LLM agents with memory, a director that stirs things up, walking and interiors, voice, a hand-drawn map and a storybook of your journey.
+
+## Licence
+
+WAISAD is free and open source, under share-alike licences:
+
+- **Code** (GDScript, scenes, project files, tools): [GNU General Public License v3.0](LICENSE). You can use, modify and share it, including commercially, but any distributed version must also be released under the GPL with its source.
+- **Docs and original creative work** (documentation, prompts, catalogue descriptions, test narrations, later art): [CC BY-SA 4.0](LICENSE-ASSETS.md).
+- **Third-party code, models and assets** keep their own licences, listed in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
