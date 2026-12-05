@@ -28,11 +28,10 @@ People and agents, walking, interiors, wilderness, events, time skips, voice, ma
 
 ## Next: M2, kit and catalogue
 
-The kit is in (Quaternius's free Medieval Village, Fantasy Props and Stylized Nature MegaKits, 338 models). Still to do:
+The kit is in (Quaternius's free Medieval Village, Fantasy Props and Stylized Nature MegaKits, 338 models), the setting is in the prompt, and the inn at dusk has been built by hand from it (see the devlog). Still to do:
 
-- **The setting in the prompt:** one line (rustic pastoral, light early-railway edge) at the top; bench it against `m1-repair`.
-- **The inn at dusk, by hand:** build the inn narration's place from the kit's pieces, render it at dusk from round the corner under a rough painterly shader, and list what's missing. Already known to be missing from the free tiers: a well, bridges, a jetty, a boat, a shrine, a campfire. Gaps get filled from other Quaternius packs first, then other CC0 models that look right under the shader, then parts. This is the first time anything is drawn.
-- **House recipes:** the kit's houses come as walls, roofs, doors and windows, so the catalogue needs recipes (an inn, a cottage, a stable) as well as single pieces. This is the start of building things from parts.
+- **Missing pieces:** the free tiers have no well, bridges, jetty, boat, shrine, campfire, carriage (only a farm wagon) or horses. Fill them from other Quaternius packs first, then other CC0 models that look right, then parts (a well is stone, a bucket and a little roof).
+- **House recipes:** `scripts/build/house.gd` builds a house from a recipe (size, storeys, wall styles, door, roof, gables, chimney). Still to do: recipes for each building the catalogue offers (inn, cottage, stable, mill, chapel, hut), and some variety (overhangs, balconies, shutters, dormers) so places don't look copy-pasted.
 - **The real catalogue:** replace the stub `catalogue.json` with one backed by the kit: id, description, words, kind, footprint, door/front direction, snap points, which place types it suits. Map the stub ids to real ones, rerun the bench and refresh the fixtures.
 - **A check** that every catalogue entry resolves to a real model or recipe (every model already loads: `tests/data/test_kit.gd`).
 - **Done when:** a debug scene spawns every catalogue item (and recipe) in a grid with no errors, and the bench is no worse than `m1-repair`.

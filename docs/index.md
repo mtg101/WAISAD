@@ -16,6 +16,20 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M2, the first picture
+
+![The inn at dusk, built by hand from the Quaternius kit](media/2026-12-05-inn-at-dusk.webp)
+
+The first thing WAISAD has ever drawn: the inn from "As night approached the carriage pulled into an inn, just as the rain started to fall", built by hand from the kit and seen from the road at dusk.
+
+- **The kit is in.** Quaternius's free Medieval Village, Fantasy Props and Stylized Nature MegaKits: 338 models, CC0, about 150 MB through Git LFS. A test loads every one, here and on GitHub. A new check after every test run says how much LFS is stored and how much the next push would add, and warns before a big one.
+- **Houses are recipes.** The kit has no whole houses, only walls (2 m wide, 3 m a storey), corner posts, doors, windows, roofs and gable ends. So a house is a recipe: 6 m by 8 m, two storeys, brick below and timber-framed above, the door in the middle of the front, a tiled roof, a chimney. The builder put it together right first time. This is where building things from parts starts.
+- **The setting is in the prompt.** One line: rustic and pastoral, with a light early-railway edge. The bench barely moved (89%), but the model owns up to substitutions twice as often and answers faster.
+- **What's missing:** the free kit has no well, bridge, jetty, boat, shrine, campfire, carriage or horses. That's next, along with recipes for the other buildings.
+- **The docs are tidied the KTBT way:** the plan holds only what's left, and how things work, the model's quirks, testing and setup each have their own file.
+
+**Next:** fill the missing pieces, recipes for every building, and the real catalogue.
+
 ## 2026-12-05: M1, making the words land
 
 The narration now gets checked, not just parsed. Every reply is checked against the schema, the rules, and the player's own words. Anything wrong goes back to the model once, and if that fails too, a plain spec is made from keywords.

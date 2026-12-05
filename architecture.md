@@ -96,6 +96,10 @@ A journey has `travel` instead of `place` and `twist`:
 - **`assets/catalogue.json`**: the place types, and every asset the model may use: `id`, `kind` (building, ground, structure, prop, foliage), `description` (what the model reads), `words` (what players call it, for coverage) and `suits` (which place types). It's still the M0 stub (24 made-up assets); M2 replaces it with one backed by real models.
 - **`assets/kit/`**: the 3D models. Quaternius's free (CC0) Medieval Village, Fantasy Props and Stylized Nature MegaKits, glTF only, in `assets/kit/quaternius/<pack>/`, each with its `LICENSE.txt`. Models and textures are Git LFS files. Every pack is credited in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
+## Building from parts (started in M2)
+
+`scripts/build/house.gd` builds a house from a recipe: its size in walls (2 m each), storeys (3 m each), wall styles (plaster, timber-framed, brick; the upper floors can differ), which front wall has the door, windows, the roof model, gable ends and a chimney. It places the kit's walls, corner posts, door, windows and roof, with the front facing +z and the origin in the middle of the footprint. The sketch scene `scenes/sketch/inn_at_dusk.tscn` uses it to build the inn narration's place by hand, and `tools/shot.py` screenshots a scene (it opens a window for a moment: rendering doesn't work headless).
+
 ## Where things are
 
 ```
@@ -105,24 +109,27 @@ assets/
   catalogue.json         # what the model can build from
   kit/quaternius/        # the 3D kit (Git LFS)
 scenes/console.tscn      # the narration console (the main scene for now)
+scenes/sketch/           # hand-built scenes for looking at the kit (the inn at dusk)
 scripts/
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
   spec/                  # schema, schema check, rules, repair, coverage, catalogue, substitution log
   bench/                 # the prompt bench (run by tools/bench.py)
+  build/                 # building from parts: house.gd (houses from recipes)
+  sketch/                # the sketch scenes' scripts
   util/                  # seeded RNG, run log, vectors
 data/
   canned/                # fixtures: narration → spec, replayed by FakeBackend
   test_narrations.json   # the bench's narrations and what each should contain
 tests/                   # unit/, data/, llm/ (opt-in): see tests.md
-tools/                   # run_tests.py, bench.py, lfs_size.py, file_asset_requests.py, import.bat, play.bat
+tools/                   # run_tests.py, bench.py, shot.py, lfs_size.py, file_asset_requests.py, import.bat, play.bat
 docs/                    # the devlog, published by GitHub Pages; media/ for its pictures
 .github/                 # tests workflow, Dependabot
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
 
-Still to come (see [plan.md](plan.md)): `assets/shaders/`, `scenes/place_view.tscn` and `journey_view.tscn`, and `scripts/layout/`, `build/`, `journey/`, `world/` and `atmosphere/`.
+Still to come (see [plan.md](plan.md)): `assets/shaders/`, `scenes/place_view.tscn` and `journey_view.tscn`, and `scripts/layout/`, `journey/`, `world/` and `atmosphere/`.
 
 ## Decisions made
 

@@ -11,6 +11,7 @@ const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const NARRATION_MARK := "NARRATION:\n"
 
 const RULES := """You turn a traveller's narration into a world spec for a storybook game. The player is both the traveller and the storyteller: they say what is there, and the world decides what is going on there.
+The setting is rustic and pastoral, with a light early-railway edge: villages, coaching inns, rivers and fords, woods and fields, carriages and boats, and the odd steam train.
 
 Reply with JSON only, following the schema. Rules:
 1. Never give coordinates, distances or sizes. Say what is there and how things relate.

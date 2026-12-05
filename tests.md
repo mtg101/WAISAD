@@ -21,7 +21,7 @@ The model decides **what** is there; code checks it, and later decides **where**
 
 | Layer | Where | What it checks | Needs Ollama? | GitHub? |
 |---|---|---|---|---|
-| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console | No | Yes |
+| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console, houses from recipes | No | Yes |
 | **Data** | `tests/data/` | The catalogue and every fixture fit the schema and keep the rules; each fixture is the one its own narration finds; the prompt's examples fit; every kit model loads with a mesh, and every pack has its licence and is credited | No | Yes |
 | **Lint** | `gdlintrc` | GDScript style and static checks | No | Yes |
 | **Live LLM** | `tests/llm/` | The real model: the inn as a schema-valid spec within the time budget; embeddings find the right asset for "tent", "tavern", "lamp" | Yes | No (skips itself unless `WAISAD_LLM=1`, which `--llm` sets) |
@@ -49,4 +49,4 @@ The narrations cover the four place types, journeys by road and river, weather a
 ## Not automated yet
 
 - **Does it feel good?** The PoC's question, answered by people at the Gate (see [plan.md](plan.md#gate-is-the-reveal-any-good)).
-- **Does it look right?** Until the visual tests exist, judged by eye from screenshots.
+- **Does it look right?** Until the visual tests exist, judged by eye from screenshots: `python tools/shot.py [scene]` saves one to `reports/shots/`.
