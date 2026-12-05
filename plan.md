@@ -1,6 +1,6 @@
 # WAISAD: Plan
 
-What's left to build for [When All Is Said and Done](concept.md). **Only what's left goes here:** when something's built, it moves to the [devlog](docs/index.md) (and how it works, to [architecture.md](architecture.md)), and a part-built item keeps only what's still to do. The model's quirks are in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md).
+What's left to build for [When All Is Said and Done](concept.md). **Only what's still to do goes here, never what's done:** when something's built, it comes out, into the [devlog](docs/index.md) (and how it works, into [architecture.md](architecture.md)), and a part-built item keeps only what's still to do. The model's quirks are in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md).
 
 The first goal is a **proof of concept**, and it asks one question:
 
@@ -8,9 +8,7 @@ The first goal is a **proof of concept**, and it asks one question:
 
 Everything in the PoC serves that question. If the answer is no, stop and find out why before building more (see the [Gate](#gate-is-the-reveal-any-good)).
 
-**Done so far:** M0 (a narration console with the live model, 4 Dec), M1 (checking specs against the player's words, retries, keyword fallback, the bench, 5 Dec), M2 (the Quaternius kit, the setting, a catalogue where everything can be built, from a model or a recipe of parts, 5 Dec) M3 (the painterly look, the weather and time of day, the console's 3D view, 5 Dec) and M4 (places laid out and built from narration, 5 Dec).
-
-**What you can see now:** F5 ("Play WAISAD") opens the narration console. Type an arrival (an inn, a river crossing, a hamlet or a clearing) and press Ctrl+Enter: the place is built in the big 3D view on the right, at the time and in the weather the narration says, with the camera turning slowly on the spot. The left shows what the model made of it (tick "Show the JSON" for the spec itself); Tab hides the console so the place fills the window; the Seed box lays the same place out another way. **"Look: a place"** in VS Code's Run and Debug list shows the fixtures' places (N for the next, S for another seed); "Look: the inn" and "Look: the catalogue" are still there. In all of them T changes the time of day and W the weather. Screenshots are in the [devlog](docs/index.md).
+What exists now, and how to see it, is in the [README](README.md#status); how it got built, in the [devlog](docs/index.md).
 
 ## What you'll see at each stage
 

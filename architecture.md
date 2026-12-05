@@ -19,17 +19,18 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
  │ judge: schema → repair → rules →     │  problems? retry once with them;
  │        coverage (the player's words) │  still no spec? keyword fallback
  └──────────────────────────────────────┘  → SubstitutionLog, RunLog
-      │ valid Spec                                         (built in M4)  (still to build)
+      │ valid Spec
       ▼
  ┌──────────────┐   seeded RNG   ┌──────────────┐   ┌──────────────┐
  │    Layout    │ ─────────────▶ │   Builder    │ ─▶│   Reveal     │  corner / crest / fog
- │ terrain,path │   placements   │ kit assembly │   │ build anim   │
+ │ terrain, plan│   placements   │ kit assembly │   │ build anim   │  (to build: M5)
  └──────────────┘                └──────────────┘   └──────────────┘
-      │                                                   │
-      ▼                                                   ▼
- ┌──────────────┐                                  ┌──────────────┐
- │  WorldStore  │  canon: places, journeys, seeds  │ Weather/Time │  built in M3: atmosphere.gd
- └──────────────┘                                  └──────────────┘
+   built in M4                     built in M2, M4        │
+      │                                                   ▼
+      ▼                                            ┌──────────────┐
+ ┌──────────────┐                                  │ Weather/Time │  built in M3: atmosphere.gd
+ │  WorldStore  │  canon: places, journeys, seeds  └──────────────┘
+ └──────────────┘  (to build: M6)
 ```
 
 ## Turning narration into a spec (built in M0 and M1)
@@ -130,7 +131,7 @@ Everything is drawn in one soft painterly look, and the time of day and weather 
   - `blend()` mixes any two looks, and `set_state(time, weather, seconds)` moves smoothly from the look on screen to a new one.
   - Unknown names keep the current look.
 - **Two settings avoid known problems.** The ambient light is a flat colour, not taken from the sky. Fog has no aerial perspective: it would take its colour from the sky's lighting, which lags behind a quick change and left pale fog at night.
-- **The console's view** (`scripts/console/console.gd`) holds the inn and an atmosphere in a SubViewport beside the console. After each narration, the view moves to the world's new time and weather over 4 seconds.
+- **The console's view** (`scripts/console/console.gd`) holds the place on show (the hand-built inn until the first arrival) and an atmosphere in a SubViewport beside the console. After each narration, the view moves to the world's new time and weather over 4 seconds.
 - **Sketch scenes** extend `scripts/sketch/sketch.gd`, which adds the atmosphere and paints whatever the scene builds.
   - T and W cycle the time and weather.
   - After `--` on Godot's command line: `--time=`, `--weather=`, `--shot=<png>`, or `--looks=<folder>`. The last saves all 9 looks and a sheet of them, with time of day down the rows and weather across.
