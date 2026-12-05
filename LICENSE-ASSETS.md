@@ -34,7 +34,14 @@ player and never included here.
 | `llama3.1:8b` (Meta Llama 3.1) | turning narration into a world spec | Llama 3.1 Community License |
 | `embeddinggemma` (Google) | embeddings: finding the nearest asset and, later, memories | Gemma Terms of Use |
 
-## 3D assets
+## 3D assets (`assets/kit/`)
 
-None yet: the catalogue is a stub with no models behind it. When a kit is chosen (M2), every
-pack is listed here with its source and licence. CC0 packs need no credit, but they get it anyway.
+Models by [Quaternius](https://quaternius.com), the free (Standard) versions, glTF only. CC0 packs
+need no credit, but they get it anyway: if you like them, [support Quaternius](https://www.patreon.com/quaternius).
+Each pack's own licence file travels with it as `LICENSE.txt`.
+
+| Folder | Pack | Source | Licence |
+|---|---|---|---|
+| `assets/kit/quaternius/medieval_village` | Medieval Village MegaKit (Standard): modular walls, roofs, doors, windows, floors, stairs, fences, a wagon | https://quaternius.com/packs/medievalvillagemegakit.html | CC0 1.0 |
+| `assets/kit/quaternius/fantasy_props` | Fantasy Props MegaKit (Standard): barrels, crates, a market stall, lanterns, furniture | https://quaternius.itch.io/ | CC0 1.0 |
+| `assets/kit/quaternius/stylized_nature` | Stylized Nature MegaKit (Standard, 68 of 116 models): trees, bushes, grass, flowers, rocks | https://quaternius.com/packs/stylizednaturemegakit.html | CC0 1.0 |

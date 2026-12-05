@@ -53,6 +53,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 - **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task. Assets are imported first automatically, for tests and play alike.
 - **Bench the prompt:** `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model (seeds 1, 2, 3) and scores each against what it should contain. The summary goes in `reports/bench/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down.
 - **Fixtures:** in the console, **Save as fixture** keeps the model's last reply in `data/canned/`, so the fake AI replays what the real model said.
+- **Git LFS:** models, textures and other large files go through Git LFS (see `.gitattributes`). `python tools/lfs_size.py` (also run after the tests) shows how much is stored of the account's free 10 GB and how much the next push would add, and warns before a big one.
 - **Asset requests:** things players ask for that the kit hasn't got are logged in `logs/substitutions.jsonl`. `python tools/file_asset_requests.py` shows the `asset-wanted` issues it would open; `--apply` opens or updates them.
 - **GitHub Actions** runs the same script on every push to `main`.
 - **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. When their tests pass they're merged and their branches deleted: update and move on, trusting the tests.

@@ -33,6 +33,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # The kit's models are in Git LFS. Fetch them through a cache keyed on which files they are,
+      # so the free LFS allowance (10 GiB of downloads a month) is only spent when they change.
+      - name: List LFS files
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-ids
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+      - name: Fetch LFS files
+        run: git lfs pull
       - uses: MikeSchulze/gdUnit4-action@v1
         with:
           godot-version: '4.7.2'
