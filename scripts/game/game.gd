@@ -1,0 +1,259 @@
+extends Node3D
+# gdlint: disable=max-line-length
+## The game, first version (M5): you're riding along a road, seen from the carriage. Type what
+## happens next and press Enter. A journey ("we take the road over the hill, past a shrine") is
+## built ahead as you go; an arrival ("at dusk we came to an inn by the river") is built out of
+## sight and revealed round a bend or over a hill. The time of day and weather follow the words.
+## When you've arrived, the place's twist shows at the foot of the screen. F1 shows what the AI
+## made of the last narration.
+##
+## After  --  on Godot's command line:
+##   --fake                  answer from the fixtures (no Ollama)
+##   --seed=<n>              the world's seed (default 1)
+##   --say="first||second"   narrate these in turn: each after the last has been ridden out
+##   --shots=<folder>        save a picture every --every=<seconds> (default 2) until --until=<s>, then quit
+
+const Atmosphere = preload("res://scripts/look/atmosphere.gd")
+const Journey = preload("res://scripts/journey/journey.gd")
+const Catalogue = preload("res://scripts/spec/catalogue.gd")
+const NarrationService = preload("res://scripts/narration/narration_service.gd")
+const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const RunLog = preload("res://scripts/util/run_log.gd")
+const KitLoader = preload("res://scripts/journey/kit_loader.gd")
+
+const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
+const CHANGE_SECONDS := 5.0
+
+## Tests: start on the fake AI, and skip the warm-up wait.
+static var start_fake := false
+
+var state := START_STATE.duplicate()
+var journey: Journey
+var atmosphere: Atmosphere
+var service: NarrationService
+var backend: Node
+var busy := false
+var last_result := {}
+
+var _entry: LineEdit
+var _status: Label
+var _twist: Label
+var _details: RichTextLabel
+var _said: Array = []
+var _shots_dir := ""
+var _every := 2.0
+var _until := 90.0
+var _clock := 0.0
+var _next_shot := 0.0
+var _shot_count := 0
+var _wait_until := 3.0
+var _worst_frame := 0.0
+var _just_shot := false
+
+
+func _ready() -> void:
+	var world_seed := 1
+	var fake := start_fake
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--fake":
+			fake = true
+		elif arg.begins_with("--seed="):
+			world_seed = int(arg.trim_prefix("--seed="))
+		elif arg.begins_with("--say="):
+			_said = Array(arg.trim_prefix("--say=").split("||", false))
+		elif arg.begins_with("--shots="):
+			_shots_dir = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--every="):
+			_every = float(arg.trim_prefix("--every="))
+		elif arg.begins_with("--until="):
+			_until = float(arg.trim_prefix("--until="))
+	KitLoader.start()
+	atmosphere = Atmosphere.new()
+	atmosphere.time_of_day = state["time_of_day"]
+	atmosphere.weather = state["weather"]
+	add_child(atmosphere)
+	journey = Journey.new()
+	journey.name = "Journey"
+	journey.weather = state["weather"]
+	add_child(journey)
+	journey.begin(Catalogue.load_from(), world_seed)
+	journey.camera.make_current()
+	journey.arrived.connect(_on_arrived)
+	_build_ui()
+	if fake:
+		backend = FakeBackend.new()
+	else:
+		backend = OllamaBackend.new()
+	add_child(backend)
+	service = NarrationService.new(backend)
+	journey.catalogue = service.catalogue
+	_status.text = "On the road at %s. Getting the storyteller ready..." % state["time_of_day"]
+	_entry.editable = false
+	var warm: Dictionary = await backend.warm_up()
+	if not warm["ok"] and not fake:
+		backend.queue_free()
+		backend = FakeBackend.new()
+		add_child(backend)
+		service = NarrationService.new(backend)
+		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it. Say what happens next." % warm["error"]
+	else:
+		_status.text = "On the road at %s. Say what happens next: where the road goes, or where you arrive." % state["time_of_day"]
+	_entry.editable = true
+	_entry.grab_focus()
+
+
+## Narrates text: the world's time and weather follow, and the journey goes on or arrives.
+func narrate(text: String) -> Dictionary:
+	if busy or text.strip_edges() == "":
+		return {}
+	busy = true
+	_entry.editable = false
+	_status.text = "..."
+	var result: Dictionary = await service.narrate(text, state)
+	last_result = result
+	busy = false
+	_entry.editable = true
+	_entry.text = ""
+	_show_details(result)
+	if not result["ok"]:
+		_status.text = "The storyteller didn't catch that: try saying it another way."
+		return result
+	var spec: Dictionary = result["spec"]
+	state = NarrationService.state_after(state, spec)
+	atmosphere.set_state(state["time_of_day"], state["weather"], CHANGE_SECONDS)
+	journey.weather = state["weather"]
+	if str(spec.get("kind", "")) == "arrive":
+		if journey.arrive(spec["place"]):
+			_twist.text = ""
+			_status.text = "The road goes on a little further..."
+		else:
+			_status.text = "You haven't reached the last place yet."
+	else:
+		journey.travel(spec.get("travel", {}).get("segments", []))
+		_twist.text = ""
+		_status.text = "On the road: %s." % ", ".join(PackedStringArray(spec.get("narration_echo", [])))
+	return result
+
+
+func _on_arrived(plan: Dictionary) -> void:
+	_status.text = "You've arrived: %s. Say where you go next." % str(plan["type"]).replace("_", " ")
+	if last_result.get("ok", false):
+		_twist.text = str(last_result["spec"].get("twist", ""))
+	_wait_until = _clock + 4.0
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _clock > 3.0 and not _just_shot:
+		_worst_frame = maxf(_worst_frame, delta)
+	_just_shot = false
+	if _shots_dir != "" and _clock >= _next_shot:
+		_next_shot += _every
+		var path := "%s/%03d.png" % [_shots_dir, _shot_count]
+		_shot_count += 1
+		get_viewport().get_texture().get_image().save_png(path)
+		print("Saved %s (%s, %.0f m, %d fps, worst frame %.0f ms)" % [path, journey.place_state, journey.travelled, Engine.get_frames_per_second(), _worst_frame * 1000.0])
+		_worst_frame = 0.0
+		_just_shot = true
+		if _clock >= _until:
+			get_tree().quit()
+	if not _said.is_empty() and not busy and _clock >= _wait_until and journey.place_state in ["", "arrived"]:
+		var text: String = _said.pop_front()
+		_entry.text = text
+		var result := await narrate(text)
+		if result.get("ok", false) and str(result["spec"].get("kind", "")) != "arrive":
+			_wait_until = _clock + 10.0
+		else:
+			_wait_until = INF
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+		_details.visible = not _details.visible
+
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -150
+	bottom.offset_left = 40
+	bottom.offset_right = -40
+	bottom.offset_bottom = -24
+	bottom.add_theme_constant_override("separation", 6)
+	layer.add_child(bottom)
+	_twist = _label(22, Color(1.0, 0.93, 0.8))
+	bottom.add_child(_twist)
+	_status = _label(17, Color(0.92, 0.92, 0.9))
+	bottom.add_child(_status)
+	_entry = LineEdit.new()
+	_entry.placeholder_text = "What happens next? (Enter)"
+	_entry.add_theme_font_size_override("font_size", 20)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.05, 0.05, 0.08, 0.55)
+	box.set_corner_radius_all(6)
+	box.content_margin_left = 12
+	box.content_margin_right = 12
+	box.content_margin_top = 8
+	box.content_margin_bottom = 8
+	_entry.add_theme_stylebox_override("normal", box)
+	_entry.add_theme_stylebox_override("focus", box)
+	_entry.text_submitted.connect(func(text): narrate(text))
+	bottom.add_child(_entry)
+	_details = RichTextLabel.new()
+	_details.bbcode_enabled = true
+	_details.visible = false
+	_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_details.offset_left = -520
+	_details.offset_right = -16
+	_details.offset_top = 16
+	_details.offset_bottom = 520
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.05, 0.05, 0.08, 0.7)
+	panel.content_margin_left = 12
+	panel.content_margin_top = 10
+	_details.add_theme_stylebox_override("normal", panel)
+	_details.text = "Nothing narrated yet."
+	layer.add_child(_details)
+	var hint := _label(13, Color(1, 1, 1, 0.55))
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.text = "F1: what the AI made of it"
+	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	hint.position = Vector2(16, 12)
+	layer.add_child(hint)
+
+
+func _label(size: int, colour: Color) -> Label:
+	var label := Label.new()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", colour)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	return label
+
+
+func _show_details(result: Dictionary) -> void:
+	var out := []
+	out.append("%s in %.1f s, from %s" % ["Spec" if result["ok"] else "No spec", int(result["ms"]) / 1000.0, result["backend"]])
+	var spec: Dictionary = result["spec"]
+	if not spec.is_empty():
+		out.append("[b]%s[/b], %s, %s" % [spec.get("kind", "?"), state["time_of_day"], state["weather"]])
+		if spec.get("place", null) is Dictionary:
+			out.append("[b]Place:[/b] " + str(spec["place"].get("type", "?")))
+			for feature in spec["place"].get("features", []):
+				out.append("  %s = %s%s" % [feature.get("id", "?"), feature.get("asset", "?"), "  (implied)" if feature.get("implied", false) else ""])
+		if spec.get("travel", null) is Dictionary:
+			for segment in spec["travel"].get("segments", []):
+				out.append("  %s through %s, passing %s" % [segment.get("feature", "?"), ", ".join(PackedStringArray(segment.get("scenery", []))), ", ".join(PackedStringArray(segment.get("passing", [])))])
+		if str(spec.get("twist", "")) != "":
+			out.append("[b]Twist:[/b] " + str(spec["twist"]))
+		for sub in result["substitutions"]:
+			out.append("[b]Instead:[/b] asked for %s, used %s" % [sub["asked"], sub["used"]])
+	for problem in result["schema_problems"] + result["rule_problems"] + result["coverage_problems"]:
+		out.append("[color=#ec7]%s[/color]" % str(problem))
+	_details.text = "\n".join(PackedStringArray(out))
+	RunLog.write("game_narration", {"ok": result["ok"], "kind": spec.get("kind", ""), "state": state})

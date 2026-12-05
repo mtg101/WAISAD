@@ -6,22 +6,47 @@ extends RefCounted
 ## overhangs them), for lanterns on the front wall.
 ##
 ## A footprint: {"size": [w, d], "centre": [x, z], "height": h, "walls": [half_w, half_d] (houses)}.
-## Measured once per thing and variant, then kept. Where there's nothing to measure (the kit's
-## models aren't there), a small default by kind.
+## Measured once per thing and variant, and saved in assets/footprints.json, so laying out a place
+## doesn't have to load every model (that took seconds). The golden tests check the file still
+## matches what's measured; tools/run_tests.py --golden saves it afresh. Where there's nothing in
+## the file and nothing to measure (the kit's models aren't there), a small default by kind.
 
 const Builder = preload("res://scripts/build/builder.gd")
 const House = preload("res://scripts/build/house.gd")
 
+const FILE := "res://assets/footprints.json"
 const DEFAULTS := {"building": [6.0, 6.0], "ground": [6.0, 6.0], "structure": [3.0, 3.0], "prop": [1.2, 1.2], "foliage": [1.5, 1.5]}
 
 static var _kept := {}
+static var _loaded := false
 
 
-## The footprint of a catalogue entry's variant.
+## The footprint of a catalogue entry's variant: from the file if it's there, else measured.
 static func of(entry: Dictionary, variant: int) -> Dictionary:
+	if not _loaded:
+		_loaded = true
+		var saved = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
+		if saved is Dictionary:
+			_kept = saved
 	var key := "%s:%d" % [entry.get("id", ""), variant]
 	if _kept.has(key):
 		return _kept[key]
+	var out := measure(entry, variant)
+	_kept[key] = out
+	return out
+
+
+## Every entry and variant in the catalogue, measured: what assets/footprints.json holds.
+static func measure_all(catalogue: Dictionary) -> Dictionary:
+	var out := {}
+	for entry in catalogue.get("assets", []):
+		for variant in Builder.variants(entry):
+			out["%s:%d" % [entry["id"], variant]] = measure(entry, variant)
+	return out
+
+
+## Builds the thing and measures it.
+static func measure(entry: Dictionary, variant: int) -> Dictionary:
 	var node := Builder.make(entry, 0, variant)
 	var box := bounds(node)
 	node.free()
@@ -40,7 +65,6 @@ static func of(entry: Dictionary, variant: int) -> Dictionary:
 		var half := House.half_size(recipe)
 		out["walls"] = [half.x, half.y]
 		out["chimney"] = bool(recipe.get("chimney", false))
-	_kept[key] = out
 	return out
 
 

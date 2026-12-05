@@ -112,3 +112,32 @@ func test_a_part_of_a_building_is_sent_back_not_logged() -> void:
 	assert_array(found["substitutions"]).is_empty()
 	assert_array(found["mismatched"]).has_size(2)
 	assert_str(found["mismatched"][0]).contains("part of a building")
+
+
+func test_named_things_are_the_words_after_a_or_an() -> void:
+	assert_array(Coverage.named("We passed a ruined tower, as dusk fell, and an old mill.")).is_equal([["ruined", "tower"], ["mill"]])
+	assert_array(Coverage.named("a woodcutter's hut and a fire still smoking")).is_equal([["woodcutter", "hut"], ["fire"]])
+
+
+func test_a_thing_passed_that_the_kit_hasnt_got_is_spotted() -> void:
+	var spec := {"kind": "travel", "travel": {"mode": "river", "segments": [{"feature": "bend", "scenery": ["fields"], "passing": []}]}, "substitutions": []}
+	var found := Coverage.check("We took a boat down the river, past fields and a ruined tower, as dusk fell.", spec, catalogue)
+	assert_array(found["substitutions"]).is_equal([{"asked": "ruined tower", "used": "nothing", "how": "detected"}])
+
+
+func test_a_vehicle_the_kit_hasnt_got_is_spotted_at_an_arrival() -> void:
+	var spec := {"kind": "arrive", "place": {"type": "river_crossing", "features": [_feature("jetty", "jetty")], "props": [], "people_hints": []}, "substitutions": []}
+	var found := Coverage.check("We crossed the river on a hovercraft and came ashore at a jetty.", spec, catalogue)
+	assert_array(found["substitutions"].map(func(s): return s["asked"])).is_equal(["hovercraft"])
+
+
+func test_scenery_places_people_and_known_things_are_not_spotted() -> void:
+	for narration in [
+		"By noon the road dropped into a little hamlet with a chapel and a well on the green, and an old woman feeding hens.",
+		"Deep in the pines we came to a clearing with a woodcutter's hut and a fire still smoking.",
+		"We set off along the road through the woods and over a hill, as the fog came down.",
+		"A few other travellers were in the inn, and the innkeeper was a jolly old man.",
+		"Further on, the road passes a wayside shrine and a broken cart, and we rest a while at a crossroads.",
+	]:
+		var found := Coverage.check(narration, {"kind": "travel", "travel": {"mode": "road", "segments": []}, "substitutions": []}, catalogue)
+		assert_array(found["substitutions"]).override_failure_message("%s: %s" % [narration, found["substitutions"]]).is_empty()

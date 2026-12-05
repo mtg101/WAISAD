@@ -11,18 +11,20 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
-Bench `m2-catalogue` (5 Dec, 42 runs, the real catalogue of 29 things): every reply schema-valid with no keyword fallbacks; **89%** of expectations met (84% before M1's tuning; runs vary by 88 to 91%). Median **2.0 s**, worst **5.8 s** with retries; 15 of 42 retried. Implied detail 24/25, twist 25/25, weather 9/9, travel mode 9/9. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
+Bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid with no keyword fallbacks; **92%** of expectations met (89% at `m2-catalogue`, 84% before M1's tuning; runs vary by about 3 points). Median **2.0 s**, worst **6.2 s** with retries; 13 of 42 retried. Implied detail 23/23, twist 23/23, weather 9/9, travel mode 9/9, substitutions caught ("asked") 11/12. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
 
 ## Open
 
-- **Substitutions on journeys go undeclared** ("asked", 8 of 12 since the setting line; 4 to 5 before). "A ruined tower" passed on the river is echoed but never declared, and a hovercraft (rightly not built at a jetty) isn't logged. Coverage only sees feature ids, and a journey has none. **Recommendation:** in M5, check the echo too: an echoed phrase whose words the catalogue doesn't know becomes a detected substitution, if that doesn't make too much noise.
-- **"The road ran down to the river, where a stone bridge crossed beside a mill"** comes back as a journey past a bridge and a mill (0 of 3). It's a fair reading. **Recommendation:** leave it: M5's reveal will show a journey, and the player's next line can stop there.
+- **"The road ran down to the river, where a stone bridge crossed beside a mill"** comes back as a journey past a bridge and a mill (0 of 3). It's a fair reading. **Recommendation:** leave it: in the game it's ridden as a journey (the bridge and mill go by), and the player's next line can stop there.
 - **Staying at dusk:** "as night approached" sometimes stays at dusk (1 to 2 of 3), and "inn_for_the_night" missed its time all 3 times with the bigger catalogue.
 - **The station is logged as "platform"**, since the model names the feature for the platform. It's caught every time; the word is just different.
+- **The hovercraft is sometimes a journey** ("We crossed the river on a hovercraft and came ashore at a jetty"): 1 of 3 on the bench, and at the end of M5 the live places test got a journey three times running (with the code from M4, which passed that test that morning, as well). Seeded replies from Ollama evidently aren't repeatable from one session to the next. **Recommendation:** give the live places test its own river-crossing narration that plainly arrives ("...and stepped off the ferry at the inn by the landing"), keeping the hovercraft for the bench, where a miss is a score rather than a failure.
 - **The inn still retries for something** about half the time (about 5 s instead of 3).
 - **Places vary a lot from run to run** (M4's live test). The hovercraft narration once came back with the wooden bridge as a prop and a "shore" built from a yard, as well as the jetty and boat. Handled in the layout (bridges, jetties and boats go to the river however they're listed, and only one bridge). **Recommendation:** leave the prompt alone until the Gate shows whether sparse or odd places matter.
 
 ## Fixed
+
+- **Substitutions on journeys went undeclared** (M5): "a ruined tower" passed on the river was echoed but never declared, and a hovercraft wasn't logged, because coverage only looked at feature names and a journey has none. Now coverage also reads the narration itself: a thing named with "a" or "an", none of whose words the catalogue knows (or are scenery, a place, the time, the weather, a person or part of a building), is logged as built from nothing. Code, not the prompt. Bench `m5-named-things`: "asked" 11 of 12 (was 8), with no false alarms; the only new finds were the ruined tower (3 of 3) and the mill's "creaking wheel" (3 of 3: the kit has no waterwheel, a known gap).
 
 - **No setting in the prompt** (M2): one line saying the setting (rustic, pastoral, a light early-railway edge). Bench `m2-setting`: 89% met (within the 88 to 91% runs vary by), substitutions declared 8 of 12 times (was 4), and quicker: median 2.1 s, worst 6.4 s.
 

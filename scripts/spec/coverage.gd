@@ -5,6 +5,10 @@ extends RefCounted
 ## - mismatched: a feature named for one thing but built from another ("stables" from the inn);
 ## - detected substitutions: a feature named for something not in the catalogue ("station" built
 ##   from the stable), which the model didn't own up to: logged like the ones it did.
+## - named things the kit hasn't got: "a hovercraft", "a ruined tower", anything named with "a" or
+##   "an" none of whose words the catalogue knows (or are scenery, a place, the time, the
+##   weather, a person or part of a building): built as nothing, logged as detected substitutions.
+##   On a journey that's the only way to catch them (there are no feature names).
 ## Declared substitutions that aren't (asking for an inn and getting the inn) are dropped.
 
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
@@ -26,6 +30,17 @@ const PEOPLE_WORDS := ["person", "people", "man", "woman", "men", "women", "chil
 ## sent back rather than logged as an asset the kit lacks.
 const PART_WORDS := ["porch", "door", "doorway", "entrance", "exit", "window", "roof", "chimney", "wall", "room",
 	"kitchen", "hall", "bar", "stair", "staircase", "attic", "cellar", "fireplace", "hearth", "floor", "table", "sign"]
+## Words that end a named thing's phrase ("a hovercraft and ...", "a fire still smoking").
+const PHRASE_ENDS := ["and", "or", "but", "at", "on", "in", "into", "by", "with", "through", "over", "past", "to",
+	"toward", "towards", "from", "as", "of", "while", "then", "where", "under", "along", "across", "beside", "near",
+	"before", "after", "until", "that", "which", "who", "whose", "still", "just", "for", "up", "down", "off", "out"]
+## Words that name the scene, the time, the weather or a stretch of the way, not a thing to build.
+const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank", "village", "edge", "water", "valley",
+	"hamlet", "clearing", "crossing", "green", "town", "city", "country", "countryside", "land", "glade", "lane", "track",
+	"bend", "crest", "crossroad", "tunnel", "straight", "fog", "mist", "rain", "storm", "drizzle", "shower", "wind",
+	"breeze", "sun", "moon", "star", "sky", "cloud", "night", "day", "noon", "dusk", "dawn", "evening", "morning",
+	"afternoon", "midnight", "while", "way", "bit", "mile", "hour", "time", "moment", "journey", "trip", "ride",
+	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot"]
 ## A journey's bridge segment is a bridge built on the way.
 const BRIDGE_ASSETS := ["bridge_stone", "bridge_wooden"]
 
@@ -159,6 +174,24 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary) ->
 				for w in id_words:
 					asked[w] = true
 
+	# Things named with "a"/"an" that nothing in the catalogue is.
+	var place_words := {}
+	if place is Dictionary:
+		for feature in place.get("features", []):
+			for w in _thing_words(str(feature.get("id", "")).replace("_", " ")):
+				place_words[w] = true
+	for type in catalogue.get("place_types", []):
+		for w in words(str(type).replace("_", " ")):
+			place_words[w] = true
+	for phrase in named(narration):
+		var head: String = phrase[-1]
+		var known := func(w: String) -> bool:
+			return asked.has(w) or place_words.has(w) or index.has(w) or NOT_THINGS.has(w) or PART_WORDS.has(w) or _landmark(w) or _person(w)
+		if phrase.any(known):
+			continue
+		result["substitutions"].append({"asked": " ".join(PackedStringArray(phrase)), "used": "nothing", "how": "detected"})
+		asked[head] = true
+
 	var travelling := str(spec.get("kind", "")) == "travel"
 	var kinds := {}
 	for asset in catalogue.get("assets", []):
@@ -186,3 +219,28 @@ static func problems(found: Dictionary) -> Array:
 ## The words of a name that say what the thing is (no "main", no numbers), stemmed.
 static func _thing_words(name: String) -> Array:
 	return words(name).filter(func(w): return w.length() > 1 and not GENERIC_WORDS.has(w))
+
+
+## The things the narration names with "a" or "an": each phrase's words up to the next joining
+## word or punctuation ("a ruined tower, as dusk fell" -> ["ruined", "tower"]), stemmed.
+static func named(narration: String) -> Array:
+	var out := []
+	var regex := RegEx.create_from_string("[a-z']+|[.,;:!?]")
+	var tokens := regex.search_all(narration.to_lower().replace("as well", " "))
+	var i := 0
+	while i < tokens.size():
+		var token := tokens[i].get_string()
+		i += 1
+		if token != "a" and token != "an":
+			continue
+		var phrase := []
+		while i < tokens.size():
+			var next := tokens[i].get_string().replace("'s", "")
+			if next.length() == 1 and ".,;:!?".contains(next) or PHRASE_ENDS.has(next) or next == "a" or next == "an":
+				break
+			phrase.append(stem(next))
+			i += 1
+		phrase = phrase.filter(func(w): return w.length() > 1 and not GENERIC_WORDS.has(w))
+		if not phrase.is_empty():
+			out.append(phrase)
+	return out

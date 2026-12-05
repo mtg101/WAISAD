@@ -1,0 +1,656 @@
+{
+	"barrel:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.9,
+		"size": [
+			0.7,
+			0.7
+		]
+	},
+	"barrel:1": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.9,
+		"size": [
+			0.7,
+			0.7
+		]
+	},
+	"bench:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"height": 0.53,
+		"size": [
+			2.78,
+			0.53
+		]
+	},
+	"bridge_stone:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 2.16,
+		"size": [
+			2.15,
+			8.95
+		]
+	},
+	"bridge_wooden:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 2.01,
+		"size": [
+			2.12,
+			8.29
+		]
+	},
+	"building_chapel:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"chimney": false,
+		"height": 9.71,
+		"size": [
+			5.51,
+			9.68
+		],
+		"walls": [
+			2.0,
+			4.0
+		]
+	},
+	"building_cottage:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"chimney": true,
+		"height": 6.73,
+		"size": [
+			5.51,
+			5.62
+		],
+		"walls": [
+			2.0,
+			2.0
+		]
+	},
+	"building_cottage:1": {
+		"centre": [
+			0.0,
+			1.03
+		],
+		"chimney": true,
+		"height": 7.89,
+		"size": [
+			8.25,
+			7.65
+		],
+		"walls": [
+			3.0,
+			2.0
+		]
+	},
+	"building_cottage:2": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"chimney": true,
+		"height": 6.72,
+		"size": [
+			5.51,
+			7.59
+		],
+		"walls": [
+			2.0,
+			3.0
+		]
+	},
+	"building_hut:0": {
+		"centre": [
+			0.0,
+			0.04
+		],
+		"chimney": false,
+		"height": 6.73,
+		"size": [
+			5.51,
+			5.56
+		],
+		"walls": [
+			2.0,
+			2.0
+		]
+	},
+	"building_hut:1": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"chimney": true,
+		"height": 6.73,
+		"size": [
+			5.51,
+			5.62
+		],
+		"walls": [
+			2.0,
+			2.0
+		]
+	},
+	"building_inn:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"chimney": true,
+		"height": 10.89,
+		"size": [
+			8.25,
+			9.68
+		],
+		"walls": [
+			3.0,
+			4.0
+		]
+	},
+	"building_inn:1": {
+		"centre": [
+			0.0,
+			0.08
+		],
+		"chimney": true,
+		"height": 12.0,
+		"size": [
+			9.95,
+			10.33
+		],
+		"walls": [
+			4.0,
+			4.0
+		]
+	},
+	"building_mill:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"chimney": false,
+		"height": 9.72,
+		"size": [
+			5.51,
+			7.59
+		],
+		"walls": [
+			2.0,
+			3.0
+		]
+	},
+	"building_mill:1": {
+		"centre": [
+			0.0,
+			0.08
+		],
+		"chimney": false,
+		"height": 10.89,
+		"size": [
+			8.25,
+			8.03
+		],
+		"walls": [
+			3.0,
+			3.0
+		]
+	},
+	"building_stable:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"chimney": false,
+		"height": 6.72,
+		"size": [
+			5.51,
+			7.59
+		],
+		"walls": [
+			2.0,
+			3.0
+		]
+	},
+	"building_stable:1": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"chimney": false,
+		"height": 6.73,
+		"size": [
+			5.51,
+			5.62
+		],
+		"walls": [
+			2.0,
+			2.0
+		]
+	},
+	"bush:0": {
+		"centre": [
+			0.03,
+			0.01
+		],
+		"height": 1.35,
+		"size": [
+			1.91,
+			1.97
+		]
+	},
+	"bush:1": {
+		"centre": [
+			-0.05,
+			-0.17
+		],
+		"height": 0.3,
+		"size": [
+			1.31,
+			1.36
+		]
+	},
+	"campfire:0": {
+		"centre": [
+			-0.03,
+			0.0
+		],
+		"height": 0.86,
+		"size": [
+			2.15,
+			1.98
+		]
+	},
+	"carriage:0": {
+		"centre": [
+			0.0,
+			-1.14
+		],
+		"height": 1.53,
+		"size": [
+			1.95,
+			4.02
+		]
+	},
+	"cart:0": {
+		"centre": [
+			0.0,
+			-1.14
+		],
+		"height": 1.53,
+		"size": [
+			1.95,
+			4.02
+		]
+	},
+	"crate:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.88,
+		"size": [
+			0.84,
+			0.91
+		]
+	},
+	"crate:1": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.23,
+		"size": [
+			0.71,
+			0.41
+		]
+	},
+	"crate:2": {
+		"centre": [
+			0.0,
+			-0.08
+		],
+		"height": 0.4,
+		"size": [
+			0.71,
+			0.57
+		]
+	},
+	"crate:3": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.06,
+		"size": [
+			1.08,
+			1.08
+		]
+	},
+	"fence:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.81,
+		"size": [
+			2.06,
+			0.12
+		]
+	},
+	"fence:1": {
+		"centre": [
+			0.01,
+			0.0
+		],
+		"height": 0.81,
+		"size": [
+			2.05,
+			0.11
+		]
+	},
+	"fence:2": {
+		"centre": [
+			0.02,
+			0.0
+		],
+		"height": 0.81,
+		"size": [
+			2.03,
+			0.11
+		]
+	},
+	"flowers:0": {
+		"centre": [
+			0.13,
+			-0.01
+		],
+		"height": 2.02,
+		"size": [
+			1.49,
+			1.59
+		]
+	},
+	"flowers:1": {
+		"centre": [
+			-0.04,
+			0.05
+		],
+		"height": 2.43,
+		"size": [
+			1.78,
+			1.37
+		]
+	},
+	"ground_square:0": {
+		"centre": [
+			0.0,
+			-0.01
+		],
+		"height": 0.17,
+		"size": [
+			6.05,
+			5.99
+		]
+	},
+	"ground_yard:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.03,
+		"size": [
+			6.0,
+			6.0
+		]
+	},
+	"jetty:0": {
+		"centre": [
+			0.0,
+			3.0
+		],
+		"height": 0.59,
+		"size": [
+			2.11,
+			6.24
+		]
+	},
+	"lantern:0": {
+		"centre": [
+			0.0,
+			0.6
+		],
+		"height": 1.42,
+		"size": [
+			0.36,
+			1.3
+		]
+	},
+	"market_stall:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"height": 2.62,
+		"size": [
+			1.84,
+			0.93
+		]
+	},
+	"market_stall:1": {
+		"centre": [
+			-0.6,
+			0.0
+		],
+		"height": 2.63,
+		"size": [
+			3.02,
+			1.06
+		]
+	},
+	"rock:0": {
+		"centre": [
+			-0.11,
+			0.34
+		],
+		"height": 1.99,
+		"size": [
+			3.23,
+			2.99
+		]
+	},
+	"rock:1": {
+		"centre": [
+			-0.19,
+			0.08
+		],
+		"height": 1.85,
+		"size": [
+			3.05,
+			2.48
+		]
+	},
+	"rock:2": {
+		"centre": [
+			-0.11,
+			0.85
+		],
+		"height": 2.0,
+		"size": [
+			3.42,
+			3.48
+		]
+	},
+	"rowing_boat:0": {
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.47,
+		"size": [
+			1.16,
+			2.76
+		]
+	},
+	"shrine:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"height": 2.6,
+		"size": [
+			0.99,
+			1.0
+		]
+	},
+	"signpost:0": {
+		"centre": [
+			0.04,
+			0.09
+		],
+		"height": 1.95,
+		"size": [
+			1.42,
+			0.43
+		]
+	},
+	"tree_oak:0": {
+		"centre": [
+			-0.04,
+			0.06
+		],
+		"height": 7.02,
+		"size": [
+			4.31,
+			4.58
+		]
+	},
+	"tree_oak:1": {
+		"centre": [
+			0.01,
+			0.29
+		],
+		"height": 7.4,
+		"size": [
+			4.46,
+			4.28
+		]
+	},
+	"tree_oak:2": {
+		"centre": [
+			0.04,
+			0.06
+		],
+		"height": 9.18,
+		"size": [
+			4.06,
+			4.24
+		]
+	},
+	"tree_oak:3": {
+		"centre": [
+			0.12,
+			-0.2
+		],
+		"height": 9.2,
+		"size": [
+			3.83,
+			3.76
+		]
+	},
+	"tree_oak:4": {
+		"centre": [
+			-0.08,
+			-0.05
+		],
+		"height": 6.76,
+		"size": [
+			3.67,
+			4.22
+		]
+	},
+	"tree_pine:0": {
+		"centre": [
+			0.02,
+			-0.21
+		],
+		"height": 7.08,
+		"size": [
+			4.94,
+			4.54
+		]
+	},
+	"tree_pine:1": {
+		"centre": [
+			-0.03,
+			-0.08
+		],
+		"height": 7.14,
+		"size": [
+			5.73,
+			5.22
+		]
+	},
+	"tree_pine:2": {
+		"centre": [
+			-0.31,
+			-0.29
+		],
+		"height": 7.16,
+		"size": [
+			3.61,
+			4.0
+		]
+	},
+	"tree_pine:3": {
+		"centre": [
+			0.03,
+			-0.26
+		],
+		"height": 10.0,
+		"size": [
+			5.8,
+			5.37
+		]
+	},
+	"tree_pine:4": {
+		"centre": [
+			0.22,
+			-0.67
+		],
+		"height": 8.49,
+		"size": [
+			6.42,
+			6.22
+		]
+	},
+	"well:0": {
+		"centre": [
+			0.0,
+			0.01
+		],
+		"height": 3.51,
+		"size": [
+			1.93,
+			1.95
+		]
+	}
+}

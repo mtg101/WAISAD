@@ -22,10 +22,10 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
       │ valid Spec
       ▼
  ┌──────────────┐   seeded RNG   ┌──────────────┐   ┌──────────────┐
- │    Layout    │ ─────────────▶ │   Builder    │ ─▶│   Reveal     │  corner / crest / fog
- │ terrain, plan│   placements   │ kit assembly │   │ build anim   │  (to build: M5)
+ │    Layout    │ ─────────────▶ │   Builder    │ ─▶│   Journey    │  the road, built as you ride;
+ │ terrain, plan│   placements   │ kit assembly │   │  and reveal  │  places hidden, then rising
  └──────────────┘                └──────────────┘   └──────────────┘
-   built in M4                     built in M2, M4        │
+   built in M4                     built in M2, M4    built in M5 │
       │                                                   ▼
       ▼                                            ┌──────────────┐
  ┌──────────────┐                                  │ Weather/Time │  built in M3: atmosphere.gd
@@ -146,7 +146,7 @@ An arrival's `place` becomes a **plan** (plain data: where everything goes), and
   - A river crosses the road if anything in the place is a river thing or relates to the river. With a bridge, the river is narrow with steep banks at the road; without one it's wider, and the road stops at the bank.
   - Low hills rise in a ring and fall back to level at the patch's edge, where a frame of quads (`Beyond`) carries on to the horizon.
   - The camera stands on the road 24 m before the place, at eye height (1.9 m).
-- **Footprints** (`scripts/layout/footprint.gd`): each catalogue entry (and variant) is built once and measured: its size, where its middle is, its height, and for houses the wall size and whether it has a chimney. Cached; `DEFAULTS` by kind if nothing can be measured.
+- **Footprints** (`scripts/layout/footprint.gd`): each catalogue entry (and variant) is built once and measured: its size, where its middle is, its height, and for houses the wall size and whether it has a chimney. Saved in `assets/footprints.json` (from M5), so laying out doesn't load models; anything missing from it is measured then; `DEFAULTS` by kind if nothing can be measured.
 - **The layout** (`scripts/layout/layout.gd`), `Layout.plan(place, catalogue, seed)`:
   - Features go in dependency order (a thing after whatever it relates to). For each, 72 candidate spots are tried, from its relations (`faces`, `beside`, `near`, `on`, `behind`, `across`, `along`) or at random, snapped to 0.25 m and 5°. A building "on" a ground item (a chapel "on the green") is read as facing it.
   - A spot must fit: no overlap with what's placed (rotated rectangles, with a margin), clear of the road and the river. The best scores most: 10 for each relation met, 2 if it's seen from the camera, minus a little for distance from the middle, and minus 6 if it hides something already placed from the camera.
@@ -159,6 +159,25 @@ An arrival's `place` becomes a **plan** (plain data: where everything goes), and
 - **The camera** (`scripts/look/camera_rig.gd`): stands where the plan says and turns slowly from side to side on the spot, once every 48 s.
 - **Where it's seen:** the console builds each arrival in its view, which takes most of the window (Tab hides the console; the Seed box lays the place on show out again; the spec's JSON shows only when ticked; `--narrate="..."` narrates at start, for screenshots), and `scenes/sketch/place.tscn` shows one place: `--fixture=<name>`, `--seed=`, `--narrate="..."` (live), N for the next fixture, S for a new seed.
 
+## Journeys and the reveal (M5)
+
+The game (`scenes/game.tscn`, `scripts/game/game.gd`) is the main scene: the traveller rides a carriage along a road, seen from its seat, and types what happens next.
+
+- **The road ahead** (`scripts/journey/route.gd`) is data, a chain of pieces. Each is one of the spec's segments, or filler when nothing's been said: a straight (70 m), a bend (80 m, 32 to 50°), a hill crest (110 m, rising 5 to 7 m), a crossroads, a bridge over a stream (whenever a bridge is passed), or a fog bank. A tunnel is ridden as a bend and open water as a straight, until M7.
+  - Each piece carries on from the last one's end and heading. Bends never take the road more than 50° from the way it set out, so it can't loop back.
+  - Along a piece, `s` is the distance from its start and `lat` the distance to the side. `Route.spot()` and `Route.height()` turn them into the ground: the road's own height, the scenery's hills and bumps away from it (level again at each end, so pieces meet), a stream's channel, and a river alongside ("river_bank" scenery). The river carries on from piece to piece, coming in on its first and running out on the one after its last.
+- **The scenery** (`scripts/journey/scenery.gd`): `plan(piece)` lists what stands along it, as data, by scenery: woods, meadow, fields (with hedges along the road), hills, moor, river bank, a village's edge (a cottage or two). Things passed stand by the road halfway along, facing it, and a bridge carries the road over its stream. A hiding bend has woods thick on its inside. Nothing stands on the road or in the water; trees keep 4 m apart (checked against neighbours in an 8 m grid). `build_ground()` makes the ground, road and water meshes; `build_item()` makes one thing.
+- **The journey** (`scripts/journey/journey.gd`), a node with the camera:
+  - Builds road about 130 m ahead of the traveller and frees it 80 m behind. The building is queued and done a few things a frame (6 ms a frame at most).
+  - Moves the camera along the road's middle at 10 m/s, at eye height on the seat (2.4 m), with a slight bob, looking 16 m ahead.
+  - `travel(segments)` queues narrated road. `arrive(place)` lays the place out and builds its ground on a worker thread, then builds each thing hidden, a few a frame. When it's ready, and any road already narrated has been ridden, the road gets a hiding piece (`Route.concealing()`: a bend in woods or a hill crest, or a fog bank in fog), then the place, turned to face the way the road comes in, then road beyond it.
+  - Just after the place comes into view, it rises: features nearest the traveller first, 0.3 s apart, each over 1.8 s; scatter alongside; chimneys smoke when their house is up. The carriage slows to stop where the plan says the traveller stands, and the camera looks slowly round. `depart()` (or the next journey) carries on past it.
+  - A ring of level grass just below the ground, round the traveller out to the horizon, fills the gaps beyond the road's ground (a ring, so it doesn't cover river channels nearby).
+  - The run log gets every piece of road, the place being attached (how long it took to lay out and build), the reveal and the arrival.
+- **Speed:** footprints are saved in `assets/footprints.json`, so laying out a place doesn't load models (`Footprint.of` measures only what's missing; a golden test keeps the file up to date). `scripts/journey/kit_loader.gd` starts loading every kit model in the background when the game starts.
+- **The game's screen:** the view fills the window; at the foot, a status line and the narration box (Enter to narrate), and the place's twist once you've arrived. F1 shows what the AI made of the last narration. If Ollama doesn't answer, the game says so and uses the fake AI. After `--` on the command line: `--fake`, `--seed=`, `--say="first||second"` (narrations in turn), `--shots=<folder> --every= --until=` (`tools/shot.py res://scenes/game.tscn --shots` runs it).
+- **Undeclared substitutions** (`coverage.gd`): besides features named for things the kit hasn't got, a thing named with "a" or "an" in the narration, none of whose words the catalogue knows (or are scenery, a place, the time, the weather, a person or part of a building), is logged as built from nothing ("a ruined tower", "a hovercraft"). That catches them on journeys, which have no feature names.
+
 ## Where things are
 
 ```
@@ -166,12 +185,16 @@ project.godot
 addons/gdUnit4/          # third-party: the test framework (plain git, not LFS)
 assets/
   catalogue.json         # what the model can build from
+  footprints.json        # every catalogue thing's size, measured from the kit (so layout needn't load models)
   kit/quaternius/        # the 3D kit (Git LFS)
   recipes/               # how to build things the kit hasn't got whole: houses and parts
-scenes/console.tscn      # the narration console and its 3D view (the main scene for now)
+scenes/game.tscn         # the game: ride, narrate, arrive (the main scene)
+scenes/console.tscn      # the narration console and its 3D view, for seeing what the AI makes of a narration
 scenes/sketch/           # scenes for looking at things: a place, the inn, the catalogue grid
 shaders/                 # the painterly look: buildings and props, plants, glass, the sky, water
 scripts/
+  game/                  # the game: the screen, narrating, the world's state
+  journey/               # route.gd (the road ahead), scenery.gd (what's along it), journey.gd (riding and the reveal), kit_loader.gd
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
@@ -192,7 +215,7 @@ docs/                    # the devlog, published by GitHub Pages; media/ for its
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
 
-Still to come (see [plan.md](plan.md)): `scenes/journey_view.tscn`, and `scripts/journey/` and `world/`.
+Still to come (see [plan.md](plan.md)): `scripts/world/` (canon: places and journeys saved).
 
 ## Decisions made
 
@@ -206,4 +229,5 @@ Still to come (see [plan.md](plan.md)): `scenes/journey_view.tscn`, and `scripts
 | Save format | JSON world file (places, journeys, seeds) | Human-readable, diffable, matches "log everything". |
 | Big files | Git LFS, watched by `tools/lfs_size.py` | Models and textures stay out of git's history; 10 GB free per account. |
 | Layout (5 Dec) | Score candidate spots against the relations, seeded | Simple and repeatable; the model's relations are few and loose, so trying 72 spots and keeping the best is enough for small places. Sightlines from the camera are scored, so nothing important hides behind the inn. |
+| The reveal (5 Dec) | Build the place first, then put a hiding piece of road in front of it; things rise out of the ground | Nothing can pop in while it's being built, and a slow model only lengthens the ride. Rising nearest first makes the reveal something to watch, not a cut. |
 | The look (5 Dec) | Shared shaders swapped in at runtime, and Godot's own environment for haze, grade and bloom | No outlines and no screen-space paint filter: soft banded light, mottled colour and coloured fog are enough to make the kit look painted, and cost little. A filter can still be added if the Gate says it looks too plain. |

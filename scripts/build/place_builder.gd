@@ -21,6 +21,8 @@ const GRASS_DEFAULT := Color(0.38, 0.46, 0.23)
 const MUD := Color(0.4, 0.35, 0.26)
 const DIRT := Color(0.47, 0.39, 0.28)
 
+static var _ground_material: StandardMaterial3D
+
 
 ## Lays out a spec's place, builds it and paints it, and logs the plan: {"plan", "node"}.
 static func lay_out_and_build(place: Dictionary, catalogue: Dictionary, world_seed: int) -> Dictionary:
@@ -36,32 +38,46 @@ static func lay_out_and_build(place: Dictionary, catalogue: Dictionary, world_se
 	return {"plan": plan, "node": node}
 
 
-static func build(plan: Dictionary, catalogue: Dictionary) -> Node3D:
+## The whole place. beyond: level grass round the patch out to the horizon (left out on a
+## journey, where the road's own ground carries on round it).
+static func build(plan: Dictionary, catalogue: Dictionary, beyond := true) -> Node3D:
+	var place := build_ground(plan, beyond)
+	for placement in plan["placements"]:
+		place.add_child(build_placement(placement, plan, catalogue), true)
+	return place
+
+
+## The place's node with its ground, road and water, but nothing standing on it yet.
+static func build_ground(plan: Dictionary, beyond := true) -> Node3D:
 	var place := Node3D.new()
 	place.name = "Place"
 	var terrain: Dictionary = plan["terrain"]
 	place.add_child(_ground(terrain))
-	place.add_child(_beyond(terrain))
+	if beyond:
+		place.add_child(_beyond(terrain))
 	place.add_child(_road(terrain))
 	if not terrain["river"].is_empty():
 		place.add_child(_water(terrain))
-	for placement in plan["placements"]:
-		var entry := Catalogue.find(catalogue, str(placement["asset"]))
-		var node: Node3D
-		if placement.get("mount", "") == "post":
-			node = _lantern_post()
-		else:
-			node = Builder.make(entry, int(plan["seed"]), int(placement["variant"]))
-		node.position = Vector3(placement["at"][0], placement["at"][1], placement["at"][2])
-		node.rotation_degrees.y = float(placement["turn"])
-		node.name = str(placement["id"])
-		place.add_child(node, true)
-		if placement["asset"] == "lantern":
-			var high := 2.2 if placement.get("mount", "") == "post" else 0.0
-			node.add_child(lamp(Vector3(0, high, 0.4), Color(1.0, 0.7, 0.4), 2.0, 6.0))
-		if placement.get("chimney", false):
-			_smoke(node)
 	return place
+
+
+## One placement, built and set where the plan says (named for its id): lanterns lit, chimneys smoking.
+static func build_placement(placement: Dictionary, plan: Dictionary, catalogue: Dictionary) -> Node3D:
+	var entry := Catalogue.find(catalogue, str(placement["asset"]))
+	var node: Node3D
+	if placement.get("mount", "") == "post":
+		node = _lantern_post()
+	else:
+		node = Builder.make(entry, int(plan["seed"]), int(placement["variant"]))
+	node.position = Vector3(placement["at"][0], placement["at"][1], placement["at"][2])
+	node.rotation_degrees.y = float(placement["turn"])
+	node.name = str(placement["id"])
+	if placement["asset"] == "lantern":
+		var high := 2.2 if placement.get("mount", "") == "post" else 0.0
+		node.add_child(lamp(Vector3(0, high, 0.4), Color(1.0, 0.7, 0.4), 2.0, 6.0))
+	if placement.get("chimney", false):
+		_smoke(node)
+	return node
 
 
 ## A light that the time of day turns up and down.
@@ -107,7 +123,7 @@ static func _ground(terrain: Dictionary) -> MeshInstance3D:
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = tool.commit()
-	ground.material_override = _vertex_coloured()
+	ground.material_override = vertex_coloured()
 	return ground
 
 
@@ -130,7 +146,7 @@ static func _beyond(terrain: Dictionary) -> MeshInstance3D:
 	var beyond := MeshInstance3D.new()
 	beyond.name = "Beyond"
 	beyond.mesh = tool.commit()
-	beyond.material_override = _vertex_coloured()
+	beyond.material_override = vertex_coloured()
 	return beyond
 
 
@@ -160,7 +176,7 @@ static func _road(terrain: Dictionary) -> MeshInstance3D:
 	var road := MeshInstance3D.new()
 	road.name = "Road"
 	road.mesh = tool.commit()
-	road.material_override = _vertex_coloured()
+	road.material_override = vertex_coloured()
 	return road
 
 
@@ -259,11 +275,13 @@ static func _smoke(house: Node3D) -> void:
 	house.add_child(smoke)
 
 
-static func _vertex_coloured() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.resource_name = "Ground"
-	return material
+## The material for ground, roads and anything coloured by its vertices: one, shared (so it's painted once).
+static func vertex_coloured() -> StandardMaterial3D:
+	if _ground_material == null:
+		_ground_material = StandardMaterial3D.new()
+		_ground_material.vertex_color_use_as_albedo = true
+		_ground_material.resource_name = "Ground"
+	return _ground_material
 
 
 ## A polyline ([[x, z], ...]) as Vector2s about every `step` metres.

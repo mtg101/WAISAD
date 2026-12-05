@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## in tests/golden/places/<fixture>.json exactly: the ground, every placement and every problem.
 ## That's M4's "the same fixture and seed give an identical result", and any change to the layout
 ## shows here as a difference. When a change is meant, save the new plans and look at the diff:
-##   python tools/run_tests.py --golden test_golden_places
+##   python tools/run_tests.py --golden
 ## Needs the kit's models (footprints are measured from them): skipped where they're LFS pointers.
 
 const Layout = preload("res://scripts/layout/layout.gd")
@@ -33,7 +33,7 @@ func test_every_arrival_lays_out_as_saved(do_skip := not KitTest.have_models(), 
 			file.store_string(text)
 			file.close()
 			continue
-		assert_bool(FileAccess.file_exists(path)).override_failure_message("No golden plan for %s: save them with  python tools/run_tests.py --golden test_golden_places" % fixture["file"]).is_true()
+		assert_bool(FileAccess.file_exists(path)).override_failure_message("No golden plan for %s: save them with  python tools/run_tests.py --golden" % fixture["file"]).is_true()
 		if FileAccess.file_exists(path):
 			assert_str(text).override_failure_message("%s's plan has changed (if that's meant: --golden, then look at the diff)" % fixture["file"]).is_equal(FileAccess.get_file_as_string(path))
 		checked += 1

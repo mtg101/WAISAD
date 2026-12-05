@@ -10,11 +10,11 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
 
-**Where it's got to** (5 Dec 2026, M4 done): type narration in the console, and the local LLM turns it into a world spec, checked against the schema, the rules and your own words. Narrate an arrival at an inn, a river crossing, a hamlet or a forest clearing, and the place is laid out and built in 3D from the Quaternius kit: the ground, the road or river, buildings where your words put them, props and trees. It's drawn in a soft painterly look, by day, dusk or night, in clear weather, rain or fog, as the narration says.
+**Where it's got to** (5 Dec 2026, M5 done): the first version of the game. You ride a carriage along a road, seen from its seat, and type what happens next. The local LLM turns your words into a world spec, checked against the schema, the rules and the words themselves. A journey ("through the woods and over a hill, past a shrine") is built ahead of you as you ride. An arrival at an inn, a river crossing, a hamlet or a forest clearing is laid out and built from the Quaternius kit out of sight, then revealed round a bend or over a hill, rising out of the ground as you come to it. It's all drawn in a soft painterly look, by day, dusk or night, in clear weather, rain or fog, as the narration says.
 
-**To see it:** F5 in VS Code opens the console. Type an arrival, press Ctrl+Enter, and the place is built in the 3D view on the right (Tab hides the console, so it fills the window). Or pick "Look: a place" in Run and Debug first: N for the next place, S for another layout, T for the time of day, W for the weather. Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
+**To see it:** F5 in VS Code starts the game: type what happens next and press Enter (F1 shows what the AI made of it). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
 
-**Next** (M5): journeys, and the place revealed round a corner. The milestones, and what you'll see after each: [plan.md](plan.md).
+**Next** (M6): canon. The places you've been stay put, and you can go back to them. The milestones, and what you'll see after each: [plan.md](plan.md).
 
 ## How it works
 
@@ -47,8 +47,8 @@ Everything runs locally. A **fake AI mode** with canned specs and seeded randomn
    ollama pull embeddinggemma
    ```
 3. For linting: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
-4. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That opens the **narration console**: type an arrival and press Ctrl+Enter, and the place is built in the 3D view, with what the AI made of your words beside it.
-5. No GPU or Ollama? Pick **Fake AI (canned)** in the console to answer from fixtures in `data/canned/`.
+4. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That starts the game: you're on the road; type what happens next and press Enter.
+5. No GPU or Ollama? The game uses the **fake AI** (answers from the fixtures in `data/canned/`) when Ollama doesn't answer, and says so; the console has a choice of the two.
 
 ## Development
 
@@ -56,7 +56,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 
 - **Run the tests locally:** `python tools/run_tests.py` (or VS Code's Run Test Task). It lints, imports the assets, and runs every test headless with the fake AI, so no GPU is needed.
 - **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (a schema-valid spec in time, embeddings, and each of the four place types built from live narration).
-- **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task opens the console: type an arrival ("we came to an inn by the river at dusk...") and press Ctrl+Enter, and the place is built in the 3D view on the right (Tab hides the console). For the sketch scenes, pick "Look: a place", "Look: the inn" or "Look: the catalogue" in Run and Debug first (in "a place", N shows the next fixture and S another seed; T changes the time of day, W the weather). What there is to see at each stage: [plan.md](plan.md#what-youll-see-at-each-stage). Assets are imported first automatically, for tests and play alike.
+- **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task starts the game: type what happens next ("we took the road through the woods...", "at dusk we came to an inn by the river...") and press Enter. "Console" in Run and Debug opens the narration console instead (the spec beside a 3D view; Tab hides the console). For the sketch scenes, pick "Look: a place", "Look: the inn" or "Look: the catalogue" (in "a place", N shows the next fixture and S another seed; T changes the time of day, W the weather). What there is to see at each stage: [plan.md](plan.md#what-youll-see-at-each-stage). Assets are imported first automatically, for tests and play alike.
 - **Bench the prompt:** `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model (seeds 1, 2, 3) and scores each against what it should contain. The summary goes in `reports/bench/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down.
 - **Fixtures:** in the console, **Save as fixture** keeps the model's last reply in `data/canned/`, so the fake AI replays what the real model said.
 - **Git LFS:** models, textures and other large files go through Git LFS (see `.gitattributes`). `python tools/lfs_size.py` (also run after the tests) shows how much is stored of the account's free 10 GB and how much the next push would add, and warns before a big one.

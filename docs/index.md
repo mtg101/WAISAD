@@ -16,6 +16,21 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M5, the journey and the reveal
+
+![Riding with the live model: over a stone bridge, a hill crest hiding what's next, the inn by the river rising as the carriage comes down, and arriving](media/2026-12-05-ride-and-reveal.webp)
+
+The game exists now. F5 puts you on a carriage seat, riding along a road at dusk. Type what happens next and press Enter. Above is a ride with the live model: "We left the town at noon and took the road east through the fields, past a crossroads and over a little stone bridge", then "Towards evening we came to a little inn by a river, with a stable and a lantern by the door". The road went through fields with hedges, past a crossroads and over a bridge across a stream. Then a hill crest hid what came next, and the inn rose out of the ground as the carriage came down towards it and stopped. The twist appears at the foot of the screen: "The innkeeper is polishing a silver cup with a cloth, his eyes fixed on the door."
+
+- **The road is built as you go.** Each bend, hill crest, crossroads, bridge or fog bank you narrate becomes a stretch of road with its own scenery (woods, fields with hedges, hills, moor, a river alongside, the edge of a village), built about 130 m ahead and taken away behind. Things you pass, such as a shrine, stand by the road facing it. When you've said nothing, the road carries on by itself.
+- **The place is built out of sight.** An arrival is laid out on a separate thread and built a few things a frame, hidden. Only when it's ready does the road get a piece that hides it: a bend in thick woods, a hill crest, or in fog a fog bank. A slow reply from the model just makes the ride longer. It never stops the carriage.
+- **The reveal.** As you come round or over, the place rises out of the ground, nearest things first, chimneys starting to smoke as their houses finish. The carriage slows and stops where you look round.
+- **Smooth.** Laying out a place used to load every model just to measure it (4 to 8 s). The sizes are saved in a file now, so it takes half a second, and kit models load in the background from the start. Planning a stretch of woods used to check every tree against every other (about 140 ms in one frame); now each checks only its neighbours. Riding, the worst frame is about 50 ms, and most are under 17.
+- **Things the kit hasn't got are noticed on journeys too.** "A ruined tower" passed on the river was never logged, because the checks only looked at what the model built. Now they also read your words: a thing named with "a" or "an" that the catalogue doesn't know is logged as wanted. On the bench that caught the tower every time, and the mill's "creaking wheel" (there's no waterwheel in the kit), with no false alarms.
+- **The console is still there** for seeing what the AI makes of a narration: "Console" in Run and Debug.
+
+**Next:** M6, canon: the places you've been stay put, and you can go back to them.
+
 ## 2026-12-05: M4, places built from narration
 
 ![The four kinds of place from the fixtures: the inn at nightfall, the ferry at the river, the hamlet green, the woodcutters' clearing](media/2026-12-05-four-places.webp)

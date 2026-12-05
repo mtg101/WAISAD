@@ -14,7 +14,6 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 
 | After | You'll see |
 |---|---|
-| **M5** | **The game itself, first version.** Narrate setting off, and you're riding a carriage along a road (seen from it, on rails), with scenery passing. Narrate an arrival, and the place builds out of sight and is revealed round a bend or over a hill. |
 | **M6** | Places you've been stay put: quit, come back, travel back to the inn by the river, and it's the same inn. |
 | **M7** | More ways to travel: along a river, by train (a seat by the window, the world going past), by boat through fog. |
 | **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
@@ -35,27 +34,17 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
 
-## Next: M5, journeys and the reveal
+## Next: M6, canon and revisiting
 
 Each milestone ends with something you can run and a "done when" check.
 
-- On-rails camera along a generated road (bends, hills, woods, crossroads).
-- Scenery streams ahead; mid-journey narration adds features without stopping ("we pass a shrine").
-- Concealment points (bend, hill crest, fog bank): the next place is built behind one, and the camera reaches it only when building is done. If the LLM is slow, the journey lengthens naturally (another bend) rather than pausing.
-- Build-up reveal: road draws out, buildings rise, smoke starts.
-- **Make building a place fast and smooth.** From a cold start it takes 6 to 12 s: 4 to 8 s to lay out (measuring footprints loads every model it might use) and 2 to 4 s to build, all in one frame. Measure the footprints once and save them (or measure in the background at start-up), load models off the main thread, and spread the build over frames so the journey doesn't stutter.
-- Catch undeclared substitutions on journeys (see Issues).
-- **You'll see:** the game: a carriage ride along a road you narrate, and the place you described revealed round a corner.
-- **Done when:** narrate a departure, ride, narrate an arrival, and see the place revealed round a corner with no visible pop-in.
-
-## Then
-
-### M6: Canon and revisiting
 - `WorldStore`: places and journeys saved with their specs and seeds; rebuilt identically on load.
 - Choose a known route to go back along.
 - Store an embedding of each place's description, so narration like "back to that inn by the river" finds the right place in canon instead of building a new one.
 - **You'll see:** the same places when you go back, even after quitting.
 - **Done when:** quit, relaunch, travel back to an earlier place, and it's the same.
+
+## Then
 
 ### M7: More ways of travelling
 - River (meanders, banks, locks; hide behind bends and overhanging trees).
@@ -76,19 +65,27 @@ Play it with a few people. Watch for: did they smile at the corner, did they not
 - **A waterwheel for the mill, a bell for the chapel:** not in the free kits; could be made from parts.
 
 From the bench (details and recommendations in [llm-tuning.md](llm-tuning.md#open)):
-- Substitutions on journeys go undeclared (a ruined tower passed; a hovercraft). For M5.
 - "The road ran down to the river, where a stone bridge crossed beside a mill" reads as a journey. Recommendation: leave it.
 - "As night approached" sometimes stays at dusk.
+- The hovercraft narration is sometimes read as a journey, which fails the live places test (`--llm`). Recommendation: give that test a river-crossing narration that plainly arrives.
 
 From M4's places:
 - **The model's places vary a lot between runs.** The same narration can come back with the bridge as a prop, the jetty and boat as features, or a "shore" made of a yard. The layout copes (river things go to the river however they're listed), but some runs are sparse. Recommendation: leave it until the Gate shows whether it matters.
-- **Places are small and open.** Everything stands near the road on open grass; there are no fences, walls or paths between buildings yet. Recommendation: add paths and fences after the first reveal works (M5), when it's clearer what the corner needs.
+- **Places are small and open.** Everything stands near the road on open grass; there are no fences, walls or paths between buildings yet. Recommendation: add paths and fences before the Gate, now that the reveal shows what the corner needs (from the hill, the place reads as a few houses on a lawn).
+
+From M5's journeys:
+- **Only the road is ridden.** A journey by river, rail or sea (and a tunnel, or open water) is ridden as a road for now. Recommendation: leave it for M7, which builds those.
+- **Leaving a place with no bridge crosses the water.** Where the road stops at a river (a ferry), setting off again carries the traveller straight over the water, as if on the ferry, with no boat. Recommendation: leave it until M7's river travel, which can make it a real crossing.
+- **A fog bank is woods in the fog.** It hides a place only when the weather's already foggy; there's no patch of fog of its own. Recommendation: leave it; a bend or a hill crest does the hiding in other weather.
+- **The road doesn't draw itself out.** The plan said the road would draw out as the place builds; only the things on it rise. Recommendation: leave it unless the Gate finds the reveal flat.
+- **A second arrival waits.** Narrating another arrival before reaching the first is turned down ("You haven't reached the last place yet"). Recommendation: leave it; it's rare, and the message says why.
+- **From narration to arriving takes about 35 s** (the road already built ahead, a hiding piece, then the place). Recommendation: leave it until the Gate: it feels like a journey, and shorter would mean building closer, in view.
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| LLM too slow to hide behind a corner | Median 2.7 s, worst 8.1 s with a retry (M1). Stream journey scenery indefinitely; build only after the spec arrives; keyword fallback spec. |
+| LLM too slow to hide behind a corner | Median 2.0 s, worst 6.2 s with a retry (M5's bench). The journey goes on until the place is built (M5): a slow reply only makes the ride longer. Keyword fallback spec. |
 | 8B model ignores rules or makes weak twists | Schema constraint, examples, code repairs and checks, one retry; the bench measures every change. Try larger models if hardware allows. |
 | Kit looks cheap or mismatched | One kit family, one shader pass, judge under the shader before layout work. |
 | Assembling houses from parts is hard | Recipes start hand-written and few (inn, cottage, stable); one place type at a time. |

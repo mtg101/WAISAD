@@ -7,6 +7,8 @@ scripts/sketch/sketch.gd).
     python tools/shot.py --time=night --weather=rain       # the inn in that look
     python tools/shot.py --looks                           # the inn in all 9 looks, and a sheet of them
     python tools/shot.py res://scenes/sketch/catalogue_grid.tscn --view=small --looks
+    python tools/shot.py res://scenes/game.tscn --shots --every=2 --until=60 --fake "--say=..."
+                                                           # the game: a picture every 2 s, in reports/shots/game/
 
 One picture goes to reports/shots/<scene>.png (or --out); --looks go to reports/shots/looks/.
 Anything else on the line (--time, --weather, --view) goes to the scene.
@@ -36,11 +38,18 @@ def main():
     ap.add_argument("scene", nargs="?", default="res://scenes/sketch/inn.tscn")
     ap.add_argument("--out", default=None, help="where to save the PNG (default reports/shots/<scene>.png)")
     ap.add_argument("--looks", action="store_true", help="all 9 looks (time x weather) and a sheet, in reports/shots/looks/")
+    ap.add_argument("--shots", action="store_true", help="a picture every so often while the scene runs (it says when), in reports/shots/<scene>/")
     ap.add_argument("--size", default="1600x900")
     args, extra = ap.parse_known_args()  # anything else (e.g. --view=small) goes to the scene
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports" / ".gdignore").touch()  # screenshots aren't game assets: Godot skips the folder
-    if args.looks:
+    if args.shots:
+        out = ROOT / "reports" / "shots" / Path(args.scene).stem
+        out.mkdir(parents=True, exist_ok=True)
+        for old in out.glob("*.png"):
+            old.unlink()
+        ask = "--shots=" + out.as_posix()
+    elif args.looks:
         out = ROOT / "reports" / "shots" / "looks"
         out.mkdir(parents=True, exist_ok=True)
         ask = "--looks=" + out.as_posix()

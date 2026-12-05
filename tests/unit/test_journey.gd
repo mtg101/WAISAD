@@ -1,0 +1,99 @@
+extends GdUnitTestSuite
+# gdlint: disable=max-line-length
+## The journey, ridden in steps (no threads, every bit of building done each step): the road is
+## built ahead and taken away behind; narrated pieces come in order; an arrival is laid out and
+## built out of sight, put in behind a piece that hides it (only after the road already narrated),
+## revealed, and the traveller stops at it; a second arrival waits; leaving carries on past it.
+
+const Journey = preload("res://scripts/journey/journey.gd")
+const Catalogue = preload("res://scripts/spec/catalogue.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+
+var journey: Journey
+
+
+func before_test() -> void:
+	journey = auto_free(Journey.new())
+	journey.threaded = false
+	add_child(journey)
+	journey.begin(Catalogue.load_from(), 1)
+
+
+func _place(fixture_name: String) -> Dictionary:
+	for fixture in FakeBackend.load_fixtures(FakeBackend.FOLDER):
+		if fixture["file"] == fixture_name + ".json":
+			return fixture["spec"]["place"]
+	return {}
+
+
+## Rides for a while: each step does all the building waiting, then moves on.
+func _ride(seconds: float, until := "") -> void:
+	var steps := int(seconds / 0.25)
+	for i in steps:
+		journey.finish_work()
+		journey.step(0.25)
+		if until != "" and journey.place_state == until:
+			return
+
+
+func test_the_road_is_built_ahead_and_taken_away_behind() -> void:
+	assert_float(journey.path_length()).is_greater_equal(Journey.AHEAD)
+	assert_object(journey.camera).is_not_null()
+	_ride(60.0)
+	assert_float(journey.travelled).is_greater(400.0)
+	assert_float(journey.path_length() - journey.travelled).is_greater_equal(Journey.AHEAD - 1.0)
+	assert_int(journey.pieces().size()).is_less(8)
+	assert_int(journey.history.size()).is_greater(journey.pieces().size() + 3)
+
+
+func test_narrated_road_comes_in_order() -> void:
+	var so_far := journey.history.size()
+	journey.travel([{"feature": "crossroads", "scenery": ["fields"], "passing": []}, {"feature": "bridge", "scenery": ["meadow"], "passing": ["bridge_stone"]}, {"feature": "hill_crest", "scenery": ["hills"], "passing": ["shrine"]}])
+	_ride(40.0)
+	var features: Array = journey.history.slice(so_far).map(func(p): return p["feature"])
+	assert_array(features.slice(0, 3)).is_equal(["crossroads", "bridge", "hill_crest"])
+	assert_array(journey.history[so_far + 2]["passing"]).is_equal(["shrine"])
+
+
+func test_an_arrival_is_hidden_revealed_and_reached() -> void:
+	journey.travel([{"feature": "straight", "scenery": ["meadow"], "passing": []}, {"feature": "straight", "scenery": ["fields"], "passing": []}])
+	assert_bool(journey.arrive(_place("inn_at_nightfall"))).is_true()
+	assert_bool(journey.arrive(_place("hamlet_green"))).override_failure_message("a second arrival should wait").is_false()
+	_ride(40.0, "attached")
+	assert_str(journey.place_state).is_equal("attached")
+	var features: Array = journey.history.map(func(p): return p["feature"])
+	assert_array(features.slice(-4, -2)).is_equal(["straight", "straight"])
+	# The place comes after the narrated road, behind a piece that hides it; nothing shows yet.
+	var cover: Dictionary = journey.pieces()[-2]
+	assert_bool(cover["conceals"]).is_true()
+	var things: Array = journey.place["things"]
+	assert_int(things.size()).is_equal(journey.place["plan"]["placements"].size())
+	assert_bool(things.all(func(t): return not t["node"].visible)).is_true()
+	var revealed := false
+	for i in 400:
+		journey.finish_work()
+		journey.step(0.25)
+		revealed = revealed or journey.place_state == "revealing"
+		if journey.place_state == "arrived":
+			break
+	assert_bool(revealed).is_true()
+	assert_str(journey.place_state).is_equal("arrived")
+	assert_float(journey.travelled).is_equal_approx(journey.stop_at, 0.1)
+	assert_bool(things.all(func(t): return t["node"].visible)).is_true()
+	assert_object(journey.place["node"].find_child("inn", false, false)).is_not_null()
+
+
+func test_leaving_carries_on_past_the_place() -> void:
+	journey.arrive(_place("hamlet_green"))
+	for i in 600:
+		journey.finish_work()
+		journey.step(0.25)
+		if journey.place_state == "arrived":
+			break
+	var stopped := journey.travelled
+	journey.travel([{"feature": "bend", "scenery": ["woods"], "passing": []}])
+	assert_str(journey.place_state).is_equal("")
+	_ride(30.0)
+	assert_float(journey.travelled).is_greater(stopped + 150.0)
+	assert_bool(journey.pieces().any(func(p): return p["feature"] == "bend" and p["scenery"] == ["woods"])).is_true()
+	assert_bool(journey.arrive(_place("inn_at_nightfall"))).is_true()
