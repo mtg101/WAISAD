@@ -8,15 +8,14 @@ The first goal is a **proof of concept**, and it asks one question:
 
 Everything in the PoC serves that question. If the answer is no, stop and find out why before building more (see the [Gate](#gate-is-the-reveal-any-good)).
 
-**Done so far:** M0 (a narration console with the live model, 4 Dec), M1 (checking specs against the player's words, retries, keyword fallback, the bench, 5 Dec) and M2 (the Quaternius kit, the setting, a catalogue where everything can be built, from a model or a recipe of parts, 5 Dec).
+**Done so far:** M0 (a narration console with the live model, 4 Dec), M1 (checking specs against the player's words, retries, keyword fallback, the bench, 5 Dec), M2 (the Quaternius kit, the setting, a catalogue where everything can be built, from a model or a recipe of parts, 5 Dec) and M3 (the painterly look, the weather and time of day, the console's 3D view, 5 Dec).
 
-**What you can see now:** F5 ("Play WAISAD") opens the narration console: type narration, get the spec back as text. No 3D in the game yet. The 3D so far is in two sketch scenes, built by hand from a fixed camera: pick **"Look: the inn at dusk"** or **"Look: the catalogue"** in VS Code's Run and Debug list, then F5. Their screenshots are in the [devlog](docs/index.md).
+**What you can see now:** F5 ("Play WAISAD") opens the narration console. Type narration and you get the spec back, and beside it the inn (built by hand) turns to night or rain as the narration says. The sketch scenes show the same look from a fixed camera: pick **"Look: the inn"** or **"Look: the catalogue"** in VS Code's Run and Debug list, then F5, and press T for the time of day and W for the weather. Screenshots are in the [devlog](docs/index.md).
 
 ## What you'll see at each stage
 
 | After | You'll see |
 |---|---|
-| **M3** | The sketch scenes in the game's own painted look, under rain, fog or clear sky, by day, dusk or night. Typing "dusk, and the rain starts" in the console changes the light and the weather. Still from a fixed camera; the places are still built by hand. |
 | **M4** | **The first place built from your words.** Type an inn, a river crossing, a hamlet or a clearing, and the console builds it in 3D: ground, road or river, buildings where the words put them, props and trees. The camera turns slowly on the spot. Lit windows at night, chimney smoke. |
 | **M5** | **The game itself, first version.** Narrate setting off, and you're riding a carriage along a road (seen from it, on rails), with scenery passing. Narrate an arrival, and the place builds out of sight and is revealed round a bend or over a hill. |
 | **M6** | Places you've been stay put: quit, come back, travel back to the inn by the river, and it's the same inn. |
@@ -39,30 +38,23 @@ Everything in the PoC serves that question. If the answer is no, stop and find o
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
 
-## Next: M3, painterly look
+## Next: M4, layout and build (places)
 
 Each milestone ends with something you can run and a "done when" check.
 
-- One shared material/shader (soft lighting, gentle ramp, no outlines) and one post-process pass (haze, slight colour grade, soft bloom).
-- Painted skybox; wind sway on foliage.
-- Weather (clear/rain/fog) and time of day (day/dusk/night) as parameters with smooth transitions.
-- The console can drive weather and time from narration ("dusk, and the rain starts"), so the LLM controls the first thing you see change.
-- **You'll see:** the sketch scenes painted, in any weather and time of day, changed by typing in the console.
-- **Done when:** the M2 grid scene (`scenes/sketch/catalogue_grid.tscn`) and the inn at dusk look of a piece in all 9 weather × time combinations (screenshots saved for comparison, with `tools/shot.py`).
-
-## Then
-
-### M4: Layout and build (places)
 - Terrain patch per place; road or river path through it.
 - Plot generation; place buildings by scoring relation constraints (`faces`, `beside`, `near`, `on`, `behind`, `across`, `along`).
 - Rule-based scatter for props and foliage.
 - Each catalogue thing's footprint and front, worked out from its built bounds (houses face +z), for placing.
-- Kit assembly: houses from their recipes, doors face the road, lanterns on walls, window glow at night, chimney smoke.
+- Kit assembly: houses from their recipes, doors face the road, lanterns on walls (lit, in the `lamps` group, like the inn's), chimney smoke. Windows already glow at night (M3).
+- Every new thing painted (`Painterly.paint`) as it's added.
 - Variety, so places don't look copy-pasted: several recipes per building (sizes, overhangs, balconies, shutters, dormers), picked by seed like the trees' variants.
 - Slow-turn camera rig.
 - Built from live narration in the console as well as from fixtures.
-- **You'll see:** a place built in 3D from narration you type, turning slowly on the spot.
+- **You'll see:** a place built in 3D from narration you type, in the console's view, turning slowly on the spot.
 - **Done when:** each of the four place types builds from narration typed live, and from its fixture with the same seed → identical result (checked by comparing logged placements).
+
+## Then
 
 ### M5: Journeys and the reveal
 - On-rails camera along a generated road (bends, hills, woods, crossroads).

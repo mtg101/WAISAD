@@ -26,8 +26,10 @@ const WALLS := {
 }
 
 
+## A kit piece (an empty node if its model isn't there, e.g. Git LFS pointers not pulled).
 static func piece(name: String) -> Node3D:
-	return (load(KIT + name + ".gltf") as PackedScene).instantiate()
+	var scene = load(KIT + name + ".gltf") if ResourceLoader.exists(KIT + name + ".gltf") else null
+	return (scene as PackedScene).instantiate() if scene is PackedScene else Node3D.new()
 
 
 static func build(recipe: Dictionary) -> Node3D:

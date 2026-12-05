@@ -28,7 +28,7 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
       │                                                   │
       ▼                                                   ▼
  ┌──────────────┐                                  ┌──────────────┐
- │  WorldStore  │  canon: places, journeys, seeds  │ Weather/Time │  shaders, particles, light
+ │  WorldStore  │  canon: places, journeys, seeds  │ Weather/Time │  built in M3: atmosphere.gd
  └──────────────┘                                  └──────────────┘
 ```
 
@@ -106,7 +106,35 @@ A journey has `travel` instead of `place` and `twist`:
 
 A **parts** recipe places kit pieces, turned, tilted and scaled, plus lights: the well is four low stone walls, two posts, a small tiled roof and a bucket; the campfire is a ring of pebbles round three leaning logs, lit. `Builder.problems()` checks every entry can be built, and a test runs it.
 
-`scripts/build/house.gd` builds a **house** recipe: its size in walls (2 m each), storeys (3 m each), wall styles (plaster, timber-framed, brick; the upper floors can differ), which front wall has the door, windows, the roof model, gable ends and a chimney. It places the kit's walls, corner posts, door, windows and roof, with the front facing +z and the origin in the middle of the footprint. The sketch scenes use these: `inn_at_dusk.tscn` builds the inn narration's place by hand, and `catalogue_grid.tscn` builds every catalogue entry in a grid (`--view=big` or `small`). `tools/shot.py` screenshots a scene (it opens a window for a moment: rendering doesn't work headless).
+`scripts/build/house.gd` builds a **house** recipe: its size in walls (2 m each), storeys (3 m each), wall styles (plaster, timber-framed, brick; the upper floors can differ), which front wall has the door, windows, the roof model, gable ends and a chimney. It places the kit's walls, corner posts, door, windows and roof, with the front facing +z and the origin in the middle of the footprint. The sketch scenes use these: `inn.tscn` shows the inn narration's place, built by hand (`scripts/sketch/inn_place.gd`, which the console shows too), and `catalogue_grid.tscn` builds every catalogue entry in a grid (`--view=big` or `small`).
+
+## The look (M3)
+
+Everything is drawn in one soft painterly look, and the time of day and weather change it.
+
+- **Painterly materials** (`scripts/look/painterly.gd`, `shaders/`): `Painterly.paint(root)` swaps every kit material in a scene for one of three shared shaders, keeping its texture, colour and normal map (softened). The kit shares about 30 materials between 338 models, so each is converted once.
+  - `painterly.gdshader`, for buildings, props and ground: light wraps round into the shadow side and falls off in a few softly blended bands; no shine and no outlines; and a faint mottling in world space (fine, and broad for wide things like the ground) like unevenly laid paint.
+  - `painterly_foliage.gdshader`, for plants (by the kit's material names: Leaves, Bark, Grass, Flowers): leaves cut out and two-sided, light wrapping further round, and swaying in the wind. A tree sways as a whole, more at the top than the bottom, so the trunk stays put; its leaves flutter. The plants' vertex colours aren't paint (Quaternius uses them for something else), so they're ignored.
+  - `painterly_glass.gdshader`, for windows: dark glass by day, glowing warm from inside at dusk and night.
+  - The shared part is `painterly.gdshaderinc`. The weather reaches every material through global shader uniforms (`project.godot`): `wind_strength`, `wind_direction`, `wetness` (darker, with a soft sheen) and `window_glow`.
+- **The atmosphere** (`scripts/look/atmosphere.gd`), a node in each scene, sets up and drives:
+  - the sun (or the moon);
+  - the painted sky (`shaders/painted_sky.gdshader`: gradient, broad clouds lit on the sun's side, stars);
+  - the ambient light, fog and low mist;
+  - the colour grade (exposure, contrast, saturation, and a lift and gain tint) and bloom;
+  - rain (particles that follow the camera and fade out close up);
+  - the global uniforms;
+  - and the lights in the `lamps` group (lanterns, lit windows), each scaled from its own `energy` meta.
+- **A look** is a flat dictionary of numbers and colours: `Atmosphere.settings(time, weather)`.
+  - The time of day sets the light (`TIME_LOOKS`). The weather (`WEATHER_LOOKS`) then greys it, darkens it, dims the sun, thickens the fog, and brings rain, wetness and wind.
+  - `blend()` mixes any two looks, and `set_state(time, weather, seconds)` moves smoothly from the look on screen to a new one.
+  - Unknown names keep the current look.
+- **Two settings avoid known problems.** The ambient light is a flat colour, not taken from the sky. Fog has no aerial perspective: it would take its colour from the sky's lighting, which lags behind a quick change and left pale fog at night.
+- **The console's view** (`scripts/console/console.gd`) holds the inn and an atmosphere in a SubViewport beside the console. After each narration, the view moves to the world's new time and weather over 4 seconds.
+- **Sketch scenes** extend `scripts/sketch/sketch.gd`, which adds the atmosphere and paints whatever the scene builds.
+  - T and W cycle the time and weather.
+  - After `--` on Godot's command line: `--time=`, `--weather=`, `--shot=<png>`, or `--looks=<folder>`. The last saves all 9 looks and a sheet of them, with time of day down the rows and weather across.
+  - `tools/shot.py` runs them (`--looks`, `--time=night`, `--view=small`). It opens a window for a moment, since rendering doesn't work headless, and prints Godot's errors, such as a shader that won't compile.
 
 ## Where things are
 
@@ -117,8 +145,9 @@ assets/
   catalogue.json         # what the model can build from
   kit/quaternius/        # the 3D kit (Git LFS)
   recipes/               # how to build things the kit hasn't got whole: houses and parts
-scenes/console.tscn      # the narration console (the main scene for now)
-scenes/sketch/           # scenes for looking at the kit: the inn at dusk, the catalogue grid
+scenes/console.tscn      # the narration console and its 3D view (the main scene for now)
+scenes/sketch/           # scenes for looking at the kit and the look: the inn, the catalogue grid
+shaders/                 # the painterly look: buildings and props, plants, glass, the sky
 scripts/
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
@@ -126,7 +155,8 @@ scripts/
   spec/                  # schema, schema check, rules, repair, coverage, catalogue, substitution log
   bench/                 # the prompt bench (run by tools/bench.py)
   build/                 # builder.gd (a catalogue entry's 3D thing), house.gd (houses from recipes)
-  sketch/                # the sketch scenes' scripts
+  look/                  # painterly.gd (materials into the look), atmosphere.gd (time of day, weather)
+  sketch/                # the sketch scenes' scripts, sketch.gd (what they share), inn_place.gd
   util/                  # seeded RNG, run log, vectors
 data/
   canned/                # fixtures: narration → spec, replayed by FakeBackend
@@ -138,7 +168,7 @@ docs/                    # the devlog, published by GitHub Pages; media/ for its
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
 
-Still to come (see [plan.md](plan.md)): `assets/shaders/`, `scenes/place_view.tscn` and `journey_view.tscn`, and `scripts/layout/`, `journey/`, `world/` and `atmosphere/`.
+Still to come (see [plan.md](plan.md)): `scenes/place_view.tscn` and `journey_view.tscn`, and `scripts/layout/`, `journey/` and `world/`.
 
 ## Decisions made
 
@@ -151,3 +181,4 @@ Still to come (see [plan.md](plan.md)): `assets/shaders/`, `scenes/place_view.ts
 | Embeddings | `embeddinggemma` through Ollama (KTBT found `nomic-embed-text` didn't work well) | Matching by meaning: finding places you've been (M6) and NPC memory later. Substitutions turned out not to need them: catalogue words catch those. |
 | Save format | JSON world file (places, journeys, seeds) | Human-readable, diffable, matches "log everything". |
 | Big files | Git LFS, watched by `tools/lfs_size.py` | Models and textures stay out of git's history; 10 GB free per account. |
+| The look (5 Dec) | Shared shaders swapped in at runtime, and Godot's own environment for haze, grade and bloom | No outlines and no screen-space paint filter: soft banded light, mottled colour and coloured fog are enough to make the kit look painted, and cost little. A filter can still be added if the Gate says it looks too plain. |

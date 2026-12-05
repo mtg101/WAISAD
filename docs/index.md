@@ -16,6 +16,22 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M3, the painterly look
+
+![The inn in all nine looks: day, dusk and night down the side; clear, rain and fog across](media/2026-12-05-inn-nine-looks.webp)
+
+The world has a look now, and weather. The inn above is the same scene nine times: day, dusk and night, in clear weather, rain and fog. The kit's models are untouched; only the way they're lit and coloured has changed.
+
+- **Painted, not realistic.** Every material in the kit is swapped for one of three shared shaders. Light wraps round into the shadows and falls off in a few soft bands; nothing shines; and the colour is faintly mottled, like paint laid on unevenly. Leaves are cut out and sway in the wind, the whole tree more at the top than the bottom. Window glass glows warm at dusk and night.
+- **One knob for the weather and one for the time.** A "look" is a list of numbers and colours: the sun, the painted sky, the fog, the colour grade, rain, wind, wet surfaces, lamps. The time of day sets the light, and the weather greys it, darkens it and brings the rain. Any two looks blend, so dusk turns to night smoothly.
+- **The console has a view.** Beside the narration, the inn (still built by hand) follows the world: narrate "as night approached... the rain started to fall" and it darkens, the windows light up and the rain comes in over four seconds. That's the first thing the model's words change on screen.
+- **What went wrong on the way.** The first sky had blocky clouds: the usual one-line random number in shaders loses precision far from the middle, so it was swapped for one that doesn't. Fog at night came out pale lavender, because Godot was taking its colour from the sky's lighting, which lagged behind the change; the fog uses its own colour now. And the bushes were red: the kit's common bush has autumn leaves, so the hedges are now a green one with flowers.
+- **Try it:** F5 for the console, or "Look: the inn" in Run and Debug, then T for the time of day and W for the weather. `python tools/shot.py --looks` takes all nine pictures and makes the sheet above.
+
+![The console with its view of the inn](media/2026-12-05-console-view.webp)
+
+**Next:** M4, building places from narration: the ground, the road or river, buildings placed where the words put them, and a camera turning slowly round.
+
 ## 2026-12-05: M2 done, everything can be built
 
 ![Every building, structure and patch of ground in the catalogue](media/2026-12-05-catalogue-big.webp)

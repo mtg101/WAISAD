@@ -35,3 +35,22 @@ window/stretch/mode="canvas_items"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
+
+[shader_globals]
+
+wind_strength={
+"type": "float",
+"value": 0.35
+}
+wind_direction={
+"type": "vec2",
+"value": Vector2(0.9, 0.35)
+}
+wetness={
+"type": "float",
+"value": 0.0
+}
+window_glow={
+"type": "float",
+"value": 0.0
+}

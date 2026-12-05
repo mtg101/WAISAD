@@ -1,26 +1,23 @@
-extends Node3D
+extends "res://scripts/sketch/sketch.gd"
 # gdlint: disable=max-line-length
-## M2's "done when": every catalogue entry built in a grid, named, so it can be checked by eye.
+## Every catalogue entry built in a grid and named, to check by eye, in the painterly look.
 ## Two views, since a building dwarfs a bucket: --view=big (buildings, ground, structures) or
-## --view=small (props and foliage). Run with  -- --shot=<file.png>  to save a screenshot and quit.
+## --view=small (props and foliage). T and W change the time of day and the weather; see sketch.gd
+## for screenshots.
 
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const Builder = preload("res://scripts/build/builder.gd")
 
 const BIG := ["building", "ground", "structure"]
 
-var shot_path := ""
 var view := "big"
-var frames := 0
 
 
-func _ready() -> void:
+func build() -> void:
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--shot="):
-			shot_path = arg.trim_prefix("--shot=")
-		elif arg.begins_with("--view="):
+		if arg.begins_with("--view="):
 			view = arg.trim_prefix("--view=")
-	_light()
+	_ground()
 	var entries: Array = Catalogue.load_from()["assets"].filter(func(a): return BIG.has(a["kind"]) == (view == "big"))
 	var spacing := 16.0 if view == "big" else 3.6
 	var columns := 4 if view == "big" else 6
@@ -45,37 +42,16 @@ func _ready() -> void:
 	camera.look_at_from_position(middle + Vector3(0, back * 1.1, back * 0.75), middle + Vector3(0, 0, -spacing * 0.15))
 
 
-func _process(_delta: float) -> void:
-	if shot_path == "":
-		return
-	frames += 1
-	if frames == 45:
-		get_viewport().get_texture().get_image().save_png(shot_path)
-		print("Saved %s" % shot_path)
-		get_tree().quit()
+func scene_name() -> String:
+	return "catalogue_" + view
 
 
-func _light() -> void:
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.55, 0.62, 0.7)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
-	environment.ambient_light_energy = 0.6
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.light_energy = 1.1
-	sun.shadow_enabled = true
-	sun.rotation_degrees = Vector3(-50, -35, 0)
-	add_child(sun)
+func _ground() -> void:
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(400, 400)
 	ground.mesh = plane
 	var grass := StandardMaterial3D.new()
-	grass.albedo_color = Color(0.36, 0.45, 0.28)
+	grass.albedo_color = Color(0.36, 0.44, 0.22)
 	ground.material_override = grass
 	add_child(ground)

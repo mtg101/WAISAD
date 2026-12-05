@@ -34,6 +34,9 @@ func test_narrating_shows_the_spec_and_moves_the_world_on() -> void:
 	assert_str(console.state["time_of_day"]).is_equal("night")
 	assert_str(console.state["weather"]).is_equal("rain")
 	assert_str(console._state_label.text).contains("night, rain")
+	assert_str(console.atmosphere.time_of_day).is_equal("night")
+	assert_str(console.atmosphere.weather).is_equal("rain")
+	assert_bool(console.atmosphere.changing()).is_true()
 
 
 func test_a_good_reply_saves_as_a_fixture_the_fake_ai_replays() -> void:

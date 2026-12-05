@@ -1,27 +1,36 @@
 extends Control
 # gdlint: disable=max-line-length
-## The narration console: type narration, see what the AI makes of it. No 3D yet, just the spec,
-## whether it fits the schema, the rules and the words (anything named but not built, and every
-## substitution), and how long it took. The world's time of day and weather carry over from one
-## narration to the next. Ctrl+Enter narrates. "Save as fixture" keeps a good real reply in
+## The narration console: type narration, see what the AI makes of it: the spec, whether it fits
+## the schema, the rules and the words (anything named but not built, and every substitution), and
+## how long it took. The world's time of day and weather carry over from one narration to the next,
+## and the 3D view beside it follows them: the inn (built by hand until M4 builds places from
+## narration) turns to dusk, night or rain as the narration says. Ctrl+Enter narrates.
+## After  --  on Godot's command line, --shot=<file.png> saves a screenshot and quits (tools/shot.py). "Save as fixture" keeps a good real reply in
 ## data/canned/, for the fake AI and the tests to replay.
 
 const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const Atmosphere = preload("res://scripts/look/atmosphere.gd")
+const Painterly = preload("res://scripts/look/painterly.gd")
+const InnPlace = preload("res://scripts/sketch/inn_place.gd")
 
 const FIXTURES := "res://data/canned"
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const START_TEXT := "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves."
 const BACKENDS := ["Ollama (llama3.1:8b)", "Fake AI (canned)"]
+## Seconds the view takes to change to a new time of day or weather.
+const CHANGE_SECONDS := 4.0
 
 ## Tests: start on the fake AI rather than Ollama.
 static var start_fake := false
 
 var state: Dictionary = START_STATE.duplicate()
 var backend: Node
+## The view's time of day and weather.
+var atmosphere: Atmosphere
 var service: NarrationService
 var busy := false
 var last_result := {}
@@ -36,12 +45,28 @@ var _input: TextEdit
 var _narrate_button: Button
 var _save_button: Button
 var _output: RichTextLabel
+var _shot_path := ""
+var _frames := 0
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			_shot_path = arg.trim_prefix("--shot=")
 	_build_ui()
 	_backend_choice.select(1 if start_fake else 0)
 	await _use_backend(_backend_choice.selected)
+
+
+func _process(_delta: float) -> void:
+	if _shot_path == "":
+		return
+	_frames += 1
+	if _frames == 60:
+		DirAccess.make_dir_recursive_absolute(_shot_path.get_base_dir())
+		get_viewport().get_texture().get_image().save_png(_shot_path)
+		print("Saved %s" % _shot_path)
+		get_tree().quit()
 
 
 ## Narrates text (as the button does) and shows the result. Returns the result.
@@ -61,6 +86,7 @@ func narrate_text(text: String) -> Dictionary:
 	_show(result)
 	_status.text = "Ready: %s" % backend.describe()
 	_state_label.text = _describe_state()
+	atmosphere.set_state(state["time_of_day"], state["weather"], CHANGE_SECONDS)
 	_narrate_button.disabled = false
 	_save_button.disabled = not (result["ok"] and result["source"] == "llm")
 	busy = false
@@ -175,11 +201,16 @@ func _describe_state() -> String:
 
 
 func _build_ui() -> void:
+	var split := HSplitContainer.new()
+	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(split)
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_stretch_ratio = 0.75
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
-	add_child(margin)
+	split.add_child(margin)
+	_build_view(split)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	margin.add_child(column)
@@ -233,6 +264,37 @@ func _build_ui() -> void:
 	column.add_child(_output)
 
 
+## The 3D view: the inn in the painterly look, its time of day and weather following the world's.
+func _build_view(split: HSplitContainer) -> void:
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(side)
+	var holder := SubViewportContainer.new()
+	holder.stretch = true
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(holder)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_2X
+	holder.add_child(view)
+	var world := Node3D.new()
+	view.add_child(world)
+	atmosphere = Atmosphere.new()
+	atmosphere.time_of_day = state["time_of_day"]
+	atmosphere.weather = state["weather"]
+	world.add_child(atmosphere)
+	world.add_child(InnPlace.build())
+	var camera := Camera3D.new()
+	camera.fov = 55
+	world.add_child(camera)
+	camera.look_at_from_position(InnPlace.EYE, InnPlace.LOOK_AT)
+	Painterly.paint(world)
+	var caption := Label.new()
+	caption.text = "The inn, built by hand: its light and weather follow the narration. (M4 builds places from it.)"
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD
+	side.add_child(caption)
+
+
 func _on_input_key(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ENTER and event.ctrl_pressed:
 		_input.accept_event()
@@ -242,6 +304,7 @@ func _on_input_key(event: InputEvent) -> void:
 func _reset() -> void:
 	state = START_STATE.duplicate()
 	_state_label.text = _describe_state()
+	atmosphere.set_state(state["time_of_day"], state["weather"], CHANGE_SECONDS)
 	_output.text = ""
 
 

@@ -44,7 +44,7 @@ static func make(entry: Dictionary, world_seed := 0) -> Node3D:
 	if build.has("model"):
 		var choices: Array = build["model"] if build["model"] is Array else [build["model"]]
 		var pick: String = choices[SeededRng.make(world_seed, id).randi_range(0, choices.size() - 1)]
-		node = _instance(pick)
+		node = piece(pick)
 	elif build.has("recipe"):
 		var steps := recipe(str(build["recipe"]))
 		node = House.build(steps) if str(steps.get("type", "")) == "house" else parts(steps)
@@ -61,20 +61,20 @@ static func parts(steps: Dictionary) -> Node3D:
 			var count := int(part.get("count", 8))
 			for i in count:
 				var angle := TAU * i / count
-				var stone := _instance(str(part["ring"]))
+				var stone := piece(str(part["ring"]))
 				stone.position = _vec(part.get("at", [0, 0, 0])) + Vector3(cos(angle), 0, sin(angle)) * float(part.get("radius", 1.0))
 				stone.rotation.y = angle
 				stone.scale = _scale(part.get("scale", 1.0))
 				root.add_child(stone, true)
 			continue
-		var piece := _instance(str(part["model"]))
-		piece.position = _vec(part.get("at", [0, 0, 0]))
+		var thing := piece(str(part["model"]))
+		thing.position = _vec(part.get("at", [0, 0, 0]))
 		if part.has("tilt"):
-			piece.rotation_degrees = _vec(part["tilt"])
+			thing.rotation_degrees = _vec(part["tilt"])
 		else:
-			piece.rotation_degrees.y = float(part.get("turn", 0.0))
-		piece.scale = _scale(part.get("scale", 1.0))
-		root.add_child(piece, true)
+			thing.rotation_degrees.y = float(part.get("turn", 0.0))
+		thing.scale = _scale(part.get("scale", 1.0))
+		root.add_child(thing, true)
 	for spec in steps.get("lights", []):
 		var light := OmniLight3D.new()
 		light.position = _vec(spec.get("at", [0, 1, 0]))
@@ -120,7 +120,8 @@ static func _recipe_models(steps: Dictionary) -> Array:
 	return out
 
 
-static func _instance(short: String) -> Node3D:
+## A kit model by its short name, e.g. "props/Barrel" (an empty node if it isn't there).
+static func piece(short: String) -> Node3D:
 	var scene = load(model_path(short)) if ResourceLoader.exists(model_path(short)) else null
 	return (scene as PackedScene).instantiate() if scene is PackedScene else Node3D.new()
 

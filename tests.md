@@ -21,13 +21,13 @@ The model decides **what** is there; code checks it, and later decides **where**
 
 | Layer | Where | What it checks | Needs Ollama? | GitHub? |
 |---|---|---|---|---|
-| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console, houses from recipes, building every catalogue entry (models, variants, recipes) | No | Yes |
+| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console, houses from recipes, building every catalogue entry (models, variants, recipes), the 9 looks (complete, blending, the weather doing what it says, smooth changes, lamps), painting materials, the console's view following the narration | No | Yes |
 | **Data** | `tests/data/` | The catalogue and every fixture fit the schema and keep the rules; each fixture is the one its own narration finds; the prompt's examples fit; every kit model loads with a mesh, and every pack has its licence and is credited | No | Yes |
 | **Lint** | `gdlintrc` | GDScript style and static checks | No | Yes |
 | **Live LLM** | `tests/llm/` | The real model: the inn as a schema-valid spec within the time budget; embeddings find the right asset for "tent", "tavern", "lamp" | Yes | No (skips itself unless `WAISAD_LLM=1`, which `--llm` sets) |
 | **Bench** | `tools/bench.py` | How good the prompt is: see below | Yes | No |
 | **Golden** (from M4) | `tests/golden/` | Fixture narration → spec → placement log, compared byte for byte | No | Yes |
-| **Visual** (from M3) | | Screenshots of the 9 weather × time combinations and the four place types, against saved references | No | Later, if stable |
+| **Visual** | `tools/shot.py --looks` | Screenshots of the 9 weather × time combinations (and, from M4, the four place types). Judged by eye for now; against saved references later, if stable | No | Later, if stable |
 
 Strict warnings are errors (`project.godot`): unused variables and parameters, shadowing, mixed-type ternaries. gdUnit4's `do_skip`/`skip_reason` arguments need `@warning_ignore("unused_parameter")` and `# gdlint: disable=unused-argument`.
 
@@ -49,4 +49,4 @@ The narrations cover the four place types, journeys by road and river, weather a
 ## Not automated yet
 
 - **Does it feel good?** The PoC's question, answered by people at the Gate (see [plan.md](plan.md#gate-is-the-reveal-any-good)).
-- **Does it look right?** Until the visual tests exist, judged by eye from screenshots: `python tools/shot.py [scene]` saves one to `reports/shots/`.
+- **Does it look right?** Until the visual tests exist, judged by eye from screenshots: `python tools/shot.py [scene]` saves one to `reports/shots/`, and `--looks` saves all 9 looks and a sheet of them to `reports/shots/looks/`. Shaders only compile in a window, so this is also where a broken shader shows (shot.py prints Godot's errors).
