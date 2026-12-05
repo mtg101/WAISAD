@@ -9,10 +9,10 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world)), brought forward. In this order:
 
-**1. Using the shapes** (they're made and kept now, by `scripts/mesh/workshop.gd`, but nothing shows them yet)
-- Swapped in for the stand-in before the reveal if the place is still hidden; otherwise there next time (a stand-in never changes in front of you).
-- Each scaled to the stand-in's footprint, and given a painted material the storyteller picks (wood, stone, thatch, cloth, iron).
-- Things built as nothing ("a ruined tower") get a place too: placed in the place, or by the road, as their stand-in would have been.
+**1. Using the shapes: what's left** (a place's feature with a made shape is built as it now, fitted to the stand-in's footprint, all one wood colour: `scripts/mesh/made_shapes.gd`)
+- Things built as nothing ("a ruined tower") get a stand-in in the spec, so they're laid out and can become their shape. Which stand-in for its size: the nearest in meaning if it's a building, structure or prop, else one by what it sounds like (tower: structure).
+- Things passed on a journey too (`scenery.gd` builds them; only places use shapes so far).
+- A painted material the storyteller picks for each (wood, stone, thatch, cloth, iron): a prompt change, so a bench run.
 - Found by meaning, as the kit's entries are (`KitMeaning`): "a pavilion" finds the tent already made. Kept by their words for now.
 
 **2. The live shape test**: an opt-in test (`--llm`) that makes one shape through the game's workshop on the real model, the card checked first.

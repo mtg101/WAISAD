@@ -12,6 +12,7 @@ const Footprint = preload("res://scripts/layout/footprint.gd")
 const Layout = preload("res://scripts/layout/layout.gd")
 const Painterly = preload("res://scripts/look/painterly.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 const WATER_SHADER := preload("res://shaders/water.gdshader")
 
 ## The ground mesh's grid, in metres.
@@ -71,8 +72,12 @@ static func build_ground(plan: Dictionary, beyond := true) -> Node3D:
 static func build_placement(placement: Dictionary, plan: Dictionary, catalogue: Dictionary) -> Node3D:
 	var entry := Catalogue.find(catalogue, str(placement["asset"]))
 	var node: Node3D
+	var made := MadeShapes.for_id(str(placement["id"])) if placement.get("from", "") == "feature" else ""
 	if placement.get("mount", "") == "post":
 		node = _lantern_post()
+	elif made != "":
+		node = MadeShapes.build(made, Footprint.of(entry, int(placement["variant"])))
+		RunLog.write("shape_used", {"id": placement["id"], "instead_of": placement["asset"]})
 	else:
 		node = Builder.make(entry, int(plan["seed"]), int(placement["variant"]))
 	node.position = Vector3(placement["at"][0], placement["at"][1], placement["at"][2])

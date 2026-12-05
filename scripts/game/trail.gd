@@ -95,6 +95,8 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 			return ["[color=%s]Shaped:[/color] a %s (%d faces, try %d), kept in the world" % [MENDED, e.get("word", "?"), int(e.get("faces", 0)), int(e.get("tries", 0))]]
 		"shape_failed":
 			return [_problem("No shape for %s: %s" % [e.get("word", "?"), e.get("why", "?")])]
+		"shape_used":
+			return ["%s built as its made shape, in the %s's place" % [e.get("id", "?"), e.get("instead_of", "?")]]
 		"shape_stopped":
 			return ["Shaping the %s stopped for a narration (it's tried again later)" % e.get("word", "?")]
 		"meaning":

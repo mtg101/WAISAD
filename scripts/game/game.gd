@@ -52,6 +52,7 @@ const Trail = preload("res://scripts/game/trail.gd")
 const Workshop = preload("res://scripts/mesh/workshop.gd")
 const ShapeMaker = preload("res://scripts/mesh/shape_maker.gd")
 const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
@@ -264,6 +265,9 @@ func _start_workshop(fake: bool) -> void:
 	workshop.store = store
 	workshop.catalogue = service.catalogue
 	workshop.shaping.connect(_on_card_waiting)
+	# Places are built with the world's shapes: those made before, and each one as it's made.
+	MadeShapes.use(store.data.get("shapes", {}))
+	workshop.shaped.connect(func(_word): MadeShapes.use(store.data.get("shapes", {})))
 
 
 ## Loads the embedding model (one small lookup), for the models' manager.

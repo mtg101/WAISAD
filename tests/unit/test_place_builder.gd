@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 # gdlint: disable=max-line-length
 ## Building a place from its plan: the ground, road and water, every placement where the plan
-## says, lanterns lit (in the lamps group) and chimneys smoking.
+## says, lanterns lit (in the lamps group) and chimneys smoking; a feature with a made shape (M9)
+## built as that shape, inside its stand-in's footprint.
 
 const Layout = preload("res://scripts/layout/layout.gd")
 const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
@@ -9,6 +10,14 @@ const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const KitTest = preload("res://tests/data/test_kit.gd")
 const LayoutTest = preload("res://tests/unit/test_layout.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
+const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
+const Workshop = preload("res://scripts/mesh/workshop.gd")
+const Footprint = preload("res://scripts/layout/footprint.gd")
+
+
+func after_test() -> void:
+	MadeShapes.use({})
 
 
 func _plan(fixture_name: String) -> Dictionary:
@@ -43,3 +52,27 @@ func test_lanterns_are_lamps_and_chimneys_smoke() -> void:
 func test_a_place_with_no_river_has_no_water() -> void:
 	var place: Node3D = auto_free(PlaceBuilder.build(_plan("inn_at_nightfall"), Catalogue.load_from()))
 	assert_object(place.find_child("Water", false, false)).is_null()
+
+
+func test_a_feature_with_a_made_shape_is_built_as_it_inside_its_footprint() -> void:
+	var plan := _plan("market_of_tents")
+	var features: Array = plan["placements"].filter(func(p): return p["from"] == "feature" and Workshop.worth(str(p["id"]).replace("_", " ")) != "" and p.get("mount", "") == "")
+	var chosen: Dictionary = features[0]
+	var word := Workshop.worth(str(chosen["id"]).replace("_", " "))
+	MadeShapes.use({word: {"obj": FakeShapeMaker.box()}})
+	var place: Node3D = auto_free(PlaceBuilder.build(plan, Catalogue.load_from()))
+	var made: Array = place.get_children().filter(func(n): return n.has_meta("made_shape"))
+	assert_array(made.map(func(n): return str(n.name))).contains([str(chosen["id"])])
+	var node: Node3D = place.find_child(str(chosen["id"]), false, false)
+	assert_bool(node.has_meta("made_shape")).is_true()
+	# Inside the stand-in's footprint: no wider, deeper or taller.
+	var foot := Footprint.of(Catalogue.find(Catalogue.load_from(), str(chosen["asset"])), int(chosen["variant"]))
+	var box := Footprint.bounds(node)
+	assert_float(box.size.x).is_less_equal(float(foot["size"][0]) + 0.01)
+	assert_float(box.size.z).is_less_equal(float(foot["size"][1]) + 0.01)
+	assert_float(box.size.y).is_less_equal(float(foot["height"]) + 0.01)
+	assert_float(maxf(box.size.x, box.size.z)).is_greater(0.1)
+	# Things it doesn't name keep their kit models; nothing at all without shapes.
+	MadeShapes.use({})
+	var plain: Node3D = auto_free(PlaceBuilder.build(plan, Catalogue.load_from()))
+	assert_array(plain.get_children().filter(func(n): return n.has_meta("made_shape"))).is_empty()
