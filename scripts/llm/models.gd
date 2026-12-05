@@ -43,8 +43,10 @@ var _sizes := {}
 
 
 ## Gets a model ready, waiting for room on the card first: warm is the backend's warm_up (it
-## returns {"ok", "error"}). {"ok", "error", "waited_ms"}.
-func ready_for(role: String, warm: Callable) -> Dictionary:
+## returns {"ok", "error"}). {"ok", "error", "waited_ms"}. wait false (for work in the
+## background, which shouldn't ask anyone to close anything): no room is {"ok": false, "busy":
+## true}, said nowhere but the log.
+func ready_for(role: String, warm: Callable, wait := true) -> Dictionary:
 	var started := Time.get_ticks_msec()
 	var model := str(names.get(role, MODELS[role]["ollama"]))
 	if card == null:
@@ -62,7 +64,9 @@ func ready_for(role: String, warm: Callable) -> Dictionary:
 		var free := int(mem["total_mb"]) - int(mem["used_mb"])
 		if free < need:
 			var text := waiting_text(role, need, mem, ours_on_card(there["models"]))
-			RunLog.write("card_busy", {"role": role, "need_mb": need, "free_mb": free, "used_mb": mem["used_mb"], "total_mb": mem["total_mb"]})
+			RunLog.write("card_busy", {"role": role, "need_mb": need, "free_mb": free, "used_mb": mem["used_mb"], "total_mb": mem["total_mb"], "waits": wait})
+			if not wait:
+				return {"ok": false, "busy": true, "error": "no room on the graphics card", "waited_ms": Time.get_ticks_msec() - started}
 			waiting.emit(text)
 			await get_tree().create_timer(check_seconds).timeout
 			continue
@@ -121,6 +125,19 @@ func release(role: String) -> void:
 	await card.unload(model, role == "embedder")
 	ours.erase(model)
 	RunLog.write("model_released", {"role": role, "model": model})
+
+
+## On quitting: lets go of every model the game loaded, there and then, so the card isn't held
+## for Ollama's half hour after you've gone (decided 5 Dec 2026). Another program using the same
+## model since just loads it again (a few seconds).
+func let_go_all() -> void:
+	if card == null:
+		return
+	var embedder := str(names.get("embedder", MODELS["embedder"]["ollama"]))
+	for model in ours.keys():
+		var ok: bool = card.unload_now(str(model), str(model) == embedder)
+		RunLog.write("model_released", {"model": model, "on_quit": true, "ok": ok})
+	ours.clear()
 
 
 ## "Waiting for the graphics card: something else is using 4.1 GB, and the storyteller needs 5.8."

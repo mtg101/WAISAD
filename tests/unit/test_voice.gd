@@ -124,10 +124,16 @@ func after() -> void:
 	Settings.path = "user://settings.cfg"
 	Game.heard_seconds = 1.5
 	FakeSpeech.heard = []
+	FakeSpeech.up = true
 
 
 func test_what_was_heard_shows_then_is_narrated() -> void:
+	# Started by the game, through the models' manager (this crashed the game once: it read the
+	# warm-up's time under the wrong name).
+	FakeSpeech.up = false
 	var game := await _start()
+	assert_str(game.speech_state).is_equal("ready")
+	FakeSpeech.up = true
 	FakeSpeech.heard = ["We took the road over the hill, past a shrine"]
 	await game.hear(PackedByteArray(), 2.0)
 	assert_str(game._entry.text).is_equal("We took the road over the hill, past a shrine")

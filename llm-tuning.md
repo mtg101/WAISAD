@@ -11,6 +11,8 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
+Bench `m9-stand-ins` (5 Dec, 93 runs; no prompt change: "above", "behind", "beyond" and the like end a named thing's phrase, and things built as nothing get a stand-in after judging): **96%** of checks met, the same; median 1.3 s, worst 7.2 s; 13 of 93 retried, none fell back. Every narration as before but `inn_at_nightfall` (3/3 to 2/3, as it was two runs earlier).
+
 Bench `m9-kit-by-meaning` (5 Dec, 90 runs; no prompt change, words the lists don't know matched by meaning): **96%**, the best yet; median **1.1 s**, worst **6.4 s**; 13 of 90 retried, none fell back; nothing worse than the run before. None of the 30 narrations needed a match (all their things are in the lists), so `wharf_and_hovel` was added: "a wharf" (0.60) and "a hovel" (0.56) are matched to the jetty and the hut, and both built, 3 of 3.
 
 Bench `m9-scenery-counts` (5 Dec, 90 runs, 30 narrations; no prompt change, coverage counting what scenery plants): **95%**, the best with 30 narrations; median **1.1 s**, worst **6.8 s**; 12 of 90 retried, none fell back. "rain_clears" clean for the first time (3 of 3; it had never passed: the woods' trees were called missing), and the fork by the oak 3 of 3 (1 of 3 before), for the same reason. "woodcutters_clearing" 0 of 3: the hut is put "near the clearing", which is the place, not a feature (a rule problem the retry doesn't fix). Whole narrations passing, across runs: `python tools/bench_history.py`.

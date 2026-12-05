@@ -32,6 +32,10 @@ class FakeCard extends "res://scripts/llm/card.gd":
 				used_mb -= int(m["card_mb"])
 		models = models.filter(func(m): return m["name"] != model_name)
 
+	func unload_now(model_name: String, _embedder := false, _seconds := 2.0) -> bool:
+		unloaded.append(model_name)
+		return true
+
 
 var card: FakeCard
 var models: Models
@@ -85,6 +89,15 @@ func test_one_that_doesnt_fit_waits_and_says_so_then_loads_when_theres_room() ->
 	assert_int(result["waited_ms"]).is_greater_equal(150)
 
 
+func test_work_in_the_background_doesnt_wait_or_say_so() -> void:
+	card.used_mb = 9000
+	var result: Dictionary = await models.ready_for("shape_maker", _warm, false)
+	assert_bool(result["ok"]).is_false()
+	assert_bool(result["busy"]).is_true()
+	assert_int(warms).is_equal(0)
+	assert_array(said).is_empty()
+
+
 func test_one_already_loaded_by_anyone_isnt_loaded_again() -> void:
 	card.used_mb = 11000  # full, but it's already there
 	card.models = [{"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}]
@@ -122,6 +135,12 @@ func test_release_lets_go_of_ours() -> void:
 	await models.release("storyteller")
 	assert_array(card.unloaded).is_equal(["llama3.1:8b"])
 	assert_bool(models.ours.has("llama3.1:8b")).is_false()
+	# On quitting, every one of ours goes, there and then; not another program's.
+	card.models.append({"name": "qwen3:8b", "mb": 5000, "card_mb": 5000})
+	await models.ready_for("storyteller", _warm)
+	models.let_go_all()
+	assert_array(card.unloaded).is_equal(["llama3.1:8b", "llama3.1:8b"])
+	assert_dict(models.ours).is_empty()
 
 
 func test_with_no_card_or_an_unreadable_one_it_just_warms_up() -> void:

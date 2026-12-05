@@ -9,8 +9,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world)), brought forward. In this order:
 
-**1. Using the shapes: what's left** (a place's feature with a made shape is built as it now, fitted to the stand-in's footprint, all one wood colour: `scripts/mesh/made_shapes.gd`)
-- Things built as nothing ("a ruined tower") get a stand-in in the spec, so they're laid out and can become their shape. Which stand-in for its size: the nearest in meaning if it's a building, structure or prop, else one by what it sounds like (tower: structure).
+**1. Using the shapes: what's left** (in a place, a made shape replaces its stand-in, and things the kit has nothing for get a stand-in: `made_shapes.gd`, `stand_ins.gd`)
 - Things passed on a journey too (`scenery.gd` builds them; only places use shapes so far).
 - A painted material the storyteller picks for each (wood, stone, thatch, cloth, iron): a prompt change, so a bench run.
 - Found by meaning, as the kit's entries are (`KitMeaning`): "a pavilion" finds the tent already made. Kept by their words for now.
@@ -26,13 +25,13 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 **Decided**
 - **Shapes go in, close up too** (5 Dec): a rough shape of the thing beats the nearest piece of something else. A recipe of kit parts is better still, where one can make it.
 - **When the card's busy, wait; never squeeze in** (5 Dec): spilling into shared memory grinds the whole PC.
+- **A word near a kit entry but not close (under 0.52) isn't that entry** (5 Dec): near ones are nearly always related, not the thing (a lighthouse and the lantern, a horse and the stable). They get a stand-in sized by what kind of thing they are, then a made shape of the right thing. The line can move if play shows near ones that were right.
+- **The game lets go of its models when it closes** (5 Dec): not the card held for Ollama's half hour after you quit.
 
 **Questions** (recommendations)
-- **A word that's near an entry but not close** (under 0.52): built this way for now: nothing in the kit (a stand-in, then a made shape), logged with its nearest entry. A wrong piece looks worse. Say if near ones should be the entry instead.
 - **How many tries per shape?** Built as three, keeping the first that passes the checks: usually a minute or two, and a thing that fails all three isn't tried again that session.
 - **A narration while a shape's being made?** Built as: the shape stops, and is tried again when it's quiet. The story comes first.
 - **Many things wanted at once** (a market's worth)? Built as: at most three from one narration.
-- **Let go of the game's models when it closes?** Ollama keeps a model 30 minutes after its last use, so the storyteller holds about 5 GB of the card for half an hour after you quit. Recommendation: yes, let go of the ones the game loaded; if KTBT has started using the same one since, it reloads it (a few seconds), which is better than the card staying full.
 
 ## Issues
 

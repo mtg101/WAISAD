@@ -689,7 +689,7 @@ func _warm_speech() -> void:
 	else:
 		warm = await speech.warm_up()
 	speech_state = "ready" if warm["ok"] else str(warm["error"])
-	RunLog.write("speech_warm_up", {"backend": speech.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm["ms"]})
+	RunLog.write("speech_warm_up", {"backend": speech.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm.get("ms", warm.get("waited_ms", 0))})
 	_show_voice()
 
 
@@ -990,3 +990,7 @@ func _on_logged(line: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	RunLog.watchers.erase(_on_logged)
+	if workshop != null:
+		workshop.stop()
+	if models != null:
+		models.let_go_all()

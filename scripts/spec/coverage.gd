@@ -36,7 +36,8 @@ const PART_WORDS := ["porch", "door", "doorway", "entrance", "exit", "window", "
 ## Words that end a named thing's phrase ("a hovercraft and ...", "a fire still smoking").
 const PHRASE_ENDS := ["and", "or", "but", "at", "on", "in", "into", "by", "with", "through", "over", "past", "to",
 	"toward", "towards", "from", "as", "of", "while", "then", "where", "under", "along", "across", "beside", "near",
-	"before", "after", "until", "that", "which", "who", "whose", "still", "just", "for", "up", "down", "off", "out"]
+	"before", "after", "until", "that", "which", "who", "whose", "still", "just", "for", "up", "down", "off", "out",
+	"above", "below", "behind", "beyond", "around", "among", "between", "against", "opposite", "inside", "outside"]
 ## Words that name the scene, the time, the weather or a stretch of the way, not a thing to build.
 const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank", "village", "edge", "water", "valley",
 	"hamlet", "clearing", "crossing", "green", "town", "city", "country", "countryside", "land", "glade", "lane", "track",
@@ -58,7 +59,7 @@ const SCENERY_ASSETS := {
 
 
 ## Words that are the same one or many: "gallows" isn't a "gallow".
-const SAME_PLURAL := ["gallows", "bellows", "barracks", "stocks", "scissors"]
+const SAME_PLURAL := ["gallows", "bellows", "barracks", "stocks", "scissors", "ferris", "canvas", "atlas", "lens", "chaos"]
 
 
 ## A word as the checks compare it: lower case and singular ("stables" -> "stable", "ponies" -> "pony").

@@ -65,12 +65,12 @@ func test_a_feature_with_a_made_shape_is_built_as_it_inside_its_footprint() -> v
 	assert_array(made.map(func(n): return str(n.name))).contains([str(chosen["id"])])
 	var node: Node3D = place.find_child(str(chosen["id"]), false, false)
 	assert_bool(node.has_meta("made_shape")).is_true()
-	# Inside the stand-in's footprint: no wider, deeper or taller.
+	# Inside the stand-in's footprint: no wider or deeper, and not too tall.
 	var foot := Footprint.of(Catalogue.find(Catalogue.load_from(), str(chosen["asset"])), int(chosen["variant"]))
 	var box := Footprint.bounds(node)
 	assert_float(box.size.x).is_less_equal(float(foot["size"][0]) + 0.01)
 	assert_float(box.size.z).is_less_equal(float(foot["size"][1]) + 0.01)
-	assert_float(box.size.y).is_less_equal(float(foot["height"]) + 0.01)
+	assert_float(box.size.y).is_less_equal(float(foot["height"]) * MadeShapes.TALLER + 0.01)
 	assert_float(maxf(box.size.x, box.size.z)).is_greater(0.1)
 	# Things it doesn't name keep their kit models; nothing at all without shapes.
 	MadeShapes.use({})

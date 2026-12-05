@@ -22,6 +22,7 @@ const Coverage = preload("res://scripts/spec/coverage.gd")
 const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
 const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const SubstitutionLog = preload("res://scripts/spec/substitution_log.gd")
+const StandIns = preload("res://scripts/spec/stand_ins.gd")
 const FallbackSpec = preload("res://scripts/narration/fallback_spec.gd")
 const Prompts = preload("res://scripts/narration/prompts.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
@@ -102,6 +103,8 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 	else:
 		result["error"] = ""
 
+	if result["ok"]:
+		StandIns.add(result["spec"], result["substitutions"])
 	SubstitutionLog.write(result["substitutions"], narration, "%s (%s)" % [result["backend"], result["source"]])
 	RunLog.write("narration", {
 		"narration": narration,

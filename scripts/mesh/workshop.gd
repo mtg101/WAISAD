@@ -20,6 +20,8 @@ const MeshCheck = preload("res://scripts/mesh/mesh_check.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
+## How long to leave it when the card's too full for the shape-maker, before trying again.
+const REST_SECONDS := 120.0
 ## Tries for each thing: most shapes aren't right first time (the try-outs: a third at best).
 const TRIES := 3
 ## The most things queued from one narration (a market's worth of things isn't all shaped).
@@ -45,6 +47,8 @@ var working := false
 ## Why shapes can't be made this session ("" if they can): the shape-maker wouldn't load.
 var out_of_order := ""
 var _stop := false
+## When it may try again after the card was too full (ticks, ms).
+var _rest_until := 0
 ## Words that came to nothing this session (not tried again until the next).
 var _failed := {}
 
@@ -91,7 +95,7 @@ func shape(word: String) -> Dictionary:
 
 
 func has_work() -> bool:
-	return not queue.is_empty() and not working and out_of_order == ""
+	return not queue.is_empty() and not working and out_of_order == "" and Time.get_ticks_msec() >= _rest_until
 
 
 ## Makes the next queued shape. Call when the game's idle; stop() when it isn't.
@@ -108,7 +112,14 @@ func work() -> void:
 	# narration), and the shape-maker comes in.
 	await models.release("storyteller")
 	await models.release("embedder")
-	var loaded: Dictionary = await models.ready_for("shape_maker", maker.warm_up)
+	var loaded: Dictionary = await models.ready_for("shape_maker", maker.warm_up, false)
+	if loaded.get("busy", false):
+		# Not now: something else has the card. It stays queued, and it's tried again later.
+		_rest_until = Time.get_ticks_msec() + int(REST_SECONDS * 1000)
+		RunLog.write("shape_waits", {"word": word, "seconds": REST_SECONDS})
+		working = false
+		shaping.emit("")
+		return
 	if not loaded["ok"]:
 		# Not this word's fault: it stays queued, and nothing's shaped until the next session.
 		out_of_order = str(loaded["error"])

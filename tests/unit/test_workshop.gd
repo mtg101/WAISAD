@@ -10,6 +10,7 @@ const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
 const Models = preload("res://scripts/llm/models.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
+const ModelsTest = preload("res://tests/unit/test_models.gd")
 
 var workshop: Workshop
 var maker: FakeShapeMaker
@@ -92,3 +93,17 @@ func test_a_narration_stops_it_and_the_thing_stays_queued() -> void:
 	assert_bool(workshop.has_shape("windmill")).is_false()
 	assert_array(workshop.queue).is_equal(["windmill"])
 	assert_str(said[-1]).is_equal("")
+
+
+func test_a_full_card_leaves_it_queued_for_later_saying_nothing() -> void:
+	var card: Node = auto_free(ModelsTest.FakeCard.new())
+	add_child(card)
+	card.used_mb = 9000  # the shape-maker needs 6.5 GB
+	workshop.models.card = card
+	workshop.want_from([{"asked": "windmill", "used": "nothing"}])
+	await workshop.work()
+	assert_bool(workshop.has_shape("windmill")).is_false()
+	assert_array(workshop.queue).is_equal(["windmill"])
+	assert_array(maker.asked).is_empty()
+	assert_bool(workshop.has_work()).is_false()  # resting
+	assert_bool(said.any(func(t): return str(t).contains("Close something"))).is_false()

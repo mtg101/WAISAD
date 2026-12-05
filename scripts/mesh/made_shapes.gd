@@ -13,6 +13,9 @@ const ObjMesh = preload("res://scripts/mesh/obj_mesh.gd")
 const Workshop = preload("res://scripts/mesh/workshop.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
+## How much taller than its stand-in a shape may be: a tower stood in for by a hut is a tower,
+## but nothing gets wider or deeper than the space laid out for it.
+const TALLER := 3.0
 ## A colour like the kit's weathered wood, until shapes get materials of their own.
 const COLOUR := Color(0.55, 0.45, 0.33)
 
@@ -41,13 +44,14 @@ static func for_id(id: String) -> String:
 
 
 ## The shape built to fit a footprint (footprint.gd: "size" [w, d], "centre" [x, z], "height"):
-## as big as it can be without going outside it, stood on the ground in its middle.
+## as big as it can be within its width and depth, and up to TALLER times its height, stood on
+## the ground in its middle.
 static func build(obj: String, foot: Dictionary) -> Node3D:
 	var shape := ObjMesh.parse(obj)
 	var box := ObjMesh.bounds(shape)
 	var size: Array = foot.get("size", [1.0, 1.0])
 	var height := float(foot.get("height", 2.0))
-	var fit := minf(minf(float(size[0]) / maxf(box.size.x, 0.0001), float(size[1]) / maxf(box.size.z, 0.0001)), height / maxf(box.size.y, 0.0001))
+	var fit := minf(minf(float(size[0]) / maxf(box.size.x, 0.0001), float(size[1]) / maxf(box.size.z, 0.0001)), height * TALLER / maxf(box.size.y, 0.0001))
 	var biggest := maxf(maxf(box.size.x, box.size.y), box.size.z) * fit
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Shape"

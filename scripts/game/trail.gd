@@ -72,7 +72,7 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 				out.append("[color=%s]Mended:[/color] %s" % [MENDED, repair])
 			return out
 		"card_busy":
-			return [_problem("The graphics card's busy: %s needs %.1f GB, %.1f GB free. Waiting." % [e.get("role", "?"), int(e.get("need_mb", 0)) / 1024.0, int(e.get("free_mb", 0)) / 1024.0])]
+			return [_problem("The graphics card's busy: %s needs %.1f GB, %.1f GB free. %s" % [e.get("role", "?"), int(e.get("need_mb", 0)) / 1024.0, int(e.get("free_mb", 0)) / 1024.0, "Waiting." if e.get("waits", true) else "Not now."])]
 		"card_spilled":
 			return [_problem("%s didn't all fit on the graphics card (%.1f of %.1f GB)%s" % [e.get("model", "?"), int(e.get("card_mb", 0)) / 1024.0, int(e.get("mb", 0)) / 1024.0, ": let go, waiting for room" if e.get("ours", false) else ": another program's, left alone"])]
 		"card_unreadable":
@@ -95,8 +95,12 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 			return ["[color=%s]Shaped:[/color] a %s (%d faces, try %d), kept in the world" % [MENDED, e.get("word", "?"), int(e.get("faces", 0)), int(e.get("tries", 0))]]
 		"shape_failed":
 			return [_problem("No shape for %s: %s" % [e.get("word", "?"), e.get("why", "?")])]
+		"stand_in":
+			return ["%s isn't in the kit: a %s stands in for it until its shape's made" % [e.get("id", "?"), e.get("asset", "?")]]
 		"shape_used":
 			return ["%s built as its made shape, in the %s's place" % [e.get("id", "?"), e.get("instead_of", "?")]]
+		"shape_waits":
+			return ["No room on the graphics card to shape the %s: trying again in %d s" % [e.get("word", "?"), int(e.get("seconds", 0))]]
 		"shape_stopped":
 			return ["Shaping the %s stopped for a narration (it's tried again later)" % e.get("word", "?")]
 		"meaning":

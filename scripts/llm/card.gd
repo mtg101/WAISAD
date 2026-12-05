@@ -68,6 +68,37 @@ func unload(model_name: String, embedder := false) -> void:
 	http.queue_free()
 
 
+## Lets go of a model there and then, waiting at most `seconds` (for quitting, when there are no
+## more frames to wait on a request). Whether Ollama said yes.
+func unload_now(model_name: String, embedder := false, seconds := 2.0) -> bool:
+	var address := server.trim_prefix("http://")
+	var client := HTTPClient.new()
+	if client.connect_to_host(address.get_slice(":", 0), int(address.get_slice(":", 1))) != OK:
+		return false
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000)
+	while client.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING]:
+		if Time.get_ticks_msec() > deadline:
+			return false
+		client.poll()
+		OS.delay_msec(5)
+	if client.get_status() != HTTPClient.STATUS_CONNECTED:
+		return false
+	var body := {"model": model_name, "keep_alive": 0}
+	if embedder:
+		body["input"] = []
+	var path := "/api/embed" if embedder else "/api/generate"
+	if client.request(HTTPClient.METHOD_POST, path, PackedStringArray(["Content-Type: application/json"]), JSON.stringify(body)) != OK:
+		return false
+	while client.get_status() == HTTPClient.STATUS_REQUESTING:
+		if Time.get_ticks_msec() > deadline:
+			return false
+		client.poll()
+		OS.delay_msec(5)
+	var ok := client.has_response() and client.get_response_code() == 200
+	client.close()
+	return ok
+
+
 ## A model's entry in loaded()'s list, by name ("embeddinggemma" finds "embeddinggemma:latest"); {}.
 static func find(models: Array, model_name: String) -> Dictionary:
 	for m in models:
