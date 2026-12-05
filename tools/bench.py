@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Runs the narration benchmark (scripts/bench/bench.gd) against the live model: every test
 narration in data/test_narrations.json, once per seed, scored against what it should contain.
-Imports the assets first. Needs Ollama running. Reports in reports/bench/.
+Imports the assets first. Needs Ollama running. Reports in reports/bench/; then each narration
+across the last runs, and what got worse (tools/bench_history.py).
 
     python tools/bench.py                                  # seeds 1,2,3, every narration
     python tools/bench.py --seeds 1 --only hovercraft      # one narration, one seed
@@ -39,6 +40,10 @@ def main():
             keep = True
         if keep or "ERROR" in line or "SCRIPT" in line:
             print(line)
+    if done.returncode == 0:
+        import bench_history
+        print("\nAcross runs (tools/bench_history.py):")
+        print(bench_history.table(bench_history.load(ROOT / "reports" / "bench"), 8))
     sys.exit(done.returncode)
 
 

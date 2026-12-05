@@ -7,6 +7,7 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 | Godot | Engine and editor (GDScript) | 4.7.2, **standard** build (not .NET) |
 | Ollama | Runs the local models over HTTP (127.0.0.1:11434) | Latest |
 | `llama3.1:8b` | Turns narration into a spec | through Ollama |
+| LLaMA-Mesh (`hf.co/bartowski/LLaMA-Mesh-GGUF:Q4_K_M`) | M9's try-out only, so far: writes low-poly 3D shapes as text (`tools/mesh_try.py`). About 6 GB on the card alone, so it takes turns with the storyteller. Ollama takes its template for Llama Guard's, so it's sent raw (Llama 3.1's chat format written out) | through Ollama; optional |
 | `embeddinggemma` | Embeddings (matching by meaning) | through Ollama |
 | whisper.cpp | Speech to text: `whisper-server` (127.0.0.1:8178), started by the game when it's needed | release b5907, CUDA 12.4 build |
 | `ggml-large-v3-turbo-q5_0.bin` | The speech model: large-v3-turbo, compressed (q5_0). About 1.1 GB of graphics memory while the game runs, about 0.15 s a sentence on a 12 GB graphics card. `ggml-small.en.bin` (1.0 GB, as fast, hears a little worse) is the fallback | from Hugging Face (ggerganov/whisper.cpp), 574 MB |

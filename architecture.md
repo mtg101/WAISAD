@@ -249,6 +249,7 @@ scripts/
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
   spec/                  # schema, schema check, rules, repair, coverage, catalogue, substitution log
   bench/                 # the prompt bench (run by tools/bench.py)
+  mesh/                  # obj_mesh.gd (a shape written as text into a mesh), mesh_check.gd (measures a shape, turns down broken ones): M9
   build/                 # builder.gd (a catalogue entry's 3D thing), house.gd (houses from recipes), place_builder.gd (a place from its plan)
   layout/                # terrain.gd (ground, road, river), footprint.gd (sizes), layout.gd (where everything goes)
   look/                  # painterly.gd (materials into the look), atmosphere.gd (time of day, weather), camera_rig.gd
@@ -257,8 +258,8 @@ scripts/
 data/
   canned/                # fixtures: narration → spec, replayed by FakeBackend
   test_narrations.json   # the bench's narrations and what each should contain
-tests/                   # unit/, data/ (and data/voice/: a recording for the live speech test), golden/ (saved plans), llm/ (opt-in): see tests.md
-tools/                   # run_tests.py, bench.py, shot.py, lfs_size.py, file_asset_requests.py, import.bat, play.bat
+tests/                   # unit/, data/ (data/voice/: a recording for the live speech test; data/shapes/: LLaMA-Mesh shapes judged by eye; data/meaning_words.json: words and what they should match), golden/ (saved plans), llm/ (opt-in): see tests.md
+tools/                   # run_tests.py, bench.py, bench_history.py, mesh_try.py, score_shapes.gd, meaning_try.py, shot.py, lfs_size.py, file_asset_requests.py, import.bat, play.bat
 docs/                    # the devlog, published by GitHub Pages; media/ for its pictures
 .github/                 # tests workflow, Dependabot
 logs/, reports/          # run logs, test and bench reports (not in git)

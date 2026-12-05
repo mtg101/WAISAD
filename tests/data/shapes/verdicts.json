@@ -1,0 +1,22 @@
+{
+  "about": "LLaMA-Mesh's shapes from M9's first try-out (4-bit, temperature 0.9), judged by eye close up in the painted look: good (looks like the thing close up), far (only passes from a distance), bad (doesn't look like it). mesh_check.gd's measures are tested against these.",
+  "verdicts": {
+    "windmill_1": "bad",
+    "gallows_1": "bad",
+    "gallows_2": "far",
+    "hay_cart_1": "far",
+    "hay_cart_2": "bad",
+    "scarecrow_1": "far",
+    "scarecrow_2": "bad",
+    "beehive_1": "bad",
+    "signpost_1": "bad",
+    "signpost_2": "good",
+    "rowing_boat_1": "bad",
+    "wooden_barrel_1": "bad",
+    "wooden_barrel_2": "good",
+    "stone_well_1": "far",
+    "stone_well_2": "bad",
+    "lantern_1": "far",
+    "lantern_2": "bad"
+  }
+}
