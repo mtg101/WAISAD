@@ -11,7 +11,8 @@ static func path() -> String:
 	return RunLog.log_folder().path_join(FILE)
 
 
-## Adds one line per substitution: {"t", "asked", "used", "how", "narration", "backend"}.
+## Adds one line per substitution: {"t", "asked", "used", "how", "narration", "backend"}, and
+## "nearest" and "closeness" for something the kit hasn't got that was matched by meaning.
 static func write(substitutions: Array, narration: String, backend: String) -> void:
 	if substitutions.is_empty():
 		return
@@ -23,14 +24,18 @@ static func write(substitutions: Array, narration: String, backend: String) -> v
 		return
 	file.seek_end()
 	for sub in substitutions:
-		file.store_line(JSON.stringify({
+		var line := {
 			"t": Time.get_datetime_string_from_system(false, true),
 			"asked": sub.get("asked", ""),
 			"used": sub.get("used", ""),
 			"how": sub.get("how", "declared"),
 			"narration": narration,
 			"backend": backend,
-		}, "", false))
+		}
+		if sub.has("nearest"):
+			line["nearest"] = sub["nearest"]
+			line["closeness"] = sub["closeness"]
+		file.store_line(JSON.stringify(line, "", false))
 	file.close()
 
 

@@ -176,6 +176,12 @@
       "expect": {"kind": "travel", "weather": "clear|cloudy", "build": [["bridge_stone", "bridge_wooden"]]}
     },
     {
+      "id": "wharf_and_hovel",
+      "narration": "Toward evening the road ended at a wharf on the river, with a ferryman's hovel beside it.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "build": [["jetty"], ["building_hut"]]}
+    },
+    {
       "id": "almost_nothing",
       "narration": "Hmm.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},

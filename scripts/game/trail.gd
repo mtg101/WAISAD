@@ -71,6 +71,10 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 			for repair in e.get("repairs", []):
 				out.append("[color=%s]Mended:[/color] %s" % [MENDED, repair])
 			return out
+		"meaning":
+			if e.get("sure", false):
+				return ["\"%s\" means the kit's %s (%.2f close)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]
+			return ["\"%s\" isn't in the kit (nearest: %s, %.2f)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]
 		"keywords":
 			return [_problem("The storyteller failed (%s): building it from the narration's keywords" % e.get("error", "?"))]
 		"narration":

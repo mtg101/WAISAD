@@ -10,6 +10,9 @@ extends RefCounted
 ##   weather, a person or part of a building): built as nothing, logged as detected substitutions.
 ##   On a journey that's the only way to catch them (there are no feature names).
 ## Declared substitutions that aren't (asking for an inn and getting the inn) are dropped.
+## Words the catalogue's lists don't know can be matched by meaning first (KitMeaning, M9): those
+## it's sure of count as the entry's words ("hovel" as the hut's); the rest are logged with their
+## nearest entry.
 
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 
@@ -76,9 +79,13 @@ static func words(text: String) -> Array:
 	return out
 
 
-## {stemmed word: [asset ids it can mean]}, from the catalogue's words.
-static func word_index(catalogue: Dictionary) -> Dictionary:
+## {stemmed word: [asset ids it can mean]}, from the catalogue's words, and the words matched by
+## meaning that it's sure of (meanings: KitMeaning.meanings()'s {word: {"asset", "closeness", "sure"}}).
+static func word_index(catalogue: Dictionary, meanings: Dictionary = {}) -> Dictionary:
 	var index := {}
+	for word in meanings:
+		if meanings[word].get("sure", false):
+			index[word] = [str(meanings[word]["asset"])]
 	for asset in catalogue.get("assets", []):
 		for word in asset.get("words", []):
 			var key := stem(str(word))
@@ -90,8 +97,8 @@ static func word_index(catalogue: Dictionary) -> Dictionary:
 
 
 ## The catalogue things the narration names: [{"word", "assets": [ids it can mean]}], each word once.
-static func mentioned(narration: String, catalogue: Dictionary) -> Array:
-	var index := word_index(catalogue)
+static func mentioned(narration: String, catalogue: Dictionary, meanings: Dictionary = {}) -> Array:
+	var index := word_index(catalogue, meanings)
 	var out := []
 	var seen := {}
 	for word in words(narration):
@@ -148,10 +155,10 @@ static func _person(word: String) -> bool:
 ## Everything the checks find: {"missing": [words], "mismatched": [problem lines],
 ## "substitutions": [{"asked", "used", "how": "declared"|"detected"}], "dropped": [declared
 ## substitutions that weren't]}.
-static func check(narration: String, spec: Dictionary, catalogue: Dictionary) -> Dictionary:
-	var index := word_index(catalogue)
+static func check(narration: String, spec: Dictionary, catalogue: Dictionary, meanings: Dictionary = {}) -> Dictionary:
+	var index := word_index(catalogue, meanings)
 	var built_assets := built(spec)
-	var result := {"missing": [], "mismatched": [], "substitutions": [], "dropped": []}
+	var result := {"missing": [], "mismatched": [], "substitutions": [], "dropped": [], "by_meaning": {}}
 	var asked := {}
 
 	for sub in spec.get("substitutions", []):
@@ -202,14 +209,18 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary) ->
 			return asked.has(w) or place_words.has(w) or index.has(w) or NOT_THINGS.has(w) or PART_WORDS.has(w) or _landmark(w) or _person(w)
 		if phrase.any(known):
 			continue
-		result["substitutions"].append({"asked": " ".join(PackedStringArray(phrase)), "used": "nothing", "how": "detected"})
+		var sub := {"asked": " ".join(PackedStringArray(phrase)), "used": "nothing", "how": "detected"}
+		if meanings.has(head):
+			sub["nearest"] = meanings[head]["asset"]
+			sub["closeness"] = meanings[head]["closeness"]
+		result["substitutions"].append(sub)
 		asked[head] = true
 
 	var travelling := str(spec.get("kind", "")) == "travel"
 	var kinds := {}
 	for asset in catalogue.get("assets", []):
 		kinds[asset["id"]] = asset.get("kind", "")
-	for mention in mentioned(narration, catalogue):
+	for mention in mentioned(narration, catalogue, meanings):
 		if asked.has(mention["word"]):
 			continue
 		var options: Array = mention["assets"]
@@ -217,14 +228,45 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary) ->
 			continue
 		if not options.any(func(a): return built_assets.has(a)):
 			result["missing"].append(mention["word"])
+			if meanings.has(mention["word"]):
+				result["by_meaning"][mention["word"]] = options[0]
 	return result
+
+
+## The words a narration and its spec use for things that the catalogue's lists don't know and
+## that aren't the scene, a person or a part: what's worth matching by meaning. From the things
+## named with "a" or "an" (the last word of each), the features' names, and what the model says
+## it substituted.
+static func unknown(narration: String, spec: Dictionary, catalogue: Dictionary) -> Array:
+	var index := word_index(catalogue)
+	var candidates := []
+	for phrase in named(narration):
+		candidates.append(phrase[-1])
+	var place = spec.get("place", null)
+	if place is Dictionary:
+		for feature in place.get("features", []):
+			candidates.append_array(_thing_words(str(feature.get("id", "")).replace("_", " ")))
+	for sub in spec.get("substitutions", []):
+		candidates.append_array(_thing_words(str(sub.get("asked", ""))))
+	var place_words := {}
+	for type in catalogue.get("place_types", []):
+		for w in words(str(type).replace("_", " ")):
+			place_words[w] = true
+	var out := []
+	for w in candidates:
+		if out.has(w) or index.has(w) or place_words.has(w) or NOT_THINGS.has(w) or PART_WORDS.has(w) or _landmark(w) or _person(w):
+			continue
+		out.append(w)
+	return out
 
 
 ## The check's findings as problems to send back to the model ([] if none).
 static func problems(found: Dictionary) -> Array:
 	var out := []
+	var by_meaning: Dictionary = found.get("by_meaning", {})
 	for word in found["missing"]:
-		out.append("the player named a %s, but nothing in the spec builds it: add it (as a feature, a prop, or something passed on the way)" % word)
+		var which := " (the kit's %s)" % by_meaning[word] if by_meaning.has(word) else ""
+		out.append("the player named a %s%s, but nothing in the spec builds it: add it (as a feature, a prop, or something passed on the way)" % [word, which])
 	out.append_array(found["mismatched"])
 	return out
 

@@ -9,15 +9,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world)), brought forward. In this order:
 
-**1. The kit matched by meaning**
-- The word lists stay first (exact and free); a word they don't know is matched by meaning (embeddinggemma, each entry embedded as its words).
-- The matcher goes in `scripts/spec/` beside coverage, used by coverage and the substitution log.
-- A confident match's word is logged as one to add to the entry's list.
-- Saved shapes join the catalogue with their words, found the same way.
-- Before it's used: the bench mustn't lose anything (`tools/bench_history.py`); `tests/data/meaning_words.json` grows with every miss from play.
-- Why not meaning alone: the try-out got 72 of 88 (in the devlog); right and wrong matches are about as close as each other.
-
-**2. Managing the models on the graphics card** (`scripts/llm/models.gd`, the only thing that loads or unloads)
+**1. Managing the models on the graphics card** (`scripts/llm/models.gd`, the only thing that loads or unloads)
 - Knows each model (storyteller, embedder, whisper, shape-maker), its memory, and which is needed now.
 - Only unloads its own: Ollama is shared with KTBT, which uses some of the same models.
 - Never loads what won't fit: it waits, says so ("Waiting for the graphics card: something else is using 4.1 GB"), and checks again every few seconds. Narrations wait their turn meanwhile.
@@ -26,18 +18,19 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 - The tools (bench, try-outs, live tests) do the same: say so and stop on a busy card, unless told to go on.
 - Tests on a fake card.
 
-**3. Making shapes in the game**
+**2. Making shapes in the game**
 - Made for each thing that would get a stand-in, queued, one at a time, a few tries each, the best by the checks kept.
 - Only while the storyteller's idle; the models' manager swaps them over and back.
 - The status line says the story's developing ("Shaping a windmill... 20 s"); if whisper has to make room, push to talk says "type it" until it's back.
 - F1 shows each load, each ask, how long it took, what the checks said, where it went.
-- Canon: saved in the world (`user://shapes/`, with its material and words), so the same thing gets the same shape everywhere.
+- Canon: saved in the world (`user://shapes/`, with its material and words), and found by meaning as the kit's entries are (`KitMeaning`), so the same thing, in any words for it, gets the same shape everywhere.
 - Swapped in before the reveal if the place is still hidden; otherwise there next time (a stand-in never changes in front of you).
 - Each shape scaled to the stand-in's footprint, and given a painted material the storyteller picks (wood, stone, thatch, cloth, iron).
 
-**4. A fake shape-maker** (canned OBJs), so all of it is tested without a graphics card; the live model gets an opt-in test, and `tools/mesh_try.py` is its bench.
+**3. A fake shape-maker** (canned OBJs), so all of it is tested without a graphics card; the live model gets an opt-in test, and `tools/mesh_try.py` is its bench.
 
 **Facts to keep in mind**
+- Matching by meaning: the word lists first; other words looked up as "a hovel" by embeddinggemma, and only 0.52 or closer counts (the lighthouse, 0.508 to the lantern, is the nearest miss). `tests/data/meaning_words.json` and the bench grow with every miss from play.
 - LLaMA-Mesh, the 4-bit copy (`hf.co/bartowski/LLaMA-Mesh-GGUF:Q4_K_M`, about 6 GB loaded); the 6-bit copy was no better and slower.
 - The game and all its models stay under 10 GB of video memory: storyteller 5 to 6 GB, whisper and Godot about 1 GB each.
 - The shape checks (`scripts/mesh/mesh_check.gd`) catch broken shapes, not wrong ones; new verdicts by eye go in `tests/data/shapes/verdicts.json`.
@@ -47,7 +40,7 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 - **When the card's busy, wait; never squeeze in** (5 Dec): spilling into shared memory grinds the whole PC.
 
 **Questions** (recommendations)
-- **A word in the grey band** (nearest entry about 0.38 to 0.5): treat it as nothing in the kit, so a stand-in then a made shape, and log its nearest entry. A wrong piece looks worse.
+- **A word that's near an entry but not close** (under 0.52): built this way for now: nothing in the kit (a stand-in, then a made shape), logged with its nearest entry. A wrong piece looks worse. Say if near ones should be the entry instead.
 - **How many tries per shape?** Three, keeping the first that passes the checks (or the best), so usually under a minute.
 - **A narration while a shape's being made?** Stop the shape: the story comes first.
 - **Many things wanted at once** (a market's worth)? Only what the narration named, at most three a place.
@@ -65,6 +58,7 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 - "As night approached" sometimes stays at dusk.
 - The hovercraft is sometimes a journey, failing the live places test. Give that test a narration that plainly arrives.
 - "A woodcutter's clearing": things put "near the clearing" (the place itself) are turned down. Let a relation name the place.
+- Matching by meaning looks up some words that aren't things ("ahead", "crossed", "take": the end of a phrase after "a"). Harmless (none comes near), but each costs a lookup. Leave it unless it shows.
 
 **Places (M4)**
 - Places vary a lot between runs; the layout copes. Leave it unless it shows in play.
