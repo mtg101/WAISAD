@@ -45,6 +45,13 @@ const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank"
 	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot"]
 ## A journey's bridge segment is a bridge built on the way.
 const BRIDGE_ASSETS := ["bridge_stone", "bridge_wooden"]
+## What each scenery plants along the way (scripts/journey/scenery.gd's KINDS, and its cottages
+## and field hedges), so "under the trees" through woods is built: the trees are the woods.
+const SCENERY_ASSETS := {
+	"woods": ["tree_oak", "tree_pine", "bush"], "meadow": ["tree_oak", "bush", "flowers"],
+	"fields": ["tree_oak", "bush", "flowers"], "hills": ["tree_oak", "tree_pine", "rock"], "moor": ["rock", "bush"],
+	"river_bank": ["tree_oak", "bush", "flowers"], "village_edge": ["tree_oak", "bush", "flowers", "building_cottage"],
+}
 
 
 ## A word as the checks compare it: lower case and singular ("stables" -> "stable", "ponies" -> "pony").
@@ -94,7 +101,8 @@ static func mentioned(narration: String, catalogue: Dictionary) -> Array:
 	return out
 
 
-## Every asset the spec builds: its features, props, and what a journey passes.
+## Every asset the spec builds: its features, props, what a journey passes, and what its scenery
+## plants.
 static func built(spec: Dictionary) -> Dictionary:
 	var out := {}
 	var place = spec.get("place", null)
@@ -111,6 +119,9 @@ static func built(spec: Dictionary) -> Dictionary:
 					out[asset] = true
 			for asset in segment.get("passing", []):
 				out[str(asset)] = true
+			for scenery in segment.get("scenery", []):
+				for asset in SCENERY_ASSETS.get(str(scenery), []):
+					out[asset] = true
 	return out
 
 

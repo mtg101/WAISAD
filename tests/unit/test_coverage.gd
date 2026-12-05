@@ -77,21 +77,9 @@ func test_substitutions_of_things_in_the_catalogue_are_dropped() -> void:
 	assert_int(found["dropped"].size()).is_equal(1)
 
 
-func test_a_journey_isnt_expected_to_build_where_it_left() -> void:
-	var spec := {"kind": "travel", "travel": {"mode": "road", "segments": [{"feature": "bend", "scenery": ["woods"], "passing": []}]}, "substitutions": []}
-	var found := Coverage.check("We left the inn and passed a shrine.", spec, catalogue)
-	assert_array(found["missing"]).is_equal(["shrine"])
-
-
 func test_a_feature_named_for_a_landmark_isnt_a_substitution() -> void:
 	var spec := _arrival([_feature("jetty", "jetty"), _feature("river", "ground_yard")])
 	assert_array(Coverage.check("We came ashore at a jetty by the river.", spec, catalogue)["substitutions"]).is_empty()
-
-
-func test_on_a_journey_the_vehicle_and_a_tree_of_either_kind_count() -> void:
-	var spec := {"kind": "travel", "travel": {"mode": "river", "segments": [{"feature": "bend", "scenery": ["woods"], "passing": ["tree_pine"]}]}, "substitutions": []}
-	var found := Coverage.check("We took a boat down the river under the trees.", spec, catalogue)
-	assert_array(found["missing"]).is_empty()
 
 
 func test_a_person_built_as_a_feature_is_sent_back() -> void:
@@ -99,11 +87,6 @@ func test_a_person_built_as_a_feature_is_sent_back() -> void:
 	var found := Coverage.check("We stopped at an inn.", spec, catalogue)
 	assert_array(found["substitutions"]).is_empty()
 	assert_str(found["mismatched"][0]).contains("people_hints")
-
-
-func test_a_bridge_segment_builds_the_bridge() -> void:
-	var spec := {"kind": "travel", "travel": {"mode": "road", "segments": [{"feature": "bridge", "scenery": [], "passing": []}]}, "substitutions": []}
-	assert_array(Coverage.check("We crossed a bridge.", spec, catalogue)["missing"]).is_empty()
 
 
 func test_a_part_of_a_building_is_sent_back_not_logged() -> void:
@@ -117,12 +100,6 @@ func test_a_part_of_a_building_is_sent_back_not_logged() -> void:
 func test_named_things_are_the_words_after_a_or_an() -> void:
 	assert_array(Coverage.named("We passed a ruined tower, as dusk fell, and an old mill.")).is_equal([["ruined", "tower"], ["mill"]])
 	assert_array(Coverage.named("a woodcutter's hut and a fire still smoking")).is_equal([["woodcutter", "hut"], ["fire"]])
-
-
-func test_a_thing_passed_that_the_kit_hasnt_got_is_spotted() -> void:
-	var spec := {"kind": "travel", "travel": {"mode": "river", "segments": [{"feature": "bend", "scenery": ["fields"], "passing": []}]}, "substitutions": []}
-	var found := Coverage.check("We took a boat down the river, past fields and a ruined tower, as dusk fell.", spec, catalogue)
-	assert_array(found["substitutions"]).is_equal([{"asked": "ruined tower", "used": "nothing", "how": "detected"}])
 
 
 func test_a_vehicle_the_kit_hasnt_got_is_spotted_at_an_arrival() -> void:

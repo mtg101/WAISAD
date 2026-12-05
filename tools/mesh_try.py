@@ -32,8 +32,10 @@ QUIET_MB = 3500
 # Things the kit hasn't got (the substitution log's and the plan's), and two it has, to compare.
 # Llama 3.1's chat format, written out: Ollama takes the community copy's template for Llama
 # Guard's (a safety checker), so every request came back "Unsafe. S2, S11, S12". Sent raw instead.
-PROMPT = ("<|start_header_id|>user<|end_header_id|>\n\nCreate a 3D model of {thing}.<|eot_id|>"
+PROMPT = ("<|start_header_id|>user<|end_header_id|>\n\n{ask}<|eot_id|>"
           "<|start_header_id|>assistant<|end_header_id|>\n\n")
+# How the thing is asked for: the first try's words, or the LLaMA-Mesh paper's.
+WORDINGS = {"plain": "Create a 3D model of {thing}.", "paper": "Create a low poly 3D model of {thing}."}
 THINGS = ["a windmill", "a gallows", "a hay cart", "a scarecrow", "a beehive", "a signpost",
           "a rowing boat", "a wooden barrel", "a stone well", "a lantern"]
 
@@ -101,6 +103,7 @@ def main():
     ap.add_argument("--alongside", action="store_true", help="keep the storyteller loaded as well")
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--temperature", type=float, default=0.9, help="lower is calmer, less adventurous")
+    ap.add_argument("--wording", choices=list(WORDINGS), default="plain", help="how the thing is asked for")
     ap.add_argument("--out", default=str(ROOT / "reports" / "mesh_try"))
     ap.add_argument("--no-sheet", action="store_true", help="don't make the picture")
     ap.add_argument("--anyway", action="store_true", help="go on even if the graphics card is busy")
@@ -140,7 +143,7 @@ def main():
                 try:
                     reply = post("/api/generate", {
                         "model": args.model,
-                        "prompt": PROMPT.format(thing=thing),
+                        "prompt": PROMPT.format(ask=WORDINGS[args.wording].format(thing=thing)),
                         "raw": True,
                         "stream": False,
                         "keep_alive": "10m",
@@ -178,7 +181,7 @@ def main():
     unload(args.model)
     made = [r for r in runs if r["faces"]]
     summary = {
-        "model": args.model, "temperature": args.temperature, "alongside": args.alongside, "memory_before_mb": before,
+        "model": args.model, "temperature": args.temperature, "wording": args.wording, "alongside": args.alongside, "memory_before_mb": before,
         "peak_mb": max((r["peak_mb"] for r in runs), default=-1),
         "median_seconds": sorted(r["seconds"] for r in runs)[len(runs) // 2] if runs else 0,
         "made": len(made), "asked": len(runs), "runs": runs,

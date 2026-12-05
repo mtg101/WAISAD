@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## The shape checks, held to the eye: over the 17 shapes from M9's first try-out
+## The shape checks, held to the eye: over the 46 shapes from M9's two try-outs
 ## (tests/data/shapes, verdicts.json), they never turn down one judged good, and they catch the
 ## broken bad ones (hanging bits, a flat sheet, the model looping). Sound shapes of the wrong thing
 ## pass: that's beyond geometry, and these tests say so rather than pretend. And small made-up
@@ -41,7 +41,7 @@ func test_the_broken_bad_ones_are_caught() -> void:
 
 
 func test_the_checks_agree_with_the_eye_as_often_as_they_did() -> void:
-	# What the checks managed when they were set (5 Dec 2026): 4 of the 11 bad caught, 1 of the 5
+	# What the checks managed when last set (5 Dec 2026, both runs): 8 of the 26 bad caught, 1 of the 17
 	# far turned down. Better is welcome; worse means a check got looser or stricter by mistake.
 	var verdicts := _verdicts()
 	var caught := 0
@@ -50,7 +50,7 @@ func test_the_checks_agree_with_the_eye_as_often_as_they_did() -> void:
 		var failed := not _problems(shape).is_empty()
 		caught += int(failed and verdicts[shape] == "bad")
 		far_turned_down += int(failed and verdicts[shape] == "far")
-	assert_int(caught).is_greater_equal(4)
+	assert_int(caught).is_greater_equal(8)
 	assert_int(far_turned_down).is_less_equal(1)
 
 

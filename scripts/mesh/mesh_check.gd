@@ -11,8 +11,9 @@ extends RefCounted
 
 ## How much of a shape may be the same face again (the model looping).
 const MOST_REPEATED := 0.2
-## How thin a shape may be: its thinnest side over its biggest (a slab is thinner).
-const THINNEST := 0.12
+## How thin a shape may be: its thinnest side over its biggest. Only a true sheet is thinner: a
+## signpost (a post and arms in one plane) is about 0.02, and was judged good.
+const THINNEST := 0.01
 ## How many faces a shape may have, at least and at most.
 const FEWEST_FACES := 24
 const MOST_FACES := 1500

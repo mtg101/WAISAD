@@ -1,5 +1,5 @@
 {
-  "about": "LLaMA-Mesh's shapes from M9's first try-out (4-bit, temperature 0.9), judged by eye close up in the painted look: good (looks like the thing close up), far (only passes from a distance), bad (doesn't look like it). mesh_check.gd's measures are tested against these.",
+  "about": "LLaMA-Mesh's shapes from M9's try-outs, judged by eye close up in the painted look: good (looks like the thing close up), far (only passes from a distance), bad (doesn't look like it). The first run: 4-bit copy, temperature 0.9, 'Create a 3D model of ...'. q6_: the second, 6-bit copy, temperature 0.6, 'Create a low poly 3D model of ...'. mesh_check.gd's measures are tested against these.",
   "verdicts": {
     "windmill_1": "bad",
     "gallows_1": "bad",
@@ -17,6 +17,35 @@
     "stone_well_1": "far",
     "stone_well_2": "bad",
     "lantern_1": "far",
-    "lantern_2": "bad"
+    "lantern_2": "bad",
+    "q6_windmill_1": "bad",
+    "q6_windmill_2": "bad",
+    "q6_windmill_3": "bad",
+    "q6_gallows_1": "bad",
+    "q6_gallows_2": "far",
+    "q6_gallows_3": "bad",
+    "q6_hay_cart_1": "far",
+    "q6_hay_cart_2": "bad",
+    "q6_hay_cart_3": "far",
+    "q6_scarecrow_1": "bad",
+    "q6_scarecrow_2": "bad",
+    "q6_scarecrow_3": "far",
+    "q6_beehive_2": "far",
+    "q6_beehive_3": "bad",
+    "q6_signpost_1": "good",
+    "q6_signpost_2": "bad",
+    "q6_signpost_3": "bad",
+    "q6_rowing_boat_1": "far",
+    "q6_rowing_boat_2": "bad",
+    "q6_rowing_boat_3": "far",
+    "q6_wooden_barrel_1": "bad",
+    "q6_wooden_barrel_2": "far",
+    "q6_wooden_barrel_3": "far",
+    "q6_stone_well_1": "far",
+    "q6_stone_well_2": "bad",
+    "q6_stone_well_3": "bad",
+    "q6_lantern_1": "far",
+    "q6_lantern_2": "bad",
+    "q6_lantern_3": "far"
   }
 }
