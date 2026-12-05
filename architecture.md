@@ -93,12 +93,20 @@ A journey has `travel` instead of `place` and `twist`:
 
 ## The catalogue and the kit
 
-- **`assets/catalogue.json`**: the place types, and every asset the model may use: `id`, `kind` (building, ground, structure, prop, foliage), `description` (what the model reads), `words` (what players call it, for coverage) and `suits` (which place types). It's still the M0 stub (24 made-up assets); M2 replaces it with one backed by real models.
+- **`assets/catalogue.json`**: the place types, and every thing the model may use (29): `id`, `kind` (building, ground, structure, prop, foliage), `description` (what the model reads), `words` (what players call it, for coverage), `suits` (which place types) and `build` (how to make it: below). The ids from M0's stub were kept, so fixtures and benches stay comparable.
 - **`assets/kit/`**: the 3D models. Quaternius's free (CC0) Medieval Village, Fantasy Props and Stylized Nature MegaKits, glTF only, in `assets/kit/quaternius/<pack>/`, each with its `LICENSE.txt`. Models and textures are Git LFS files. Every pack is credited in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
-## Building from parts (started in M2)
+## Building things (M2)
 
-`scripts/build/house.gd` builds a house from a recipe: its size in walls (2 m each), storeys (3 m each), wall styles (plaster, timber-framed, brick; the upper floors can differ), which front wall has the door, windows, the roof model, gable ends and a chimney. It places the kit's walls, corner posts, door, windows and roof, with the front facing +z and the origin in the middle of the footprint. The sketch scene `scenes/sketch/inn_at_dusk.tscn` uses it to build the inn narration's place by hand, and `tools/shot.py` screenshots a scene (it opens a window for a moment: rendering doesn't work headless).
+`scripts/build/builder.gd` makes the 3D thing for a catalogue entry from its `build`:
+- `{"model": "village/Prop_Wagon"}`: one kit model, named by pack (`village/`, `props/`, `nature/`) and file;
+- `{"model": [...]}`: one of several variants, picked by the seed (the trees, bushes, barrels);
+- `{"recipe": "well"}`: a recipe in `assets/recipes/<name>.json`, either a **house** or **parts**;
+- `"stand_in": "..."`: built from something close until a proper model exists (the carriage, the rowing boat).
+
+A **parts** recipe places kit pieces, turned, tilted and scaled, plus lights: the well is four low stone walls, two posts, a small tiled roof and a bucket; the campfire is a ring of pebbles round three leaning logs, lit. `Builder.problems()` checks every entry can be built, and a test runs it.
+
+`scripts/build/house.gd` builds a **house** recipe: its size in walls (2 m each), storeys (3 m each), wall styles (plaster, timber-framed, brick; the upper floors can differ), which front wall has the door, windows, the roof model, gable ends and a chimney. It places the kit's walls, corner posts, door, windows and roof, with the front facing +z and the origin in the middle of the footprint. The sketch scenes use these: `inn_at_dusk.tscn` builds the inn narration's place by hand, and `catalogue_grid.tscn` builds every catalogue entry in a grid (`--view=big` or `small`). `tools/shot.py` screenshots a scene (it opens a window for a moment: rendering doesn't work headless).
 
 ## Where things are
 
@@ -108,15 +116,16 @@ addons/gdUnit4/          # third-party: the test framework (plain git, not LFS)
 assets/
   catalogue.json         # what the model can build from
   kit/quaternius/        # the 3D kit (Git LFS)
+  recipes/               # how to build things the kit hasn't got whole: houses and parts
 scenes/console.tscn      # the narration console (the main scene for now)
-scenes/sketch/           # hand-built scenes for looking at the kit (the inn at dusk)
+scenes/sketch/           # scenes for looking at the kit: the inn at dusk, the catalogue grid
 scripts/
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
   spec/                  # schema, schema check, rules, repair, coverage, catalogue, substitution log
   bench/                 # the prompt bench (run by tools/bench.py)
-  build/                 # building from parts: house.gd (houses from recipes)
+  build/                 # builder.gd (a catalogue entry's 3D thing), house.gd (houses from recipes)
   sketch/                # the sketch scenes' scripts
   util/                  # seeded RNG, run log, vectors
 data/

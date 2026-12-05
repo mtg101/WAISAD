@@ -16,6 +16,20 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M2 done, everything can be built
+
+![Every building, structure and patch of ground in the catalogue](media/2026-12-05-catalogue-big.webp)
+![Every prop and plant in the catalogue](media/2026-12-05-catalogue-small.webp)
+
+Everything the model can choose from can now be built in 3D. That's M2's finish line: a grid of every catalogue item, with nothing missing.
+
+- **Three ways to build a thing.** A single kit model (a barrel), one of several picked by the seed (five oaks, five pines), or a recipe. Recipes are houses (the six buildings: inn, stable, cottage, mill, chapel, hut) or parts.
+- **Parts are where "said and done" starts.** The free kit had no well, campfire, shrine, signpost, jetty or bridges, so they're made from other pieces. The well is four stone walls shrunk to knee height, two posts, a little tiled roof and a bucket. The campfire is a ring of pebbles round three leaning posts, with a warm light. The shrine is a post with a small roofed box and candles at its foot.
+- **Stand-ins, marked as such:** the carriage is a farm wagon, and the rowing boat is a plank box. A real boat and horses would need more packs. Decided: the free packs are enough for the proof of concept.
+- **The model got five more things to choose from:** barrels, crates, benches, rocks and wild flowers. The bench held at 89% and got quicker (median 2.0 s, worst 5.8 s).
+
+**Next:** M3, the painterly look: one shader over everything, and the weather and time of day.
+
 ## 2026-12-05: M2, the first picture
 
 ![The inn at dusk, built by hand from the Quaternius kit](media/2026-12-05-inn-at-dusk.webp)

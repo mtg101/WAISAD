@@ -1,0 +1,20 @@
+{
+  "type": "parts",
+  "note": "A stone bridge 8 m long along z, with parapets, on stone piers at each end.",
+  "parts": [
+    {"model": "village/Floor_UnevenBrick", "at": [0, 1.6, -3]},
+    {"model": "village/Floor_UnevenBrick", "at": [0, 1.6, -1]},
+    {"model": "village/Floor_UnevenBrick", "at": [0, 1.6, 1]},
+    {"model": "village/Floor_UnevenBrick", "at": [0, 1.6, 3]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [1.0, 1.6, -3], "turn": 90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [1.0, 1.6, -1], "turn": 90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [1.0, 1.6, 1], "turn": 90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [1.0, 1.6, 3], "turn": 90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [-1.0, 1.6, -3], "turn": -90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [-1.0, 1.6, -1], "turn": -90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [-1.0, 1.6, 1], "turn": -90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [-1.0, 1.6, 3], "turn": -90, "scale": [1, 0.18, 0.8]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [0, -0.1, 4.2], "turn": 0, "scale": [1.05, 0.55, 3]},
+    {"model": "village/Wall_UnevenBrick_Straight", "at": [0, -0.1, -4.2], "turn": 180, "scale": [1.05, 0.55, 3]}
+  ]
+}

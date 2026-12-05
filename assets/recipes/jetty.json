@@ -1,0 +1,18 @@
+{
+  "type": "parts",
+  "note": "A plank jetty on posts, running out along +z from the bank, with a mooring rope.",
+  "parts": [
+    {"model": "village/Floor_WoodDark", "at": [0, 0.5, 1]},
+    {"model": "village/Floor_WoodDark", "at": [0, 0.5, 3]},
+    {"model": "village/Floor_WoodDark", "at": [0, 0.5, 5]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.95, -0.4, 0], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.95, -0.4, 2], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.95, -0.4, 4], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.95, -0.4, 6], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.95, -0.4, 0], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.95, -0.4, 2], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.95, -0.4, 4], "scale": [1, 0.3, 1]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.95, -0.4, 6], "scale": [1, 0.3, 1]},
+    {"model": "props/Rope_1", "at": [0.6, 0.52, 5.5]}
+  ]
+}

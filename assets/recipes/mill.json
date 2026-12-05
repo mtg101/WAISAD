@@ -1,0 +1,16 @@
+{
+  "type": "house",
+  "note": "Two storeys, brick and plaster. No waterwheel in the free kit yet.",
+  "size": [
+    2,
+    3
+  ],
+  "storeys": 2,
+  "walls": "brick",
+  "upper": "plaster",
+  "door": 0,
+  "windows": true,
+  "roof": "Roof_RoundTiles_4x6",
+  "gable": "Roof_Front_Brick4",
+  "chimney": false
+}

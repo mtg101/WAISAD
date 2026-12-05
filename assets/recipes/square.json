@@ -1,0 +1,15 @@
+{
+  "type": "parts",
+  "note": "A 6 m square of stone slabs.",
+  "parts": [
+    {"model": "nature/RockPath_Square_Wide", "at": [-2, 0, -2]},
+    {"model": "nature/RockPath_Square_Wide", "at": [-2, 0, 0]},
+    {"model": "nature/RockPath_Square_Wide", "at": [-2, 0, 2]},
+    {"model": "nature/RockPath_Square_Wide", "at": [0, 0, -2]},
+    {"model": "nature/RockPath_Square_Wide", "at": [0, 0, 0]},
+    {"model": "nature/RockPath_Square_Wide", "at": [0, 0, 2]},
+    {"model": "nature/RockPath_Square_Wide", "at": [2, 0, -2]},
+    {"model": "nature/RockPath_Square_Wide", "at": [2, 0, 0]},
+    {"model": "nature/RockPath_Square_Wide", "at": [2, 0, 2]}
+  ]
+}

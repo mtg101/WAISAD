@@ -1,0 +1,16 @@
+{
+  "type": "house",
+  "note": "Two storeys, brick below and timber-framed above, the door in the middle of the front.",
+  "size": [
+    3,
+    4
+  ],
+  "storeys": 2,
+  "walls": "brick",
+  "upper": "woodgrid",
+  "door": 1,
+  "windows": true,
+  "roof": "Roof_RoundTiles_6x8",
+  "gable": "Roof_Front_Brick6",
+  "chimney": true
+}

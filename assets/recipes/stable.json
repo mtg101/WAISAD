@@ -1,0 +1,15 @@
+{
+  "type": "house",
+  "note": "One storey, timber-framed, no windows.",
+  "size": [
+    2,
+    3
+  ],
+  "storeys": 1,
+  "walls": "woodgrid",
+  "door": 0,
+  "windows": false,
+  "roof": "Roof_RoundTiles_4x6",
+  "gable": "Roof_Front_Brick4",
+  "chimney": false
+}

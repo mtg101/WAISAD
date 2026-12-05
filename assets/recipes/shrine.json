@@ -1,0 +1,13 @@
+{
+  "type": "parts",
+  "note": "A wayside shrine: a post with a little roofed box, candles at its foot.",
+  "parts": [
+    {"model": "village/Corner_Exterior_Wood", "at": [0, 0, 0], "scale": [1.5, 0.45, 1.5]},
+    {"model": "village/Prop_Crate", "at": [0, 1.35, 0], "scale": [0.5, 0.55, 0.4]},
+    {"model": "village/Roof_RoundTiles_4x4", "at": [0, 1.93, 0], "scale": 0.18},
+    {"model": "props/CandleStick_Triple", "at": [0, 0, 0.4]}
+  ],
+  "lights": [
+    {"at": [0, 0.5, 0.5], "color": [1.0, 0.75, 0.45], "energy": 1.2, "range": 3.0}
+  ]
+}

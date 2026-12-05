@@ -1,0 +1,24 @@
+{
+  "type": "parts",
+  "note": "A plank bridge 8 m long along z, rails each side, on posts.",
+  "parts": [
+    {"model": "village/Floor_WoodLight", "at": [0, 1.2, -3]},
+    {"model": "village/Floor_WoodLight", "at": [0, 1.2, -1]},
+    {"model": "village/Floor_WoodLight", "at": [0, 1.2, 1]},
+    {"model": "village/Floor_WoodLight", "at": [0, 1.2, 3]},
+    {"model": "village/Prop_WoodenFence_Single", "at": [-1.0, 1.2, -3], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [-1.0, 1.2, -1], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [-1.0, 1.2, 1], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [-1.0, 1.2, 3], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [1.0, 1.2, -3], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [1.0, 1.2, -1], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [1.0, 1.2, 1], "turn": 90},
+    {"model": "village/Prop_WoodenFence_Single", "at": [1.0, 1.2, 3], "turn": 90},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.9, -0.15, -4], "scale": [1.2, 0.45, 1.2]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.9, -0.15, 0], "scale": [1.2, 0.45, 1.2]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.9, -0.15, 4], "scale": [1.2, 0.45, 1.2]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.9, -0.15, -4], "scale": [1.2, 0.45, 1.2]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.9, -0.15, 0], "scale": [1.2, 0.45, 1.2]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.9, -0.15, 4], "scale": [1.2, 0.45, 1.2]}
+  ]
+}

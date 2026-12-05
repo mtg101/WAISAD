@@ -8,7 +8,7 @@ The first goal is a **proof of concept**, and it asks one question:
 
 Everything in the PoC serves that question. If the answer is no, stop and find out why before building more (see the [Gate](#gate-is-the-reveal-any-good)).
 
-**Done so far:** M0 (a narration console with the live model, 4 Dec) and M1 (checking specs against the player's words, retries, keyword fallback, the bench, 5 Dec). The setting and kit are chosen, and the kit is imported.
+**Done so far:** M0 (a narration console with the live model, 4 Dec), M1 (checking specs against the player's words, retries, keyword fallback, the bench, 5 Dec) and M2 (the Quaternius kit, the setting, a catalogue where everything can be built, from a model or a recipe of parts, 5 Dec).
 
 ## Scope of the proof of concept
 
@@ -26,32 +26,25 @@ Everything in the PoC serves that question. If the answer is no, stop and find o
 **Out (for now)**
 People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
 
-## Next: M2, kit and catalogue
-
-The kit is in (Quaternius's free Medieval Village, Fantasy Props and Stylized Nature MegaKits, 338 models), the setting is in the prompt, and the inn at dusk has been built by hand from it (see the devlog). Still to do:
-
-- **Missing pieces:** the free tiers have no well, bridges, jetty, boat, shrine, campfire, carriage (only a farm wagon) or horses. Fill them from other Quaternius packs first, then other CC0 models that look right, then parts (a well is stone, a bucket and a little roof).
-- **House recipes:** `scripts/build/house.gd` builds a house from a recipe (size, storeys, wall styles, door, roof, gables, chimney). Still to do: recipes for each building the catalogue offers (inn, cottage, stable, mill, chapel, hut), and some variety (overhangs, balconies, shutters, dormers) so places don't look copy-pasted.
-- **The real catalogue:** replace the stub `catalogue.json` with one backed by the kit: id, description, words, kind, footprint, door/front direction, snap points, which place types it suits. Map the stub ids to real ones, rerun the bench and refresh the fixtures.
-- **A check** that every catalogue entry resolves to a real model or recipe (every model already loads: `tests/data/test_kit.gd`).
-- **Done when:** a debug scene spawns every catalogue item (and recipe) in a grid with no errors, and the bench is no worse than `m1-repair`.
-
-## Then
+## Next: M3, painterly look
 
 Each milestone ends with something you can run and a "done when" check.
 
-### M3: Painterly look
 - One shared material/shader (soft lighting, gentle ramp, no outlines) and one post-process pass (haze, slight colour grade, soft bloom).
 - Painted skybox; wind sway on foliage.
 - Weather (clear/rain/fog) and time of day (day/dusk/night) as parameters with smooth transitions.
 - The console can drive weather and time from narration ("dusk, and the rain starts"), so the LLM controls the first thing you see change.
-- **Done when:** the M2 grid scene looks of a piece in all 9 weather × time combinations (screenshots saved for comparison).
+- **Done when:** the M2 grid scene (`scenes/sketch/catalogue_grid.tscn`) and the inn at dusk look of a piece in all 9 weather × time combinations (screenshots saved for comparison, with `tools/shot.py`).
+
+## Then
 
 ### M4: Layout and build (places)
 - Terrain patch per place; road or river path through it.
 - Plot generation; place buildings by scoring relation constraints (`faces`, `beside`, `near`, `on`, `behind`, `across`, `along`).
 - Rule-based scatter for props and foliage.
-- Kit assembly: houses from their recipes, doors face the road, lanterns, window glow at night, chimney smoke.
+- Each catalogue thing's footprint and front, worked out from its built bounds (houses face +z), for placing.
+- Kit assembly: houses from their recipes, doors face the road, lanterns on walls, window glow at night, chimney smoke.
+- Variety, so places don't look copy-pasted: several recipes per building (sizes, overhangs, balconies, shutters, dormers), picked by seed like the trees' variants.
 - Slow-turn camera rig.
 - Built from live narration in the console as well as from fixtures.
 - **Done when:** each of the four place types builds from narration typed live, and from its fixture with the same seed → identical result (checked by comparing logged placements).
@@ -81,6 +74,11 @@ Each milestone ends with something you can run and a "done when" check.
 Play it with a few people. Watch for: did they smile at the corner, did they notice the implied detail and the twist, did any detail they wrote go missing? If it feels flat, look at timing, the build animation, how much of their words came back, and the art before adding anything else.
 
 ## Issues
+
+**Kit gaps** (things parts can't make well). **Decided (5 Dec):** the three free packs are enough for the proof of concept, and stand-ins do for these. More packs only after the PoC, if they matter.
+- **A rowing boat:** a plank box stands in. Quaternius's older LowPoly Ship Pack may have one.
+- **A carriage and horses:** the farm wagon stands in for the carriage. Quaternius's animal packs have horses.
+- **A waterwheel for the mill, a bell for the chapel:** not in the free kits; could be made from parts.
 
 From the bench (details and recommendations in [llm-tuning.md](llm-tuning.md#open)):
 - Substitutions on journeys go undeclared (a ruined tower passed; a hovercraft). For M5.

@@ -5,6 +5,7 @@ scripts/sketch/inn_at_dusk.gd).
 
     python tools/shot.py                                   # the inn at dusk
     python tools/shot.py res://scenes/sketch/inn_at_dusk.tscn --out reports/shots/inn.png
+    python tools/shot.py res://scenes/sketch/catalogue_grid.tscn --view=small   # extra args go to the scene
 
 Needs a real window (rendering doesn't work headless), so it flashes up briefly.
 """
@@ -31,7 +32,7 @@ def main():
     ap.add_argument("scene", nargs="?", default="res://scenes/sketch/inn_at_dusk.tscn")
     ap.add_argument("--out", default=None, help="where to save the PNG (default reports/shots/<scene>.png)")
     ap.add_argument("--size", default="1600x900")
-    args = ap.parse_args()
+    args, extra = ap.parse_known_args()  # anything else (e.g. --view=small) goes to the scene
     out = Path(args.out) if args.out else ROOT / "reports" / "shots" / (Path(args.scene).stem + ".png")
     out = out if out.is_absolute() else ROOT / out
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -39,7 +40,7 @@ def main():
     exe = godot()
     subprocess.run([exe, "--headless", "--path", str(ROOT), "--import"], capture_output=True)
     done = subprocess.run([exe, "--path", str(ROOT), "--resolution", args.size, args.scene, "--",
-                           "--shot=" + out.as_posix()], capture_output=True, text=True, timeout=180)
+                           "--shot=" + out.as_posix()] + extra, capture_output=True, text=True, timeout=180)
     if not out.exists():
         print(done.stdout[-2000:], done.stderr[-2000:])
         sys.exit("No screenshot was saved.")

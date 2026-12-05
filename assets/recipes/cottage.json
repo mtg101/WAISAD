@@ -1,0 +1,15 @@
+{
+  "type": "house",
+  "note": "One storey, plaster, a chimney.",
+  "size": [
+    2,
+    2
+  ],
+  "storeys": 1,
+  "walls": "plaster",
+  "door": 0,
+  "windows": true,
+  "roof": "Roof_RoundTiles_4x4",
+  "gable": "Roof_Front_Brick4",
+  "chimney": true
+}

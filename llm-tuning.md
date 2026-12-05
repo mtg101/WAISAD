@@ -11,13 +11,13 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
-Bench `m2-setting` (5 Dec, 42 runs): every reply schema-valid with no keyword fallbacks; **89%** of expectations met (84% before M1's tuning; runs vary by 88 to 91%). Median **2.1 s**, worst **6.4 s** with retries; 16 of 42 retried. Implied detail 24/25, twist 25/25, weather 9/9, travel mode 9/9. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
+Bench `m2-catalogue` (5 Dec, 42 runs, the real catalogue of 29 things): every reply schema-valid with no keyword fallbacks; **89%** of expectations met (84% before M1's tuning; runs vary by 88 to 91%). Median **2.0 s**, worst **5.8 s** with retries; 15 of 42 retried. Implied detail 24/25, twist 25/25, weather 9/9, travel mode 9/9. Before that, M0: the inn in about 3 s once the model's loaded (about 13 s for the first load).
 
 ## Open
 
 - **Substitutions on journeys go undeclared** ("asked", 8 of 12 since the setting line; 4 to 5 before). "A ruined tower" passed on the river is echoed but never declared, and a hovercraft (rightly not built at a jetty) isn't logged. Coverage only sees feature ids, and a journey has none. **Recommendation:** in M5, check the echo too: an echoed phrase whose words the catalogue doesn't know becomes a detected substitution, if that doesn't make too much noise.
 - **"The road ran down to the river, where a stone bridge crossed beside a mill"** comes back as a journey past a bridge and a mill (0 of 3). It's a fair reading. **Recommendation:** leave it: M5's reveal will show a journey, and the player's next line can stop there.
-- **"As night approached"** sometimes stays at dusk (1 to 2 of 3).
+- **Staying at dusk:** "as night approached" sometimes stays at dusk (1 to 2 of 3), and "inn_for_the_night" missed its time all 3 times with the bigger catalogue.
 - **The station is logged as "platform"**, since the model names the feature for the platform. It's caught every time; the word is just different.
 - **The inn still retries for something** about half the time (about 5 s instead of 3).
 

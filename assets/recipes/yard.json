@@ -1,0 +1,15 @@
+{
+  "type": "parts",
+  "note": "A 6 m square of cobbles.",
+  "parts": [
+    {"model": "village/Floor_UnevenBrick", "at": [-2, 0.02, -2]},
+    {"model": "village/Floor_UnevenBrick", "at": [-2, 0.02, 0]},
+    {"model": "village/Floor_UnevenBrick", "at": [-2, 0.02, 2]},
+    {"model": "village/Floor_UnevenBrick", "at": [0, 0.02, -2]},
+    {"model": "village/Floor_UnevenBrick", "at": [0, 0.02, 0]},
+    {"model": "village/Floor_UnevenBrick", "at": [0, 0.02, 2]},
+    {"model": "village/Floor_UnevenBrick", "at": [2, 0.02, -2]},
+    {"model": "village/Floor_UnevenBrick", "at": [2, 0.02, 0]},
+    {"model": "village/Floor_UnevenBrick", "at": [2, 0.02, 2]}
+  ]
+}

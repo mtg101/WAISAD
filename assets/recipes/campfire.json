@@ -1,0 +1,13 @@
+{
+  "type": "parts",
+  "note": "A ring of stones round three leaning logs, lit. (Flames come with M3.)",
+  "parts": [
+    {"ring": "nature/Pebble_Round_1", "count": 9, "radius": 0.6, "scale": 1.6},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.0, 0, 0.3], "tilt": [-30, 0, 0], "scale": [1.4, 0.3, 1.4]},
+    {"model": "village/Corner_Exterior_Wood", "at": [0.26, 0, -0.15], "tilt": [-30, 120, 0], "scale": [1.4, 0.3, 1.4]},
+    {"model": "village/Corner_Exterior_Wood", "at": [-0.26, 0, -0.15], "tilt": [-30, 240, 0], "scale": [1.4, 0.3, 1.4]}
+  ],
+  "lights": [
+    {"at": [0, 0.5, 0], "color": [1.0, 0.55, 0.25], "energy": 3.0, "range": 6.0}
+  ]
+}

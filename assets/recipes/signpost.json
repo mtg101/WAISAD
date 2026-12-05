@@ -1,0 +1,9 @@
+{
+  "type": "parts",
+  "note": "A post with two pointing boards.",
+  "parts": [
+    {"model": "village/Corner_Exterior_Wood", "at": [0, 0, 0], "scale": [1, 0.65, 1]},
+    {"model": "village/Floor_WoodLight", "at": [0.35, 1.75, 0.13], "tilt": [90, 0, 0], "scale": [0.4, 1, 0.12]},
+    {"model": "village/Floor_WoodLight", "at": [-0.3, 1.45, 0.13], "tilt": [90, 25, 0], "scale": [0.4, 1, 0.12]}
+  ]
+}

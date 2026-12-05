@@ -1,0 +1,16 @@
+{
+  "type": "house",
+  "note": "Two storeys of brick, long. No bell in the free kit yet.",
+  "size": [
+    2,
+    4
+  ],
+  "storeys": 2,
+  "walls": "brick",
+  "upper": "brick",
+  "door": 0,
+  "windows": true,
+  "roof": "Roof_RoundTiles_4x8",
+  "gable": "Roof_Front_Brick4",
+  "chimney": false
+}

@@ -8,7 +8,7 @@ Your words decide **what** is there. The world decides **what's going on** there
 
 ## Status
 
-**M1 done** (5 Dec 2026): a narration console that turns typed narration into a world spec with the local LLM. Each spec is checked against the schema, the rules and the player's own words, retried once with what was wrong, and falls back to a keyword spec if it still doesn't fit. A bench scores the prompt on 14 test narrations. No 3D yet. The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
+**M2 done** (5 Dec 2026): a narration console turns typed narration into a world spec with the local LLM, checked against the schema, the rules and the player's own words (M0, M1). Everything the model can choose from can now be built in 3D from the Quaternius kit, from a model or a recipe of parts (M2). Next: the painterly look (M3), then building whole places from narration (M4). The first goal is a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good?
 
 ## How it works
 
