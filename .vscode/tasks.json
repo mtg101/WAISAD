@@ -9,7 +9,7 @@
             "label": "Import assets",
             "type": "process",
             "command": "cmd.exe",
-            "args": ["/c", "tools\import.bat", "--no-pause"],
+            "args": ["/c", "tools\\import.bat", "--no-pause"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": [],
             "presentation": { "reveal": "silent" }
@@ -40,7 +40,7 @@
             "dependsOn": "Import assets",
             "type": "process",
             "command": "cmd.exe",
-            "args": ["/c", "for /f \"usebackq delims=\" %G in (\"tools\godot_path.txt\") do \"%~G\" --path ."],
+            "args": ["/c", "tools\\play.bat"],
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": []
         }

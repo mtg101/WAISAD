@@ -197,6 +197,11 @@ Each milestone ends with something you can run and a "done when" check.
 - Timeout and fallback: on failure or slowness, retry once, then fall back to a rule-based spec from keywords so the world never stalls.
 - The console shows the echo check: which of the player's words made it into the spec, and what was substituted.
 - `tools/file_asset_requests` turns substitutions into `asset-wanted` issues (see [GitHub extras](#github-extras)).
+- **Found in the first play in the console (5 Dec, `llama3.1:8b`):** three narrations (the inn twice, then "The train pulls into a station, where the secret contact is waiting."), each about 3 s, schema-valid on the first try, the right kind every time, the world's time and weather carried over, and good small twists. To fix:
+  1. **No implied detail** in either inn (the rule check flagged both): just the inn and a lantern, with no stables or yard. Ollama writes keys alphabetically, so within `place` the model writes `features` before `type`: it sets out buildings before deciding what kind of place it is. Try reordering through key names, or a required implied-detail field written before the features.
+  2. **Silent substitutions:** with no station in the catalogue, the model built a feature called `station` from `building_stable`, called the place an "inn", and logged no substitution. Catch it with embeddings: compare each feature's id with its asset's description, and log a substitution when they don't match ("`station` built from `building_stable`").
+  3. **Echoed details not built:** "carriage pulled into inn" was echoed, but no carriage was built (and `carriage` is in the catalogue). The echo check should match each echoed detail to something built or substituted, and send the misses back to the model on the retry.
+  4. **Small slips:** two innkeepers instead of one; "male" and "female" added as traits unasked; a twist mentioning crates that don't exist (a twist should only use what's built, or add it).
 - **Done when:** every test narration gives a valid spec (directly or via substitution/fallback), median and worst latency are recorded, and the fixtures pass in tests.
 
 ### M2 — Kit and catalogue
