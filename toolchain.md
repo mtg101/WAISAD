@@ -1,0 +1,43 @@
+# WAISAD: Toolchain
+
+The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and GitHub are configured. Testing is in [tests.md](tests.md).
+
+| Tool | What it's for | Version |
+|---|---|---|
+| Godot | Engine and editor (GDScript) | 4.7.2, **standard** build (not .NET) |
+| Ollama | Runs the local models over HTTP (127.0.0.1:11434) | Latest |
+| `llama3.1:8b` | Turns narration into a spec | through Ollama |
+| `embeddinggemma` | Embeddings (matching by meaning) | through Ollama |
+| Python | Tools: tests, bench, LFS check, asset requests | 3.12+, with a `.venv` for gdtoolkit |
+| gdtoolkit | `gdlint` | pinned in `tools/requirements.txt` (Dependabot keeps it current) |
+| Git and Git LFS | Version control; LFS for models, textures and other big files | Git LFS 3.x |
+| GitHub CLI (`gh`) | Dependabot merges, asset-wanted issues, reading runs | `C:\Program Files\GitHub CLI\gh.exe` |
+| VS Code | Editing, tasks, F5 to play | with the Godot Tools extension |
+
+## Setting up
+
+1. **Godot:** install 4.7.2 (standard) and put the full path of its console `.exe` in `tools/godot_path.txt` (one line; this PC's own, not in git).
+2. **Ollama:** install it, then `ollama pull llama3.1:8b` and `ollama pull embeddinggemma`.
+3. **Python tools:** `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
+4. **Git LFS:** `git lfs install` once, before cloning (or `git lfs pull` after), so the models arrive as real files, not pointers.
+5. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays (the narration console for now), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
+
+Assets are imported automatically before tests and play (`tools/import.bat`, run by `run_tests.py`, the VS Code tasks and F5): nobody opens the editor just to import.
+
+## The repo
+
+- **`.gitignore`:** `.godot/`, `logs/`, `reports/`, `cache/`, `build/`, `.venv/`, `tools/godot_path.txt`, gdUnit4's runner config, and `.vscode/` apart from the shared tasks, launch and extensions.
+- **`.gitattributes`:** LF line endings for all text (Godot writes LF everywhere; `.bat` files keep CRLF). Git LFS for binaries: images, models (`.glb`, `.bin`, `.fbx`, `.obj`, `.blend`), audio, fonts, GGUF. Two exceptions stay in plain git: `addons/` (gdUnit4) and `docs/media/` (GitHub Pages can't serve LFS files).
+- **`.editorconfig`:** tabs for GDScript and Godot files, 2 spaces for JSON and YAML, UTF-8 and LF.
+- **Git LFS budget:** GitHub's free plan gives each account 10 GB of LFS storage and 10 GB of downloads a month, and every version pushed stays stored. `python tools/lfs_size.py` (also run after the tests) shows what's stored and what the next push would add. It warns over 250 MB in one push or 2 GB stored, and says stop over 1 GB or 5 GB. GitHub's tests fetch LFS files through a cache, so they only download them again when they change.
+- **Licences:** code under GPL-3.0 ([LICENSE](LICENSE)); docs and original creative work under CC BY-SA 4.0, and every third-party piece with its own licence, in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
+
+## GitHub
+
+- **Solo, on `main`:** commits go straight on `main` and sync from VS Code. Planning stays in Markdown in the repo (the plan, the devlog), not Issues or Projects.
+- **Tests** on every push to `main` (see [tests.md](tests.md)).
+- **Security:** every free protection is on: Dependabot alerts and security updates, secret scanning and push protection (a push with a key or token is blocked), private vulnerability reporting, and CodeQL code scanning (default setup).
+- **Dependabot** (`.github/dependabot.yml`): one grouped pull request a week each for GitHub Actions and the Python tools. These are the only pull requests. When one's lint and tests pass, it's squash-merged and its branch deleted; if they fail, it waits for a look.
+- **Devlog** at `docs/index.md`, published by GitHub Pages (from `/docs` on `main`) at <https://mtg101.github.io/WAISAD/>. Newest entries at the top; pictures and short clips in `docs/media/`.
+- **Asset requests as issues:** `python tools/file_asset_requests.py` groups the substitution log by what was asked for and shows the `asset-wanted` issues it would open or update (count, what was used instead, example narrations). `--apply` files them; `--log` reads another log (such as the bench's); `--min` sets how often a thing must be asked for (default 2). Things the kit already has, and landmarks, are skipped.
+- **Later:** releases with exported builds, once there's a way to ship or point at the model.

@@ -1,0 +1,52 @@
+# WAISAD: Testing
+
+How WAISAD is tested: what's checked automatically, what needs the live model, and what still needs a person. Setting up the tools is in [toolchain.md](toolchain.md).
+
+## The approach
+
+The model decides **what** is there; code checks it, and later decides **where**. Those checks are what keep a world built from AI replies coherent, so they're what the tests protect. Two habits from KTBT make that possible:
+
+- **The fake AI and seeds everywhere.** `FakeBackend` answers from fixtures and every random choice comes from a seeded RNG, so the whole pipeline runs with no GPU and gives the same output for the same input. That's what lets GitHub run the tests.
+- **Logs as evidence.** Each run logs the narration, the raw reply, the spec, its problems, repairs and substitutions (later, every placement too), so a log alone shows what happened.
+
+## Running them
+
+- **`python tools/run_tests.py`** (or VS Code's Run Test Task): lint (`gdlint`), Godot's asset import, then every gdUnit4 test headless with the fake AI. One PASSED or FAILED at the end with the failures, a line in `reports/test_runs.log`, then the Git LFS line (`tools/lfs_size.py`).
+  - `--llm` adds the live tests against local Ollama; test file names run just those files.
+  - Godot comes from `tools/godot_path.txt`; gdlint from `.venv`.
+- **Assets are imported automatically** before tests and play: nobody imports by hand.
+- **GitHub** runs the same on every push to `main` and on Dependabot's pull requests (`.github/workflows/tests.yml`): a lint job, and a test job (the gdUnit4 action, Godot 4.7.2, the project's own gdUnit4). The kit's models come from Git LFS through a cache. The test report is kept with the run, not posted back as a check run (GitHub currently breaks that, found in KTBT). A failing run shows on the commit; fix it before moving on.
+
+## The layers
+
+| Layer | Where | What it checks | Needs Ollama? | GitHub? |
+|---|---|---|---|---|
+| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console | No | Yes |
+| **Data** | `tests/data/` | The catalogue and every fixture fit the schema and keep the rules; each fixture is the one its own narration finds; the prompt's examples fit; every kit model loads with a mesh, and every pack has its licence and is credited | No | Yes |
+| **Lint** | `gdlintrc` | GDScript style and static checks | No | Yes |
+| **Live LLM** | `tests/llm/` | The real model: the inn as a schema-valid spec within the time budget; embeddings find the right asset for "tent", "tavern", "lamp" | Yes | No (skips itself unless `WAISAD_LLM=1`, which `--llm` sets) |
+| **Bench** | `tools/bench.py` | How good the prompt is: see below | Yes | No |
+| **Golden** (from M4) | `tests/golden/` | Fixture narration → spec → placement log, compared byte for byte | No | Yes |
+| **Visual** (from M3) | | Screenshots of the 9 weather × time combinations and the four place types, against saved references | No | Later, if stable |
+
+Strict warnings are errors (`project.godot`): unused variables and parameters, shadowing, mixed-type ternaries. gdUnit4's `do_skip`/`skip_reason` arguments need `@warning_ignore("unused_parameter")` and `# gdlint: disable=unused-argument`.
+
+## The bench
+
+The tests say pass or fail; the bench gives the prompt a score. `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model with seeds 1, 2 and 3, and checks each reply against what it should contain:
+
+- **Always:** it fits the schema with no fallback (`valid`), and no rule or coverage problems are left (`clean`). For an arrival, an implied feature and a twist.
+- **Per narration, as listed:** `kind`, `place`, `mode`, `time`, `weather`, `build` (assets that must be built: any one of each group), `asked` (words that must be logged as substitutions).
+
+The summary (percentage met, latency, retries, a table of misses) goes to `reports/bench/<label>_<time>.md`, every reply in full to the `.json` beside it, and its own logs to `reports/bench/logs/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down. Run it after every prompt or schema change and compare with the last one; results and what was learned go in [llm-tuning.md](llm-tuning.md). It takes a few minutes, so it runs in the background.
+
+The narrations cover the four place types, journeys by road and river, weather and time changes, and awkward ones (a hovercraft, a station, a contradiction, almost nothing). **Prompt examples must never paraphrase one of them**, or the bench measures the prompt, not the model.
+
+## Fixtures
+
+`data/canned/*.json` hold a narration, the world's state and the spec, and `FakeBackend` replays the closest one. Real replies are saved from the console (**Save as fixture**) or picked from a bench report. Each one's `source` says where it came from. The data tests check every fixture still fits the schema and the rules, so a schema change shows which fixtures need refreshing.
+
+## Not automated yet
+
+- **Does it feel good?** The PoC's question, answered by people at the Gate (see [plan.md](plan.md#gate-is-the-reveal-any-good)).
+- **Does it look right?** Until the visual tests exist, judged by eye from screenshots.

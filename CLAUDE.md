@@ -5,7 +5,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 ## On the PC
 
 - **Tests:** `python tools/run_tests.py` (lint, asset import, then every gdUnit4 test headless with the fake AI). `--llm` adds the live tests against local Ollama; test file names run just those. Run the full tests before saying anything's done. Results in `reports/`, the run log in `logs/`.
-- **Prompt changes:** run `python tools/bench.py --label <name>` (live model, a few minutes: in the background) and compare its `reports/bench/` summary with the last one. Prompt examples must never paraphrase a test narration in `data/test_narrations.json`.
+- **Prompt changes:** run `python tools/bench.py --label <name>` (live model, a few minutes: in the background) and compare its `reports/bench/` summary with the last one; record results in `llm-tuning.md`. Prompt examples must never paraphrase a test narration in `data/test_narrations.json`.
 - **Assets are imported automatically** before tests and play (`run_tests.py`, `tools/import.bat`, the VS Code tasks and F5). Never ask the user to open Godot to import.
 - **Godot** is at the path in `tools/godot_path.txt` (this PC's own, not in git). Nothing with a window unless the user asks.
 - **Strict warnings:** unused variables and parameters, shadowing and mixed-type ternaries are errors (`project.godot`). gdUnit4's `do_skip`/`skip_reason` arguments need `@warning_ignore("unused_parameter")`.
@@ -20,11 +20,12 @@ Claude Code loads this file at the start of every session. What the game is: [co
 - **When git says no** (a refused push, a pull that isn't a fast-forward): stop, say what it said, and ask.
 - **Dependabot's pull requests are the only pull requests: update and move on, trusting the tests.** Security fixes (CVEs) can make them frequent. When one's open and its lint and tests pass: squash-merge it and delete its branch (`gh pr merge <n> --squash --delete-branch`), `git pull --ff-only`, and check the tests pass on `main` after the merge. No need to tell the user about updates that pass: they only want to hear when one fails. If its tests fail (on the pull request, or on `main` after the merge), don't merge (or stop there): tell the user what failed.
 - Nothing else on GitHub that changes anything (branches, issues, comments) without the user asking, except `asset-wanted` issues from `tools/file_asset_requests` once it exists. Reading GitHub is fine.
-- **Before committing:** the docs are up to date (plan, devlog, README); nothing machine-specific or personal in what's committed.
+- **Before committing:** the docs are up to date (plan, devlog, README, architecture, llm-tuning, tests, toolchain); nothing machine-specific or personal in what's committed.
 
 ## Habits (from KTBT)
 
 - The fake AI and seeded randomness keep every test repeatable; the live LLM is tested separately, opt-in.
 - Log everything (`scripts/util/run_log.gd`): a log alone should show what the AI said and what was built.
 - Planning lives in Markdown in this repo, not GitHub Issues.
+- **plan.md holds only what's left.** When something's built: what happened and what was learned go in the devlog (`docs/index.md`), how it works in `architecture.md`, the model's quirks in `llm-tuning.md`, testing in `tests.md`, setup in `toolchain.md`; a part-built item keeps only what's still to do.
 - When a job stops for the user's choices: write each question into the plan with a recommendation and a one-line reason, and say the same in the message.

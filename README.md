@@ -57,13 +57,17 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 - **Asset requests:** things players ask for that the kit hasn't got are logged in `logs/substitutions.jsonl`. `python tools/file_asset_requests.py` shows the `asset-wanted` issues it would open; `--apply` opens or updates them.
 - **GitHub Actions** runs the same script on every push to `main`.
 - **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. When their tests pass they're merged and their branches deleted: update and move on, trusting the tests.
-- **Docs change with code:** this README, [plan.md](plan.md) and [concept.md](concept.md) are updated in the same commit as the code they describe.
+- **Docs change with code:** the docs below are updated in the same commit as the code they describe. More on testing in [tests.md](tests.md), and on setup, the repo and GitHub in [toolchain.md](toolchain.md).
 
 ## Documents
 
 - [concept.md](concept.md): the idea, core loop, art direction and open questions.
-- [plan.md](plan.md): proof-of-concept scope, architecture, spec format, milestones and risks.
-- [Devlog](https://mtg101.github.io/WAISAD/) ([source](docs/index.md)): progress notes, screenshots and clips.
+- [plan.md](plan.md): what's left to build: the proof of concept's scope, the next milestone, the ones after, issues and risks.
+- [Devlog](https://mtg101.github.io/WAISAD/) ([source](docs/index.md)): what's been built and learned, newest first, with screenshots and clips.
+- [architecture.md](architecture.md): how it works and where things are: the narration pipeline, the spec, the catalogue and kit, decisions made.
+- [llm-tuning.md](llm-tuning.md): what we've learned about the model's replies, open and fixed.
+- [tests.md](tests.md): how it's tested, the bench and fixtures.
+- [toolchain.md](toolchain.md): the tools, setting up, the repo and GitHub.
 
 ## Roadmap
 
