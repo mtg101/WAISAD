@@ -117,6 +117,14 @@ func ours_on_card(models: Array) -> int:
 	return total
 
 
+## How much of the card the game's own models take (MB), as last seen.
+func game_mb() -> int:
+	var total := 0
+	for model in ours.keys():
+		total += int(_sizes.get(model, 0))
+	return total
+
+
 ## Lets go of a model, if the game loaded it.
 func release(role: String) -> void:
 	var model := str(names.get(role, MODELS[role]["ollama"]))

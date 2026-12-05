@@ -107,7 +107,7 @@ func work() -> void:
 	var word: String = queue[0]
 	var thing := "a " + word
 	shaping.emit("The story's developing: shaping %s..." % thing)
-	RunLog.write("shaping", {"word": word})
+	RunLog.write("shaping", {"word": word, "asked": maker.wording(thing), "maker": maker.describe()})
 	# Room on the card: the game's storyteller and embedder go (they come back with the next
 	# narration), and the shape-maker comes in.
 	await models.release("storyteller")
@@ -135,12 +135,13 @@ func work() -> void:
 		if _stop:
 			break
 		if not made["ok"]:
-			RunLog.write("shape_try", {"word": word, "try": attempt + 1, "ms": made["ms"], "error": made["error"]})
+			RunLog.write("shape_try", {"word": word, "try": attempt + 1, "ms": made["ms"], "error": made["error"], "reply": str(made["text"]).left(300)})
 			continue
 		var lines := Array(str(made["text"]).split("\n")).map(func(l): return str(l).strip_edges()).filter(func(l): return l.begins_with("v ") or l.begins_with("f "))
 		var found := MeshCheck.measure(ObjMesh.parse("\n".join(PackedStringArray(lines))))
 		var problems := MeshCheck.problems(found)
-		RunLog.write("shape_try", {"word": word, "try": attempt + 1, "ms": made["ms"], "faces": found["faces"], "problems": problems})
+		RunLog.write("shape_try", {"word": word, "try": attempt + 1, "ms": made["ms"], "faces": found["faces"], "problems": problems,
+			"reply": str(made["text"]).left(300), "reply_chars": str(made["text"]).length(), "measured": found})
 		if problems.is_empty():
 			kept = {"obj": "\n".join(PackedStringArray(lines)), "tries": attempt + 1, "faces": found["faces"], "made": Time.get_datetime_string_from_system(false, true)}
 			break

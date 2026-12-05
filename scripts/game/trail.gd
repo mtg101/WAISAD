@@ -17,6 +17,27 @@ const MENDED := "#9be"
 const QUIET := "#7d828a"
 
 
+## The trail over the game (Shift+F1), hidden at first: tall, scrolling, following the newest line.
+static func panel() -> RichTextLabel:
+	var details := RichTextLabel.new()
+	details.bbcode_enabled = true
+	details.visible = false
+	details.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	details.offset_left = -640
+	details.offset_right = -16
+	details.offset_top = 16
+	details.offset_bottom = -290
+	details.scroll_following = true
+	details.add_theme_font_size_override("normal_font_size", 13)
+	details.add_theme_font_size_override("bold_font_size", 13)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.05, 0.08, 0.7)
+	back.content_margin_left = 12
+	back.content_margin_top = 10
+	details.add_theme_stylebox_override("normal", back)
+	return details
+
+
 ## The lines (BBCode) for one event, [] if it isn't shown.
 static func lines(event: Dictionary) -> Array:
 	var kind := str(event.get("event", ""))

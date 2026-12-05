@@ -27,6 +27,11 @@ func describe() -> String:
 	return "LLaMA-Mesh " + model.get_slice(":", 1)
 
 
+## What it's asked, in words ("Create a low poly 3D model of a windmill."): for the log.
+func wording(thing: String) -> String:
+	return "Create a low poly 3D model of %s." % thing
+
+
 ## The shape of a thing ("a windmill"): {"ok", "text" (the whole reply), "error", "ms"}.
 func make(thing: String) -> Dictionary:
 	var started := Time.get_ticks_msec()

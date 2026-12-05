@@ -53,6 +53,8 @@ const Workshop = preload("res://scripts/mesh/workshop.gd")
 const ShapeMaker = preload("res://scripts/mesh/shape_maker.gd")
 const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
 const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
+const Dashboard = preload("res://scripts/dash/dashboard.gd")
+const StoryWords = preload("res://scripts/game/story_words.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
@@ -61,7 +63,6 @@ const LAST_RECORDING := "user://last_heard.wav"
 ## What's said while the next place is on its way, and on a journey, by the way of travelling.
 const GOING_ON := {"road": "The road goes on a little further...", "river": "The river winds on a little further...", "rail": "The train runs on a little further...", "sea": "The boat sails on a little further..."}
 ## How the story list says the way of travelling.
-const WAYS := {"road": "by road", "river": "by river", "rail": "by train", "sea": "by sea"}
 ## How far the right stick must go before the view turns (so a stick resting off-centre doesn't).
 const LOOK_DEAD_ZONE := 0.2
 ## How many narrations the list above the box shows.
@@ -95,6 +96,8 @@ var models: Models
 var busy := false
 ## Makes shapes for things the kit hasn't got, while the game's quiet (workshop.gd).
 var workshop: Workshop
+## The testing dashboard: a window of its own (F1).
+var dashboard: Dashboard
 var last_result := {}
 ## Canon: the places made, and the road between them.
 var store: WorldStore
@@ -204,6 +207,7 @@ func _ready() -> void:
 	journey.camera.make_current()
 	journey.arrived.connect(_on_arrived)
 	_build_ui()
+	_start_dashboard()
 	if fake:
 		backend = FakeBackend.new()
 	else:
@@ -217,9 +221,12 @@ func _ready() -> void:
 		models.add_child(card)
 		models.card = card
 		models.names = {"storyteller": backend.model, "embedder": backend.embed_model}
+		dashboard.card = card
+	dashboard.models = models
 	_use_service(NarrationService.new(backend))
 	journey.catalogue = service.catalogue
 	settings = Settings.load_from()
+	_show_dashboard(bool(settings.get_value("dashboard", "open", true)) and not start_fake and _said.is_empty() and _shots_dir == "" and DisplayServer.get_name() != "headless")
 	recorder = Recorder.new()
 	add_child(recorder)
 	if start_fake or not _said.is_empty() or _shots_dir != "":
@@ -374,7 +381,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 		entry["held"] = true
 		entry["after"] = before
 		RunLog.write("held", {"said": text, "after": before})
-		_settle(entry, _made_of(text, result, spec, state), "arrive" if arriving else "travel")
+		_settle(entry, StoryWords.made_of(text, result, spec, state), "arrive" if arriving else "travel")
 		_status.text = "Got it: after the %s, %s." % [before, "on to the next place" if arriving else "that road"]
 		return result
 	_show_weather(state)
@@ -394,7 +401,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	elif arriving:
 		# Started first, so the list doesn't read the place as already reached.
 		_start_arrival(spec, text)
-		_settle(entry, _made_of(text, result, spec, state), "arrive")
+		_settle(entry, StoryWords.made_of(text, result, spec, state), "arrive")
 	else:
 		# Road narrated while a place is on its way: before it, if it's not in the way yet (it
 		# waits), or after it (ridden once you've looked round).
@@ -404,7 +411,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 			when = " (before the %s: it waits)" % coming["type"] if coming["type"] != "" else " (before the place: it waits)"
 		elif str(coming["state"]) in ["attached", "revealing"]:
 			when = " (after the %s)" % coming["type"]
-		_settle(entry, _made_of(text, result, spec, state) + when, "travel")
+		_settle(entry, StoryWords.made_of(text, result, spec, state) + when, "travel")
 		_start_road(entry, narrated)
 		_status.text = "%s: %s." % [ON_THE.get(mode, ON_THE["road"]), ", ".join(PackedStringArray(spec.get("narration_echo", [])))]
 	return result
@@ -491,51 +498,6 @@ func _settle(entry: Dictionary, made: String, kind: String) -> void:
 	_show_story()
 
 
-## What the storyteller made of a narration, in a few words: "a journey by train: a bend, a
-## tunnel; rain", "arriving at a hamlet, by boat"; and what it read it as, if it put a misheard or
-## mistyped word right.
-static func _made_of(text: String, result: Dictionary, spec: Dictionary, now: Dictionary) -> String:
-	var bits := []
-	var heard := NarrationService.meant(text, spec)
-	if _plain(heard) != _plain(text):
-		bits.append("read as \"%s\"" % heard)
-	var changes := []
-	if str(spec.get("time_of_day", {}).get("to", "")) != str(spec.get("time_of_day", {}).get("from", "")):
-		changes.append(str(now["time_of_day"]))
-	if str(spec.get("weather", {}).get("to", "")) != str(spec.get("weather", {}).get("from", "")):
-		changes.append(str(now["weather"]))
-	if str(spec.get("kind", "")) == "arrive":
-		bits.append("arriving at %s" % _a(str(spec["place"].get("type", "a place")).replace("_", " ")))
-	elif spec.get("travel", null) is Dictionary:
-		var travel: Dictionary = spec["travel"]
-		var stretches: Array = travel.get("segments", []).map(func(s): return _stretch(s))
-		bits.append("%s: %s" % [WAYS.get(str(travel.get("mode", "road")), "on"), ", ".join(PackedStringArray(stretches))])
-	if not changes.is_empty():
-		bits.append(" and ".join(PackedStringArray(changes)))
-	var out := "; ".join(PackedStringArray(bits))
-	if str(result.get("source", "")) == "fallback":
-		out += " (from keywords: the storyteller failed)"
-	return out
-
-
-## A stretch of the way, in words: "a bend", "a bridge, past a shrine".
-static func _stretch(segment: Dictionary) -> String:
-	var out := _a(str(segment.get("feature", "straight")).replace("_", " ").replace("straight", "straight stretch"))
-	var passing: Array = segment.get("passing", [])
-	if not passing.is_empty():
-		out += " past " + " and ".join(PackedStringArray(passing.map(func(p): return str(p).trim_prefix("building_").replace("_", " "))))
-	return out
-
-
-## Words only, lower case: to tell a correction from the same words punctuated differently.
-static func _plain(text: String) -> String:
-	return " ".join(PackedStringArray(RegEx.create_from_string("[a-z']+").search_all(text.to_lower()).map(func(m): return m.get_string())))
-
-
-static func _a(noun: String) -> String:
-	return ("an " if noun.left(1) in ["a", "e", "i", "o", "u"] else "a ") + noun
-
-
 ## The list above the box: each narration, what was made of it, and where it's got to now.
 func _show_story() -> void:
 	if _story_label == null:
@@ -569,7 +531,7 @@ func _where(entry: Dictionary) -> String:
 		"travel":
 			out = _where_on_the_way(journey.progress(int(entry["journey"])))
 		"arrive", "back":
-			out = _where_the_place_is(journey.arrival_progress())
+			out = StoryWords.where_the_place_is(journey.arrival_progress())
 	if out in ["done", "arrived"]:
 		entry["done"] = true
 	return out
@@ -584,23 +546,6 @@ static func _where_on_the_way(way: Dictionary) -> String:
 		"here":
 			return "riding it now"
 	return "done"
-
-
-static func _where_the_place_is(place_now: Dictionary) -> String:
-	match str(place_now["state"]):
-		"laying_out":
-			return "being laid out, out of sight"
-		"building":
-			return "being built out of sight: %d of %d things" % [int(place_now["built"]), int(place_now["things"])]
-		"ready":
-			if place_now.get("after_road", false):
-				return "built; it comes after the road you narrated before it"
-			return "built; hurrying on to it"
-		"attached":
-			return "hidden ahead: in view in %d m" % int(place_now["metres"])
-		"revealing":
-			return "rising into view"
-	return "arrived"
 
 
 ## A segment with its way of travelling (the spec gives one for the whole journey).
@@ -857,7 +802,37 @@ func _process(delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
-		_details.visible = not _details.visible
+		if (event as InputEventKey).shift_pressed:
+			_details.visible = not _details.visible
+		else:
+			toggle_dashboard()
+
+
+## F1: the testing dashboard's window, shown or hidden (and remembered for next time).
+func toggle_dashboard() -> void:
+	_show_dashboard(not dashboard.visible)
+	if settings != null:
+		settings.set_value("dashboard", "open", dashboard.visible)
+		Settings.save_to(settings)
+
+
+func _start_dashboard() -> void:
+	# Its own window, not drawn inside the game's.
+	get_tree().root.gui_embed_subwindows = false
+	dashboard = Dashboard.new()
+	dashboard.trail = _trail
+	dashboard.visible = false
+	add_child(dashboard)
+	dashboard.window_input.connect(func(event: InputEvent):
+		if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
+			toggle_dashboard())
+
+
+func _show_dashboard(on: bool) -> void:
+	if on and not dashboard.visible:
+		dashboard.open_beside(get_window())
+	elif not on:
+		dashboard.hide()
 
 
 func _build_ui() -> void:
@@ -894,29 +869,13 @@ func _build_ui() -> void:
 	_entry.text_submitted.connect(func(text): narrate(text))
 	_entry.text_changed.connect(_on_entry_changed)
 	bottom.add_child(_entry)
-	_details = RichTextLabel.new()
-	_details.bbcode_enabled = true
-	# Open while the game's being tried out (F1 hides it).
-	_details.visible = true
-	# Tall and scrolling, following the newest line.
-	_details.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	_details.offset_left = -640
-	_details.offset_right = -16
-	_details.offset_top = 16
-	_details.offset_bottom = -290
-	_details.scroll_following = true
-	_details.add_theme_font_size_override("normal_font_size", 13)
-	_details.add_theme_font_size_override("bold_font_size", 13)
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.05, 0.05, 0.08, 0.7)
-	panel.content_margin_left = 12
-	panel.content_margin_top = 10
-	_details.add_theme_stylebox_override("normal", panel)
+	# Shift+F1: the trail over the game (the dashboard, F1, shows all this and more).
+	_details = Trail.panel()
 	_details.text = "\n".join(PackedStringArray(_trail))
 	layer.add_child(_details)
 	_hint = _label(13, Color(1, 1, 1, 0.55))
 	_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_hint.text = "F1: what's going on, step by step     Esc: options"
+	_hint.text = "F1: the testing dashboard     Esc: options"
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_hint.position = Vector2(16, 12)
 	layer.add_child(_hint)
@@ -984,6 +943,9 @@ func _on_logged(line: Dictionary) -> void:
 	_trail.append_array(Trail.lines(line))
 	if _trail.size() > TRAIL_LINES:
 		_trail = _trail.slice(_trail.size() - TRAIL_LINES)
+	if dashboard != null:
+		dashboard.trail = _trail
+		dashboard.add(line)
 	if _details != null:
 		_details.text = "\n".join(PackedStringArray(_trail))
 

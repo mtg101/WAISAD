@@ -16,6 +16,18 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: A testing dashboard
+
+The game's going to be tuned for a long time, so it needs a proper way to see what it's doing. F1 now opens a dashboard in a window of its own, beside the game (on the other screen, if there is one), built from the run log as it's written:
+
+- **Every narration's whole chain:** what you said and what whisper heard, what the storyteller was sent with, each time it was asked (how long, what was wrong, what was mended, and why it was asked again), what it meant, what it made, what was looked up by meaning and how close, what stood in, what went on to LLaMA-Mesh and in what words, and what the game did with it, down to the storyteller's raw reply.
+- **Where the time went:** each narration as a waterfall of stages (hearing, waiting for the graphics card, asking, checking, building, riding to it, the reveal), timed to the millisecond; every line of the log now carries one.
+- **Graphs and numbers:** how long each narration took to understand and to arrive, stage by stage; the graphics card's memory, everything and the game's own share, against the 10 GB budget; the frame rate; and across the top, the medians and worsts, retries, fall-backs, shapes made and tries passed.
+- **Shapes:** each thing sent to the shape-maker, what it was asked, every try's time, faces, verdict and the start of what it sent back.
+- **Models:** each one loaded, let go or waited for. The old F1 trail is a tab, and still over the game on Shift+F1.
+
+The colours were checked for colour-blind readers, and every bar and line has a tooltip. `game.gd` went over its 1000-line limit with it, so the story list's words moved to a file of their own.
+
 ## 2026-12-05: M8, narrating out loud
 
 Brought forward from after the proof of concept, to make testing quicker: you can say what happens now, not just type it. Hold **Alt**, or **Y** (Triangle on PlayStation) on a controller, say "we took the road over the hill, past an old shrine", and let go. What was heard appears in the narration box for a moment and is then sent, as if typed. Typing something first stops it, so a mishearing can be fixed before the world's built from it.

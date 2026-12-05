@@ -34,9 +34,10 @@ static func new_file() -> void:
 	_file_name = ""
 
 
-## Adds one line: {"t": time, "event": event, ...data}.
+## Adds one line: {"t": time, "event": event, "at_ms": milliseconds since the game started
+## (for timings finer than t's seconds: the dashboard's), ...data}.
 static func write(event: String, data: Dictionary = {}) -> void:
-	var line := {"t": Time.get_datetime_string_from_system(false, true), "event": event}
+	var line := {"t": Time.get_datetime_string_from_system(false, true), "event": event, "at_ms": Time.get_ticks_msec()}
 	line.merge(data)
 	watchers = watchers.filter(func(w: Callable) -> bool: return w.is_valid())
 	for watcher in watchers:
