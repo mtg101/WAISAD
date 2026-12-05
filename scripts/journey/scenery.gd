@@ -209,6 +209,9 @@ static func build_ground(piece: Dictionary) -> Node3D:
 		root.add_child(_track(piece))
 	if float(piece["cross"]) >= 0.0:
 		root.add_child(_crossing_road(piece))
+	for branch in piece.get("branches", []):
+		if branch.size() > 1:
+			root.add_child(_branch_road(piece, branch))
 	if float(piece["stream"]) >= 0.0 and way != "river":
 		root.add_child(_stream(piece))
 	if not piece["river"].is_empty():
@@ -301,6 +304,8 @@ static func _open(piece: Dictionary, s: float, lat: float, kind: String) -> bool
 	if float(piece["stream"]) >= 0.0 and absf(s - float(piece["stream"])) < Route.STREAM["bank"] + (1.0 if kind == "rock" else 2.5):
 		return false
 	if float(piece["cross"]) >= 0.0 and absf(s - float(piece["cross"])) < 3.5 + CLEAR.get(kind, 0.5):
+		return false
+	if not piece.get("branches", []).is_empty() and _on_branch(piece, s, lat, 3.0 + CLEAR.get(kind, 0.5)):
 		return false
 	var river: Dictionary = piece["river"]
 	if not river.is_empty() and Route.river_flow(piece, s) > 0.05 and signf(lat) == float(river["side"]):
@@ -591,11 +596,44 @@ static func _crossing_road(piece: Dictionary) -> MeshInstance3D:
 	return lane
 
 
+## Whether (s, lat) is within `gap` metres of a way not taken at a fork or a turn.
+static func _on_branch(piece: Dictionary, s: float, lat: float, gap: float) -> bool:
+	var at := Route.spot(piece, s, lat)
+	for branch in piece["branches"]:
+		for point in branch:
+			if at.distance_to(Vector2(point[2], point[3])) < gap:
+				return true
+	return false
+
+
+## A way not taken at a fork or a turn: a lane like the crossing's, from the junction out to the
+## ground's edge (or the piece's end), on the ground.
+static func _branch_road(piece: Dictionary, branch: Array) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for i in branch.size() - 1:
+		var a := Vector2(branch[i][0], branch[i][1])
+		var b := Vector2(branch[i + 1][0], branch[i + 1][1])
+		var across := (b - a).normalized().orthogonal() * 1.6
+		var corners := [a - across, b - across, b + across, a + across]
+		for k in [0, 2, 1, 0, 3, 2]:
+			var c: Vector2 = corners[k]
+			var p := Route.spot(piece, c.x, c.y)
+			tool.set_color(PlaceBuilder.DIRT.darkened(0.1 + Terrain.noise(p * 0.4) * 0.2).srgb_to_linear())
+			tool.add_vertex(Vector3(p.x, Route.height(piece, c.x, c.y) + 0.04, p.y))
+	var lane := MeshInstance3D.new()
+	lane.name = "Branch"
+	lane.mesh = tool.commit()
+	lane.material_override = PlaceBuilder.vertex_coloured()
+	return lane
+
+
 ## A stream across the road, under the bridge.
 static func _stream(piece: Dictionary) -> MeshInstance3D:
 	var at := float(piece["stream"])
 	var w := Route.STREAM["bank"]
-	return _water_strip([Route.spot(piece, at - w, -Route.SIDE), Route.spot(piece, at + w, -Route.SIDE), Route.spot(piece, at + w, Route.SIDE), Route.spot(piece, at - w, Route.SIDE)], "Stream")
+	return _water_strip([Route.spot(piece, at - w, -Route.SIDE), Route.spot(piece, at + w, -Route.SIDE), Route.spot(piece, at + w, Route.SIDE), Route.spot(piece, at - w, Route.SIDE)], "Stream", _water_level(piece, at))
 
 
 ## The river beside the road, along the whole piece (the ground hides it where it comes in or runs out).
@@ -610,13 +648,14 @@ static func _river(piece: Dictionary) -> MeshInstance3D:
 	while s < length - 0.01:
 		var next := minf(s + 4.0, length)
 		if Route.river_flow(piece, s) > 0.0 or Route.river_flow(piece, next) > 0.0:
-			quads.append([Route.spot(piece, s, near), Route.spot(piece, next, near), Route.spot(piece, next, far), Route.spot(piece, s, far)])
+			quads.append([[Route.spot(piece, s, near), Route.spot(piece, next, near), Route.spot(piece, next, far), Route.spot(piece, s, far)],
+				[_water_level(piece, s), _water_level(piece, next), _water_level(piece, next), _water_level(piece, s)]])
 		s = next
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	for quad in quads:
-		_quad(tool, quad, side < 0.0)
+		_quad(tool, quad[0], side < 0.0, quad[1])
 	return _water_mesh(tool, "River")
 
 
@@ -644,20 +683,27 @@ static func _water_along(piece: Dictionary, half: float, label: String) -> MeshI
 	return _water_mesh(tool, label)
 
 
-static func _water_strip(corners: Array, label: String) -> MeshInstance3D:
+static func _water_strip(corners: Array, label: String, y := Route.WATER_LEVEL) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
-	_quad(tool, corners, false)
+	_quad(tool, corners, false, [y, y, y, y])
 	return _water_mesh(tool, label)
 
 
+## The water's height at s on a piece of land: as far below the way's level as the land's water is
+## below the land (a stream or river alongside goes up and down with the way, not over its crests).
+static func _water_level(piece: Dictionary, s: float) -> float:
+	return float(Route.along(piece, s)["level"]) + Route.WATER_LEVEL
+
+
 ## Two triangles facing up. Corners going along s then out along lat face up as they are (the
-## same turn as the place builder's grid); `flip` for the other way round.
-static func _quad(tool: SurfaceTool, corners: Array, flip: bool) -> void:
+## same turn as the place builder's grid); `flip` for the other way round. `ys`: each corner's
+## height (the water level if not given).
+static func _quad(tool: SurfaceTool, corners: Array, flip: bool, ys := []) -> void:
 	for k in ([0, 2, 1, 0, 3, 2] if flip else [0, 1, 2, 0, 2, 3]):
 		var p: Vector2 = corners[k]
-		tool.add_vertex(Vector3(p.x, Route.WATER_LEVEL, p.y))
+		tool.add_vertex(Vector3(p.x, Route.WATER_LEVEL if ys.is_empty() else float(ys[k]), p.y))
 
 
 static func _water_mesh(tool: SurfaceTool, label: String) -> MeshInstance3D:

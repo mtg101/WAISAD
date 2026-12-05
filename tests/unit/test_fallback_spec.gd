@@ -53,3 +53,13 @@ func test_the_same_narration_gives_the_same_twist() -> void:
 	var a := FallbackSpec.build("We stop at an inn.", {}, catalogue)
 	var b := FallbackSpec.build("We stop at an inn.", {}, catalogue)
 	assert_str(a["twist"]).is_equal(b["twist"])
+
+
+func test_forks_turns_and_bends_are_read_with_their_sides() -> void:
+	assert_array(FallbackSpec.ways_named("The track forks left, then bears right past a well on the left.")).is_equal([{"feature": "fork", "side": "left"}, {"feature": "bend", "side": "right"}])
+	assert_array(FallbackSpec.ways_named("We take the right-hand fork.")).is_equal([{"feature": "fork", "side": "right"}])
+	assert_array(FallbackSpec.ways_named("The road forked. We went left.")).is_equal([{"feature": "fork", "side": "left"}])
+	assert_array(FallbackSpec.ways_named("The road forked, with an inn on the right.")).is_equal([{"feature": "fork", "side": "either"}])
+	var spec := FallbackSpec.build("At the junction we turn left onto a muddy lane.", {"time_of_day": "day", "weather": "clear", "travel_mode": "road"}, catalogue)
+	_fits(spec)
+	assert_bool(spec["travel"]["segments"].any(func(s): return s["feature"] == "turn" and s["side"] == "left")).is_true()

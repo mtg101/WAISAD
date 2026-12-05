@@ -14,7 +14,6 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 
 | After | You'll see |
 |---|---|
-| **M8** | (Built: to try with a microphone and a controller.) Narrate out loud: hold Alt or a controller's top face button, speak, let go; or keep typing. Esc for the options. |
 | **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
 
 ## Scope of the proof of concept
@@ -31,14 +30,7 @@ What exists now, and how to see it, is in the [README](README.md#status); how it
 - Fake AI mode and seeded randomness, so everything runs and tests without a GPU.
 
 **Out (for now)**
-People and agents, walking, interiors, wilderness, events, time skips, voice, map/storybook, generated assets.
-
-## Next: try M8 with a microphone and a controller
-
-Voice narration is built (see the devlog) and works with the keyboard and a real microphone (5 Dec). Still to try: a controller.
-
-- **Try:** F5, hold Alt, say what happens, let go; the same with a controller's Y (or Triangle). Esc opens the options. If anything's wrong, the run log in `logs/` has each recording's length, what was heard and how long it took (`heard`), and whether the speech server started (`speech_warm_up`).
-- **To watch for:** the first word cut off (the microphone only opens when Alt goes down: if it's slow to start, keep it open while push to talk is on); a tap of Alt doing something in Windows (opening the window's menu, say: untried); hearing nothing at all (Windows' microphone privacy settings, or audio input in Godot).
+People and agents, walking, interiors, wilderness, events, time skips, map/storybook, generated assets. (Voice narration, push to talk, came in early: M8.)
 
 ## Watch for: the stutter
 
@@ -74,6 +66,9 @@ From M7's ways of travelling:
 - **Arriving by water or rail, you step off at the place's edge and go on in at a carriage's pace,** gliding up from the jetty or the platform. Recommendation: leave it until the Gate; walking would want a slower pace and a step down from the boat.
 - **No locks on the river.** The plan had meanders, banks and locks; there's no lock, since the spec has no feature for one, and adding one means a prompt change and a bench run. Recommendation: leave it.
 - **The way of travelling for an arrival is a guess** when the narration doesn't say: "the train pulled in" is by rail and "the boat came in" by water, but "we came to a hamlet" carries on the way it's going. Recommendation: leave it; the model's arrival has no mode in the spec, and words do well enough.
+- **Turns are gentle.** A turn off the road curves round a radius of about 80 m, not a corner, because the ground is laid as a strip 70 m either side of the way and a tighter curve folds it; the road you left running on ahead is what makes it read as a turn. Recommendation: leave it until play says it doesn't read; a sharp corner needs the ground laid out round the junction in its own way (a patch, not a strip).
+- **From up high, the far country is flat and hazy.** On a ridge the ground falls away to the land, and beyond the ground built along the way the distance is one flat plane, which in the haze can look like a lake. Recommendation: leave it until play; if it jars, give the distance some low hills of its own.
+- **Things passed stand halfway along, on either side,** whatever the narration says ("an inn on the left", "the fork by an old oak"). Recommendation: next, if play wants it: a side for each thing passed, like the way's, and things at a fork standing by the junction.
 - **A viaduct's valley is hidden from far off,** under the level ground that fills the distance (it's at the height of the land), and opens up within about 110 m. Recommendation: leave it; fog and distance mostly hide it.
 
 From M6's canon:
@@ -109,6 +104,7 @@ Still no people: make the world itself richer to narrate and to be in.
 - **Background generation of missing assets** from the substitution log, for what parts can't make.
 - **Wilderness, events, time passing, thresholds.**
 - **Payoffs:** hand-drawn map, storybook.
+- **Looking round from the keyboard:** a controller's right stick looks round (M8), but the keyboard's keys go to the narration box. Work out typing against controls first (a key to switch between them, say, or the mouse to look while the box keeps the keys), then give the keyboard and mouse a way to look round.
 - **Sound:** the world's own (wind, birds, rain, the river, the sea; by place, time of day and weather), the way of travelling's (hooves and wheels, oars and water, the train on its rails, the tunnel's roar), and music you can narrate ("a slow fiddle tune drifted from the inn", "the music swelled as the town came into view"): the narration sets the music's mood and instruments, as it sets the weather.
 - **Other views, as options** (first person stays the default):
   - **Third person:** the camera behind and above the carriage, the boat or the train, so you see yourself travelling.

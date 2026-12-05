@@ -1,5 +1,5 @@
 {
-  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice.",
+  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice; and two misheard (a small time: a town; them in: an inn). Then a fork and a turn (ways: each segment feature, or several split by |, with its side, in order), and the same narration told where it has already happened and where it hasn't (not_built: assets that mustn't be built; state's where: where the last narration left the traveller).",
   "narrations": [
     {
       "id": "inn_at_nightfall",
@@ -98,10 +98,64 @@
       "expect": {"kind": "travel", "mode": "rail"}
     },
     {
+      "id": "misheard_town",
+      "narration": "We arrive at a small time.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "arrive", "place": "hamlet"}
+    },
+    {
+      "id": "misheard_inn",
+      "narration": "We pass them in on the left.",
+      "state": {"time_of_day": "night", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "build": [["building_inn"]]}
+    },
+    {
       "id": "contradiction",
       "narration": "At noon, under a midnight sky, we arrived at an inn that was also a river.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
       "expect": {"kind": "arrive"}
+    },
+    {
+      "id": "fork_by_an_oak",
+      "narration": "Not long after, the road forked by an old oak, and we took the right-hand way.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "mode": "road", "ways": [["fork", "right"]]}
+    },
+    {
+      "id": "left_at_the_crossroads",
+      "narration": "At the crossroads we turned left, towards the hills.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "mode": "road", "ways": [["turn|crossroads", "left"]]}
+    },
+    {
+      "id": "up_onto_the_ridge",
+      "narration": "The track wound up and up until we were high on the ridge, with the whole country spread out below.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "mode": "road", "ways": [["uphill|hill_crest", ""]]}
+    },
+    {
+      "id": "down_into_the_dale",
+      "narration": "We rattled down into a deep green dale and out the other side.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "mode": "road", "ways": [["valley|downhill", ""]]}
+    },
+    {
+      "id": "carriage_through_a_tunnel",
+      "narration": "The coach plunged into a dark tunnel cut through the hillside.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
+      "expect": {"kind": "travel", "mode": "road", "ways": [["tunnel", ""]]}
+    },
+    {
+      "id": "after_the_bridge_already_crossed",
+      "narration": "After we crossed the bridge, the rain eased off and the road climbed into the woods.",
+      "state": {"time_of_day": "day", "weather": "rain", "travel_mode": "road", "where": "on the road, just over a stone bridge"},
+      "expect": {"kind": "travel", "weather": "clear", "not_built": ["bridge_stone", "bridge_wooden"]}
+    },
+    {
+      "id": "after_the_bridge_still_to_come",
+      "narration": "After we crossed the bridge, the rain eased off and the road climbed into the woods.",
+      "state": {"time_of_day": "day", "weather": "rain", "travel_mode": "road", "where": "on the road through the fields"},
+      "expect": {"kind": "travel", "weather": "clear", "build": [["bridge_stone", "bridge_wooden"]]}
     },
     {
       "id": "almost_nothing",

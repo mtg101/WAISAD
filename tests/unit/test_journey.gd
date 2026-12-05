@@ -162,3 +162,38 @@ func test_a_narrated_journey_says_how_far_along_it_is() -> void:
 		if journey.progress(said)["state"] == "passed":
 			break
 	assert_bool(seen.has("ahead") and seen.has("here") and seen.has("passed")).override_failure_message(str(seen)).is_true()
+
+
+func test_the_right_stick_turns_the_head_where_it_stays_until_recentred() -> void:
+	for i in 20:
+		journey.finish_work()
+		journey.step(0.05)
+	var ahead := -journey.camera.global_transform.basis.z
+	# Full right for a second: turned well round, to the right.
+	journey.look_input = Vector2(1, 0)
+	for i in 20:
+		journey.step(0.05)
+	journey.look_input = Vector2.ZERO
+	var turned := -journey.camera.global_transform.basis.z
+	assert_float(rad_to_deg(ahead.angle_to(turned))).is_greater(100.0)
+	assert_float(turned.dot(ahead.cross(Vector3.UP))).is_greater(0.3)
+	# Let go: it stays turned (from the way the journey's looking, which moves on with the road).
+	for i in 40:
+		journey.step(0.05)
+	var held := -journey.camera.global_transform.basis.z
+	assert_float(rad_to_deg(held.angle_to(-journey._base.z))).is_greater(100.0)
+	# All the way round and on: no limit either way.
+	journey.look_input = Vector2(-1, 0)
+	for i in 60:
+		journey.step(0.05)
+	assert_float(absf(journey._head.x)).is_less_equal(PI)
+	# Up, but never past straight up.
+	journey.look_input = Vector2(0, -1)
+	for i in 60:
+		journey.step(0.05)
+	assert_float(rad_to_deg(journey._head.y)).is_equal_approx(Journey.LOOK_MOST_PITCH, 0.01)
+	journey.look_input = Vector2.ZERO
+	journey.recentre()
+	for i in 60:
+		journey.step(0.05)
+	assert_float(rad_to_deg((-journey.camera.global_transform.basis.z).angle_to(-journey._base.z))).is_less(1.0)

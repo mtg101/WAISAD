@@ -6,8 +6,25 @@ extends RefCounted
 ## direction it was heading. Everything is numbers, so tests can check it and the same seed gives
 ## the same way.
 ##
+## A bend, fork or turn goes the way the spec's segment says ("side": left or right), or either.
+## A fork and a turn are junctions: the way runs straight to the junction and then curves off, and
+## the way not taken is a road of its own running off to the ground's edge ("branches"): at a fork,
+## off to the other side; at a turn, straight on (and at a crossroads turned at, the lane to the
+## other side as well). A turn is as tight as the ground allows: the strip of ground either side of
+## the way can't curve tighter than it is wide.
+##
+## The way has a level (M8): 0 is the lie of the land, where the places, the rivers and the sea
+## are. Uphill raises it and downhill lowers it, and it stays there; a valley dips down and up the
+## other side; filler eases it back towards 0. The ground away from the way slopes back to the land
+## (`level_away`), so up high the way's on a ridge looking down, and down low it's between valley
+## sides. A piece that has to be at the land's level (on the water, changing the way of travelling,
+## hiding a place) gets there first: `needs_level()` says so, `levelling()` makes the piece that
+## does it, and `concealing()` ends at 0 itself. A hill crest's rise is on top of the level and
+## takes its ground with it, as before.
+##
 ## Each piece has a mode, the way of travelling (M7):
-## - road: by carriage. Bends, hill crests, crossroads, a bridge over a stream; a river alongside.
+## - road: by carriage. Bends, forks, turns, hill crests, crossroads, a bridge over a stream; a
+##   river alongside. (By water and rail, a fork or a turn is a bend that way.)
 ## - river: by boat, along a river's channel. Meanders (bends), under a bridge; hills give a gorge.
 ## - rail: by train, on a track. Gentle bends, a cutting (for a hill crest; it hides what's after
 ##   it), a tunnel through a hill, a viaduct over a valley (for a bridge), a level crossing.
@@ -29,20 +46,20 @@ const STEP := 2.0
 const MODES := ["road", "river", "rail", "sea"]
 const WET := ["river", "sea"]
 ## How far each kind of piece runs, in metres.
-const LENGTH := {"straight": 70.0, "bend": 80.0, "hill_crest": 110.0, "crossroads": 70.0, "bridge": 70.0, "fog_bank": 80.0,
+const LENGTH := {"straight": 70.0, "bend": 80.0, "fork": 110.0, "turn": 110.0, "hill_crest": 110.0, "uphill": 110.0, "downhill": 110.0, "valley": 140.0, "crossroads": 70.0, "bridge": 70.0, "fog_bank": 80.0,
 	"cutting": 90.0, "tunnel": 110.0, "viaduct": 90.0, "landing": 50.0, "halt": 50.0}
 ## What the spec's features become in each mode (those not listed stay as they are).
 const AS := {
-	"road": {"tunnel": "bend", "open_water": "straight"},
-	"river": {"hill_crest": "bend", "crossroads": "straight", "tunnel": "bend", "open_water": "straight"},
-	"rail": {"hill_crest": "cutting", "bridge": "viaduct", "open_water": "viaduct"},
-	"sea": {"hill_crest": "straight", "crossroads": "straight", "bridge": "straight", "tunnel": "straight", "open_water": "straight"},
+	"road": {"open_water": "straight"},
+	"river": {"hill_crest": "bend", "crossroads": "straight", "tunnel": "bend", "open_water": "straight", "fork": "bend", "turn": "bend", "uphill": "straight", "downhill": "straight", "valley": "bend"},
+	"rail": {"hill_crest": "cutting", "bridge": "viaduct", "open_water": "viaduct", "fork": "bend", "turn": "bend", "valley": "viaduct"},
+	"sea": {"hill_crest": "straight", "crossroads": "straight", "bridge": "straight", "tunnel": "straight", "open_water": "straight", "fork": "bend", "turn": "bend", "uphill": "straight", "downhill": "straight", "valley": "straight"},
 }
 ## The kinds of piece each mode has.
 const FEATURES := {
-	"road": ["straight", "bend", "hill_crest", "crossroads", "bridge", "fog_bank"],
+	"road": ["straight", "bend", "fork", "turn", "hill_crest", "uphill", "downhill", "valley", "tunnel", "crossroads", "bridge", "fog_bank"],
 	"river": ["straight", "bend", "bridge", "fog_bank"],
-	"rail": ["straight", "bend", "cutting", "tunnel", "viaduct", "crossroads", "fog_bank"],
+	"rail": ["straight", "bend", "cutting", "uphill", "downhill", "tunnel", "viaduct", "crossroads", "fog_bank"],
 	"sea": ["straight", "bend", "fog_bank"],
 }
 ## How far a bend turns, by mode: [least, most] degrees. A train can't turn sharply.
@@ -51,6 +68,22 @@ const BENDS := {"road": [32.0, 50.0], "river": [35.0, 50.0], "rail": [12.0, 22.0
 const EYE := {"road": 2.4, "river": 0.95, "rail": 2.3, "sea": 1.2}
 ## Bends never take the way more than this far from the way it set out, so it can't loop back.
 const MAX_HEADING := 50.0
+## Nor one the narration turns: a little further, but still never back the way it came.
+const SAID_HEADING := 85.0
+## How far uphill or downhill takes the way's level, by mode: [least, most] metres (a train climbs
+## gently); and the most it can be above or below the land.
+const CLIMBS := {"road": [8.0, 12.0], "rail": [4.0, 6.0]}
+const MOST_LEVEL := {"road": 16.0, "rail": 8.0}
+## How deep a valley dips, at its middle.
+const VALLEY_DIP := [8.0, 11.0]
+## How far a turn and a fork turn the way: [least, most] degrees. A turn's tightest curve, over
+## the 86 m after its junction, is a radius of about 80 m: the ground either side is 70 m wide.
+const TURNS := [50.0, 60.0]
+const FORKS := [24.0, 32.0]
+## How far along a fork or a turn its junction is.
+const JUNCTION := 24.0
+## The way not taken at a fork: this far off the way's heading, to the other side.
+const FORK_OTHER := 40.0
 const ROAD_WIDTH := 4.0
 ## How far either side of the middle is the way itself, which nothing may stand on.
 const HALF := {"road": 2.0, "river": 6.5, "rail": 2.4, "sea": 2.0}
@@ -122,15 +155,37 @@ static func next_piece(last: Dictionary, segment: Dictionary, world_seed: int, i
 		river = before.duplicate()
 		river["comes_in"] = false
 		river["tail"] = true
+	var said: float = {"right": 1.0, "left": -1.0}.get(str(segment.get("side", "")), 0.0)
+	# Turning left or right at a crossroads is a turn there, with the lane off to the other side.
+	var crossroads: bool = feature == "crossroads" and said != 0.0
+	if crossroads:
+		feature = "turn"
 	var length: float = LENGTH[feature]
 	var turn := 0.0
 	if feature == "bend":
-		var size := rng.randf_range(BENDS[way][0], BENDS[way][1])
-		var side := (1.0 if rng.randf() < 0.5 else -1.0) if absf(facing) < 15.0 else -signf(facing)
-		turn = clampf(facing + side * size, -MAX_HEADING, MAX_HEADING) - facing
+		turn = _turning(rng.randf_range(BENDS[way][0], BENDS[way][1]), facing, said, rng)
+	elif feature == "turn":
+		turn = _turning(rng.randf_range(TURNS[0], TURNS[1]), facing, said, rng)
+	elif feature == "fork":
+		turn = _turning(rng.randf_range(FORKS[0], FORKS[1]), facing, said, rng)
 	elif feature == "cutting":
 		turn = _cutting_turn(facing, rng)
 	var rise := rng.randf_range(5.0, 7.0) if feature == "hill_crest" else 0.0
+	# The level: where the last piece left it, then up, down, or (filler) back towards the land.
+	var level := 0.0 if last.is_empty() else float(last.get("end_level", 0.0))
+	var level_to := level
+	if feature == "uphill":
+		level_to = minf(level + rng.randf_range(CLIMBS[way][0], CLIMBS[way][1]), MOST_LEVEL[way])
+	elif feature == "downhill":
+		level_to = maxf(level - rng.randf_range(CLIMBS[way][0], CLIMBS[way][1]), -MOST_LEVEL[way])
+	elif segment.is_empty():
+		level_to = 0.0 if absf(level) < 2.0 else level * 0.5
+	if segment.has("level_to"):
+		level_to = float(segment["level_to"])
+	if WET.has(way):
+		level = 0.0
+		level_to = 0.0
+	var dip := rng.randf_range(VALLEY_DIP[0], VALLEY_DIP[1]) if feature == "valley" else 0.0
 	# Changing mode: from land to water ("embark"), water to land ("ashore"); a platform to or
 	# from the railway.
 	var change := ""
@@ -139,26 +194,37 @@ static func next_piece(last: Dictionary, segment: Dictionary, world_seed: int, i
 	elif not WET.has(way) and WET.has(from_mode):
 		change = "ashore"
 	var platform := way != from_mode and (way == "rail" or from_mode == "rail")
+	var junction := JUNCTION if feature == "fork" or feature == "turn" else 0.0
 	var points := []
 	var heights := []
+	var levels := []
 	var headings := []
 	var p := from
 	var count := int(length / STEP)
 	for i in count + 1:
 		var s := i * STEP
-		var h := facing + turn * s / length
+		var h := facing + turn * _turned(s, length, junction)
 		points.append([snappedf(p.x, 0.01), snappedf(p.y, 0.01)])
-		heights.append(snappedf(rise * pow(sin(PI * s / length), 2.0), 0.01))
+		var at_level := lerpf(level, level_to, smoothstep(0.0, length, s)) - dip * pow(sin(PI * s / length), 2.0)
+		levels.append(snappedf(at_level, 0.01))
+		heights.append(snappedf(at_level + rise * pow(sin(PI * s / length), 2.0), 0.01))
 		headings.append(snappedf(h, 0.01))
-		var mid := deg_to_rad(h + turn * STEP / length / 2.0)
+		var mid := deg_to_rad(facing + turn * (_turned(s, length, junction) + _turned(s + STEP, length, junction)) / 2.0)
 		p += Vector2(cos(mid), sin(mid)) * STEP
+	var others := []
+	if feature == "turn":
+		others = [0.0, -signf(turn) * 90.0] if crossroads else [0.0]
+	elif feature == "fork":
+		others = [-signf(turn) * FORK_OTHER]
 	var piece := {
 		"index": index, "feature": feature, "scenery": scenery, "passing": segment.get("passing", []),
-		"length": count * STEP, "points": points, "heights": heights, "headings": headings,
+		"length": count * STEP, "points": points, "heights": heights, "levels": levels, "end_level": levels[-1], "headings": headings,
 		"end": points[-1], "end_heading": headings[-1], "turn": snappedf(turn, 0.01),
 		"bumps": [snappedf(rng.randf_range(0, 100), 0.01), snappedf(rng.randf_range(0, 100), 0.01)],
 		"stream": count * STEP / 2.0 if feature == "bridge" else -1.0,
 		"cross": count * STEP / 2.0 if feature == "crossroads" else -1.0,
+		"junction": junction if junction > 0.0 else -1.0,
+		"branches": _branches(junction, turn, count * STEP, others, from, facing),
 		"river": river,
 		"conceals": ["bend", "hill_crest", "fog_bank", "cutting", "tunnel"].has(feature),
 		"seed": world_seed,
@@ -167,6 +233,71 @@ static func next_piece(last: Dictionary, segment: Dictionary, world_seed: int, i
 	}
 	piece["eyes"] = _eyes(piece)
 	return piece
+
+
+## Whether the next piece, for `segment`, has to start at the land's level and `last` didn't
+## leave it there: on the water, or changing the way of travelling.
+static func needs_level(last: Dictionary, segment: Dictionary) -> bool:
+	if last.is_empty() or absf(float(last.get("end_level", 0.0))) < 0.05:
+		return false
+	var from_mode := str(last.get("mode", "road"))
+	var way := str(segment.get("mode", from_mode))
+	return WET.has(way) or way != from_mode
+
+
+## A piece of plain way, in the last piece's mode, that brings the level back to the land's.
+static func levelling(last: Dictionary, world_seed: int, index: int) -> Dictionary:
+	return next_piece(last, {"feature": "straight", "scenery": [], "passing": [], "level_to": 0.0, "mode": str(last.get("mode", "road"))}, world_seed, index)
+
+
+## How much of a piece's turn is done by s: evenly along a bend; along a fork or a turn, none
+## before its junction and then evenly to the end.
+static func _turned(s: float, length: float, junction: float) -> float:
+	return clampf((s - junction) / (length - junction), 0.0, 1.0)
+
+
+## How far a bend, fork or turn of `size` degrees turns the way. The way the narration said
+## (`said`: 1 right, -1 left), unless that would take it back the way it came, when it goes the
+## other way; or if it didn't say, either way at first and then back towards the way it set out.
+static func _turning(size: float, facing: float, said: float, rng: RandomNumberGenerator) -> float:
+	if said == 0.0:
+		var side := (1.0 if rng.randf() < 0.5 else -1.0) if absf(facing) < 15.0 else -signf(facing)
+		return clampf(facing + side * size, -MAX_HEADING, MAX_HEADING) - facing
+	var turn := clampf(facing + said * size, -SAID_HEADING, SAID_HEADING) - facing
+	if absf(turn) < size * 0.4:
+		turn = clampf(facing - said * size, -SAID_HEADING, SAID_HEADING) - facing
+	return turn
+
+
+## The ways not taken at a junction, each as points every STEP metres from the junction until they
+## leave the piece's ground: [[[s, lat, x, z], ...], ...]. Each is a straight road at an angle
+## (degrees, as a heading) from the way's heading at the junction: 0 straight on, negative away
+## from the turn. After the junction the way curves round a centre `radius` off to the turn's
+## side, so a point's s and lat come from its distance and angle round that centre.
+static func _branches(junction: float, turn: float, length: float, angles: Array, from: Vector2, facing: float) -> Array:
+	if junction <= 0.0 or angles.is_empty() or absf(turn) < 1.0:
+		return []
+	var side := signf(turn)
+	var radius := (length - junction) / deg_to_rad(absf(turn))
+	var start := from + Vector2(cos(deg_to_rad(facing)), sin(deg_to_rad(facing))) * junction
+	var out := []
+	for angle in angles:
+		var a := deg_to_rad(float(angle) * side)
+		var way := []
+		var d := 0.0
+		while true:
+			# Round the junction, with the turn's side as positive y.
+			var q := Vector2(cos(a), sin(a)) * d
+			var round_by := atan2(q.x, radius - q.y)
+			var s := junction + radius * round_by
+			var lat := side * (radius - Vector2(q.x, q.y - radius).length())
+			if s > length or absf(lat) > SIDE - 1.0 or round_by < -0.001:
+				break
+			var world := start + Vector2(cos(deg_to_rad(facing) + side * a), sin(deg_to_rad(facing) + side * a)) * d
+			way.append([snappedf(s, 0.01), snappedf(lat, 0.01), snappedf(world.x, 0.01), snappedf(world.y, 0.01)])
+			d += STEP
+		out.append(way)
+	return out
 
 
 ## A cutting bends too, so it hides what's after it (more than a train's usual bend).
@@ -219,13 +350,13 @@ static func _eyes(piece: Dictionary) -> Array:
 static func concealing(last: Dictionary, weather: String, world_seed: int, index: int, mode := "") -> Dictionary:
 	var rng := SeededRng.make(world_seed, "route/hide/%d" % index)
 	var way := mode if mode != "" else str(last.get("mode", "road"))
-	var hide := {"feature": "bend", "scenery": ["woods"], "mode": way}
+	var hide := {"feature": "bend", "scenery": ["woods"], "mode": way, "level_to": 0.0}
 	if weather == "fog" or way == "sea":
-		hide = {"feature": "fog_bank", "scenery": ["woods"], "mode": way}
+		hide = {"feature": "fog_bank", "scenery": ["woods"], "mode": way, "level_to": 0.0}
 	elif way == "rail":
-		hide = {"feature": "tunnel" if rng.randf() < 0.5 else "cutting", "scenery": ["hills"], "mode": way}
+		hide = {"feature": "tunnel" if rng.randf() < 0.5 else "cutting", "scenery": ["hills"], "mode": way, "level_to": 0.0}
 	elif way == "road" and rng.randf() < 0.5:
-		hide = {"feature": "hill_crest", "scenery": ["hills"], "mode": way}
+		hide = {"feature": "hill_crest", "scenery": ["hills"], "mode": way, "level_to": 0.0}
 	if way == "sea":
 		hide["scenery"] = ["meadow"]
 	return next_piece(last, hide, world_seed, index)
@@ -253,6 +384,7 @@ static func along(piece: Dictionary, s: float) -> Dictionary:
 	return {
 		"at": a.lerp(b, t),
 		"y": lerpf(float(piece["heights"][i]), float(piece["heights"][i + 1]), t),
+		"level": lerpf(float(piece.get("levels", piece["heights"])[i]), float(piece.get("levels", piece["heights"])[i + 1]), t),
 		"heading": lerpf(float(piece["headings"][i]), float(piece["headings"][i + 1]), t),
 	}
 
@@ -315,7 +447,9 @@ static func height(piece: Dictionary, s: float, lat: float) -> float:
 	var rise := 1.2
 	for scenery in piece["scenery"]:
 		rise = maxf(rise, {"hills": 11.0, "moor": 4.0, "woods": 2.0}.get(scenery, 1.2))
-	var h := road + smoothstep(half + 4.0, 50.0, away) * rise * bumps * ends
+	# Away from the way, the ground slopes back to the land's level (a ridge up high, a valley's
+	# sides down low).
+	var h := road - level_away(piece, s, away) + smoothstep(half + 4.0, 50.0, away) * rise * bumps * ends
 	match str(piece["feature"]):
 		"cutting":
 			h = maxf(h, road + CUTTING * smoothstep(half + 1.0, half + 7.0, away) * smoothstep(0.0, 25.0, s) * smoothstep(0.0, 25.0, length - s))
@@ -353,6 +487,15 @@ static func height(piece: Dictionary, s: float, lat: float) -> float:
 				# The banks rise to meet the bridge's ends.
 				h = maxf(h, lerpf(h, road + BRIDGE_DECK, smoothstep(7.0, 3.0, absf(s - stream))))
 	return h
+
+
+## How far the ground at `away` from the way comes back towards the land's level, from the way's
+## level at s: none by the way, all of it at the ground's edge.
+static func level_away(piece: Dictionary, s: float, away: float) -> float:
+	var level := float(along(piece, s)["level"])
+	if absf(level) < 0.01:
+		return 0.0
+	return level * smoothstep(HALF[str(piece.get("mode", "road"))] + 6.0, SIDE - 4.0, away)
 
 
 ## How much of the river beside the road there is at s (0 to 1): it comes in and runs out gently.

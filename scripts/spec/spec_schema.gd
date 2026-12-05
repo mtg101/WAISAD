@@ -16,7 +16,10 @@ const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const TIME_OF_DAY := ["day", "dusk", "night"]
 const WEATHER := ["clear", "rain", "fog"]
 const TRAVEL_MODE := ["road", "river", "rail", "sea"]
-const SEGMENT_FEATURE := ["straight", "bend", "hill_crest", "crossroads", "bridge", "tunnel", "fog_bank", "open_water"]
+const SEGMENT_FEATURE := ["straight", "bend", "fork", "turn", "hill_crest", "uphill", "downhill", "valley", "crossroads", "bridge", "tunnel",
+	"fog_bank", "open_water"]
+## Which way a bend, fork or turn goes: "either" when the narration doesn't say.
+const SIDE := ["left", "right", "either"]
 const SCENERY := ["woods", "meadow", "fields", "river_bank", "hills", "moor", "village_edge", "open_water"]
 const RELATION := ["faces", "beside", "near", "behind", "across", "along", "on"]
 ## Things every place has, which a relation can point at as well as the spec's own features.
@@ -40,7 +43,9 @@ static func build(catalogue: Dictionary) -> Dictionary:
 	}
 	var echo := {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
 	var ends := {"type": "string", "minLength": 1}
+	var meant := {"type": "string", "minLength": 1}
 	var arrive := {
+		"meant": meant,
 		"ends": ends,
 		"kind": {"type": "string", "enum": ["arrive"]},
 		"time_of_day": _change(TIME_OF_DAY),
@@ -51,6 +56,7 @@ static func build(catalogue: Dictionary) -> Dictionary:
 		"substitutions": substitutions,
 	}
 	var travel := {
+		"meant": meant,
 		"ends": ends,
 		"kind": {"type": "string", "enum": ["travel"]},
 		"time_of_day": _change(TIME_OF_DAY),
@@ -87,10 +93,11 @@ static func _travel(assets: Array) -> Dictionary:
 					"type": "object",
 					"properties": {
 						"feature": {"type": "string", "enum": SEGMENT_FEATURE},
+						"side": {"type": "string", "enum": SIDE},
 						"scenery": {"type": "array", "items": {"type": "string", "enum": SCENERY}},
 						"passing": {"type": "array", "items": {"type": "string", "enum": assets}},
 					},
-					"required": ["feature", "scenery", "passing"],
+					"required": ["feature", "side", "scenery", "passing"],
 					"additionalProperties": false,
 				},
 			},

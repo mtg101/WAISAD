@@ -35,7 +35,7 @@ func test_the_spec_says_what_each_piece_is() -> void:
 	var road := _road([{"feature": "crossroads", "scenery": ["fields"], "passing": []}, {"feature": "tunnel", "scenery": [], "passing": []}, {"feature": "straight", "scenery": [], "passing": ["bridge_stone"]}])
 	assert_str(road[0]["feature"]).is_equal("crossroads")
 	assert_float(float(road[0]["cross"])).is_greater(0.0)
-	assert_str(road[1]["feature"]).is_equal("bend")
+	assert_str(road[1]["feature"]).is_equal("tunnel")
 	assert_array(road[1]["scenery"]).is_equal(["fields"])
 	assert_str(road[2]["feature"]).is_equal("bridge")
 	assert_float(float(road[2]["stream"])).is_greater(0.0)
@@ -82,3 +82,101 @@ func test_the_same_seed_gives_the_same_road() -> void:
 	var segments := [{}, {"feature": "bend", "scenery": ["woods"], "passing": ["shrine"]}, {}]
 	assert_array(_road(segments, 3)).is_equal(_road(segments, 3))
 	assert_array(_road(segments, 3)).is_not_equal(_road(segments, 4))
+
+
+func test_a_bend_goes_the_way_it_is_told() -> void:
+	for world_seed in range(1, 9):
+		assert_float(float(_road([{"feature": "bend", "side": "right", "scenery": [], "passing": []}], world_seed)[0]["turn"])).is_greater(0.0)
+		assert_float(float(_road([{"feature": "bend", "side": "left", "scenery": [], "passing": []}], world_seed)[0]["turn"])).is_less(0.0)
+
+
+func test_a_fork_curves_off_after_its_junction_and_the_other_way_runs_off_to_the_other_side() -> void:
+	var fork: Dictionary = _road([{"feature": "fork", "side": "left", "scenery": ["fields"], "passing": []}])[0]
+	assert_str(fork["feature"]).is_equal("fork")
+	assert_float(float(fork["turn"])).is_less(-Route.FORKS[0] + 0.01)
+	assert_float(float(fork["junction"])).is_equal(Route.JUNCTION)
+	# Straight up to the junction.
+	assert_float(float(fork["headings"][int(Route.JUNCTION / Route.STEP)])).is_equal_approx(0.0, 0.01)
+	assert_int(fork["branches"].size()).is_equal(1)
+	var other: Array = fork["branches"][0]
+	assert_int(other.size()).is_greater(20)
+	# The other way goes off to the right, out towards the ground's edge, and its points are where
+	# the piece's own (s, lat) put them.
+	assert_float(float(other[-1][1])).is_greater(40.0)
+	for point in other:
+		assert_float(Route.spot(fork, point[0], point[1]).distance_to(Vector2(point[2], point[3]))).is_less(0.5)
+
+
+func test_a_turn_leaves_the_way_running_straight_on() -> void:
+	var turn: Dictionary = _road([{"feature": "turn", "side": "right", "scenery": [], "passing": []}])[0]
+	assert_float(float(turn["turn"])).is_between(Route.TURNS[0] - 0.01, Route.TURNS[1] + 0.01)
+	var on: Array = turn["branches"][0]
+	for point in on:
+		assert_float(float(point[3])).is_equal_approx(0.0, 0.05)
+		assert_float(Route.spot(turn, point[0], point[1]).distance_to(Vector2(point[2], point[3]))).is_less(0.5)
+	# Turning at a crossroads leaves the lane to the other side as well.
+	var crossroads: Dictionary = _road([{"feature": "crossroads", "side": "left", "scenery": [], "passing": []}])[0]
+	assert_str(crossroads["feature"]).is_equal("turn")
+	assert_float(float(crossroads["turn"])).is_less(0.0)
+	assert_int(crossroads["branches"].size()).is_equal(2)
+	assert_float(float(crossroads["branches"][1][-1][1])).is_greater(40.0)
+
+
+func test_turning_the_same_way_again_never_turns_back() -> void:
+	var road := _road(range(6).map(func(_i): return {"feature": "turn", "side": "left", "scenery": [], "passing": []}))
+	for piece in road:
+		for heading in piece["headings"]:
+			assert_float(absf(float(heading))).is_less_equal(Route.SAID_HEADING + 0.01)
+
+
+func test_by_water_and_rail_a_fork_or_turn_is_a_bend_that_way() -> void:
+	for mode in ["river", "rail", "sea"]:
+		var piece: Dictionary = _road([{"feature": "turn", "side": "right", "scenery": [], "passing": [], "mode": mode}])[0]
+		assert_str(piece["feature"]).is_equal("bend")
+		assert_float(float(piece["turn"])).is_greater(0.0)
+		assert_array(piece["branches"]).is_empty()
+
+
+func test_uphill_and_downhill_change_the_level_and_it_stays() -> void:
+	var road := _road([{"feature": "uphill", "side": "either", "scenery": [], "passing": []}, {"feature": "bend", "side": "left", "scenery": [], "passing": []},
+		{"feature": "downhill", "side": "either", "scenery": [], "passing": []}, {"feature": "downhill", "side": "either", "scenery": [], "passing": []}])
+	var up := float(road[0]["end_level"])
+	assert_float(up).is_between(Route.CLIMBS["road"][0], Route.CLIMBS["road"][1])
+	assert_float(float(road[1]["end_level"])).is_equal(up)
+	assert_float(float(road[3]["end_level"])).is_less(-1.0)
+	for i in range(1, road.size()):
+		assert_float(float(road[i]["heights"][0])).is_equal_approx(float(road[i - 1]["heights"][-1]), 0.01)
+	# Up high, the ground slopes back down to the land away from the way: a ridge.
+	var high: Dictionary = road[1]
+	assert_float(Route.height(high, 40.0, 0.0)).is_equal_approx(up, 0.5)
+	assert_float(Route.height(high, 40.0, Route.SIDE - 2.0)).is_less(2.0)
+
+
+func test_filler_brings_the_level_back_to_the_land() -> void:
+	var road := _road([{"feature": "uphill", "side": "either", "scenery": [], "passing": []}, {}, {}, {}, {}])
+	assert_float(absf(float(road[-1]["end_level"]))).is_less(0.01)
+
+
+func test_a_valley_dips_and_comes_up_the_other_side() -> void:
+	var valley: Dictionary = _road([{"feature": "valley", "side": "either", "scenery": [], "passing": []}])[0]
+	var middle := int(valley["heights"].size() / 2.0)
+	assert_float(float(valley["heights"][middle])).is_less(-Route.VALLEY_DIP[0] + 0.1)
+	assert_float(float(valley["end_level"])).is_equal_approx(0.0, 0.01)
+	# Its sides rise back to the land.
+	assert_float(Route.height(valley, valley["length"] / 2.0, Route.SIDE - 2.0)).is_greater(-2.0)
+
+
+func test_water_and_a_change_of_way_start_at_the_lands_level() -> void:
+	var up: Dictionary = _road([{"feature": "uphill", "side": "either", "scenery": [], "passing": []}])[0]
+	assert_bool(Route.needs_level(up, {"feature": "bend", "mode": "river"})).is_true()
+	assert_bool(Route.needs_level(up, {"feature": "bend", "mode": "road"})).is_false()
+	assert_bool(Route.needs_level(up, {"feature": "bend", "mode": "rail"})).is_true()
+	var level := Route.levelling(up, 1, 1)
+	assert_float(float(level["end_level"])).is_equal_approx(0.0, 0.01)
+	assert_str(level["mode"]).is_equal("road")
+	# What hides a place ends at the land's level too.
+	assert_float(float(Route.concealing(up, "clear", 1, 1)["end_level"])).is_equal_approx(0.0, 0.01)
+
+
+func test_a_road_can_go_through_a_tunnel() -> void:
+	assert_str(_road([{"feature": "tunnel", "side": "either", "scenery": [], "passing": []}])[0]["feature"]).is_equal("tunnel")

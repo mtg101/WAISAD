@@ -1,0 +1,49 @@
+{
+  "source": "llama3.1:8b, bench m8-hills-and-tunnels, seed 1 (M8)",
+  "narration": "We rattled down into a deep green dale and out the other side.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "clear",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "meant": "We rattled down into a deep green dale and out the other side.",
+    "ends": "down into a dale and out the other side",
+    "kind": "travel",
+    "time_of_day": {
+      "from": "day",
+      "to": "day"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "rattled down into a deep green dale",
+      "out the other side"
+    ],
+    "travel": {
+      "mode": "road",
+      "segments": [
+        {
+          "feature": "valley",
+          "side": "either",
+          "scenery": [
+            "hills",
+            "river_bank"
+          ],
+          "passing": []
+        },
+        {
+          "feature": "hill_crest",
+          "side": "either",
+          "scenery": [
+            "hills"
+          ],
+          "passing": []
+        }
+      ]
+    },
+    "substitutions": []
+  }
+}

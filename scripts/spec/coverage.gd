@@ -37,7 +37,9 @@ const PHRASE_ENDS := ["and", "or", "but", "at", "on", "in", "into", "by", "with"
 ## Words that name the scene, the time, the weather or a stretch of the way, not a thing to build.
 const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank", "village", "edge", "water", "valley",
 	"hamlet", "clearing", "crossing", "green", "town", "city", "country", "countryside", "land", "glade", "lane", "track",
-	"bend", "crest", "crossroad", "tunnel", "straight", "fog", "mist", "rain", "storm", "drizzle", "shower", "wind",
+	"bend", "crest", "crossroad", "fork", "turn", "turning", "junction", "corner", "slope", "climb",
+	"descent", "incline", "gorge", "ravine", "summit", "top", "tunnel", "straight", "fog", "mist",
+	"rain", "storm", "drizzle", "shower", "wind",
 	"breeze", "sun", "moon", "star", "sky", "cloud", "night", "day", "noon", "dusk", "dawn", "evening", "morning",
 	"afternoon", "midnight", "while", "way", "bit", "mile", "hour", "time", "moment", "journey", "trip", "ride",
 	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot"]

@@ -3,6 +3,7 @@
   "narration": "The road ran down to a river crossing where an old ferryman waited by his hut, and we asked to cross on the hovercraft.",
   "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
   "spec": {
+    "meant": "The road ran down to a river crossing where an old ferryman waited by his hut, and we asked to cross on the hovercraft.",
     "ends": "at the ferry landing by the river",
     "kind": "arrive",
     "time_of_day": {"from": "day", "to": "day"},

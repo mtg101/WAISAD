@@ -1,0 +1,42 @@
+{
+  "source": "llama3.1:8b, bench m8-hills-and-tunnels, seed 1 (M8)",
+  "narration": "The track wound up and up until we were high on the ridge, with the whole country spread out below.",
+  "state": {
+    "time_of_day": "day",
+    "weather": "clear",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "meant": "The track wound up and up until we were high on the ridge, with the whole country spread out below.",
+    "ends": "high on the ridge",
+    "kind": "travel",
+    "time_of_day": {
+      "from": "day",
+      "to": "day"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "track wound up and up",
+      "high on the ridge",
+      "whole country spread out below"
+    ],
+    "travel": {
+      "mode": "road",
+      "segments": [
+        {
+          "feature": "uphill",
+          "side": "either",
+          "scenery": [
+            "hills",
+            "moor"
+          ],
+          "passing": []
+        }
+      ]
+    },
+    "substitutions": []
+  }
+}

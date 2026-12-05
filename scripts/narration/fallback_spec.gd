@@ -30,6 +30,21 @@ const MODE_WORDS := {"river": ["boat", "barge", "row", "rowed", "downstream", "u
 const TIME_WORDS := {"night": ["night", "midnight", "dark", "darkness"], "dusk": ["dusk", "evening", "sunset", "twilight"], "day": ["morning", "noon", "midday", "day", "dawn", "afternoon", "sunrise"]}
 const WEATHER_WORDS := {"rain": ["rain", "storm", "drizzle", "shower", "downpour"], "fog": ["fog", "mist", "haze", "misty", "foggy"], "clear": ["clear", "sunny", "sunshine", "cleared"]}
 const SCENERY_WORDS := {"woods": ["wood", "forest", "tree", "pine", "oak"], "meadow": ["meadow", "grass"], "fields": ["field", "farm", "farmland"], "river_bank": ["river", "bank", "stream"], "hills": ["hill", "slope", "valley"], "moor": ["moor", "heath"], "village_edge": ["village", "hamlet", "cottage"], "open_water": ["sea", "lake", "water"]}
+## Words for the way forking, turning or bending (ways_named).
+const WAY_WORDS := {
+	"fork": ["fork", "forks", "forked", "forking"],
+	"turn": ["turn", "turns", "turned", "turning"],
+	"bend": ["bend", "bends", "bent", "bear", "bears", "bore", "swing", "swings", "swung", "veer", "veers", "veered", "curve", "curves", "curved"],
+}
+## Words for the way going uphill or downhill, into a valley or through a tunnel (stemmed).
+const SLOPE_WORDS := {
+	"uphill": ["uphill", "climb", "climbed", "climbing", "ascend", "ascended", "upward"],
+	"downhill": ["downhill", "descend", "descended", "descending", "downward"],
+	"valley": ["valley", "dale", "gorge"],
+	"tunnel": ["tunnel"],
+}
+## Words for choosing a way, in a clause that says which but not what ("and we took the right").
+const GO_WORDS := ["take", "took", "taking", "went", "go", "going", "keep", "kept", "chose", "choose", "headed", "head"]
 const TWISTS := [
 	"Someone has left a lantern burning in a window, though no one seems to be about.",
 	"A dog follows you in from the road, then sits and waits as if it knows you.",
@@ -42,6 +57,7 @@ const TWISTS := [
 static func build(narration: String, state: Dictionary, catalogue: Dictionary) -> Dictionary:
 	var said := Coverage.words(narration)
 	var spec := {
+		"meant": narration,
 		"ends": "",
 		"kind": _kind(said),
 		"time_of_day": {"from": str(state.get("time_of_day", "day")), "to": _pick(said, TIME_WORDS, str(state.get("time_of_day", "day")))},
@@ -57,7 +73,7 @@ static func build(narration: String, state: Dictionary, catalogue: Dictionary) -
 		spec["place"] = _place(said, mentions, catalogue)
 		spec["twist"] = TWISTS[SeededRng.make(0, narration).randi_range(0, TWISTS.size() - 1)]
 	else:
-		spec["travel"] = _travel(said, mentions, state, catalogue)
+		spec["travel"] = _travel(narration, said, mentions, state, catalogue)
 	spec["substitutions"] = []
 	return spec
 
@@ -80,6 +96,47 @@ static func mode_named(narration: String) -> String:
 			if (MODE_WORDS[mode] as Array).has(word):
 				out = mode
 	return out
+
+
+## Where the narration says the way forks, turns or bends, in order, and which way if it says:
+## [{"feature": "fork", "turn" or "bend", "side": "left", "right" or "either"}]. Clause by clause
+## (split at punctuation): "the road forked left", "we turned right at the crossroads", "the left
+## fork"; and a side in the next clause ("The road forked, and we took the right"). "On the left"
+## is where something passed stands, not a way to go.
+static func ways_named(narration: String) -> Array:
+	var out := []
+	var open := -1
+	for clause in RegEx.create_from_string("[.,;:!?]").sub(narration.to_lower(), "|", true).split("|"):
+		var words := Array(clause.replace("-", " ").split(" ", false))
+		var at := -1
+		var feature := ""
+		for i in words.size():
+			for kind in WAY_WORDS:
+				if feature == "" and (WAY_WORDS[kind] as Array).has(words[i]):
+					feature = kind
+					at = i
+		var side := _side_near(words, at if at >= 0 else 0)
+		if feature != "":
+			out.append({"feature": feature, "side": side if side != "" else "either"})
+			open = out.size() - 1 if side == "" else -1
+		elif side != "" and open >= 0 and words.any(func(w): return GO_WORDS.has(w)):
+			out[open]["side"] = side
+			open = -1
+	return out
+
+
+## The left or right nearest word `at` in a clause, but not one where something stands ("on the
+## left"); "" if none.
+static func _side_near(words: Array, at: int) -> String:
+	var best := ""
+	var gap := 999
+	for i in words.size():
+		if (words[i] == "left" or words[i] == "right") and absi(i - at) < gap:
+			if i >= 2 and words[i - 2] == "on" and ["the", "our", "your", "my", "their"].has(words[i - 1]):
+				continue
+			best = words[i]
+			gap = absi(i - at)
+	return best
 
 
 static func _pick(said: Array, table: Dictionary, otherwise: String) -> String:
@@ -113,7 +170,7 @@ static func _place(said: Array, mentions: Array, catalogue: Dictionary) -> Dicti
 	return {"type": place_type, "features": features, "props": [], "people_hints": []}
 
 
-static func _travel(said: Array, mentions: Array, state: Dictionary, catalogue: Dictionary) -> Dictionary:
+static func _travel(narration: String, said: Array, mentions: Array, state: Dictionary, catalogue: Dictionary) -> Dictionary:
 	var mode := _pick(said, MODE_WORDS, str(state.get("travel_mode", "")))
 	if mode == "":
 		mode = "road"
@@ -129,9 +186,15 @@ static func _travel(said: Array, mentions: Array, state: Dictionary, catalogue: 
 	for name in SCENERY_WORDS:
 		if (SCENERY_WORDS[name] as Array).any(func(w): return said.has(w)):
 			scenery.append(name)
-	var segments := [{"feature": "bend", "scenery": scenery if not scenery.is_empty() else ["fields"], "passing": passing}]
+	var segments := [{"feature": "bend", "side": "either", "scenery": scenery if not scenery.is_empty() else ["fields"], "passing": passing}]
+	for way in ways_named(narration):
+		if way["feature"] != "turn" or way["side"] != "either":
+			segments.append({"feature": way["feature"], "side": way["side"], "scenery": [], "passing": []})
+	for kind in SLOPE_WORDS:
+		if (SLOPE_WORDS[kind] as Array).any(func(w): return said.has(w)):
+			segments.append({"feature": kind, "side": "either", "scenery": ["hills"], "passing": []})
 	if said.has("hill"):
-		segments.append({"feature": "hill_crest", "scenery": ["hills"], "passing": []})
+		segments.append({"feature": "hill_crest", "side": "either", "scenery": ["hills"], "passing": []})
 	if said.has("fog") or said.has("mist"):
-		segments.append({"feature": "fog_bank", "scenery": [], "passing": []})
+		segments.append({"feature": "fog_bank", "side": "either", "scenery": [], "passing": []})
 	return {"mode": mode, "segments": segments}

@@ -3,6 +3,7 @@
   "narration": "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves.",
   "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"},
   "spec": {
+    "meant": "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves.",
     "ends": "at the inn, in the rain",
     "kind": "arrive",
     "time_of_day": {"from": "dusk", "to": "night"},

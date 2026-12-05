@@ -16,7 +16,8 @@ extends Node3D
 ##
 ## Narrate out loud (M8): hold Alt, or a controller's top face button, say it, and let go. What was
 ## heard shows in the box for a moment before it's sent (type to change it first). Esc (or the
-## controller's Start) opens the options: voice narration off or push to talk.
+## controller's Start) opens the options: voice narration off or push to talk. A controller's right
+## stick looks round, and the head stays where it's left; clicking it looks ahead again.
 ##
 ## After  --  on Godot's command line:
 ##   --fake                  answer from the fixtures (no Ollama)
@@ -51,6 +52,8 @@ const LAST_RECORDING := "user://last_heard.wav"
 const GOING_ON := {"road": "The road goes on a little further...", "river": "The river winds on a little further...", "rail": "The train runs on a little further...", "sea": "The boat sails on a little further..."}
 ## How the story list says the way of travelling.
 const WAYS := {"road": "by road", "river": "by river", "rail": "by train", "sea": "by sea"}
+## How far the right stick must go before the view turns (so a stick resting off-centre doesn't).
+const LOOK_DEAD_ZONE := 0.2
 ## How many narrations the list above the box shows.
 const STORY_LINES := 3
 const ON_THE := {"road": "On the road", "river": "On the river", "rail": "On the train", "sea": "At sea"}
@@ -237,6 +240,7 @@ func narrate(text: String) -> Dictionary:
 		busy = false
 	if not back.is_empty():
 		_go_back(back, narrated)
+		state["where"] = "on the way back to " + WorldStore.name_of(back["place"])
 		result["back_to"] = back["place"]["id"]
 		_tell(text, "back to %s, the way you came" % WorldStore.name_of(back["place"]), "back")
 	elif str(spec.get("kind", "")) == "arrive":
@@ -246,13 +250,13 @@ func narrate(text: String) -> Dictionary:
 			going_back = ""
 			_twist.text = ""
 			_status.text = GOING_ON.get(journey.mode_ahead() if FallbackSpec.mode_named(text) == "" else FallbackSpec.mode_named(text), GOING_ON["road"])
-			_tell(text, _made_of(result, spec, state), "arrive")
+			_tell(text, _made_of(text, result, spec, state), "arrive")
 		else:
 			_status.text = "You haven't reached the last place yet."
 			_tell(text, "not yet: you haven't reached the last place", "refused")
 	else:
 		var said := journey.travel(narrated)
-		_tell(text, _made_of(result, spec, state), "travel", said)
+		_tell(text, _made_of(text, result, spec, state), "travel", said)
 		store.add_road(narrated)
 		here = ""
 		_twist.text = ""
@@ -273,9 +277,13 @@ func _tell(said: String, made: String, kind: String, journey_number := -1) -> vo
 
 
 ## What the storyteller made of a narration, in a few words: "a journey by train: a bend, a
-## tunnel; rain", "arriving at a hamlet, by boat".
-static func _made_of(result: Dictionary, spec: Dictionary, now: Dictionary) -> String:
+## tunnel; rain", "arriving at a hamlet, by boat"; and what it read it as, if it put a misheard or
+## mistyped word right.
+static func _made_of(text: String, result: Dictionary, spec: Dictionary, now: Dictionary) -> String:
 	var bits := []
+	var heard := NarrationService.meant(text, spec)
+	if _plain(heard) != _plain(text):
+		bits.append("read as \"%s\"" % heard)
 	var changes := []
 	if str(spec.get("time_of_day", {}).get("to", "")) != str(spec.get("time_of_day", {}).get("from", "")):
 		changes.append(str(now["time_of_day"]))
@@ -302,6 +310,11 @@ static func _stretch(segment: Dictionary) -> String:
 	if not passing.is_empty():
 		out += " past " + " and ".join(PackedStringArray(passing.map(func(p): return str(p).trim_prefix("building_").replace("_", " "))))
 	return out
+
+
+## Words only, lower case: to tell a correction from the same words punctuated differently.
+static func _plain(text: String) -> String:
+	return " ".join(PackedStringArray(RegEx.create_from_string("[a-z']+").search_all(text.to_lower()).map(func(m): return m.get_string())))
 
 
 static func _a(noun: String) -> String:
@@ -409,6 +422,18 @@ func _on_arrived(plan: Dictionary) -> void:
 		store.set_embedding(made["id"], vectors[0])
 
 
+## The first controller's right stick, past its dead zone and scaled back to 0..1 from there
+## (looking round; on the keyboard, not yet: its keys are for typing).
+static func look_stick() -> Vector2:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return Vector2.ZERO
+	var stick := Vector2(Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_X), Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_Y))
+	if stick.length() < LOOK_DEAD_ZONE:
+		return Vector2.ZERO
+	return stick.normalized() * minf(1.0, (stick.length() - LOOK_DEAD_ZONE) / (1.0 - LOOK_DEAD_ZONE))
+
+
 ## Voice narration: "off", "push" (push to talk) or "always" (not yet).
 func voice() -> String:
 	return str(settings.get_value("voice", "narration"))
@@ -499,6 +524,9 @@ func _input(event: InputEvent) -> void:
 		show_options(not _options.visible)
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_RIGHT_STICK and event.pressed:
+		journey.recentre()
+		return
 	if voice() != "push" or _options.visible:
 		return
 	match _ptt.handle(event, Time.get_ticks_msec()):
@@ -546,6 +574,7 @@ func _show_voice() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	journey.look_input = look_stick()
 	if not story.is_empty() and Engine.get_process_frames() % 15 == 0:
 		_show_story()
 	if _clock >= _send_at:
@@ -676,7 +705,7 @@ func _build_options(layer: CanvasLayer) -> void:
 	_voice_note = _label(15, Color(0.85, 0.85, 0.82))
 	column.add_child(_voice_note)
 	var close := _label(13, Color(1, 1, 1, 0.55))
-	close.text = "Esc (or Start on a controller) to close"
+	close.text = "Esc (or Start on a controller) to close. On a controller, the right stick looks round (click it to look ahead again)."
 	column.add_child(close)
 
 

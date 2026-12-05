@@ -66,6 +66,27 @@ func _run() -> void:
 	quit(0)
 
 
+## Whether a journey's segments have each expected way, in order: [["fork", "right"], ...], the
+## first a feature (or several, "turn|crossroads") and the second its side ("": any).
+static func ways_met(ways: Array, spec: Dictionary) -> bool:
+	var travel = spec.get("travel", null)
+	if not (travel is Dictionary):
+		return false
+	var segments: Array = travel.get("segments", [])
+	var next := 0
+	for way in ways:
+		var kinds := str(way[0]).split("|")
+		var found := false
+		for i in range(next, segments.size()):
+			if kinds.has(str(segments[i].get("feature", ""))) and (str(way[1]) == "" or str(segments[i].get("side", "")) == str(way[1])):
+				next = i + 1
+				found = true
+				break
+		if not found:
+			return false
+	return true
+
+
 ## Each expectation met or not: {"valid": bool, "kind": bool, ...}. Always "valid" (the model's
 ## own spec fit the schema: no fallback) and, for an arrival, "implied" and "twist".
 static func score(expect: Dictionary, result: Dictionary) -> Dictionary:
@@ -84,6 +105,11 @@ static func score(expect: Dictionary, result: Dictionary) -> Dictionary:
 	if expect.has("build"):
 		var built := Coverage.built(spec)
 		checks["build"] = (expect["build"] as Array).all(func(group): return (group as Array).any(func(a): return built.has(a)))
+	if expect.has("not_built"):
+		var made := Coverage.built(spec)
+		checks["not_built"] = not (expect["not_built"] as Array).any(func(a): return made.has(a))
+	if expect.has("ways"):
+		checks["ways"] = ways_met(expect["ways"], spec)
 	if expect.has("asked"):
 		var asked: Array = []
 		for sub in result["substitutions"]:

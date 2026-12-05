@@ -35,7 +35,7 @@ func _init(with_backend: Node, with_catalogue: Dictionary = {}) -> void:
 
 
 ## The spec for this narration.
-## state: the world now ({"time_of_day", "weather", "travel_mode"}).
+## state: the world now ({"time_of_day", "weather", "travel_mode", "where" (optional)}).
 ## Returns {
 ##   "ok": a spec that fits the schema (always, unless the narration was empty),
 ##   "source": "llm" or "fallback" (built from keywords after the model failed),
@@ -63,7 +63,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 			if best.is_empty():
 				result["raw"] = str(reply.get("text", ""))
 			continue
-		var judged := judge(narration, str(reply.get("text", "")))
+		var judged := judge(narration, str(reply.get("text", "")), str(state.get("where", "")))
 		if best.is_empty() or _worse(best, judged):
 			best = judged
 		var problems: Array = judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
@@ -106,8 +106,9 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 
 
 ## A reply, checked: {"ok": fits the schema, "spec", "raw", "schema_problems", "rule_problems",
-## "coverage_problems", "substitutions", "missing"}.
-func judge(narration: String, raw: String) -> Dictionary:
+## "coverage_problems", "substitutions", "missing"}. `where`: where the traveller already is; a
+## thing named there isn't missing ("after we crossed the bridge", told just over the bridge).
+func judge(narration: String, raw: String, where := "") -> Dictionary:
 	var out := {"ok": false, "spec": {}, "raw": raw, "schema_problems": [], "rule_problems": [],
 		"coverage_problems": [], "substitutions": [], "missing": [], "repairs": []}
 	var parsed = JSON.parse_string(raw)
@@ -119,16 +120,35 @@ func judge(narration: String, raw: String) -> Dictionary:
 	if not out["schema_problems"].is_empty():
 		return out
 	out["ok"] = true
-	out["repairs"] = SpecRepair.repair(narration, parsed, catalogue)
-	out["rule_problems"] = SpecRules.problems(parsed) + SpecRules.narration_problems(narration, parsed)
-	var found := Coverage.check(narration, parsed, catalogue)
+	# The checks read the narration as the model says it was meant (misheard or mistyped words put
+	# right), unless that's more a rewrite than a correction.
+	var heard := meant(narration, parsed)
+	out["repairs"] = SpecRepair.repair(heard, parsed, catalogue, where)
+	out["rule_problems"] = SpecRules.problems(parsed) + SpecRules.narration_problems(heard, parsed)
+	var found := Coverage.check(heard, parsed, catalogue)
+	var there := Coverage.words(where)
+	found["missing"] = found["missing"].filter(func(w): return not there.has(w))
 	out["coverage_problems"] = Coverage.problems(found)
 	out["substitutions"] = found["substitutions"]
 	out["missing"] = found["missing"]
 	return out
 
 
-## The world after this spec: its time of day, weather and way of travelling.
+## The narration as the spec says it was meant ("meant"), if it's a correction: at least half the
+## narration's words still in it. Otherwise the narration as it came.
+static func meant(narration: String, spec: Dictionary) -> String:
+	var said := str(spec.get("meant", "")).strip_edges()
+	if said == "" or said == narration.strip_edges():
+		return narration
+	var theirs := Coverage.words(said)
+	var words := Coverage.words(narration)
+	var kept := words.filter(func(w): return theirs.has(w)).size()
+	return said if kept * 2 >= words.size() else narration
+
+
+## The world after this spec: its time of day, weather and way of travelling, and where the
+## traveller is (the spec's "ends": the next narration is told it, so "after we crossed the bridge"
+## can be heard as where it left off, not a new bridge).
 static func state_after(state: Dictionary, spec: Dictionary) -> Dictionary:
 	var next := state.duplicate()
 	if spec.get("time_of_day", null) is Dictionary:
@@ -139,6 +159,8 @@ static func state_after(state: Dictionary, spec: Dictionary) -> Dictionary:
 		next["travel_mode"] = str(spec["travel"].get("mode", ""))
 	elif str(spec.get("kind", "")) == "arrive":
 		next["travel_mode"] = ""
+	if str(spec.get("ends", "")) != "":
+		next["where"] = str(spec["ends"])
 	return next
 
 

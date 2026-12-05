@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
+# gdlint: disable=max-line-length
 ## Narration to spec, end to end with the fake AI: checked, retried once when the reply doesn't
 ## fit, logged, and the world's state carried on.
 
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const Prompts = preload("res://scripts/narration/prompts.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
@@ -75,3 +77,22 @@ func test_the_world_moves_on_to_the_specs_time_and_weather() -> void:
 	assert_dict(next).is_equal({"time_of_day": "dusk", "weather": "fog", "travel_mode": "river"})
 	spec["kind"] = "arrive"
 	assert_str(NarrationService.state_after(next, spec)["travel_mode"]).is_equal("")
+
+
+func test_the_world_remembers_where_the_last_narration_left_the_traveller() -> void:
+	var spec := {"kind": "travel", "ends": "just over the bridge", "travel": {"mode": "road", "segments": []}}
+	var next := NarrationService.state_after({"time_of_day": "day", "weather": "clear", "travel_mode": "road"}, spec)
+	assert_str(next["where"]).is_equal("just over the bridge")
+	assert_str(Prompts.user_message("After the bridge the road climbed.", next)).contains("The traveller is: just over the bridge.")
+	# A thing named where the traveller already is isn't missing from what's built.
+	var reply := JSON.stringify({"meant": "After the bridge the road climbed.", "ends": "on the road", "kind": "travel", "time_of_day": {"from": "day", "to": "day"},
+		"weather": {"from": "clear", "to": "clear"}, "narration_echo": ["after the bridge", "road climbed"],
+		"travel": {"mode": "road", "segments": [{"feature": "hill_crest", "side": "either", "scenery": ["hills"], "passing": []}]}, "substitutions": []})
+	assert_array(service.judge("After the bridge the road climbed.", reply)["missing"]).contains(["bridge"])
+	assert_array(service.judge("After the bridge the road climbed.", reply, next["where"])["missing"]).is_empty()
+
+
+func test_the_checks_read_what_was_meant_unless_it_is_a_rewrite() -> void:
+	assert_str(NarrationService.meant("We pass them in on the left.", {"meant": "We pass an inn on the left."})).is_equal("We pass an inn on the left.")
+	assert_str(NarrationService.meant("We pass them in on the left.", {"meant": "A dragon lands on the castle roof."})).is_equal("We pass them in on the left.")
+	assert_str(NarrationService.meant("We pass them in on the left.", {})).is_equal("We pass them in on the left.")

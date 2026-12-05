@@ -86,3 +86,22 @@ func test_a_piece_builds_its_ground_road_and_water() -> void:
 	var node: Node3D = auto_free(Scenery.build_ground(piece))
 	for part in ["Ground", "Road", "Stream", "River"]:
 		assert_object(node.find_child(part, false, false)).override_failure_message("no %s" % part).is_not_null()
+
+
+func test_nothing_stands_on_the_way_not_taken() -> void:
+	for feature in ["fork", "turn"]:
+		var piece := _piece({"feature": feature, "side": "right", "scenery": ["woods"], "passing": []})
+		for item in Scenery.plan(piece, catalogue):
+			var at := Vector2(item["at"][0], item["at"][2])
+			for point in piece["branches"][0]:
+				assert_float(at.distance_to(Vector2(point[2], point[3]))).override_failure_message("%s: %s on the way not taken" % [feature, item]).is_greater(2.0)
+		var node: Node3D = auto_free(Scenery.build_ground(piece))
+		assert_object(node.find_child("Branch", false, false)).is_not_null()
+
+
+func test_a_stream_up_high_is_just_below_the_way() -> void:
+	var up := Route.next_piece({}, {"feature": "uphill", "scenery": [], "passing": []}, 1, 0)
+	var piece := Route.next_piece(up, {"feature": "bridge", "scenery": [], "passing": []}, 1, 1)
+	var node: Node3D = auto_free(Scenery.build_ground(piece))
+	var stream: MeshInstance3D = node.find_child("Stream", false, false)
+	assert_float(stream.get_aabb().position.y).is_equal_approx(float(piece["end_level"]) + Route.WATER_LEVEL, 0.05)

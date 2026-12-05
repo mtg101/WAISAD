@@ -36,7 +36,9 @@ func test_each_mode_has_its_own_features() -> void:
 	assert_str(feature.call("river", "hill_crest")).is_equal("bend")
 	assert_str(feature.call("sea", "crossroads")).is_equal("straight")
 	assert_str(feature.call("sea", "fog_bank")).is_equal("fog_bank")
-	assert_str(feature.call("road", "tunnel")).is_equal("bend")
+	assert_str(feature.call("road", "tunnel")).is_equal("tunnel")
+	assert_str(feature.call("rail", "valley")).is_equal("viaduct")
+	assert_str(feature.call("river", "uphill")).is_equal("straight")
 
 
 func test_a_train_turns_gently() -> void:

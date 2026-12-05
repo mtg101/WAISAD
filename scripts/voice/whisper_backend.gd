@@ -10,7 +10,10 @@ extends "res://scripts/voice/speech_backend.gd"
 @export var server := "http://127.0.0.1:8178"
 ## Where toolchain.md installs it (Settings' [voice] server and model can say otherwise).
 @export var executable := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/whisper-server.exe")
-@export var model := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/models/ggml-small.en.bin")
+## large-v3-turbo, compressed (q5_0): hears better than small.en, for about 0.1 GB more graphics
+## memory (1.1 GB in all) and no slower on this PC (about 0.15 s a sentence). small.en is the
+## fallback (settings.cfg's [voice] model).
+@export var model := OS.get_environment("LOCALAPPDATA").path_join("Programs/whisper.cpp/models/ggml-large-v3-turbo-q5_0.bin")
 ## What whisper's told to expect before it listens: the setting's words, so "an inn" isn't heard as
 ## "them in" (M8). Tried on silence and hiss, it doesn't make whisper say them.
 @export var prompt := "A traveller tells the story of a journey by carriage, boat or train: an inn, a hamlet, a mill, a chapel, a shrine, a well, a jetty, a ford, a bridge, the river, the road."
@@ -58,7 +61,7 @@ func warm_up() -> Dictionary:
 	if not FileAccess.file_exists(model):
 		return {"ok": false, "error": "the speech model isn't at %s (see toolchain.md)" % model, "ms": 0}
 	var port := server.get_slice(":", 2)
-	_pid = OS.create_process(executable, ["-m", model, "--host", "127.0.0.1", "--port", port, "-nt"], false)
+	_pid = OS.create_process(executable, ["-m", model, "--host", "127.0.0.1", "--port", port, "-nt", "-l", "en"], false)
 	if _pid <= 0:
 		return {"ok": false, "error": "couldn't start %s" % executable, "ms": 0}
 	while Time.get_ticks_msec() - started < start_seconds * 1000.0:

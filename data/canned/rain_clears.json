@@ -7,6 +7,7 @@
     "travel_mode": "road"
   },
   "spec": {
+    "meant": "We wait out the storm under the trees until the rain clears and the sun comes out.",
     "ends": "by a pond under the elms",
     "kind": "arrive",
     "time_of_day": {

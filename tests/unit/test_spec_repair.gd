@@ -91,3 +91,41 @@ func test_a_journey_goes_the_way_it_says_and_fog_banks_need_fog() -> void:
 	SpecRepair.repair("We rowed on into the mist.", spec, catalogue)
 	assert_str(spec["travel"]["mode"]).is_equal("river")
 	assert_str(spec["travel"]["segments"][0]["feature"]).is_equal("fog_bank")
+
+
+func test_what_the_model_reads_as_meant_is_kept() -> void:
+	var spec := {"kind": "travel", "narration_echo": ["pass an inn on the left"],
+		"travel": {"mode": "road", "segments": [{"feature": "straight", "scenery": ["fields"], "passing": ["building_inn", "barrel"]}]}, "substitutions": []}
+	SpecRepair.repair("We pass them in on the left.", spec, catalogue)
+	assert_array(spec["travel"]["segments"][0]["passing"]).contains_exactly(["building_inn"])
+
+
+func test_a_fork_or_turn_goes_the_way_the_narration_says() -> void:
+	var spec := {"kind": "travel", "travel": {"mode": "road", "segments": [
+		{"feature": "fork", "side": "either", "scenery": [], "passing": []},
+		{"feature": "crossroads", "side": "left", "scenery": [], "passing": []},
+	]}, "substitutions": []}
+	var notes := SpecRepair.repair("The lane forked, and we kept to the right, then at the crossroads we turned right.", spec, catalogue)
+	assert_str(spec["travel"]["segments"][0]["side"]).is_equal("right")
+	assert_str(spec["travel"]["segments"][1]["side"]).is_equal("right")
+	assert_int(notes.filter(func(n): return str(n).begins_with("made the")).size()).is_equal(2)
+	# Where something stands isn't a way to go.
+	spec["travel"]["segments"][0]["side"] = "either"
+	SpecRepair.repair("The lane forked by a shrine on the left.", spec, catalogue)
+	assert_str(spec["travel"]["segments"][0]["side"]).is_equal("either")
+
+
+func test_what_has_just_happened_where_the_traveller_is_is_not_built_again() -> void:
+	var said := "After we crossed the bridge, the road climbed past a shrine."
+	var spec := {"kind": "travel", "travel": {"mode": "road", "segments": [
+		{"feature": "bridge", "side": "either", "scenery": [], "passing": ["bridge_stone"]},
+		{"feature": "hill_crest", "side": "either", "scenery": [], "passing": ["shrine"]},
+	]}, "substitutions": []}
+	var away := spec.duplicate(true)
+	SpecRepair.repair(said, spec, catalogue, "on the road, just over a stone bridge")
+	assert_str(spec["travel"]["segments"][0]["feature"]).is_equal("straight")
+	assert_array(spec["travel"]["segments"][0]["passing"]).is_empty()
+	assert_array(spec["travel"]["segments"][1]["passing"]).contains_exactly(["shrine"])
+	# Anywhere else, the bridge is the first thing on the way.
+	SpecRepair.repair(said, away, catalogue, "on the road through the fields")
+	assert_str(away["travel"]["segments"][0]["feature"]).is_equal("bridge")

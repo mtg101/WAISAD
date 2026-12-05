@@ -7,6 +7,7 @@
     "travel_mode": "road"
   },
   "spec": {
+    "meant": "A road by a river with a bridge",
     "ends": "a road by a river with a bridge",
     "kind": "travel",
     "time_of_day": {
@@ -26,6 +27,7 @@
       "segments": [
         {
           "feature": "bridge",
+          "side": "either",
           "scenery": [
             "river_bank"
           ],

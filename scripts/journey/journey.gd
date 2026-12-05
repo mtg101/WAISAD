@@ -45,6 +45,14 @@ const RISE_GAP := 0.3
 const LOOK_PERIOD := 48.0
 ## On the train, how far the traveller looks out of the window (to the right) as it goes.
 const WINDOW_TURN := 28.0
+## Looking round (a controller's right stick): on rails it's the only freedom there is, so the
+## head turns as far as you like and stays where it's left (relative to the vehicle). How fast it
+## turns at the stick's edge (degrees a second; slower nearer the middle, for small adjustments),
+## how far up or down it can look, and how quickly recentre() brings it back to the way ahead.
+const LOOK_TURN := 140.0
+const LOOK_TILT := 90.0
+const LOOK_MOST_PITCH := 80.0
+const LOOK_RECENTRE := 6.0
 
 var catalogue := {}
 var world_seed := 1
@@ -53,6 +61,9 @@ var weather := "clear"
 ## Off in tests: the place is laid out straight away instead of on a worker thread.
 var threaded := true
 var camera: Camera3D
+## Which way the traveller's turning their head: x left (-1) to right (1), y up (-1) to down (1),
+## as a stick gives it. The game sets it each frame.
+var look_input := Vector2.ZERO
 ## How far along the road the traveller has come, and how fast they're going.
 var travelled := 0.0
 var speed := SPEED
@@ -77,6 +88,9 @@ var _rising: Array = []
 var _reveal_at := INF
 var _reveal_time := 0.0
 var _look_time := 0.0
+## The traveller's looked round with the stick since arriving: the place's slow sweep stops (it
+## felt like the stick drifting: M8).
+var _looked := false
 var _look := Vector3.ZERO
 var _horizon: MeshInstance3D
 var _sea_horizon: MeshInstance3D
@@ -87,6 +101,10 @@ var _vehicle_mode := ""
 var _tasks: Array[int] = []
 ## Each narration's journey is numbered (travel() returns it), so how far along it is can be told.
 var _said_next := 0
+## The way the journey looks (smoothed), and the head turned from it (yaw, pitch in radians).
+var _base := Basis.IDENTITY
+var _head := Vector2.ZERO
+var _recentring := false
 var _arrive_mode := ""
 
 
@@ -280,6 +298,7 @@ func _move(delta: float) -> void:
 			_finish_reveal()
 			place_state = "arrived"
 			_look_time = 0.0
+			_looked = false
 			RunLog.write("arrived", {"type": place["plan"]["type"], "ms_since_narrated": Time.get_ticks_msec() - int(place["started"])})
 			arrived.emit(place["plan"])
 		return
@@ -295,6 +314,10 @@ func _extend() -> void:
 		if place_state == "ready" and _segments.is_empty():
 			_attach_place()
 			return
+		# Onto the water, or changing the way of travelling, starts from the land's level.
+		if not _segments.is_empty() and Route.needs_level(_last_piece, _segments[0]):
+			_add_piece(Route.levelling(_last_piece, world_seed, _index))
+			continue
 		var segment: Dictionary = _segments.pop_front() if not _segments.is_empty() else {}
 		_add_piece(Route.next_piece(_last_piece, segment, world_seed, _index), int(segment.get("said", -1)))
 
@@ -523,20 +546,42 @@ func _place_camera(delta: float) -> void:
 	if stop_at != INF and _look != Vector3.ZERO:
 		ahead = ahead.lerp(_look, 1.0 - smoothstep(0.0, 45.0, stop_at - travelled))
 	if place_state == "arrived":
-		_look_time += delta
+		_looked = _looked or look_input != Vector2.ZERO
+		if not _looked:
+			_look_time += delta
 		var yaw := deg_to_rad(float(place["plan"]["camera"]["sweep"])) * sin(TAU * _look_time / LOOK_PERIOD)
 		ahead = eye + (_look - eye).rotated(Vector3.UP, yaw)
 	if eye.distance_to(ahead) < 0.01:
 		return
 	var want := Transform3D.IDENTITY.translated(eye).looking_at(ahead, Vector3.UP)
 	if delta <= 0.0:
-		camera.global_transform = want
+		_base = want.basis
 	else:
-		var smooth := 1.0 - exp(-delta * 4.0)
-		camera.global_transform = Transform3D(camera.global_transform.basis.slerp(want.basis, smooth).orthonormalized(), eye)
+		_base = _base.slerp(want.basis, 1.0 - exp(-delta * 4.0)).orthonormalized()
+		_turn_head(delta)
+	camera.global_transform = Transform3D((Basis(Vector3.UP, _head.x) * _base * Basis(Vector3.RIGHT, _head.y)).orthonormalized(), eye)
 	_horizon.global_position = Vector3(eye.x, -0.25, eye.z)
 	_sea_horizon.global_position = Vector3(eye.x, -0.25, eye.z)
 	_place_vehicle()
+
+
+## Turns the head by the stick (faster the further it's pushed), or eases it back to the way ahead.
+func _turn_head(delta: float) -> void:
+	if look_input != Vector2.ZERO:
+		_recentring = false
+		var rate := look_input * look_input.length()
+		_head.x = wrapf(_head.x - rate.x * deg_to_rad(LOOK_TURN) * delta, -PI, PI)
+		_head.y = clampf(_head.y - rate.y * deg_to_rad(LOOK_TILT) * delta, -deg_to_rad(LOOK_MOST_PITCH), deg_to_rad(LOOK_MOST_PITCH))
+	elif _recentring:
+		_head = _head.lerp(Vector2.ZERO, 1.0 - exp(-delta * LOOK_RECENTRE))
+		if _head.length() < 0.002:
+			_head = Vector2.ZERO
+			_recentring = false
+
+
+## Looks back at the way ahead (eased; turning the head again stops it).
+func recentre() -> void:
+	_recentring = true
 
 
 ## Fog from a fog bank at the traveller (0 to 1): thickening as they go in, thinning towards its end.

@@ -7,6 +7,7 @@
     "travel_mode": "road"
   },
   "spec": {
+    "meant": "Deep in the pines we came to a clearing with a woodcutter's hut and a fire still smoking.",
     "ends": "in a forest clearing with a woodcutter's hut and a campfire",
     "kind": "arrive",
     "time_of_day": {

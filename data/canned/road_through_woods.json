@@ -3,6 +3,7 @@
   "narration": "We set off on the road again, winding through the woods and over a hill, passing a little shrine as the fog came down.",
   "state": {"time_of_day": "day", "weather": "clear", "travel_mode": ""},
   "spec": {
+    "meant": "We set off on the road again, winding through the woods and over a hill, passing a little shrine as the fog came down.",
     "ends": "still on the road, in the fog",
     "kind": "travel",
     "time_of_day": {"from": "day", "to": "day"},
@@ -10,9 +11,9 @@
     "travel": {
       "mode": "road",
       "segments": [
-        {"feature": "bend", "scenery": ["woods"], "passing": []},
-        {"feature": "hill_crest", "scenery": ["woods", "hills"], "passing": ["shrine"]},
-        {"feature": "fog_bank", "scenery": ["hills"], "passing": []}
+        {"feature": "bend", "side": "either", "scenery": ["woods"], "passing": []},
+        {"feature": "hill_crest", "side": "either", "scenery": ["woods", "hills"], "passing": ["shrine"]},
+        {"feature": "fog_bank", "side": "either", "scenery": ["hills"], "passing": []}
       ]
     },
     "substitutions": [],

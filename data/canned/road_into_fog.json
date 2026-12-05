@@ -7,6 +7,7 @@
     "travel_mode": ""
   },
   "spec": {
+    "meant": "We set off along the road through the woods and over a hill, as the fog came down.",
     "ends": "along the road, in the fog over the hill",
     "kind": "travel",
     "time_of_day": {
@@ -28,6 +29,7 @@
       "segments": [
         {
           "feature": "hill_crest",
+          "side": "either",
           "scenery": [
             "hills"
           ],

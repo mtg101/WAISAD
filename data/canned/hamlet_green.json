@@ -7,6 +7,7 @@
     "travel_mode": "road"
   },
   "spec": {
+    "meant": "By noon the road dropped into a little hamlet with a chapel and a well on the green, and an old woman feeding hens.",
     "ends": "by a chapel and a well in a hamlet",
     "kind": "arrive",
     "time_of_day": {

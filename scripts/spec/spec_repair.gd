@@ -10,10 +10,17 @@ extends RefCounted
 ##   it was ("It starts to rain" took dusk to night every time, whatever the prompt said: M8);
 ## - things a journey passes that the narration doesn't name are taken out, unless they stand in
 ##   for something it does (a declared substitution): the model fills the way with the worked
-##   example's things (barrels and a fence passed on a river nobody said had them: M8);
+##   example's things (barrels and a fence passed on a river nobody said had them: M8); what the
+##   model echoes counts as said, so a word it reads as meant ("them in": an inn) stays;
 ## - a journey by another way than the one the narration names goes the named way ("take a train"
 ##   came back by river, the way the traveller was already going: M8), and a fog bank where the
-##   narration says nothing of fog is a plain stretch.
+##   narration says nothing of fog is a plain stretch;
+## - a fork, turn or bend the narration says goes left or right goes that way, whatever side the
+##   model gave it (in order: the first fork said is the first fork in the spec);
+## - a narration that opens with what's just happened ("After we crossed the bridge, ...") where the
+##   traveller already is (`where`: "just over a stone bridge") doesn't build it again: it's taken
+##   out of what's passed, and a bridge stretch is a plain one (the prompt says so, but llama3.1:8b
+##   built the bridge again 2 times in 3: M8).
 ## Returns what it did, as notes for the log ([] if nothing).
 
 const Coverage = preload("res://scripts/spec/coverage.gd")
@@ -29,10 +36,12 @@ const WEATHER_SAID := ["rain", "raining", "rained", "storm", "drizzle", "shower"
 	"thunder", "lightning"]
 
 
-static func repair(narration: String, spec: Dictionary, catalogue: Dictionary) -> Array:
+static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, where := "") -> Array:
 	var notes := _unsaid_changes(narration, spec)
+	notes.append_array(_already_there(narration, spec, catalogue, where))
 	notes.append_array(_unsaid_passing(narration, spec, catalogue))
 	notes.append_array(_named_way(narration, spec))
+	notes.append_array(_said_sides(narration, spec))
 	var place = spec.get("place", null)
 	if str(spec.get("kind", "")) != "arrive" or not (place is Dictionary) or not (place.get("features", null) is Array):
 		return notes
@@ -90,7 +99,8 @@ static func _unsaid_passing(narration: String, spec: Dictionary, catalogue: Dict
 	if str(spec.get("kind", "")) != "travel" or not (travel is Dictionary):
 		return notes
 	var named := {}
-	for mention in Coverage.mentioned(narration, catalogue):
+	var echoed := " ".join(PackedStringArray(spec.get("narration_echo", [])))
+	for mention in Coverage.mentioned(narration + " " + echoed, catalogue):
 		for asset in mention["assets"]:
 			named[asset] = true
 	for sub in spec.get("substitutions", []):
@@ -101,6 +111,57 @@ static func _unsaid_passing(narration: String, spec: Dictionary, catalogue: Dict
 			if not named.has(str(asset)):
 				passing.erase(asset)
 				notes.append("took out '%s' passed on the way (the narration doesn't name it)" % asset)
+	return notes
+
+
+## What the narration opens with having just happened, if the traveller is already there: not
+## built again on this journey.
+static func _already_there(narration: String, spec: Dictionary, catalogue: Dictionary, where: String) -> Array:
+	var notes := []
+	var travel = spec.get("travel", null)
+	if where == "" or str(spec.get("kind", "")) != "travel" or not (travel is Dictionary):
+		return notes
+	var opening := RegEx.create_from_string("^\\s*(?:after|once|having|leaving|as we left|when we(?:'d| had)?)\\b[^,.;]*").search(narration.to_lower())
+	if opening == null:
+		return notes
+	var there := Coverage.words(where)
+	var done := {}
+	for mention in Coverage.mentioned(opening.get_string(), catalogue):
+		if there.has(mention["word"]):
+			for asset in mention["assets"]:
+				done[asset] = mention["word"]
+	if done.is_empty():
+		return notes
+	for segment in travel.get("segments", []):
+		var passing: Array = segment.get("passing", [])
+		for asset in passing.duplicate():
+			if done.has(asset):
+				passing.erase(asset)
+				notes.append("took out '%s' passed on the way (the traveller is already past it: %s)" % [asset, where])
+		if str(segment.get("feature", "")) == "bridge" and Coverage.BRIDGE_ASSETS.any(func(a): return done.has(a)):
+			segment["feature"] = "straight"
+			notes.append("made a bridge a plain stretch (the traveller is already over it: %s)" % where)
+	return notes
+
+
+## The side the narration gives each fork, turn or bend, on the spec's segments of that kind in
+## order (a turn can be a crossroads turned at).
+static func _said_sides(narration: String, spec: Dictionary) -> Array:
+	var notes := []
+	var travel = spec.get("travel", null)
+	if str(spec.get("kind", "")) != "travel" or not (travel is Dictionary):
+		return notes
+	var segments: Array = travel.get("segments", [])
+	var next := 0
+	for way in FallbackSpec.ways_named(narration):
+		var kinds: Array = ["turn", "crossroads"] if way["feature"] == "turn" else [way["feature"]]
+		for i in range(next, segments.size()):
+			if kinds.has(str(segments[i].get("feature", ""))):
+				next = i + 1
+				if way["side"] != "either" and str(segments[i].get("side", "")) != way["side"]:
+					notes.append("made the %s go %s, as the narration says (the model said %s)" % [segments[i]["feature"], way["side"], segments[i].get("side", "nothing")])
+					segments[i]["side"] = way["side"]
+				break
 	return notes
 
 
