@@ -3,6 +3,7 @@
     // .vscode/settings.json (godotTools.editorPath.godot4) with its debugger, so errors and print()
     // show in the Debug Console. The Godot editor needn't be open. Assets are imported first.
     // (Port 6010, not the usual 6007: if the editor is open, it's using 6007 for its own.)
+    // The "Look:" ones open a sketch scene instead: the 3D so far, from a fixed camera.
     "version": "0.2.0",
     "configurations": [
         {
@@ -13,6 +14,39 @@
             "address": "127.0.0.1",
             "port": 6010,
             "additional_options": "",
+            "preLaunchTask": "Import assets"
+        },
+        {
+            "name": "Look: the inn at dusk",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "address": "127.0.0.1",
+            "port": 6010,
+            "scene": "res://scenes/sketch/inn_at_dusk.tscn",
+            "additional_options": "",
+            "preLaunchTask": "Import assets"
+        },
+        {
+            "name": "Look: the catalogue (buildings)",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "address": "127.0.0.1",
+            "port": 6010,
+            "scene": "res://scenes/sketch/catalogue_grid.tscn",
+            "additional_options": "-- --view=big",
+            "preLaunchTask": "Import assets"
+        },
+        {
+            "name": "Look: the catalogue (props and plants)",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "address": "127.0.0.1",
+            "port": 6010,
+            "scene": "res://scenes/sketch/catalogue_grid.tscn",
+            "additional_options": "-- --view=small",
             "preLaunchTask": "Import assets"
         }
     ]

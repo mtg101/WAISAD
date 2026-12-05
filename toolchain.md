@@ -20,7 +20,7 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 2. **Ollama:** install it, then `ollama pull llama3.1:8b` and `ollama pull embeddinggemma`.
 3. **Python tools:** `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
 4. **Git LFS:** `git lfs install` once, before cloning (or `git lfs pull` after), so the models arrive as real files, not pointers.
-5. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays (the narration console for now), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
+5. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays (the narration console for now; the "Look:" entries in Run and Debug open the 3D sketch scenes instead), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
 
 Assets are imported automatically before tests and play (`tools/import.bat`, run by `run_tests.py`, the VS Code tasks and F5): nobody opens the editor just to import.
 

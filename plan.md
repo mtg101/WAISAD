@@ -10,6 +10,19 @@ Everything in the PoC serves that question. If the answer is no, stop and find o
 
 **Done so far:** M0 (a narration console with the live model, 4 Dec), M1 (checking specs against the player's words, retries, keyword fallback, the bench, 5 Dec) and M2 (the Quaternius kit, the setting, a catalogue where everything can be built, from a model or a recipe of parts, 5 Dec).
 
+**What you can see now:** F5 ("Play WAISAD") opens the narration console: type narration, get the spec back as text. No 3D in the game yet. The 3D so far is in two sketch scenes, built by hand from a fixed camera: pick **"Look: the inn at dusk"** or **"Look: the catalogue"** in VS Code's Run and Debug list, then F5. Their screenshots are in the [devlog](docs/index.md).
+
+## What you'll see at each stage
+
+| After | You'll see |
+|---|---|
+| **M3** | The sketch scenes in the game's own painted look, under rain, fog or clear sky, by day, dusk or night. Typing "dusk, and the rain starts" in the console changes the light and the weather. Still from a fixed camera; the places are still built by hand. |
+| **M4** | **The first place built from your words.** Type an inn, a river crossing, a hamlet or a clearing, and the console builds it in 3D: ground, road or river, buildings where the words put them, props and trees. The camera turns slowly on the spot. Lit windows at night, chimney smoke. |
+| **M5** | **The game itself, first version.** Narrate setting off, and you're riding a carriage along a road (seen from it, on rails), with scenery passing. Narrate an arrival, and the place builds out of sight and is revealed round a bend or over a hill. |
+| **M6** | Places you've been stay put: quit, come back, travel back to the inn by the river, and it's the same inn. |
+| **M7** | More ways to travel: along a river, by train (a seat by the window, the world going past), by boat through fog. |
+| **Gate** | Nothing new to see: other people play it, and we watch whether the corner gives them a little thrill. |
+
 ## Scope of the proof of concept
 
 **In**
@@ -34,6 +47,7 @@ Each milestone ends with something you can run and a "done when" check.
 - Painted skybox; wind sway on foliage.
 - Weather (clear/rain/fog) and time of day (day/dusk/night) as parameters with smooth transitions.
 - The console can drive weather and time from narration ("dusk, and the rain starts"), so the LLM controls the first thing you see change.
+- **You'll see:** the sketch scenes painted, in any weather and time of day, changed by typing in the console.
 - **Done when:** the M2 grid scene (`scenes/sketch/catalogue_grid.tscn`) and the inn at dusk look of a piece in all 9 weather × time combinations (screenshots saved for comparison, with `tools/shot.py`).
 
 ## Then
@@ -47,6 +61,7 @@ Each milestone ends with something you can run and a "done when" check.
 - Variety, so places don't look copy-pasted: several recipes per building (sizes, overhangs, balconies, shutters, dormers), picked by seed like the trees' variants.
 - Slow-turn camera rig.
 - Built from live narration in the console as well as from fixtures.
+- **You'll see:** a place built in 3D from narration you type, turning slowly on the spot.
 - **Done when:** each of the four place types builds from narration typed live, and from its fixture with the same seed → identical result (checked by comparing logged placements).
 
 ### M5: Journeys and the reveal
@@ -55,12 +70,14 @@ Each milestone ends with something you can run and a "done when" check.
 - Concealment points (bend, hill crest, fog bank): the next place is built behind one, and the camera reaches it only when building is done. If the LLM is slow, the journey lengthens naturally (another bend) rather than pausing.
 - Build-up reveal: road draws out, buildings rise, smoke starts.
 - Catch undeclared substitutions on journeys (see Issues).
+- **You'll see:** the game: a carriage ride along a road you narrate, and the place you described revealed round a corner.
 - **Done when:** narrate a departure, ride, narrate an arrival, and see the place revealed round a corner with no visible pop-in.
 
 ### M6: Canon and revisiting
 - `WorldStore`: places and journeys saved with their specs and seeds; rebuilt identically on load.
 - Choose a known route to go back along.
 - Store an embedding of each place's description, so narration like "back to that inn by the river" finds the right place in canon instead of building a new one.
+- **You'll see:** the same places when you go back, even after quitting.
 - **Done when:** quit, relaunch, travel back to an earlier place, and it's the same.
 
 ### M7: More ways of travelling
@@ -68,6 +85,7 @@ Each milestone ends with something you can run and a "done when" check.
 - Train (cuttings, viaducts; hide in tunnels). Seen from a seat by the window: a small carriage interior, built from parts or modelled once, with the world going past outside. The next place appears in the window as the train slows.
 - Boat (open water, islands; hide in fog, show a distant silhouette first).
 - Trains, boats and animals for carriages from Quaternius's older packs, if they look right under the shader.
+- **You'll see:** river, train and boat journeys as well as the road.
 - **Done when:** each mode can link two places and reveal the second one.
 
 ### Gate: is the reveal any good?

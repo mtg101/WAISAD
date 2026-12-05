@@ -50,7 +50,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 
 - **Run the tests locally:** `python tools/run_tests.py` (or VS Code's Run Test Task). It lints, imports the assets, and runs every test headless with the fake AI, so no GPU is needed.
 - **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (schema-valid spec, latency, nearest asset by embeddings).
-- **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task. Assets are imported first automatically, for tests and play alike.
+- **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD" task. For the 3D so far, pick "Look: the inn at dusk" or "Look: the catalogue" in Run and Debug first. What there is to see at each stage: [plan.md](plan.md#what-youll-see-at-each-stage). Assets are imported first automatically, for tests and play alike.
 - **Bench the prompt:** `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model (seeds 1, 2, 3) and scores each against what it should contain. The summary goes in `reports/bench/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down.
 - **Fixtures:** in the console, **Save as fixture** keeps the model's last reply in `data/canned/`, so the fake AI replays what the real model said.
 - **Git LFS:** models, textures and other large files go through Git LFS (see `.gitattributes`). `python tools/lfs_size.py` (also run after the tests) shows how much is stored of the account's free 10 GB and how much the next push would add, and warns before a big one.
