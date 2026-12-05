@@ -19,8 +19,8 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
  │ judge: schema → repair → rules →     │  problems? retry once with them;
  │        coverage (the player's words) │  still no spec? keyword fallback
  └──────────────────────────────────────┘  → SubstitutionLog, RunLog
-      │ valid Spec
-      ▼                                                     (from here on: still to build)
+      │ valid Spec                                         (built in M4)  (still to build)
+      ▼
  ┌──────────────┐   seeded RNG   ┌──────────────┐   ┌──────────────┐
  │    Layout    │ ─────────────▶ │   Builder    │ ─▶│   Reveal     │  corner / crest / fog
  │ terrain,path │   placements   │ kit assembly │   │ build anim   │
@@ -136,6 +136,28 @@ Everything is drawn in one soft painterly look, and the time of day and weather 
   - After `--` on Godot's command line: `--time=`, `--weather=`, `--shot=<png>`, or `--looks=<folder>`. The last saves all 9 looks and a sheet of them, with time of day down the rows and weather across.
   - `tools/shot.py` runs them (`--looks`, `--time=night`, `--view=small`). It opens a window for a moment, since rendering doesn't work headless, and prints Godot's errors, such as a shader that won't compile.
 
+## Places (M4)
+
+An arrival's `place` becomes a **plan** (plain data: where everything goes), and the plan becomes a scene. Everything random comes from `SeededRng.make(seed, "place/...")`, so the same place and seed give the same plan, byte for byte (the golden tests check it).
+
+- **The ground** (`scripts/layout/terrain.gd`): a 140 m square patch, centred a little past the middle of the place (`CENTRE`).
+  - The road runs along x, the traveller arriving from -x; it wanders a little but is level where things stand. Things in the place face +z or -z, towards the road.
+  - A river crosses the road if anything in the place is a river thing or relates to the river. With a bridge, the river is narrow with steep banks at the road; without one it's wider, and the road stops at the bank.
+  - Low hills rise in a ring and fall back to level at the patch's edge, where a frame of quads (`Beyond`) carries on to the horizon.
+  - The camera stands on the road 24 m before the place, at eye height (1.9 m).
+- **Footprints** (`scripts/layout/footprint.gd`): each catalogue entry (and variant) is built once and measured: its size, where its middle is, its height, and for houses the wall size and whether it has a chimney. Cached; `DEFAULTS` by kind if nothing can be measured.
+- **The layout** (`scripts/layout/layout.gd`), `Layout.plan(place, catalogue, seed)`:
+  - Features go in dependency order (a thing after whatever it relates to). For each, 72 candidate spots are tried, from its relations (`faces`, `beside`, `near`, `on`, `behind`, `across`, `along`) or at random, snapped to 0.25 m and 5°. A building "on" a ground item (a chapel "on the green") is read as facing it.
+  - A spot must fit: no overlap with what's placed (rotated rectangles, with a margin), clear of the road and the river. The best scores most: 10 for each relation met, 2 if it's seen from the camera, minus a little for distance from the middle, and minus 6 if it hides something already placed from the camera.
+  - River things go by the river, whether the spec lists them as features or props: one bridge where the road crosses, a jetty at the bank, boats moored along the jetty.
+  - Props follow their `near`. Lanterns near a house hang on its front wall.
+  - Scatter fills in by place type (trees, bushes, flowers and rocks in numbers set by the place type: a clearing is ringed with trees, mostly pines), keeping the view to every feature clear.
+  - The plan: `{type, seed, terrain, camera, placements: [{id, asset, variant, at, turn, from, mount?, chimney?}], problems}`. A feature that can't be placed is a problem with a reason, not a crash.
+- **Building it** (`scripts/build/place_builder.gd`): `PlaceBuilder.lay_out_and_build(place, catalogue, seed)` lays out, builds and paints, and logs the plan and timings to the run log (a `place` event). `build(plan)` makes the ground (grass in mottled shades, muddy towards the river), the frame beyond, the road, the water (`shaders/water.gdshader`) and every placement: lanterns lit and in the `lamps` group, chimney smoke on houses that have one.
+- **Variety:** catalogue entries can list several recipes (the inn, the stable, cottages, the hut, the mill), and the seed picks one, as it picks trees' variants. House recipes can have round or flat-topped windows, shutters and a choice of door.
+- **The camera** (`scripts/look/camera_rig.gd`): stands where the plan says and turns slowly from side to side on the spot, once every 48 s.
+- **Where it's seen:** the console builds each arrival in its view, which takes most of the window (Tab hides the console; the Seed box lays the place on show out again; the spec's JSON shows only when ticked; `--narrate="..."` narrates at start, for screenshots), and `scenes/sketch/place.tscn` shows one place: `--fixture=<name>`, `--seed=`, `--narrate="..."` (live), N for the next fixture, S for a new seed.
+
 ## Where things are
 
 ```
@@ -146,29 +168,30 @@ assets/
   kit/quaternius/        # the 3D kit (Git LFS)
   recipes/               # how to build things the kit hasn't got whole: houses and parts
 scenes/console.tscn      # the narration console and its 3D view (the main scene for now)
-scenes/sketch/           # scenes for looking at the kit and the look: the inn, the catalogue grid
-shaders/                 # the painterly look: buildings and props, plants, glass, the sky
+scenes/sketch/           # scenes for looking at things: a place, the inn, the catalogue grid
+shaders/                 # the painterly look: buildings and props, plants, glass, the sky, water
 scripts/
   console/               # the console UI
   narration/             # NarrationService, prompts, keyword fallback
   llm/                   # LLMBackend, OllamaBackend, FakeBackend
   spec/                  # schema, schema check, rules, repair, coverage, catalogue, substitution log
   bench/                 # the prompt bench (run by tools/bench.py)
-  build/                 # builder.gd (a catalogue entry's 3D thing), house.gd (houses from recipes)
-  look/                  # painterly.gd (materials into the look), atmosphere.gd (time of day, weather)
+  build/                 # builder.gd (a catalogue entry's 3D thing), house.gd (houses from recipes), place_builder.gd (a place from its plan)
+  layout/                # terrain.gd (ground, road, river), footprint.gd (sizes), layout.gd (where everything goes)
+  look/                  # painterly.gd (materials into the look), atmosphere.gd (time of day, weather), camera_rig.gd
   sketch/                # the sketch scenes' scripts, sketch.gd (what they share), inn_place.gd
   util/                  # seeded RNG, run log, vectors
 data/
   canned/                # fixtures: narration → spec, replayed by FakeBackend
   test_narrations.json   # the bench's narrations and what each should contain
-tests/                   # unit/, data/, llm/ (opt-in): see tests.md
+tests/                   # unit/, data/, golden/ (saved plans), llm/ (opt-in): see tests.md
 tools/                   # run_tests.py, bench.py, shot.py, lfs_size.py, file_asset_requests.py, import.bat, play.bat
 docs/                    # the devlog, published by GitHub Pages; media/ for its pictures
 .github/                 # tests workflow, Dependabot
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
 
-Still to come (see [plan.md](plan.md)): `scenes/place_view.tscn` and `journey_view.tscn`, and `scripts/layout/`, `journey/` and `world/`.
+Still to come (see [plan.md](plan.md)): `scenes/journey_view.tscn`, and `scripts/journey/` and `world/`.
 
 ## Decisions made
 
@@ -181,4 +204,5 @@ Still to come (see [plan.md](plan.md)): `scenes/place_view.tscn` and `journey_vi
 | Embeddings | `embeddinggemma` through Ollama (KTBT found `nomic-embed-text` didn't work well) | Matching by meaning: finding places you've been (M6) and NPC memory later. Substitutions turned out not to need them: catalogue words catch those. |
 | Save format | JSON world file (places, journeys, seeds) | Human-readable, diffable, matches "log everything". |
 | Big files | Git LFS, watched by `tools/lfs_size.py` | Models and textures stay out of git's history; 10 GB free per account. |
+| Layout (5 Dec) | Score candidate spots against the relations, seeded | Simple and repeatable; the model's relations are few and loose, so trying 72 spots and keeping the best is enough for small places. Sightlines from the camera are scored, so nothing important hides behind the inn. |
 | The look (5 Dec) | Shared shaders swapped in at runtime, and Godot's own environment for haze, grade and bloom | No outlines and no screen-space paint filter: soft banded light, mottled colour and coloured fog are enough to make the kit look painted, and cost little. A filter can still be added if the Gate says it looks too plain. |

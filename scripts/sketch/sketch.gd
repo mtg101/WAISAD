@@ -52,6 +52,11 @@ func build() -> void:
 	pass
 
 
+## False while the scene is still getting ready (a place waiting for the model).
+func ready_to_shoot() -> bool:
+	return true
+
+
 ## The name of the scene's file (for screenshot names).
 func scene_name() -> String:
 	return scene_file_path.get_file().get_basename()
@@ -61,7 +66,7 @@ func _process(_delta: float) -> void:
 	if shot_path == "" and looks_dir == "":
 		return
 	_frames += 1
-	if _frames < SETTLE_FRAMES:
+	if _frames < SETTLE_FRAMES or not ready_to_shoot():
 		return
 	_frames = 0
 	if shot_path != "":
@@ -90,7 +95,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		atmosphere.set_state(atmosphere.time_of_day, skies[(skies.find(atmosphere.weather) + 1) % skies.size()], 3.0)
 	else:
 		return
-	_hint.text = _hint_text()
+	if _hint != null:
+		_hint.text = _hint_text()
 
 
 func _save(path: String) -> void:

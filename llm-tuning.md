@@ -20,6 +20,7 @@ Bench `m2-catalogue` (5 Dec, 42 runs, the real catalogue of 29 things): every re
 - **Staying at dusk:** "as night approached" sometimes stays at dusk (1 to 2 of 3), and "inn_for_the_night" missed its time all 3 times with the bigger catalogue.
 - **The station is logged as "platform"**, since the model names the feature for the platform. It's caught every time; the word is just different.
 - **The inn still retries for something** about half the time (about 5 s instead of 3).
+- **Places vary a lot from run to run** (M4's live test). The hovercraft narration once came back with the wooden bridge as a prop and a "shore" built from a yard, as well as the jetty and boat. Handled in the layout (bridges, jetties and boats go to the river however they're listed, and only one bridge). **Recommendation:** leave the prompt alone until the Gate shows whether sparse or odd places matter.
 
 ## Fixed
 

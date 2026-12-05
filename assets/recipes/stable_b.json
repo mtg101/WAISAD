@@ -1,0 +1,15 @@
+{
+  "type": "house",
+  "note": "A small square stable, timber-framed, no windows.",
+  "size": [
+    2,
+    2
+  ],
+  "storeys": 1,
+  "walls": "woodgrid",
+  "door": 0,
+  "windows": false,
+  "roof": "Roof_RoundTiles_4x4",
+  "gable": "Roof_Front_Brick4",
+  "chimney": false
+}

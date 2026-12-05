@@ -1,0 +1,16 @@
+{
+  "type": "house",
+  "note": "A square two-storey mill, brick below and plaster above.",
+  "size": [
+    3,
+    3
+  ],
+  "storeys": 2,
+  "walls": "brick",
+  "upper": "plaster",
+  "door": 1,
+  "windows": true,
+  "roof": "Roof_RoundTiles_6x6",
+  "gable": "Roof_Front_Brick6",
+  "chimney": false
+}

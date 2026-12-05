@@ -4,7 +4,9 @@ extends RefCounted
 ## - {"model": "village/Prop_Wagon"}: one model from the kit;
 ## - {"model": ["nature/Pine_1", "nature/Pine_2"]}: one of several, picked by the seed;
 ## - {"recipe": "well"}: a recipe in assets/recipes/<name>.json, either a house ("type": "house",
-##   built by house.gd) or parts ("type": "parts": kit pieces placed, turned and scaled, plus lights).
+##   built by house.gd) or parts ("type": "parts": kit pieces placed, turned and scaled, plus lights);
+## - {"recipe": ["cottage", "cottage_b"]}: one of several recipes.
+## Where there are several, the variant is given (the layout picks it) or picked by the seed.
 ## A model is named by its pack's short name and its file: village/, props/ or nature/.
 ##
 ## A parts recipe: {"type": "parts", "note": "...", "parts": [part, ...], "lights": [light, ...]}
@@ -36,22 +38,45 @@ static func recipe(name: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
-## The thing a catalogue entry builds, named for its id.
-static func make(entry: Dictionary, world_seed := 0) -> Node3D:
-	var build: Dictionary = entry.get("build", {})
+## The thing a catalogue entry builds, named for its id. variant: which of several models or
+## recipes (-1: picked by the seed).
+static func make(entry: Dictionary, world_seed := 0, variant := -1) -> Node3D:
 	var id := str(entry.get("id", "thing"))
+	var choices := _choices(entry)
+	var pick := variant if variant >= 0 else SeededRng.make(world_seed, id).randi_range(0, maxi(choices.size() - 1, 0))
+	var build: Dictionary = entry.get("build", {})
 	var node: Node3D
-	if build.has("model"):
-		var choices: Array = build["model"] if build["model"] is Array else [build["model"]]
-		var pick: String = choices[SeededRng.make(world_seed, id).randi_range(0, choices.size() - 1)]
-		node = piece(pick)
-	elif build.has("recipe"):
-		var steps := recipe(str(build["recipe"]))
-		node = House.build(steps) if str(steps.get("type", "")) == "house" else parts(steps)
-	else:
+	if choices.is_empty():
 		node = Node3D.new()
+	elif build.has("model"):
+		node = piece(str(choices[pick % choices.size()]))
+	else:
+		var steps := recipe(str(choices[pick % choices.size()]))
+		node = House.build(steps) if str(steps.get("type", "")) == "house" else parts(steps)
 	node.name = id
 	return node
+
+
+## How many variants an entry has (models or recipes to choose from).
+static func variants(entry: Dictionary) -> int:
+	return maxi(_choices(entry).size(), 1)
+
+
+## The recipe a variant of an entry uses ({} if it's a model).
+static func recipe_of(entry: Dictionary, variant: int) -> Dictionary:
+	var build: Dictionary = entry.get("build", {})
+	if not build.has("recipe"):
+		return {}
+	var choices := _choices(entry)
+	return recipe(str(choices[variant % choices.size()]))
+
+
+static func _choices(entry: Dictionary) -> Array:
+	var build: Dictionary = entry.get("build", {})
+	for key in ["model", "recipe"]:
+		if build.has(key):
+			return build[key] if build[key] is Array else [build[key]]
+	return []
 
 
 static func parts(steps: Dictionary) -> Node3D:
@@ -97,12 +122,13 @@ static func problems(catalogue: Dictionary) -> Array:
 				if not ResourceLoader.exists(model_path(str(short))):
 					out.append("%s: no model %s" % [id, short])
 		elif build.has("recipe"):
-			var steps := recipe(str(build["recipe"]))
-			if steps.is_empty():
-				out.append("%s: no recipe %s" % [id, build["recipe"]])
-			for short in _recipe_models(steps):
-				if not ResourceLoader.exists(model_path(short)):
-					out.append("%s: recipe %s uses %s, which doesn't exist" % [id, build["recipe"], short])
+			for name in _choices(entry):
+				var steps := recipe(str(name))
+				if steps.is_empty():
+					out.append("%s: no recipe %s" % [id, name])
+				for short in _recipe_models(steps):
+					if not ResourceLoader.exists(model_path(short)):
+						out.append("%s: recipe %s uses %s, which doesn't exist" % [id, name, short])
 		else:
 			out.append("%s: nothing to build it from" % id)
 	return out

@@ -1,0 +1,648 @@
+{
+	"type": "river_crossing",
+	"seed": 1,
+	"terrain": {
+		"type": "river_crossing",
+		"road": {
+			"points": [
+				[
+					-70.0,
+					2.23
+				],
+				[
+					-65.0,
+					2.35
+				],
+				[
+					-60.0,
+					2.42
+				],
+				[
+					-55.0,
+					2.42
+				],
+				[
+					-50.0,
+					2.37
+				],
+				[
+					-45.0,
+					2.27
+				],
+				[
+					-40.0,
+					2.11
+				],
+				[
+					-35.0,
+					1.9
+				],
+				[
+					-30.0,
+					1.65
+				],
+				[
+					-25.0,
+					1.36
+				],
+				[
+					-20.0,
+					1.03
+				],
+				[
+					-15.0,
+					0.68
+				],
+				[
+					-10.0,
+					0.32
+				],
+				[
+					-5.0,
+					-0.05
+				],
+				[
+					0.0,
+					-0.42
+				],
+				[
+					4.76,
+					0.37
+				]
+			],
+			"width": 4.0
+		},
+		"river": {
+			"points": [
+				[
+					12.32,
+					-70.0
+				],
+				[
+					13.28,
+					-65.0
+				],
+				[
+					14.22,
+					-60.0
+				],
+				[
+					15.09,
+					-55.0
+				],
+				[
+					15.81,
+					-50.0
+				],
+				[
+					16.34,
+					-45.0
+				],
+				[
+					16.63,
+					-40.0
+				],
+				[
+					16.68,
+					-35.0
+				],
+				[
+					16.46,
+					-30.0
+				],
+				[
+					16.01,
+					-25.0
+				],
+				[
+					15.35,
+					-20.0
+				],
+				[
+					14.53,
+					-15.0
+				],
+				[
+					13.6,
+					-10.0
+				],
+				[
+					12.64,
+					-5.0
+				],
+				[
+					11.71,
+					0.0
+				],
+				[
+					10.88,
+					5.0
+				],
+				[
+					10.21,
+					10.0
+				],
+				[
+					9.74,
+					15.0
+				],
+				[
+					9.51,
+					20.0
+				],
+				[
+					9.53,
+					25.0
+				],
+				[
+					9.81,
+					30.0
+				],
+				[
+					10.32,
+					35.0
+				],
+				[
+					11.03,
+					40.0
+				],
+				[
+					11.89,
+					45.0
+				],
+				[
+					12.83,
+					50.0
+				],
+				[
+					13.79,
+					55.0
+				],
+				[
+					14.7,
+					60.0
+				],
+				[
+					15.5,
+					65.0
+				],
+				[
+					16.12,
+					70.0
+				]
+			],
+			"water": 6.0,
+			"bank": 8.5,
+			"level": -0.6
+		},
+		"hills": {
+			"offset": [
+				64.89,
+				50.22
+			],
+			"height": 4.64449119567871
+		},
+		"bridged": false,
+		"camera": [
+			-18.0,
+			0.89
+		]
+	},
+	"camera": {
+		"at": [
+			-18.0,
+			1.9,
+			0.89
+		],
+		"look": [
+			5.53,
+			2.3,
+			-2.52
+		],
+		"sweep": 22.5
+	},
+	"placements": [
+		{
+			"id": "jetty",
+			"asset": "jetty",
+			"variant": 0,
+			"at": [
+				4.56,
+				-0.65,
+				0.34
+			],
+			"turn": 80.6,
+			"from": "feature"
+		},
+		{
+			"id": "hut",
+			"asset": "building_hut",
+			"variant": 1,
+			"at": [
+				0.25,
+				-0.14,
+				-7.51
+			],
+			"turn": 0.0,
+			"from": "feature",
+			"chimney": true
+		},
+		{
+			"id": "boat",
+			"asset": "rowing_boat",
+			"variant": 0,
+			"at": [
+				8.82,
+				-0.8,
+				-0.88
+			],
+			"turn": 170.6,
+			"from": "feature"
+		},
+		{
+			"id": "signpost-1",
+			"asset": "signpost",
+			"variant": 0,
+			"at": [
+				0.2,
+				-0.19,
+				9.41
+			],
+			"turn": 5.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_pine-1",
+			"asset": "tree_pine",
+			"variant": 1,
+			"at": [
+				27.7,
+				0.0,
+				-9.32
+			],
+			"turn": 195.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_pine-2",
+			"asset": "tree_pine",
+			"variant": 1,
+			"at": [
+				23.33,
+				-0.11,
+				8.46
+			],
+			"turn": 95.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_pine-3",
+			"asset": "tree_pine",
+			"variant": 2,
+			"at": [
+				-4.48,
+				0.0,
+				10.11
+			],
+			"turn": 280.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_oak-1",
+			"asset": "tree_oak",
+			"variant": 2,
+			"at": [
+				-7.28,
+				0.0,
+				-10.57
+			],
+			"turn": 350.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_pine-4",
+			"asset": "tree_pine",
+			"variant": 3,
+			"at": [
+				-3.75,
+				0.0,
+				35.93
+			],
+			"turn": 260.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-2",
+			"asset": "tree_oak",
+			"variant": 3,
+			"at": [
+				23.61,
+				0.0,
+				18.44
+			],
+			"turn": 355.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_pine-5",
+			"asset": "tree_pine",
+			"variant": 2,
+			"at": [
+				36.38,
+				0.0,
+				-6.69
+			],
+			"turn": 70.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-3",
+			"asset": "tree_oak",
+			"variant": 3,
+			"at": [
+				-10.28,
+				0.0,
+				-16.92
+			],
+			"turn": 100.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-4",
+			"asset": "tree_oak",
+			"variant": 2,
+			"at": [
+				-1.8,
+				-0.14,
+				31.55
+			],
+			"turn": 100.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-5",
+			"asset": "tree_oak",
+			"variant": 3,
+			"at": [
+				42.22,
+				0.57,
+				19.17
+			],
+			"turn": 140.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_pine-6",
+			"asset": "tree_pine",
+			"variant": 1,
+			"at": [
+				33.83,
+				0.0,
+				-18.27
+			],
+			"turn": 80.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_pine-7",
+			"asset": "tree_pine",
+			"variant": 4,
+			"at": [
+				-4.31,
+				0.0,
+				-35.58
+			],
+			"turn": 325.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_pine-8",
+			"asset": "tree_pine",
+			"variant": 1,
+			"at": [
+				33.69,
+				0.0,
+				-2.56
+			],
+			"turn": 205.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-6",
+			"asset": "tree_oak",
+			"variant": 2,
+			"at": [
+				42.23,
+				0.0,
+				2.32
+			],
+			"turn": 130.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-1",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				-11.52,
+				0.0,
+				-22.27
+			],
+			"turn": 335.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-2",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				-1.98,
+				0.0,
+				-21.73
+			],
+			"turn": 150.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-3",
+			"asset": "bush",
+			"variant": 1,
+			"at": [
+				24.58,
+				-0.01,
+				-7.41
+			],
+			"turn": 135.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-4",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				-11.51,
+				0.0,
+				-6.53
+			],
+			"turn": 310.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-5",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				30.78,
+				0.0,
+				-1.76
+			],
+			"turn": 210.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-1",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				-5.01,
+				0.0,
+				-5.88
+			],
+			"turn": 270.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-2",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				-0.55,
+				0.0,
+				-24.37
+			],
+			"turn": 290.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-3",
+			"asset": "flowers",
+			"variant": 1,
+			"at": [
+				-6.95,
+				0.0,
+				16.72
+			],
+			"turn": 340.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-4",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				21.39,
+				-0.13,
+				4.92
+			],
+			"turn": 320.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-5",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				-7.11,
+				0.0,
+				-7.44
+			],
+			"turn": 25.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-6",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				4.36,
+				0.0,
+				-25.68
+			],
+			"turn": 145.0,
+			"from": "scatter"
+		},
+		{
+			"id": "rock-1",
+			"asset": "rock",
+			"variant": 2,
+			"at": [
+				-2.61,
+				-0.16,
+				16.79
+			],
+			"turn": 100.0,
+			"from": "scatter"
+		},
+		{
+			"id": "rock-2",
+			"asset": "rock",
+			"variant": 2,
+			"at": [
+				2.17,
+				0.0,
+				-23.13
+			],
+			"turn": 50.0,
+			"from": "scatter"
+		},
+		{
+			"id": "rock-3",
+			"asset": "rock",
+			"variant": 0,
+			"at": [
+				29.83,
+				0.0,
+				12.14
+			],
+			"turn": 265.0,
+			"from": "scatter"
+		},
+		{
+			"id": "rock-4",
+			"asset": "rock",
+			"variant": 0,
+			"at": [
+				27.73,
+				0.0,
+				2.99
+			],
+			"turn": 150.0,
+			"from": "scatter"
+		},
+		{
+			"id": "rock-5",
+			"asset": "rock",
+			"variant": 2,
+			"at": [
+				24.33,
+				-0.23,
+				-3.38
+			],
+			"turn": 325.0,
+			"from": "scatter"
+		},
+		{
+			"id": "rock-6",
+			"asset": "rock",
+			"variant": 0,
+			"at": [
+				4.26,
+				-0.15,
+				-20.01
+			],
+			"turn": 245.0,
+			"from": "scatter"
+		}
+	],
+	"problems": []
+}

@@ -7,12 +7,14 @@ How WAISAD is tested: what's checked automatically, what needs the live model, a
 The model decides **what** is there; code checks it, and later decides **where**. Those checks are what keep a world built from AI replies coherent, so they're what the tests protect. Two habits from KTBT make that possible:
 
 - **The fake AI and seeds everywhere.** `FakeBackend` answers from fixtures and every random choice comes from a seeded RNG, so the whole pipeline runs with no GPU and gives the same output for the same input. That's what lets GitHub run the tests.
-- **Logs as evidence.** Each run logs the narration, the raw reply, the spec, its problems, repairs and substitutions (later, every placement too), so a log alone shows what happened.
+- **Logs as evidence.** Each run logs the narration, the raw reply, the spec, its problems, repairs and substitutions and every place's plan (every placement, and why anything couldn't be placed), so a log alone shows what happened.
 
 ## Running them
 
 - **`python tools/run_tests.py`** (or VS Code's Run Test Task): lint (`gdlint`), Godot's asset import, then every gdUnit4 test headless with the fake AI. One PASSED or FAILED at the end with the failures, a line in `reports/test_runs.log`, then the Git LFS line (`tools/lfs_size.py`).
   - `--llm` adds the live tests against local Ollama; test file names run just those files.
+  - `--golden` saves the golden plans afresh instead of checking them (see the Golden layer).
+  - It takes about a minute, most of it measuring the kit's models for the layout tests.
   - Godot comes from `tools/godot_path.txt`; gdlint from `.venv`.
 - **Assets are imported automatically** before tests and play: nobody imports by hand.
 - **GitHub** runs the same on every push to `main` and on Dependabot's pull requests (`.github/workflows/tests.yml`): a lint job, and a test job (the gdUnit4 action, Godot 4.7.2, the project's own gdUnit4). The kit's models come from Git LFS through a cache. The test report is kept with the run, not posted back as a check run (GitHub currently breaks that, found in KTBT). A failing run shows on the commit; fix it before moving on.
@@ -21,13 +23,13 @@ The model decides **what** is there; code checks it, and later decides **where**
 
 | Layer | Where | What it checks | Needs Ollama? | GitHub? |
 |---|---|---|---|---|
-| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console, houses from recipes, building every catalogue entry (models, variants, recipes), the 9 looks (complete, blending, the weather doing what it says, smooth changes, lamps), painting materials, the console's view following the narration | No | Yes |
+| **Unit** | `tests/unit/` | Seeded RNG, run log, schema check, rules, repair, coverage, prompts, fake backend, narration service, keyword fallback, substitution log, the console, houses from recipes, building every catalogue entry (models, variants, recipes), the 9 looks (complete, blending, the weather doing what it says, smooth changes, lamps), painting materials, the console's view following the narration and building each arrival (the JSON only when asked for, a new seed laying the place out again); the ground (road, river, bridged or not, level by the road); the layout with fixed footprints (every feature placed, nothing overlapping or on the road, the inn facing the road with lanterns on its front, river things at the river even when listed as props, a ring of trees round a clearing, same seed same plan); building a place from its plan | No | Yes |
 | **Data** | `tests/data/` | The catalogue and every fixture fit the schema and keep the rules; each fixture is the one its own narration finds; the prompt's examples fit; every kit model loads with a mesh, and every pack has its licence and is credited | No | Yes |
 | **Lint** | `gdlintrc` | GDScript style and static checks | No | Yes |
-| **Live LLM** | `tests/llm/` | The real model: the inn as a schema-valid spec within the time budget; embeddings find the right asset for "tent", "tavern", "lamp" | Yes | No (skips itself unless `WAISAD_LLM=1`, which `--llm` sets) |
+| **Live LLM** | `tests/llm/` | The real model: the inn as a schema-valid spec within the time budget; embeddings find the right asset for "tent", "tavern", "lamp"; one narration for each of the four place types comes back as that type and is built with every feature placed or explained | Yes | No (skips itself unless `WAISAD_LLM=1`, which `--llm` sets) |
 | **Bench** | `tools/bench.py` | How good the prompt is: see below | Yes | No |
-| **Golden** (from M4) | `tests/golden/` | Fixture narration → spec → placement log, compared byte for byte | No | Yes |
-| **Visual** | `tools/shot.py --looks` | Screenshots of the 9 weather × time combinations (and, from M4, the four place types). Judged by eye for now; against saved references later, if stable | No | Later, if stable |
+| **Golden** | `tests/golden/` | Every arrival fixture's place, laid out with seed 1 and the kit's real footprints, compared byte for byte with the plan saved in `tests/golden/places/`. When a layout change is meant: `python tools/run_tests.py --golden test_golden_places`, then look at the diff before committing. Skipped where the models are LFS pointers | No | Yes |
+| **Visual** | `tools/shot.py --looks` | Screenshots of the 9 weather × time combinations, and of places (`res://scenes/sketch/place.tscn --fixture=<name>`, or `--narrate="..."` live). Judged by eye for now; against saved references later, if stable | No | Later, if stable |
 
 Strict warnings are errors (`project.godot`): unused variables and parameters, shadowing, mixed-type ternaries. gdUnit4's `do_skip`/`skip_reason` arguments need `@warning_ignore("unused_parameter")` and `# gdlint: disable=unused-argument`.
 

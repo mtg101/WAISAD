@@ -1,0 +1,40 @@
+{
+  "source": "recorded from ollama llama3.1:8b, 2026-12-05",
+  "narration": "A road by a river with a bridge",
+  "state": {
+    "time_of_day": "dusk",
+    "weather": "clear",
+    "travel_mode": "road"
+  },
+  "spec": {
+    "ends": "a road by a river with a bridge",
+    "kind": "travel",
+    "time_of_day": {
+      "from": "dusk",
+      "to": "dusk"
+    },
+    "weather": {
+      "from": "clear",
+      "to": "clear"
+    },
+    "narration_echo": [
+      "road by a river",
+      "bridge"
+    ],
+    "travel": {
+      "mode": "road",
+      "segments": [
+        {
+          "feature": "bridge",
+          "scenery": [
+            "river_bank"
+          ],
+          "passing": [
+            "bridge_stone"
+          ]
+        }
+      ]
+    },
+    "substitutions": []
+  }
+}

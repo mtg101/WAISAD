@@ -1,0 +1,18 @@
+{
+  "type": "house",
+  "note": "A square inn: two storeys, plaster below and timber-framed above, flat windows with shutters.",
+  "size": [
+    4,
+    4
+  ],
+  "storeys": 2,
+  "walls": "plaster",
+  "upper": "woodgrid",
+  "door": 1,
+  "windows": true,
+  "roof": "Roof_RoundTiles_8x8",
+  "gable": "Roof_Front_Brick8",
+  "chimney": true,
+  "window_shape": "flat",
+  "shutters": true
+}

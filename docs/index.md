@@ -16,6 +16,25 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-05: M4, places built from narration
+
+![The four kinds of place from the fixtures: the inn at nightfall, the ferry at the river, the hamlet green, the woodcutters' clearing](media/2026-12-05-four-places.webp)
+
+Narrate an arrival and the place is built: the ground, the road (and the river, if there is one), the buildings where the words put them, the props, and trees and flowers round about. Above are the four kinds of place from the saved fixtures; below, the same four narrations told to the live model, each built as it came back.
+
+![The same four narrations told to the live model: the inn at night in the rain, the river crossing with its bridge, the hamlet, the clearing](media/2026-12-05-four-places-live.webp)
+
+- **The model says what's there; code says where.** The model gives relations ("the inn faces the road", "the stables beside the inn", "the well on the green"), never coordinates. The layout tries 72 spots for each thing, keeps the ones that fit (nothing overlapping, nothing on the road or in the river), and scores them on how many relations they meet. The first layouts hid the stables neatly behind the inn, so now a spot also loses points if it blocks the camera's view of something already placed.
+- **The ground is part of the place.** A road runs through, low hills rise round it, and a river crosses if anything in the place needs one. With a bridge, the river is narrow and the bridge sits where the road crosses; without one, the road stops at the bank, by a jetty.
+- **More than one of each building.** The inn, the stable, the cottage, the hut and the mill each have two or three recipes now (round or flat-topped windows, shutters, other doors, other sizes), and the seed picks one, so a hamlet isn't three copies of the same house.
+- **Lanterns hang on the front wall and chimneys smoke.** Lanterns "near the inn" go on its front, lit at dusk and night.
+- **The same seed gives the same place, exactly.** Each fixture's place is laid out with seed 1 and compared with a saved copy (the golden tests, `tests/golden/places/`), so any change to the layout shows up as a difference to look at. The console has a Seed box to see the same place laid out another way.
+- **What the live model taught it.** Told "we crossed the river on a hovercraft and came ashore at a jetty", the model listed the wooden bridge as a prop rather than a feature, and the layout stood it in a field. Bridges, jetties and boats now go to the river whatever the model calls them. The model's places vary a good deal from run to run; the layout copes, but some come out sparse.
+- **It's slow from a cold start:** 6 to 12 s, mostly loading every model to measure it. That has to come down, or at least move off the main thread, before it's built behind a corner in M5.
+- **Try it:** F5, and narrate an arrival in the console; or "Look: a place" in Run and Debug (N for the next fixture, S for another seed, T and W for the time and weather).
+
+**Next:** M5, the game itself: a carriage ride along a road you narrate, and the place you describe revealed round a corner.
+
 ## 2026-12-05: M3, the painterly look
 
 ![The inn in all nine looks: day, dusk and night down the side; clear, rain and fog across](media/2026-12-05-inn-nine-looks.webp)

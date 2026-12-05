@@ -1,0 +1,16 @@
+{
+  "type": "house",
+  "note": "A deep timber-framed cottage with shuttered round windows.",
+  "size": [
+    2,
+    3
+  ],
+  "storeys": 1,
+  "walls": "woodgrid",
+  "door": 0,
+  "windows": true,
+  "roof": "Roof_RoundTiles_4x6",
+  "gable": "Roof_Front_Brick4",
+  "chimney": true,
+  "shutters": true
+}

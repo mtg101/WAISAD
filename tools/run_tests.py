@@ -6,6 +6,7 @@ fake AI. Prints one pass or fail with the failures, and adds a line to reports/t
     python tools/run_tests.py --llm           # also the live tests against local Ollama
     python tools/run_tests.py test_prompts    # just these test files (no lint)
     python tools/run_tests.py --no-lint
+    python tools/run_tests.py --golden test_golden_places   # save new golden plans (when a layout change is meant)
 
 The Godot: --godot, else GODOT_BIN, else tools/godot_path.txt (this PC's own, gitignored).
 gdlint: from .venv (pip install -r tools/requirements.txt), else on PATH.
@@ -103,6 +104,7 @@ def main():
     ap.add_argument("files", nargs="*", help="test files to run (test_prompts or tests/unit/test_prompts.gd); all if none")
     ap.add_argument("--llm", action="store_true", help="also run the live tests against local Ollama")
     ap.add_argument("--no-lint", action="store_true", help="skip gdlint")
+    ap.add_argument("--golden", action="store_true", help="save the golden tests' plans afresh instead of comparing")
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
     args = ap.parse_args()
 
@@ -125,6 +127,8 @@ def main():
     env = dict(os.environ)
     if args.llm:
         env["WAISAD_LLM"] = "1"
+    if args.golden:
+        env["WAISAD_UPDATE_GOLDEN"] = "1"
     report_dir = REPORTS / "gdunit"
     cmd = [godot, "--path", str(ROOT), "-s", "-d", "--remote-debug", "tcp://127.0.0.1:0",
            "res://addons/gdUnit4/bin/GdUnitCmdTool.gd"]

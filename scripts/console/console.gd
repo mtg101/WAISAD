@@ -2,11 +2,14 @@ extends Control
 # gdlint: disable=max-line-length
 ## The narration console: type narration, see what the AI makes of it: the spec, whether it fits
 ## the schema, the rules and the words (anything named but not built, and every substitution), and
-## how long it took. The world's time of day and weather carry over from one narration to the next,
-## and the 3D view beside it follows them: the inn (built by hand until M4 builds places from
-## narration) turns to dusk, night or rain as the narration says. Ctrl+Enter narrates.
-## After  --  on Godot's command line, --shot=<file.png> saves a screenshot and quits (tools/shot.py). "Save as fixture" keeps a good real reply in
+## how long it took. The world's time of day and weather carry over from one narration to the next.
+## The 3D view beside it shows the place: each arrival's place is laid out and built there (from the
+## seed in the top bar), seen by the traveller's slowly turning camera, and its light and weather
+## follow the narration. Until the first arrival it shows the inn, built by hand. Journeys leave
+## the view as it is (M5). Ctrl+Enter narrates. "Save as fixture" keeps a good real reply in
 ## data/canned/, for the fake AI and the tests to replay.
+## After  --  on Godot's command line, --shot=<file.png> saves a screenshot and quits (tools/shot.py),
+## and --narrate="..." narrates that first.
 
 const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
@@ -15,6 +18,8 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const Atmosphere = preload("res://scripts/look/atmosphere.gd")
 const Painterly = preload("res://scripts/look/painterly.gd")
 const InnPlace = preload("res://scripts/sketch/inn_place.gd")
+const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
+const CameraRig = preload("res://scripts/look/camera_rig.gd")
 
 const FIXTURES := "res://data/canned"
 
@@ -37,16 +42,30 @@ var last_result := {}
 var last_narration := ""
 ## The world as it was before the last narration (a fixture records it).
 var last_state := {}
+## The seed places are laid out with (the top bar's Seed).
+var world_seed := 1
+## The last place's plan (layout.gd), {} until the first arrival.
+var plan := {}
 
 var _backend_choice: OptionButton
 var _status: Label
 var _state_label: Label
-var _input: TextEdit
+var _text_box: TextEdit
 var _narrate_button: Button
 var _save_button: Button
 var _output: RichTextLabel
+var _seed_box: SpinBox
+var _world: Node3D
+var _place: Node3D
+var _rig: CameraRig
 var _shot_path := ""
 var _frames := 0
+var _narrating := false
+var _panel: Control
+var _view_title: Label
+var _json_box: CheckBox
+## The place on show (from the last arrival), so a new seed can lay it out again.
+var _shown_place := {}
 
 
 func _ready() -> void:
@@ -56,10 +75,34 @@ func _ready() -> void:
 	_build_ui()
 	_backend_choice.select(1 if start_fake else 0)
 	await _use_backend(_backend_choice.selected)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--narrate="):
+			_narrating = true
+			_text_box.text = arg.trim_prefix("--narrate=")
+			await narrate_text(_text_box.text)
+			_frames = 0
+			_narrating = false
+
+
+## Lays out and builds a spec's place in the view, in place of the last one. Returns its plan.
+func show_place(place: Dictionary) -> Dictionary:
+	_shown_place = place
+	var made := PlaceBuilder.lay_out_and_build(place, service.catalogue, world_seed)
+	plan = made["plan"]
+	var things: int = plan["placements"].filter(func(p): return p["from"] != "scatter").size()
+	_view_title.text = "Your %s, built from the narration: %d things from your words, seed %d.  Tab hides the console." % [
+		str(place.get("type", "place")).replace("_", " "), things, world_seed]
+	if _place != null:
+		_place.queue_free()
+	_place = made["node"]
+	_world.add_child(_place)
+	var camera: Dictionary = plan["camera"]
+	_rig.aim(Vector3(camera["at"][0], camera["at"][1], camera["at"][2]), Vector3(camera["look"][0], camera["look"][1], camera["look"][2]), camera["sweep"])
+	return plan
 
 
 func _process(_delta: float) -> void:
-	if _shot_path == "":
+	if _shot_path == "" or _narrating:
 		return
 	_frames += 1
 	if _frames == 60:
@@ -82,6 +125,13 @@ func narrate_text(text: String) -> Dictionary:
 	var result: Dictionary = await service.narrate(text, state)
 	if result["ok"]:
 		state = NarrationService.state_after(state, result["spec"])
+		if str(result["spec"].get("kind", "")) == "arrive":
+			_status.text = "Building the place..."
+			await get_tree().process_frame
+			await get_tree().process_frame
+			show_place(result["spec"]["place"])
+		else:
+			_view_title.text = "A journey: nothing new to build yet (journeys come in M5). Still showing the last place."
 	last_result = result
 	_show(result)
 	_status.text = "Ready: %s" % backend.describe()
@@ -185,9 +235,15 @@ func _show(result: Dictionary) -> void:
 			var how := "" if sub["how"] == "declared" else "  [color=#9be](spotted: the model didn't say)[/color]"
 			out.append("[b]Substituted:[/b] asked for %s, used %s%s" % [_esc(str(sub["asked"])), _esc(str(sub["used"])), how])
 		out.append("[b]Echo:[/b] " + _esc(", ".join(PackedStringArray(spec.get("narration_echo", [])))))
-		out.append("")
-		out.append("[b]Spec[/b]")
-		out.append("[code]%s[/code]" % _esc(JSON.stringify(spec, "  ", false)))
+		if str(spec.get("kind", "")) == "arrive" and not plan.is_empty():
+			var features: int = plan["placements"].filter(func(p): return p["from"] != "scatter").size()
+			out.append("[b]Built:[/b] %d things from the spec, %d scattered round them (seed %d)" % [features, plan["placements"].size() - features, plan["seed"]])
+			for problem in plan["problems"]:
+				out.append("  [color=#ec7]layout:[/color] " + _esc(str(problem)))
+		if _json_box.button_pressed:
+			out.append("")
+			out.append("[b]Spec[/b]")
+			out.append("[code]%s[/code]" % _esc(JSON.stringify(spec, "  ", false)))
 	if not result["ok"] and str(result["raw"]) != "":
 		out.append("")
 		out.append("[b]Raw reply[/b]")
@@ -205,8 +261,9 @@ func _build_ui() -> void:
 	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(split)
 	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.size_flags_stretch_ratio = 0.75
+	margin.size_flags_horizontal = Control.SIZE_FILL
+	margin.custom_minimum_size = Vector2(540, 0)
+	_panel = margin
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 16)
 	split.add_child(margin)
@@ -218,33 +275,45 @@ func _build_ui() -> void:
 	var top := HBoxContainer.new()
 	column.add_child(top)
 	var title := Label.new()
-	title.text = "WAISAD narration console"
+	title.text = "WAISAD"
 	top.add_child(title)
 	_backend_choice = OptionButton.new()
 	for label in BACKENDS:
 		_backend_choice.add_item(label)
 	_backend_choice.item_selected.connect(func(i): _use_backend(i))
 	top.add_child(_backend_choice)
+	var seed_label := Label.new()
+	seed_label.text = "Seed"
+	top.add_child(seed_label)
+	_seed_box = SpinBox.new()
+	_seed_box.min_value = 1
+	_seed_box.max_value = 99999
+	_seed_box.value = world_seed
+	_seed_box.tooltip_text = "The seed places are laid out with: the same seed, the same place. Changing it lays the place on show out again."
+	_seed_box.value_changed.connect(_on_seed)
+	top.add_child(_seed_box)
 	_status = Label.new()
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.clip_text = true
+	_status.custom_minimum_size = Vector2(40, 0)
 	top.add_child(_status)
 
 	_state_label = Label.new()
 	_state_label.text = _describe_state()
 	column.add_child(_state_label)
 
-	_input = TextEdit.new()
-	_input.text = START_TEXT
-	_input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_input.custom_minimum_size = Vector2(0, 110)
-	_input.gui_input.connect(_on_input_key)
-	column.add_child(_input)
+	_text_box = TextEdit.new()
+	_text_box.text = START_TEXT
+	_text_box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_text_box.custom_minimum_size = Vector2(0, 110)
+	_text_box.gui_input.connect(_on_input_key)
+	column.add_child(_text_box)
 
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	_narrate_button = Button.new()
 	_narrate_button.text = "Narrate (Ctrl+Enter)"
-	_narrate_button.pressed.connect(func(): narrate_text(_input.text))
+	_narrate_button.pressed.connect(func(): narrate_text(_text_box.text))
 	buttons.add_child(_narrate_button)
 	_save_button = Button.new()
 	_save_button.text = "Save as fixture"
@@ -256,6 +325,10 @@ func _build_ui() -> void:
 	reset.text = "Reset world"
 	reset.pressed.connect(_reset)
 	buttons.add_child(reset)
+	_json_box = CheckBox.new()
+	_json_box.text = "Show the JSON"
+	_json_box.toggled.connect(_on_json_toggled)
+	buttons.add_child(_json_box)
 
 	_output = RichTextLabel.new()
 	_output.bbcode_enabled = true
@@ -269,6 +342,10 @@ func _build_view(split: HSplitContainer) -> void:
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(side)
+	_view_title = Label.new()
+	_view_title.text = "Narrate an arrival and the place is built here. For now: the inn, built by hand.  Tab hides the console."
+	_view_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	side.add_child(_view_title)
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -277,28 +354,43 @@ func _build_view(split: HSplitContainer) -> void:
 	view.own_world_3d = true
 	view.msaa_3d = Viewport.MSAA_2X
 	holder.add_child(view)
-	var world := Node3D.new()
-	view.add_child(world)
+	_world = Node3D.new()
+	view.add_child(_world)
 	atmosphere = Atmosphere.new()
 	atmosphere.time_of_day = state["time_of_day"]
 	atmosphere.weather = state["weather"]
-	world.add_child(atmosphere)
-	world.add_child(InnPlace.build())
-	var camera := Camera3D.new()
-	camera.fov = 55
-	world.add_child(camera)
-	camera.look_at_from_position(InnPlace.EYE, InnPlace.LOOK_AT)
-	Painterly.paint(world)
-	var caption := Label.new()
-	caption.text = "The inn, built by hand: its light and weather follow the narration. (M4 builds places from it.)"
-	caption.autowrap_mode = TextServer.AUTOWRAP_WORD
-	side.add_child(caption)
+	_world.add_child(atmosphere)
+	_place = InnPlace.build()
+	_world.add_child(_place)
+	Painterly.paint(_place)
+	_rig = CameraRig.new()
+	_rig.fov = 60
+	_world.add_child(_rig)
+	_rig.aim(InnPlace.EYE, InnPlace.LOOK_AT, 0.0)
 
 
 func _on_input_key(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ENTER and event.ctrl_pressed:
-		_input.accept_event()
-		narrate_text(_input.text)
+		_text_box.accept_event()
+		narrate_text(_text_box.text)
+
+
+## Tab shows and hides the console, so the place can fill the window.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		_panel.visible = not _panel.visible
+		get_viewport().set_input_as_handled()
+
+
+func _on_json_toggled(_on: bool) -> void:
+	if not last_result.is_empty():
+		_show(last_result)
+
+
+func _on_seed(value: float) -> void:
+	world_seed = int(value)
+	if not _shown_place.is_empty() and not busy:
+		show_place(_shown_place)
 
 
 func _reset() -> void:

@@ -48,3 +48,12 @@ func test_recipes_make_houses_and_parts(do_skip := not KitTest.have_models(), sk
 	var campfire: Node3D = auto_free(Builder.make(Catalogue.find(catalogue, "campfire")))
 	assert_int(campfire.get_children().filter(func(n): return n is OmniLight3D).size()).is_equal(1)
 	assert_int(campfire.get_children().filter(func(n): return str(n.name).begins_with("Pebble_Round_")).size()).is_equal(9)
+
+
+@warning_ignore("unused_parameter")
+func test_buildings_come_in_variants(do_skip := not KitTest.have_models(), skip_reason := "kit models are Git LFS pointers here") -> void:
+	var cottage: Dictionary = Catalogue.find(Catalogue.load_from(), "building_cottage")
+	assert_int(Builder.variants(cottage)).is_equal(3)
+	assert_array(Builder.recipe_of(cottage, 1)["size"]).is_equal([3.0, 2.0])
+	var long_one: Node3D = auto_free(Builder.make(cottage, 0, 1))
+	assert_int(long_one.get_children().filter(func(n): return str(n.name).begins_with("WindowShutters_")).size()).is_greater(0)

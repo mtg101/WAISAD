@@ -3,7 +3,7 @@
     // .vscode/settings.json (godotTools.editorPath.godot4) with its debugger, so errors and print()
     // show in the Debug Console. The Godot editor needn't be open. Assets are imported first.
     // (Port 6010, not the usual 6007: if the editor is open, it's using 6007 for its own.)
-    // The "Look:" ones open a sketch scene instead, from a fixed camera: T changes the time of day, W the weather.
+    // The "Look:" ones open a sketch scene instead: T changes the time of day, W the weather (and in "a place", N the fixture, S the seed).
     "version": "0.2.0",
     "configurations": [
         {
@@ -13,6 +13,17 @@
             "project": "${workspaceFolder}",
             "address": "127.0.0.1",
             "port": 6010,
+            "additional_options": "",
+            "preLaunchTask": "Import assets"
+        },
+        {
+            "name": "Look: a place",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "address": "127.0.0.1",
+            "port": 6010,
+            "scene": "res://scenes/sketch/place.tscn",
             "additional_options": "",
             "preLaunchTask": "Import assets"
         },

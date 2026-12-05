@@ -1,0 +1,17 @@
+{
+  "type": "house",
+  "note": "A long brick cottage, door in the middle, flat windows with shutters.",
+  "size": [
+    3,
+    2
+  ],
+  "storeys": 1,
+  "walls": "brick",
+  "door": 1,
+  "windows": true,
+  "roof": "Roof_RoundTiles_6x4",
+  "gable": "Roof_Front_Brick6",
+  "chimney": true,
+  "window_shape": "flat",
+  "shutters": true
+}

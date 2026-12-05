@@ -1,0 +1,593 @@
+{
+	"type": "inn",
+	"seed": 1,
+	"terrain": {
+		"type": "inn",
+		"road": {
+			"points": [
+				[
+					-70.0,
+					2.23
+				],
+				[
+					-65.0,
+					2.35
+				],
+				[
+					-60.0,
+					2.42
+				],
+				[
+					-55.0,
+					2.42
+				],
+				[
+					-50.0,
+					2.37
+				],
+				[
+					-45.0,
+					2.27
+				],
+				[
+					-40.0,
+					2.11
+				],
+				[
+					-35.0,
+					1.9
+				],
+				[
+					-30.0,
+					1.65
+				],
+				[
+					-25.0,
+					1.36
+				],
+				[
+					-20.0,
+					1.03
+				],
+				[
+					-15.0,
+					0.68
+				],
+				[
+					-10.0,
+					0.32
+				],
+				[
+					-5.0,
+					-0.05
+				],
+				[
+					0.0,
+					-0.42
+				],
+				[
+					5.0,
+					-0.78
+				],
+				[
+					10.0,
+					-1.12
+				],
+				[
+					15.0,
+					-1.44
+				],
+				[
+					20.0,
+					-1.72
+				],
+				[
+					25.0,
+					-1.96
+				],
+				[
+					30.0,
+					-2.16
+				],
+				[
+					35.0,
+					-2.3
+				],
+				[
+					40.0,
+					-2.39
+				],
+				[
+					45.0,
+					-2.43
+				],
+				[
+					50.0,
+					-2.4
+				],
+				[
+					55.0,
+					-2.32
+				],
+				[
+					60.0,
+					-2.19
+				],
+				[
+					65.0,
+					-2.0
+				],
+				[
+					70.0,
+					-1.77
+				]
+			],
+			"width": 4.5
+		},
+		"river": {},
+		"hills": {
+			"offset": [
+				64.89,
+				50.22
+			],
+			"height": 4.64449119567871
+		},
+		"bridged": false,
+		"camera": [
+			-18.0,
+			0.89
+		]
+	},
+	"camera": {
+		"at": [
+			-18.0,
+			1.9,
+			0.89
+		],
+		"look": [
+			-5.12,
+			2.3,
+			11.38
+		],
+		"sweep": 25.9
+	},
+	"placements": [
+		{
+			"id": "inn",
+			"asset": "building_inn",
+			"variant": 1,
+			"at": [
+				1.51,
+				0.0,
+				9.83
+			],
+			"turn": 185.0,
+			"from": "feature",
+			"chimney": true
+		},
+		{
+			"id": "yard",
+			"asset": "ground_yard",
+			"variant": 0,
+			"at": [
+				-8.0,
+				0.0,
+				9.25
+			],
+			"turn": 165.0,
+			"from": "feature"
+		},
+		{
+			"id": "stables",
+			"asset": "building_stable",
+			"variant": 0,
+			"at": [
+				-7.75,
+				0.0,
+				18.0
+			],
+			"turn": 185.0,
+			"from": "feature"
+		},
+		{
+			"id": "carriage",
+			"asset": "carriage",
+			"variant": 0,
+			"at": [
+				-6.55,
+				0.0,
+				9.6
+			],
+			"turn": 345.0,
+			"from": "feature"
+		},
+		{
+			"id": "lantern-1",
+			"asset": "lantern",
+			"variant": 0,
+			"at": [
+				3.47,
+				2.4,
+				5.52
+			],
+			"turn": 185.0,
+			"from": "prop",
+			"mount": "wall"
+		},
+		{
+			"id": "lantern-2",
+			"asset": "lantern",
+			"variant": 0,
+			"at": [
+				1.15,
+				2.4,
+				5.73
+			],
+			"turn": 185.0,
+			"from": "prop",
+			"mount": "wall"
+		},
+		{
+			"id": "lantern-3",
+			"asset": "lantern",
+			"variant": 0,
+			"at": [
+				-1.18,
+				2.4,
+				5.93
+			],
+			"turn": 185.0,
+			"from": "prop",
+			"mount": "wall"
+		},
+		{
+			"id": "signpost-1",
+			"asset": "signpost",
+			"variant": 0,
+			"at": [
+				10.15,
+				0.0,
+				3.52
+			],
+			"turn": 80.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_oak-1",
+			"asset": "tree_oak",
+			"variant": 0,
+			"at": [
+				3.2,
+				0.0,
+				20.3
+			],
+			"turn": 170.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_oak-2",
+			"asset": "tree_oak",
+			"variant": 1,
+			"at": [
+				-8.96,
+				0.0,
+				27.79
+			],
+			"turn": 185.0,
+			"from": "prop"
+		},
+		{
+			"id": "tree_oak-3",
+			"asset": "tree_oak",
+			"variant": 2,
+			"at": [
+				12.06,
+				0.0,
+				14.71
+			],
+			"turn": 270.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-4",
+			"asset": "tree_oak",
+			"variant": 3,
+			"at": [
+				-4.48,
+				0.0,
+				-17.73
+			],
+			"turn": 205.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-5",
+			"asset": "tree_oak",
+			"variant": 2,
+			"at": [
+				-7.28,
+				0.0,
+				-10.57
+			],
+			"turn": 350.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-6",
+			"asset": "tree_oak",
+			"variant": 4,
+			"at": [
+				2.81,
+				0.0,
+				23.93
+			],
+			"turn": 80.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-7",
+			"asset": "tree_oak",
+			"variant": 1,
+			"at": [
+				0.23,
+				0.0,
+				-22.64
+			],
+			"turn": 110.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-8",
+			"asset": "tree_oak",
+			"variant": 2,
+			"at": [
+				20.2,
+				0.0,
+				-9.56
+			],
+			"turn": 5.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-9",
+			"asset": "tree_oak",
+			"variant": 0,
+			"at": [
+				36.49,
+				0.0,
+				10.68
+			],
+			"turn": 45.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-10",
+			"asset": "tree_oak",
+			"variant": 4,
+			"at": [
+				20.44,
+				0.0,
+				6.32
+			],
+			"turn": 260.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-11",
+			"asset": "tree_oak",
+			"variant": 1,
+			"at": [
+				-3.21,
+				0.02,
+				36.04
+			],
+			"turn": 260.0,
+			"from": "scatter"
+		},
+		{
+			"id": "tree_oak-12",
+			"asset": "tree_oak",
+			"variant": 3,
+			"at": [
+				23.61,
+				0.0,
+				18.44
+			],
+			"turn": 355.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-1",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				8.25,
+				0.0,
+				21.97
+			],
+			"turn": 295.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-2",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				-5.76,
+				0.0,
+				-28.97
+			],
+			"turn": 90.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-3",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				11.25,
+				0.0,
+				-13.22
+			],
+			"turn": 100.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-4",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				26.51,
+				0.0,
+				-9.97
+			],
+			"turn": 135.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-5",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				12.75,
+				0.0,
+				-11.22
+			],
+			"turn": 105.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-6",
+			"asset": "bush",
+			"variant": 1,
+			"at": [
+				7.69,
+				0.0,
+				19.67
+			],
+			"turn": 325.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-7",
+			"asset": "bush",
+			"variant": 0,
+			"at": [
+				-1.78,
+				0.0,
+				-10.5
+			],
+			"turn": 25.0,
+			"from": "scatter"
+		},
+		{
+			"id": "bush-8",
+			"asset": "bush",
+			"variant": 1,
+			"at": [
+				17.07,
+				0.0,
+				-13.78
+			],
+			"turn": 245.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-1",
+			"asset": "flowers",
+			"variant": 1,
+			"at": [
+				9.79,
+				0.0,
+				18.8
+			],
+			"turn": 260.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-2",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				19.87,
+				0.0,
+				12.21
+			],
+			"turn": 195.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-3",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				9.14,
+				0.0,
+				10.18
+			],
+			"turn": 325.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-4",
+			"asset": "flowers",
+			"variant": 1,
+			"at": [
+				4.7,
+				0.0,
+				-10.79
+			],
+			"turn": 90.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-5",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				-1.13,
+				0.0,
+				-6.75
+			],
+			"turn": 355.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-6",
+			"asset": "flowers",
+			"variant": 1,
+			"at": [
+				18.94,
+				0.0,
+				-20.23
+			],
+			"turn": 150.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-7",
+			"asset": "flowers",
+			"variant": 1,
+			"at": [
+				12.51,
+				0.0,
+				-17.94
+			],
+			"turn": 230.0,
+			"from": "scatter"
+		},
+		{
+			"id": "flowers-8",
+			"asset": "flowers",
+			"variant": 0,
+			"at": [
+				6.16,
+				0.0,
+				-17.41
+			],
+			"turn": 40.0,
+			"from": "scatter"
+		}
+	],
+	"problems": []
+}
