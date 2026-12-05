@@ -71,3 +71,11 @@ func test_the_time_and_weather_stay_put_unless_the_narration_changes_them() -> v
 	SpecRepair.repair("By midnight a thick mist had come down.", spec, catalogue)
 	assert_str(spec["time_of_day"]["to"]).is_equal("night")
 	assert_str(spec["weather"]["to"]).is_equal("fog")
+
+
+func test_what_a_journey_passes_is_only_what_was_said() -> void:
+	var spec := {"kind": "travel", "time_of_day": {"from": "day", "to": "day"}, "weather": {"from": "clear", "to": "clear"},
+		"travel": {"mode": "river", "segments": [{"feature": "straight", "scenery": ["fields"], "passing": ["barrel", "fence", "building_mill", "signpost"]}]},
+		"substitutions": [{"asked": "old tower", "used": "building_mill"}]}
+	SpecRepair.repair("We drifted past an old tower and a signpost.", spec, catalogue)
+	assert_array(spec["travel"]["segments"][0]["passing"]).contains_exactly(["building_mill", "signpost"])

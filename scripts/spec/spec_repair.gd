@@ -7,7 +7,10 @@ extends RefCounted
 ## - an arrival with no implied feature gets one: the first feature nothing in the narration names
 ##   (the model often adds the stables unasked but doesn't say so);
 ## - the time of day or the weather changing when the narration says nothing about it: it stays as
-##   it was ("It starts to rain" took dusk to night every time, whatever the prompt said: M8).
+##   it was ("It starts to rain" took dusk to night every time, whatever the prompt said: M8);
+## - things a journey passes that the narration doesn't name are taken out, unless they stand in
+##   for something it does (a declared substitution): the model fills the way with the worked
+##   example's things (barrels and a fence passed on a river nobody said had them: M8).
 ## Returns what it did, as notes for the log ([] if nothing).
 
 const Coverage = preload("res://scripts/spec/coverage.gd")
@@ -23,6 +26,7 @@ const WEATHER_SAID := ["rain", "raining", "rained", "storm", "drizzle", "shower"
 
 static func repair(narration: String, spec: Dictionary, catalogue: Dictionary) -> Array:
 	var notes := _unsaid_changes(narration, spec)
+	notes.append_array(_unsaid_passing(narration, spec, catalogue))
 	var place = spec.get("place", null)
 	if str(spec.get("kind", "")) != "arrive" or not (place is Dictionary) or not (place.get("features", null) is Array):
 		return notes
@@ -70,4 +74,25 @@ static func _unsaid_changes(narration: String, spec: Dictionary) -> Array:
 			continue
 		notes.append("kept the %s at %s (the narration didn't change it; the model said %s)" % [str(pair[0]).replace("_", " "), change["from"], change["to"]])
 		change["to"] = change["from"]
+	return notes
+
+
+## Takes out what a journey passes that the narration doesn't name (or a substitution doesn't use).
+static func _unsaid_passing(narration: String, spec: Dictionary, catalogue: Dictionary) -> Array:
+	var notes := []
+	var travel = spec.get("travel", null)
+	if str(spec.get("kind", "")) != "travel" or not (travel is Dictionary):
+		return notes
+	var named := {}
+	for mention in Coverage.mentioned(narration, catalogue):
+		for asset in mention["assets"]:
+			named[asset] = true
+	for sub in spec.get("substitutions", []):
+		named[str(sub.get("used", ""))] = true
+	for segment in travel.get("segments", []):
+		var passing: Array = segment.get("passing", [])
+		for asset in passing.duplicate():
+			if not named.has(str(asset)):
+				passing.erase(asset)
+				notes.append("took out '%s' passed on the way (the narration doesn't name it)" % asset)
 	return notes

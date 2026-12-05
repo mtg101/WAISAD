@@ -54,20 +54,23 @@ const EXAMPLE_SPEC := {
 }
 
 
-const EXAMPLE_JOURNEY_NARRATION := "We rode on past an old chapel and a signpost at the fork, then up over the hill and into the fog."
+## Plain on purpose (M8): the last one ended over a hill crest and into a fog bank on the moor, and
+## the model copied those segments into journeys that never said them (fog banks on a boat trip,
+## a shrine and cart narration answered with the example's own route). This one has only what's
+## said, and nothing a test narration asks for.
+const EXAMPLE_JOURNEY_NARRATION := "In the afternoon we followed the lane along a meadow, past a stack of barrels by a fence, and round the bend beside the stream."
 
 const EXAMPLE_JOURNEY_SPEC := {
-	"ends": "still on the road, in the fog over the hill",
+	"ends": "on the lane, round the bend by the stream",
 	"kind": "travel",
 	"time_of_day": {"from": "day", "to": "day"},
-	"weather": {"from": "clear", "to": "fog"},
-	"narration_echo": ["rode on", "old chapel", "signpost at the fork", "up over the hill", "into the fog"],
+	"weather": {"from": "clear", "to": "clear"},
+	"narration_echo": ["afternoon", "followed the lane", "along a meadow", "stack of barrels", "by a fence", "round the bend", "beside the stream"],
 	"travel": {
 		"mode": "road",
 		"segments": [
-			{"feature": "crossroads", "scenery": ["fields"], "passing": ["building_chapel", "signpost"]},
-			{"feature": "hill_crest", "scenery": ["hills"], "passing": ["bush"]},
-			{"feature": "fog_bank", "scenery": ["moor"], "passing": []},
+			{"feature": "straight", "scenery": ["meadow"], "passing": ["barrel", "fence"]},
+			{"feature": "bend", "scenery": ["river_bank"], "passing": []},
 		],
 	},
 	"substitutions": [],
