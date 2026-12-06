@@ -16,6 +16,23 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: The game plays itself
+
+"Get the LLM to test itself." With `python tools/autoplay.py`, the storyteller plays a traveller on a quest it makes up, says what happens next turn by turn, and the game builds it, headless, with nobody at it. A report says what each turn became, how long it took, what was designed, and what got stuck or fell back.
+
+The first runs were useful at once:
+- **The traveller:** it rambled, full of a driver's chatter, so it's now kept to one short sentence. It lingered for nine turns watching a music box, so it's now told to move on.
+- **"Gruff", "a fine supper" and "a warm meal"** were designed and built, taken from that chatter. The designer can now say "that's not a thing", and the stand-in goes.
+- **Twenty turns** got from a bridge over the Elmsley to the Black Swan Inn and on, with nothing stuck and no fallbacks. But crossing one bridge in five steps built five bridges, our own carriage was passed by the road, and the Black Swan got a swan. Those are next ([plan](https://github.com/mtg101/WAISAD/blob/main/plan.md)).
+
+## 2026-12-06: M9 and M10 finished
+
+The last of M9 and M10 is done, so M11 (telling any story) has the plan to itself.
+- **Going to parts of a place** (M10): the bench with code's two mends (whether a thing is new, and a "travel" that doesn't leave the place asked again as a visit) gets visits right **12 of 12**, up from 6, with nothing worse (94% of all checks).
+- **The live tests** gained one for the shape-maker (the workshop makes and keeps a barrel on LLaMA-Mesh), one for the designer (a gallows that builds) and one for what's seen on the way (birds after a hill, in the air).
+- **Decided:** painting LLaMA-Mesh's shapes is dropped. The storyteller's designs come with materials and are used before shapes, so the shape-maker is the fallback. Finding designs by meaning ("a pavilion" finding the tent) moves to M11.
+- **Moved to Issues**, to tune when play says: the walking pace and where you stand, walking round things, trees shifting when a place is laid out again, interiors, and tense.
+
 ## 2026-12-06: Making anything
 
 "Around the next corner is an airship with 78 cannons, and somehow our game makes something like that." The kit has 29 pieces, so most of what a story names isn't in it. Rather than hand-write each new thing, the storyteller now designs it and code builds it: the model says what it is and how many, and code places, counts, scales and builds.

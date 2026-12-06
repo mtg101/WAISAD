@@ -5,26 +5,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 - Elsewhere: the model's quirks in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md), what exists now in the [README](README.md#status).
 - What's left is [the three stages](#after-the-poc-three-stages), and the issues as they matter.
 
-## Next: M9, the kit matched by meaning, and shapes the model makes
-
-Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world)), brought forward. In this order:
-
-**1. Using the shapes: what's left** (in a place, a made shape replaces its stand-in, and things the kit has nothing for get a stand-in: `made_shapes.gd`, `stand_ins.gd`)
-- A painted material the storyteller picks for each (wood, stone, thatch, cloth, iron): a prompt change, so a bench run.
-- Found by meaning, as the kit's entries are (`KitMeaning`): "a pavilion" finds the tent already made. Kept by their words for now.
-
-**2. The live shape test**: an opt-in test (`--llm`) that makes one shape through the game's workshop on the real model, the card checked first.
-
-## M10, going to parts of a place: what's left
-
-- **Bench the "doesn't leave the place" retry** (`python tools/bench.py --label m10-staying --only visit_the_stables,visit_in_other_words,visit_something_new,visit_a_kit_thing_not_there,leaving_a_place,hamlet_green,inn_for_the_night,mill_by_the_bridge`, then `--suggestions`).
-- **Try it in play,** and tune what feels wrong: the walking pace (3.4 m/s), where you stand (3 m out from the thing, on the side you came from), how close a new thing is before it rises (24 m).
-- **Walking round things is rough:** each thing's a circle, and up to five detours are tried. If walks clip corners or go the long way round, a grid path over the place's footprints.
-- **A place laid out again** (going back) keeps a new thing where it was put, but its trees and bushes can shift a little round it.
-- **Interiors:** "into the inn" stands you at its door.
-- **Tense:** "we went to the inn" is read as happening now.
-
-## M11, tell any story
+## Next: M11, tell any story
 
 The storyteller designs whatever the kit hasn't got, and code builds it (the golden rules below). What's left:
 
@@ -36,9 +17,16 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - **Sizes:** the storyteller's sizes for living things are often too small (a deer 0.2 m). Check a size against the design's family (a creature's body length).
 - **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
 
+**What the game playing itself found** (`python tools/autoplay.py`; the reports are in `reports/autoplay/`): fix these, then run it again for longer.
+- **The same thing again is built again:** "we continue over the bridge" five times built five bridges. A narration that goes on with what you're on (the same bridge, road or river) should carry on with it, not make another.
+- **Your own carriage is passed by the road:** "we ride our carriage" puts the kit's carriage on the way. What the traveller rides in isn't something passed.
+- **Names become things:** the Black Swan Inn got a swan designed, "patrons spill out" a patron, and a swan's reflection was designed as a rock. Names of places, people and reflections aren't things to build.
+- **"The far end of the bridge" arrived at a river crossing:** stopping somewhere isn't arriving at a place.
+
 **3. Any kind of place** (a port, a city, a castle, a monastery): the designer's scene step says what a place the kit has no type for is made of, and the layout places it.
 
 **4. Better designs**
+- Designs found by meaning, as the kit's entries are (`KitMeaning`): "a pavilion" finds the tent already designed. Kept by their words for now.
 - Proportions: parts the right size for each other (round 4's airship was a box with its balloon inside).
 - Missed in play (6 Dec): a windmill built as the kit's mill and a gryphon statue as the shrine (the kit's words say they're the same); a teapot-shaped cottage built as a cottage, with its spout designed on its own.
 - What round 6 got wrong: the windmill's ten sails (the tower family has no sails, so it came out a plain box); the airship drawn as a ship on the water, its envelope missing; three heads on a dog (a creature has one); a gallows as one big box.
@@ -97,6 +85,13 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - Going back needs a word for it ("back", "again") and something the place has. Leave it until play shows misses.
 - A new session starts on the road from the last place. Leave it.
 - One world: a new one replaces the old. Leave it.
+
+**Going round a place (M10)**: tune when play says.
+- The walking pace (3.4 m/s), where you stand (3 m out from the thing, on the side you came from), and how close a new thing is before it rises (24 m).
+- Walking round things is rough: each thing's a circle, and up to five detours are tried. If walks clip corners or go the long way round, a grid path over the place's footprints.
+- A place laid out again (going back) keeps a new thing where it was put, but its trees and bushes can shift a little round it.
+- Interiors: "into the inn" stands you at its door.
+- Tense: "we went to the inn" is read as happening now.
 
 ## Risks
 

@@ -32,16 +32,24 @@ const PLACES := {"in_the_air": " overhead", "beside_the_road": " by the way", "o
 static func after(backend: Node, store: RefCounted, catalogue: Dictionary, result: Dictionary, narration: String, stage := Callable()) -> Array:
 	await make(backend, store, result.get("substitutions", []), narration, stage)
 	var out := []
+	var place = result.get("spec", {}).get("place", null)
 	for sub in result.get("substitutions", []):
 		var words := Workshop.worth(str(sub.get("asked", "")))
-		if sub.get("stand_in", false) and MadeShapes.designs.has(words):
+		if not sub.get("stand_in", false) or not MadeShapes.designs.has(words):
+			continue
+		if not nothing(MadeShapes.designs[words]):
 			out.append(words)
+		elif place is Dictionary:
+			# Nothing to stand in for: the stand-in goes.
+			place["features"] = place.get("features", []).filter(func(f): return Workshop.worth(str(f.get("id", "")).replace("_", " ")) != words)
+			sub["used"] = "nothing"
+			sub["stand_in"] = false
+			RunLog.write("stand_in_dropped", {"words": words})
 	var travel = result.get("spec", {}).get("travel", null)
 	if not travel is Dictionary:
 		return out
 	var before := MadeShapes.designs.size()
 	var design := func(words: String, size_m: float) -> bool: return await design_one(backend, MadeShapes.designs, words, size_m, narration, stage)
-	var place = result["spec"].get("place", null)
 	var there: Array = place.get("features", []).map(func(f): return Workshop.worth(str(f.get("id", "")).replace("_", " "))) if place is Dictionary else []
 	var last_words := there.map(func(w): return w.get_slice(" ", w.get_slice_count(" ") - 1))
 	if stage.is_valid():
@@ -75,11 +83,16 @@ static func make(backend: Node, store: RefCounted, substitutions: Array, narrati
 	return kept
 
 
+## Whether a design says its words name nothing to build (Designer.NOT_A_THING).
+static func nothing(design: Dictionary) -> bool:
+	return str(design.get("family", "")) == Designer.NOT_A_THING
+
+
 ## One thing designed and kept in designs (by its words), unless it's there already. Returns
 ## whether there's a design for it now (one with no parts isn't kept).
 static func design_one(backend: Node, designs: Dictionary, words: String, size_m: float, narration: String, stage := Callable()) -> bool:
 	if designs.has(words):
-		return true
+		return not nothing(designs[words])
 	if stage.is_valid():
 		stage.call("designing", words)
 	var made: Dictionary = await Designer.design_thing(backend, {"name": words, "looks_like": words, "size_m": size_m}, narration)
@@ -87,6 +100,9 @@ static func design_one(backend: Node, designs: Dictionary, words: String, size_m
 	var parts := PartBuilder.all_parts(design)
 	RunLog.write("designed", {"words": words, "family": design.get("family", "none"), "parts": parts.size(),
 		"problems": made["problems"], "seconds": made["seconds"], "tries": made["tries"]})
+	# Not a thing at all ("a fine supper"): remembered, so it isn't asked about again.
+	if str(design.get("family", "")) == Designer.NOT_A_THING:
+		designs[words] = design
 	if parts.is_empty():
 		return false
 	designs[words] = design

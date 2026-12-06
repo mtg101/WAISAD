@@ -40,6 +40,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var title := str(schema.get("title", ""))
 	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
+	if title == "traveller":
+		text = JSON.stringify({"quest": "Carry a letter to the sea.", "narration": suggestions()["journey"]})
 	if text == "" and not scripted.is_empty():
 		text = str(scripted.pop_front())
 	elif text == "" and title in ["family", "thing"]:

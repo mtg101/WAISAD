@@ -58,6 +58,7 @@ const ShapeMaker = preload("res://scripts/mesh/shape_maker.gd")
 const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
 const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 const StandInDesigns = preload("res://scripts/make/stand_in_designs.gd")
+const Autoplay = preload("res://scripts/game/autoplay.gd")
 const Dashboard = preload("res://scripts/dash/dashboard.gd")
 const StoryWords = preload("res://scripts/game/story_words.gd")
 const WindowPlaces = preload("res://scripts/dash/window_places.gd")
@@ -199,7 +200,7 @@ func _ready() -> void:
 			_every = float(arg.trim_prefix("--every="))
 		elif arg.begins_with("--until="):
 			_until = float(arg.trim_prefix("--until="))
-	if (not _said.is_empty() or _shots_dir != "") and not chosen_world:
+	if (not _said.is_empty() or _shots_dir != "" or Autoplay.wanted()) and not chosen_world:
 		at = ""
 	store = WorldStore.open("" if fresh else at, world_seed)
 	store.path = at
@@ -246,7 +247,7 @@ func _ready() -> void:
 	_show_dashboard(_playing and bool(settings.get_value("dashboard", "open", true)))
 	recorder = Recorder.new()
 	add_child(recorder)
-	if start_fake or not _said.is_empty() or _shots_dir != "":
+	if start_fake or not _said.is_empty() or _shots_dir != "" or Autoplay.wanted():
 		speech = FakeSpeech.new()
 	else:
 		speech = WhisperBackend.new()
@@ -273,6 +274,8 @@ func _ready() -> void:
 		_status.text = _opening()
 	_start_workshop(backend is FakeBackend)
 	_entry.editable = true
+	if Autoplay.wanted():
+		add_child(Autoplay.new())
 	_entry.grab_focus()
 
 

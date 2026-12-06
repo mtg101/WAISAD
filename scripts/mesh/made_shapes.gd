@@ -41,7 +41,7 @@ static func for_id(id: String) -> String:
 ## The storyteller's design for a feature's id, found the same way; {} if there's none.
 static func design_for(id: String) -> Dictionary:
 	var words := _words_in(id, designs)
-	return {} if words == "" else designs[words]
+	return {} if words == "" or str(designs[words].get("family", "")) == "not_a_thing" else designs[words]
 
 
 ## The words in an id that name something kept in from: all of them, or the last.

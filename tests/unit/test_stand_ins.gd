@@ -127,3 +127,25 @@ func test_things_quietly_built_as_something_else_are_stood_in_for() -> void:
 	assert_array(subs.map(func(s): return [s["asked"], s["was"], s["stand_in"]])).is_equal([["gallows", "rock", true], ["sleeping dragon", "campfire", true], ["windmill", "building_mill", true]])
 	# At most three stand-ins: the tortoise waits.
 	assert_str(spec["place"]["features"][8]["asset"]).is_equal("rock")
+
+
+func test_words_that_name_nothing_solid_lose_their_stand_in_and_are_not_asked_again() -> void:
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	var result := {"spec": {"kind": "arrive", "place": {"type": "inn", "features": [{"id": "inn", "asset": "building_inn", "implied": false, "relations": []},
+		{"id": "fine_supper", "asset": "building_hut", "implied": false, "relations": []}]}}, "substitutions": [{"asked": "fine supper", "used": "building_hut", "how": "detected", "stand_in": true}]}
+	FakeBackend.scripted = [JSON.stringify({"sketch": "a hot meal on a plate", "family": "not_a_thing"})]
+	var world := Kept.new()
+	var stages := []
+	var made: Array = await StandInDesigns.after(backend, world, Catalogue.load_from(), result, "We were promised a fine supper at the inn.", func(what, w): stages.append("%s %s" % [what, w]))
+	assert_array(made).is_empty()
+	assert_array(result["spec"]["place"]["features"].map(func(f): return f["id"])).is_equal(["inn"])
+	assert_bool(result["substitutions"][0]["stand_in"]).is_false()
+	assert_dict(MadeShapes.design_for("fine_supper")).is_empty()
+	# Remembered: the next time it's dropped without asking.
+	stages.clear()
+	result["spec"]["place"]["features"].append({"id": "fine_supper", "asset": "building_hut", "implied": false, "relations": []})
+	result["substitutions"][0]["stand_in"] = true
+	await StandInDesigns.after(backend, world, Catalogue.load_from(), result, "Another fine supper.", func(what, w): stages.append("%s %s" % [what, w]))
+	assert_array(stages).is_empty()
+	assert_int(result["spec"]["place"]["features"].size()).is_equal(1)

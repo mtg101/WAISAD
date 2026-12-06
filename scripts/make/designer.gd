@@ -22,7 +22,9 @@ const ATTEMPTS := 2
 ## Things in a scene the narration doesn't name, at most.
 const EXTRAS := 2
 
-const FAMILY_RULES := """You help design things for a game world built from simple shapes. Given a thing, first write "sketch": a sentence or two on its shape (what its body is, what sticks out where, its colours). Then pick the family it is closest to, whose shape code can build well: creature (any animal, person, monster or giant), vessel (any boat or ship, or an airship), building (any house, hall, hut, shop, tent or temple), tree (any tree or big plant), tower (any tower, lighthouse, chimney or column), arch (any arch, gate or doorway standing alone), vehicle (any cart, wagon, coach or sled), landform (a rock, crag, hill or pile). Or none, if it is none of these (a chessboard, a machine, a statue's plinth): it is then made from parts alone."""
+## The family for words that name nothing solid ("a fine supper", "gruff"): nothing's designed.
+const NOT_A_THING := "not_a_thing"
+const FAMILY_RULES := """You help design things for a game world built from simple shapes. Given a thing, first write "sketch": a sentence or two on its shape (what its body is, what sticks out where, its colours). Then pick the family it is closest to, whose shape code can build well: creature (any animal, person, monster or giant), vessel (any boat or ship, or an airship), building (any house, hall, hut, shop, tent or temple), tree (any tree or big plant), tower (any tower, lighthouse, chimney or column), arch (any arch, gate or doorway standing alone), vehicle (any cart, wagon, coach or sled), landform (a rock, crag, hill or pile). Or none, if it is none of these (a chessboard, a machine, a statue's plinth): it is then made from parts alone. Or not_a_thing, if the words don't name something solid you could see standing there (a meal, a mood, a sound, a quality, a person's manner): then nothing is built."""
 
 const FAMILY_THING_RULES := """You design one thing for a game world. Code builds it as a %s from these numbers, which you choose to fit it (metres, counts, #rrggbb colours):
 %s
@@ -86,6 +88,9 @@ static func design_thing(backend: Node, kind: Dictionary, narration: String, sta
 	var chosen = JSON.parse_string(str(picked.get("text", ""))) if picked.get("ok", false) else null
 	var family := str(chosen.get("family", "none")) if chosen is Dictionary else "none"
 	var sketch := str(chosen.get("sketch", "")) if chosen is Dictionary else ""
+	if family == NOT_A_THING:
+		tell.call("not a thing: nothing to build")
+		return {"design": {"family": NOT_A_THING, "sketch": sketch}, "problems": [], "seconds": snappedf(took, 0.1), "tries": 0}
 	var rules := THING_RULES
 	var schema := thing_schema()
 	if family in Families.PARAMS:
@@ -143,7 +148,7 @@ static func _names(family: String) -> Array:
 
 static func family_schema() -> Dictionary:
 	return {"type": "object", "title": "family", "properties": {"sketch": {"type": "string"},
-		"family": {"type": "string", "enum": Families.PARAMS.keys() + ["none"]}}, "required": ["sketch", "family"]}
+		"family": {"type": "string", "enum": Families.PARAMS.keys() + ["none", NOT_A_THING]}}, "required": ["sketch", "family"]}
 
 
 ## The family's numbers (typed from their defaults), its own parts, and patterns on parts.
