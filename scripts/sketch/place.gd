@@ -7,7 +7,8 @@ extends "res://scripts/sketch/sketch.gd"
 ## After  --  (as well as sketch.gd's):
 ##   --fixture=<name>    which fixture (data/canned/<name>.json; arrivals only), default the first
 ##   --seed=<n>          the world's seed (default 1)
-##   --narrate=<text>    tell the live model (Ollama) this instead, and build what it says
+##   --narrate=<text>    tell the live model (Ollama) this instead, and build what it says (the
+##                       storyteller designing what the kit hasn't got, as in the game)
 
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
@@ -15,6 +16,7 @@ const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 const CameraRig = preload("res://scripts/look/camera_rig.gd")
+const StandInDesigns = preload("res://scripts/make/stand_in_designs.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 
@@ -96,6 +98,8 @@ func _narrate(text: String) -> void:
 	var result: Dictionary = await service.narrate(text, START_STATE)
 	var spec: Dictionary = result.get("spec", {})
 	print("Spec: ", JSON.stringify(spec, "", false))
+	var designed := await StandInDesigns.make(backend, null, result.get("substitutions", []), text, func(what, words): print(what, ": ", words))
+	print("Designed: %d" % designed)
 	if spec.get("kind", "") == "arrive":
 		var after := NarrationService.state_after(START_STATE, spec)
 		atmosphere.set_state(after["time_of_day"], after["weather"], 0.0)

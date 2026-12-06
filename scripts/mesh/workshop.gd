@@ -28,9 +28,11 @@ const TRIES := 3
 const MOST_A_NARRATION := 3
 ## Kinds of stand-in a shape can replace: not ground or plants, which the kit's are better at.
 const SHAPED_KINDS := ["building", "structure", "prop"]
-## Words that never name a thing worth shaping (the end of "a dull grey", "the main building").
+## Words that never name a thing worth shaping (the end of "a dull grey", "the main building", "a row of").
 const NOT_SHAPES := ["building", "place", "thing", "structure", "stuff", "object", "spot", "area", "grey", "gray",
-	"white", "black", "red", "blue", "green", "brown", "yellow", "dull", "bright", "dark", "light", "colour", "color", "sound", "noise", "smell"]
+	"white", "black", "red", "blue", "green", "brown", "yellow", "dull", "bright", "dark", "light", "colour", "color", "sound", "noise", "smell",
+	"row", "ring", "circle", "line", "pair", "group", "cluster", "pile", "heap", "stack", "couple", "handful",
+	"set", "number", "few", "lot", "dozen", "bunch", "crowd"]
 
 ## Makes the shapes (shape_maker.gd, or the fake).
 var maker: Node

@@ -217,7 +217,7 @@ static func next_piece(last: Dictionary, segment: Dictionary, world_seed: int, i
 	elif feature == "fork":
 		others = [-signf(turn) * FORK_OTHER]
 	var piece := {
-		"index": index, "feature": feature, "scenery": scenery, "passing": segment.get("passing", []),
+		"index": index, "feature": feature, "scenery": scenery, "passing": segment.get("passing", []), "made": segment.get("made", []),
 		"length": count * STEP, "points": points, "heights": heights, "levels": levels, "end_level": levels[-1], "headings": headings,
 		"end": points[-1], "end_heading": headings[-1], "turn": snappedf(turn, 0.01),
 		"bumps": [snappedf(rng.randf_range(0, 100), 0.01), snappedf(rng.randf_range(0, 100), 0.01)],

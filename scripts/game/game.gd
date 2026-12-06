@@ -80,7 +80,7 @@ const STAY_SECONDS := 8.0
 ## What the storyteller's doing, by NarrationService's stage (and looking for a place gone back to).
 const STAGES := {"asking": "The storyteller is reading it", "asking again": "Asking the storyteller again", "checking": "Checking what it made of it",
 	"keywords": "The storyteller failed: building it from your keywords", "recalling": "Looking for somewhere you've been that it means",
-	"designing": "The storyteller is designing"}
+	"designing": "The storyteller is designing", "seeing": "Asking the storyteller what's seen on the way"}
 ## How many lines the F1 trail keeps.
 const TRAIL_LINES := 400
 ## How long the game's quiet (nothing said, heard or waiting) before a shape's made.
@@ -386,7 +386,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 		_settle(entry, "not understood: nothing changes", "failed")
 		return result
 	busy = true
-	await StandInDesigns.make(backend, store, result.get("substitutions", []), text, func(words): _on_stage("designing", words))
+	entry["designed"] = await StandInDesigns.after(backend, store, service.catalogue, result, text, _on_stage)
 	busy = false
 	if workshop != null:
 		workshop.want_from(result.get("substitutions", []))
@@ -547,10 +547,8 @@ func _show_story() -> void:
 		var said: String = entry["said"]
 		if said.length() > 60:
 			said = said.left(57) + "..."
-		if entry["made"] == "":
-			lines.append("\"%s\"  →  %s" % [said, _where(entry)])
-		else:
-			lines.append("\"%s\"  →  %s  (%s)" % [said, entry["made"], _where(entry)])
+		var now := _where(entry) if entry["made"] == "" else "%s  (%s)" % [entry["made"], _where(entry)]
+		lines.append("\"%s\"  →  %s%s" % [said, now, StoryWords.designed(entry.get("designed", []))])
 	_story_label.text = "\n".join(PackedStringArray(lines))
 
 
@@ -563,7 +561,7 @@ func _where(entry: Dictionary) -> String:
 	var out := ""
 	match str(entry["kind"]):
 		"thinking":
-			return "with the storyteller, %d s" % int(_clock - float(entry["at"]))
+			return "%s, %d s" % [StoryWords.doing(STAGES.get(_stage, "with the storyteller"), _stage_detail), int(_clock - float(entry["at"]))]
 		"waiting":
 			return "waiting its turn: the storyteller takes them one at a time"
 		"failed", "refused":

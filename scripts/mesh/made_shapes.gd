@@ -57,6 +57,16 @@ static func _words_in(id: String, from: Dictionary) -> String:
 	return last if from.has(last) else ""
 
 
+## A design built its own size (things passed on the way, scenery.gd): an empty node if there's
+## no design.
+static func build_design_sized(design: Dictionary, size_m: float) -> Node3D:
+	if design.is_empty():
+		return Node3D.new()
+	var node := PartBuilder.build(design, size_m)
+	node.set_meta("made_shape", true)
+	return node
+
+
 ## A design built to fit a footprint, like build(): within its width and depth, up to TALLER
 ## times its height, stood on the ground in its middle.
 static func build_design(design: Dictionary, foot: Dictionary) -> Node3D:

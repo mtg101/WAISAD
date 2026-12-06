@@ -153,7 +153,7 @@ func test_what_is_said_while_the_storyteller_is_busy_waits_its_turn() -> void:
 		first_done[0] = true
 	first.call()
 	assert_bool(game.busy).is_true()
-	assert_str(game._where(game.story[-1])).contains("with the storyteller")
+	assert_str(game._where(game.story[-1])).contains("the storyteller is reading it")
 	game._process(0.0)
 	assert_str(game._status.text).contains("storyteller")
 	var second: Dictionary = await game.narrate("We set off on the road again, winding through the woods and over a hill, passing a little shrine.")

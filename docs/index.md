@@ -32,7 +32,9 @@ It took six rounds of twenty test narrations to get here (an airship, a swamp wi
 
 **The test rig** ("Make anything (the test rig)" in Run and Debug) is for judging designs: type or pick a narration, watch each step, turn the result round, and give a verdict that's kept with the design, to turn into checks later. The suggestion bar also shows what you picked now, and it can't be picked twice.
 
-Next: try it in play, then things passed on the way (the graveyard) ([plan](https://github.com/mtg101/WAISAD/blob/main/plan.md)).
+**Tried in play** (headless, with the live model): of six places with things the kit hasn't got, none was designed at first. The storyteller doesn't say when it swaps something: it names the gallows "gallows" and builds it as a rock. Code now catches that from the kit's own words, and the gallows, tortoise, dragon, scarecrow and beehives are designed. On journeys, "we go over a hill and then we see birds" kept the hill and lost the birds, and so did every other living thing named on the way. Now the storyteller is asked what's seen, in which part of the way, and how many. Kit things are passed as before; the rest is designed and stands beside the road, flies overhead, or grazes far off: a dozen crows, deer, wild ponies.
+
+Next: groups on the way (the graveyard's headstones in rows), and things that move ([plan](https://github.com/mtg101/WAISAD/blob/main/plan.md)).
 
 ## 2026-12-06: Decisions so far
 

@@ -28,16 +28,20 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 
 The storyteller designs whatever the kit hasn't got, and code builds it (the golden rules below). What's left:
 
-**1. Try it in play** with the live model: places with things the kit lacks (a gryphon statue, a windmill, a gallows, a teapot house). Look at what's built, and at the wait (each design takes the 8B model about 10 to 25 s).
+**1. Look at it in play** in the game window, with the live model: places and journeys with things the kit lacks. What's built has only been checked headless so far. Also look at the wait: each new design takes the 8B model about 4 to 15 s.
 
-**2. Things passed on the way** (a graveyard, an orchard, ruins, an airship overhead): journeys get stand-ins and designs too (`scenery.gd` only takes kit things now). A group, such as a graveyard, is a scene from the designer: its things, how many, and how they're arranged.
+**2. Things passed on the way: what's left** (things named on a journey are designed and passed: `sightings.gd`)
+- **Groups:** a graveyard is headstones in rows inside a wall, under a yew; an orchard is trees in rows. The designer's scene step gives the things, counts and arrangement: use it for a group passed on the way.
+- **Moving:** birds hang still in the air, deer stand like statues. Birds circling, animals turning their heads or wandering a little.
+- **Sizes:** the storyteller's sizes for living things are often too small (a deer 0.2 m). Check a size against the design's family (a creature's body length).
+- **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
 
 **3. Any kind of place** (a port, a city, a castle, a monastery): the designer's scene step says what a place the kit has no type for is made of, and the layout places it.
 
 **4. Better designs**
 - Proportions: parts the right size for each other (round 4's airship was a box with its balloon inside).
-- What round 6 got wrong: the windmill's ten sails (the tower family has no sails, so it came out a plain box); the airship drawn as a ship on the water, its envelope missing; three heads on a dog (a creature has one); a gallows as one big box; things named in parts the family already has ("walls on body") turned down instead of joined up.
-- The model's parts "on" places, not parts ("on top", "on base", "on self"): read those as sides of the main body rather than asking again.
+- Missed in play (6 Dec): a windmill built as the kit's mill and a gryphon statue as the shrine (the kit's words say they're the same); a teapot-shaped cottage built as a cottage, with its spout designed on its own.
+- What round 6 got wrong: the windmill's ten sails (the tower family has no sails, so it came out a plain box); the airship drawn as a ship on the water, its envelope missing; three heads on a dog (a creature has one); a gallows as one big box.
 - Checks made from the rig's verdicts (`tests/data/made/`), scored against the eye.
 - More families where the rig shows a kind keeps failing.
 - Things in the air or on the water (an airship, a floating island): a design can't say it flies yet.

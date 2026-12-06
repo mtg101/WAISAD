@@ -5,10 +5,17 @@ extends RefCounted
 ## this they weren't built at all. The size comes from what kind of thing the words say it is,
 ## never from the nearest kit piece in meaning (a lighthouse isn't a lantern's size).
 ##
+## The storyteller also swaps quietly: it names a feature for what was said ("gallows",
+## "tortoise") but builds it as any kit piece (a rock), so the checks are happy. swapped() finds
+## those (the feature's words aren't its piece's words) and stands in for them too, so they're
+## designed (M11): a rough thing of the right kind beats the nearest piece of something else.
+##
 ##   StandIns.add(result["spec"], result["substitutions"])   # after a narration's judged
+##   StandIns.swapped(result["spec"], catalogue, result["substitutions"])
 
 const Workshop = preload("res://scripts/mesh/workshop.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const Coverage = preload("res://scripts/spec/coverage.gd")
 
 ## The kit piece standing in for each size of thing.
 const STAND_IN := {"building": "building_hut", "structure": "well", "prop": "crate"}
@@ -58,3 +65,37 @@ static func add(spec: Dictionary, substitutions: Array) -> Array:
 		added.append(feature)
 		RunLog.write("stand_in", {"id": id, "asset": feature["asset"]})
 	return added
+
+
+## Turns each feature of a place whose words aren't its piece's (a "gallows" built as a rock, a
+## "dragon" as a campfire) into a stand-in of its size, adding a substitution for it ("how":
+## "swapped", with what it "was"), so it's designed. Ground, plants and things already stood in
+## for are left; at most MOST stand-ins in all. Returns the features changed.
+static func swapped(spec: Dictionary, catalogue: Dictionary, substitutions: Array) -> Array:
+	var place = spec.get("place", null)
+	if not (place is Dictionary):
+		return []
+	var index := Coverage.word_index(catalogue)
+	var kinds := {}
+	for asset in catalogue.get("assets", []):
+		kinds[asset["id"]] = str(asset.get("kind", ""))
+	var stood := substitutions.filter(func(sub): return sub.get("stand_in", false)).size()
+	var changed := []
+	for feature in place.get("features", []):
+		var was := str(feature.get("asset", ""))
+		if stood >= MOST or STAND_IN.values().has(was) or kinds.get(was, "") == "ground" or _plant(was):
+			continue
+		var words := Workshop.worth(str(feature.get("id", "")).replace("_", " ").rstrip("0123456789 "))
+		if words == "" or Coverage.words(words).any(func(w): return index.get(w, []).has(was)):
+			continue
+		feature["asset"] = STAND_IN[size_of(words)]
+		substitutions.append({"asked": words, "used": feature["asset"], "how": "swapped", "was": was, "stand_in": true})
+		stood += 1
+		changed.append(feature)
+		RunLog.write("stand_in", {"id": feature["id"], "asset": feature["asset"], "was": was})
+	return changed
+
+
+## A kit plant (trees, bushes, flowers): a yew built as an oak is near enough.
+static func _plant(asset: String) -> bool:
+	return asset.begins_with("tree_") or asset in ["bush", "flowers"]

@@ -19,6 +19,8 @@ const STOP_WORDS := ["a", "an", "the", "and", "or", "of", "to", "in", "on", "at"
 static var think_seconds := 0.0
 ## Replies to give instead of the fixtures, first in first out (tests: bad JSON, retries).
 static var scripted: Array = []
+## What's seen on a journey, when asked (sightings.gd): none unless a test says.
+static var sighted: Array = []
 
 var fixtures: Array = []
 ## How many sets of suggestions it's given (each set starts further along the fixtures).
@@ -35,15 +37,17 @@ func describe() -> String:
 
 func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	await _think()
-	if str(schema.get("title", "")) == "suggestions":
-		return {"ok": true, "text": JSON.stringify(suggestions(messages)), "error": "", "ms": 0}
-	if not scripted.is_empty():
-		return {"ok": true, "text": str(scripted.pop_front()), "error": "", "ms": 0}
-	if str(schema.get("title", "")) in ["family", "thing"]:
-		return {"ok": true, "text": JSON.stringify(designed(str(schema["title"]))), "error": "", "ms": 0}
-	var visit := FakeVisit.reply(messages)
-	if visit != "":
-		return {"ok": true, "text": visit, "error": "", "ms": 0}
+	var title := str(schema.get("title", ""))
+	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
+	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
+	if text == "" and not scripted.is_empty():
+		text = str(scripted.pop_front())
+	elif text == "" and title in ["family", "thing"]:
+		text = JSON.stringify(designed(title))
+	elif text == "":
+		text = FakeVisit.reply(messages)
+	if text != "":
+		return {"ok": true, "text": text, "error": "", "ms": 0}
 	var narration := Prompts.narration_in(messages)
 	var fixture := best_fixture(narration)
 	if fixture.is_empty():

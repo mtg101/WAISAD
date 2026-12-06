@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## last; a reply's read in order (journey, arrive, change, odd); the checks catch a missing one, too
 ## long or short, a repeat of the last narration or of each other, an arrival with no place and a
 ## change with no time or weather. In the game, on the fake AI: four always on screen, made again
-## after each narration, 1 to 4 (with the box empty) or the d-pad picking one, which is sent after
+## after each narration, 1 to 4 (with the box empty), the d-pad or a click picking one, which is sent after
 ## a moment unless it's changed.
 
 const Suggestions = preload("res://scripts/narration/suggestions.gd")
@@ -131,3 +131,16 @@ func test_four_are_always_there_and_one_is_picked() -> void:
 	pad.pressed = true
 	bar._input(pad)
 	assert_str(game._entry.text).is_equal(bar.options[2]["text"])
+	# Then, with the next set, a click on a line picks it.
+	var third: Array = bar.options.map(func(o): return o["text"])
+	for i in 240:
+		await get_tree().process_frame
+		if bar.doing == "ready" and bar.taken.is_empty() and bar.options.map(func(o): return o["text"]) != third:
+			break
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	bar._on_line_input(click, 3)
+	assert_str(game._entry.text).is_equal(bar.taken["text"])
+	assert_str(bar.taken["kind"]).is_equal("odd")
+	assert_int(bar._lines[3].mouse_default_cursor_shape).is_equal(Control.CURSOR_POINTING_HAND)

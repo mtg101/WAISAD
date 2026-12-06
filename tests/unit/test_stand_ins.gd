@@ -97,8 +97,8 @@ func test_a_stood_in_thing_is_designed_once_and_built_from_its_design() -> void:
 	var result: Dictionary = await service.narrate(said, {"time_of_day": "dusk", "weather": "clear"})
 	var world := Kept.new()
 	var stages := []
-	assert_int(await StandInDesigns.make(backend, world, result["substitutions"], said, func(w): stages.append(w))).is_equal(1)
-	assert_array(stages).is_equal(["ruined tower"])
+	assert_int(await StandInDesigns.make(backend, world, result["substitutions"], said, func(what, w): stages.append("%s %s" % [what, w]))).is_equal(1)
+	assert_array(stages).is_equal(["designing ruined tower"])
 	assert_array(world.data["designs"]["ruined tower"]["parts"]).has_size(3)
 	assert_int(world.saves).is_equal(1)
 	# Not designed again.
@@ -113,3 +113,17 @@ func test_a_stood_in_thing_is_designed_once_and_built_from_its_design() -> void:
 	assert_float(box.size.x).is_less_equal(float(foot["size"][0]) + 0.01)
 	assert_float(box.size.z).is_less_equal(float(foot["size"][1]) + 0.01)
 	assert_float(box.size.y).is_greater(1.0)
+
+
+func test_things_quietly_built_as_something_else_are_stood_in_for() -> void:
+	var feature := func(id: String, asset: String) -> Dictionary: return {"id": id, "asset": asset, "implied": false, "relations": []}
+	var spec := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("green", "ground_square"), feature.call("statue", "shrine"),
+		feature.call("gallows", "rock"), feature.call("yew", "tree_oak"), feature.call("sleeping_dragon", "campfire"), feature.call("mill_2", "building_mill"),
+		feature.call("windmill", "building_mill"), feature.call("ring", "crate"), feature.call("tortoise", "rock")]}}
+	var subs := []
+	var changed := StandIns.swapped(spec, Catalogue.load_from(), subs)
+	# The kit's own words (a statue is a shrine, a mill a mill), ground, plants and "ring" are left.
+	assert_array(changed.map(func(f): return [f["id"], f["asset"]])).is_equal([["gallows", "well"], ["sleeping_dragon", "crate"], ["windmill", "building_hut"]])
+	assert_array(subs.map(func(s): return [s["asked"], s["was"], s["stand_in"]])).is_equal([["gallows", "rock", true], ["sleeping dragon", "campfire", true], ["windmill", "building_mill", true]])
+	# At most three stand-ins: the tortoise waits.
+	assert_str(spec["place"]["features"][8]["asset"]).is_equal("rock")

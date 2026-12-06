@@ -80,3 +80,16 @@ static func where_on_the_way(way: Dictionary) -> String:
 		"here":
 			return "riding it now"
 	return "done"
+
+
+## What the storyteller made of things the kit hasn't got, after a narration's line: "" if nothing,
+## else "  ·  made: gallows, crow ×12 overhead".
+static func designed(made: Array) -> String:
+	return "" if made.is_empty() else "  ·  made: " + ", ".join(PackedStringArray(made))
+
+
+## What's being done with a narration, in a few words: a step and what it's on ("The storyteller
+## is designing (gallows)"), starting lower case to follow on in the story list.
+static func doing(step: String, detail: String) -> String:
+	var said := step if detail == "" else "%s (%s)" % [step, detail]
+	return said.left(1).to_lower() + said.substr(1)

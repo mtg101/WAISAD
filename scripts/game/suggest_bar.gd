@@ -3,7 +3,7 @@ extends PanelContainer
 ## What could happen next, always on the game's screen while it's being tried out (typing's a
 ## pain, and speaking isn't always possible): four short narrations the storyteller writes from
 ## where the traveller is (suggestions.gd), made again after each narration, when the storyteller's
-## free. 1 to 4 (with the box empty), or the d-pad (up, right, down, left), picks one: `picked`, and
+## free. 1 to 4 (with the box empty), the d-pad (up, right, down, left) or a click picks one: `picked`, and
 ## the game puts it in the box and sends it after a moment, as it does what whisper heard, unless
 ## it's changed. The one picked is shown picked, the rest go, and nothing more can be picked until
 ## the next set. At a place (M10), four more (5 to 8, or the left shoulder button held with the
@@ -47,6 +47,12 @@ func _ready() -> void:
 	column.add_child(_title)
 	for i in MARKS.size():
 		var line := OptionsPanel.label(16, Color(0.92, 0.92, 0.9))
+		# Clicked to pick, lit under the mouse.
+		line.mouse_filter = Control.MOUSE_FILTER_STOP
+		line.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		line.gui_input.connect(_on_line_input.bind(i))
+		line.mouse_entered.connect(_light.bind(line, true))
+		line.mouse_exited.connect(_light.bind(line, false))
 		column.add_child(line)
 		_lines.append(line)
 	RunLog.watchers.append(_on_logged)
@@ -134,14 +140,30 @@ func _input(event: InputEvent) -> void:
 		n = PADS.find((event as InputEventJoypadButton).button_index)
 		if n >= 0 and Input.is_joy_button_pressed(event.device, JOY_BUTTON_LEFT_SHOULDER):
 			n += PADS.size()
+	if pick(n):
+		get_viewport().set_input_as_handled()
+
+
+## Picks the suggestion on line n (0 to 7), if there's one to pick. Returns whether it did.
+func pick(n: int) -> bool:
 	var chosen := option(n)
 	if chosen.is_empty():
-		return
-	get_viewport().set_input_as_handled()
+		return false
 	RunLog.write("suggestion_picked", {"n": n + 1, "kind": chosen["kind"], "text": chosen["text"]})
 	taken = chosen
 	_show()
 	picked.emit(str(chosen["text"]))
+	return true
+
+
+func _on_line_input(event: InputEvent, n: int) -> void:
+	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and pick(n):
+		accept_event()
+
+
+func _light(line: Label, on: bool) -> void:
+	var spent := not taken.is_empty() or line.text == ""
+	line.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if on and not spent else Color(0.92, 0.92, 0.9))
 
 
 func _show() -> void:
@@ -156,7 +178,7 @@ func _show() -> void:
 			_lines[i].visible = i == 0
 			_lines[i].modulate = Color(1.0, 0.85, 0.35) if i == 0 else Color.WHITE
 		return
-	_title.text = "What happens next? 1-4 or the d-pad%s%s" % ["; round the place, 5-8 or LB and the d-pad" if here else "", status]
+	_title.text = "What happens next? Click, 1-4 or the d-pad%s%s" % ["; round the place, 5-8 or LB and the d-pad" if here else "", status]
 	for i in _lines.size():
 		var each := option(i)
 		_lines[i].text = "%s   %s" % [MARKS[i], each["text"]] if not each.is_empty() else ""

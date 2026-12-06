@@ -21,5 +21,13 @@
     "glass_lighthouse": "A lighthouse made entirely of glass glitters on the rocks.",
     "graveyard": "We pass a creepy graveyard, its crooked headstones leaning under a dead yew.",
     "pumpkin_field": "A scarecrow keeps watch over a field of giant pumpkins."
+  },
+  "places": {
+    "windmill_hamlet": "At dusk we came to a hamlet on a green, with a windmill turning on the hill above it and a stone gryphon statue by the well.",
+    "gallows_inn": "We pulled up at a little inn at the crossroads, a gallows creaking beside it.",
+    "teapot_village": "The lane ended at a hamlet where one cottage was shaped like a giant teapot, steam curling from its spout.",
+    "farm": "By noon we reached a farm with a scarecrow in the field, a row of beehives and a hay wagon by the barn.",
+    "tortoise_crossing": "We came to a river crossing where a giant tortoise dozed on the bank beside the ferry.",
+    "stone_circle": "At night we reached a clearing in the woods with a ring of standing stones and a sleeping dragon in the middle."
   }
 }

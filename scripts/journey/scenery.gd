@@ -10,6 +10,7 @@ extends RefCounted
 ## spreads them over frames).
 
 const Route = preload("res://scripts/journey/route.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 const Builder = preload("res://scripts/build/builder.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const Footprint = preload("res://scripts/layout/footprint.gd")
@@ -107,6 +108,7 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 		if way == "sea":
 			lat = side * 20.0
 		_add(out, near, _thing({"asset": entry["id"], "variant": variant}, piece, s, lat, _facing_road(piece, s, side), "passing"))
+	_made(out, near, piece, half, rng)
 	if way == "sea":
 		for island in piece["islands"]:
 			if not island.has("passing"):
@@ -274,10 +276,45 @@ static func _lats() -> Array:
 	return out
 
 
+## What the storyteller designed for this part of the way (M11, sightings.gd): each as many times
+## as were seen, beside the way (alternate sides, spread along), high in the air (circling
+## somewhere over the way), on the water, or far off. Built from its design (build_item).
+static func _made(out: Array, near: Dictionary, piece: Dictionary, half: float, rng: RandomNumberGenerator) -> void:
+	var length := float(piece["length"])
+	var made: Array = piece.get("made", [])
+	for m in made.size():
+		var each: Dictionary = made[m]
+		var size := float(each.get("size_m", 2.0))
+		var count := int(each.get("count", 1))
+		var where := str(each.get("where", "beside_the_road"))
+		var middle := length * (m + 1) / (made.size() + 1.0)
+		for k in count:
+			var spread := minf(length * 0.4, 6.0 + size * count * 0.8)
+			var s := clampf(middle + rng.randf_range(-spread, spread) * (0.0 if count == 1 else 1.0), 2.0, length - 2.0)
+			var side := 1.0 if (m + k) % 2 == 0 else -1.0
+			var lat := side * (half + 3.0 + size / 2.0 + rng.randf_range(0.0, 6.0 if count > 1 else 0.0))
+			var y := INF
+			if where == "in_the_air":
+				lat = rng.randf_range(-18.0, 18.0)
+				y = Route.height(piece, s, lat) + rng.randf_range(10.0, 22.0)
+			elif where == "far_off":
+				lat = side * rng.randf_range(35.0, 50.0)
+			elif where == "on_the_water" and str(piece.get("mode", "road")) in ["river", "sea"]:
+				lat = side * rng.randf_range(4.0, 12.0)
+				y = Route.WATER_LEVEL
+			var turn := _facing_road(piece, s, side) + rng.randf_range(-40.0, 40.0)
+			var item := _thing({"design": each["words"], "size_m": size, "variant": 0}, piece, s, lat, turn, "made", y)
+			out.append(item)
+			if where == "beside_the_road":
+				near["big"].append(Vector2(item["at"][0], item["at"][2]))
+
+
 ## One thing from plan(), built and set in place.
 static func build_item(item: Dictionary, catalogue: Dictionary, world_seed: int) -> Node3D:
 	var node: Node3D
-	if item.has("asset"):
+	if item.has("design"):
+		node = MadeShapes.build_design_sized(MadeShapes.designs.get(str(item["design"]), {}), float(item["size_m"]))
+	elif item.has("asset"):
 		node = Builder.make(Catalogue.find(catalogue, str(item["asset"])), world_seed, int(item["variant"]))
 	else:
 		node = Builder.piece(str(item["model"]))
