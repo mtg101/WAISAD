@@ -39,6 +39,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		return {"ok": true, "text": JSON.stringify(suggestions(messages)), "error": "", "ms": 0}
 	if not scripted.is_empty():
 		return {"ok": true, "text": str(scripted.pop_front()), "error": "", "ms": 0}
+	if str(schema.get("title", "")) in ["family", "thing"]:
+		return {"ok": true, "text": JSON.stringify(designed(str(schema["title"]))), "error": "", "ms": 0}
 	var visit := FakeVisit.reply(messages)
 	if visit != "":
 		return {"ok": true, "text": visit, "error": "", "ms": 0}
@@ -47,6 +49,17 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	if fixture.is_empty():
 		return {"ok": false, "text": "", "error": "The fake AI has no canned reply for that.", "ms": 0}
 	return {"ok": true, "text": JSON.stringify(fixture["spec"], "", false), "error": "", "ms": 0}
+
+
+## A thing designed (Designer.design_thing): no family, then three parts, a post with a ball on
+## top and a board on its front.
+func designed(step: String) -> Dictionary:
+	if step == "family":
+		return {"sketch": "a post with a ball on top and a board on its front", "family": "none"}
+	var part := func(n: String, shape: String, size: Array, on: String, side: String) -> Dictionary:
+		return {"name": n, "shape": shape, "material": "wood", "colour": "#806040", "size": size, "on": on, "side": side, "count": 1, "rows": 1, "facing": "up"}
+	return {"sketch": "a post with a ball on top", "parts": [part.call("post", "cylinder", [0.4, 2.0, 0.4], "ground", "top"),
+		part.call("ball", "sphere", [0.6, 0.6, 0.6], "post", "top"), part.call("board", "box", [0.8, 0.5, 0.1], "post", "front")]}
 
 
 ## Suggestions for what happens next: the fixtures' own narrations (so a picked one is understood),

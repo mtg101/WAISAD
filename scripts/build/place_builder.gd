@@ -72,9 +72,14 @@ static func build_ground(plan: Dictionary, beyond := true) -> Node3D:
 static func build_placement(placement: Dictionary, plan: Dictionary, catalogue: Dictionary) -> Node3D:
 	var entry := Catalogue.find(catalogue, str(placement["asset"]))
 	var node: Node3D
-	var made := MadeShapes.for_id(str(placement["id"])) if placement.get("from", "") == "feature" else ""
+	var feature: bool = placement.get("from", "") == "feature"
+	var made := MadeShapes.for_id(str(placement["id"])) if feature else ""
+	var design := MadeShapes.design_for(str(placement["id"])) if feature else {}
 	if placement.get("mount", "") == "post":
 		node = _lantern_post()
+	elif not design.is_empty():
+		node = MadeShapes.build_design(design, Footprint.of(entry, int(placement["variant"])))
+		RunLog.write("design_used", {"id": placement["id"], "instead_of": placement["asset"]})
 	elif made != "":
 		node = MadeShapes.build(made, Footprint.of(entry, int(placement["variant"])))
 		RunLog.write("shape_used", {"id": placement["id"], "instead_of": placement["asset"]})

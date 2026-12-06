@@ -3,17 +3,34 @@ extends GdUnitTestSuite
 ## Things a place's narration named that the kit has nothing for (M9) get a stand-in of about the
 ## right size, so they're laid out and built, and their made shapes have somewhere to go: a tower
 ## a building's size, a gallows a structure's, a lantern-sized thing a prop's. Journeys are left
-## alone, and the stand-in's size never comes from the nearest piece in meaning.
+## alone, and the stand-in's size never comes from the nearest piece in meaning. The storyteller
+## designs each stood-in thing (M11), once, and the place builds it from its design, inside the
+## stand-in's footprint.
 
 const StandIns = preload("res://scripts/spec/stand_ins.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const Layout = preload("res://scripts/layout/layout.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
+const StandInDesigns = preload("res://scripts/make/stand_in_designs.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
+const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
+const Footprint = preload("res://scripts/layout/footprint.gd")
+
+
+## A world that keeps what it's given, and counts its saves.
+class Kept:
+	extends RefCounted
+	var data := {}
+	var saves := 0
+
+	func save() -> void:
+		saves += 1
 
 
 func after_test() -> void:
 	FakeBackend.scripted = []
+	MadeShapes.designs = {}
 
 
 func test_the_size_of_a_thing_from_its_words() -> void:
@@ -67,3 +84,32 @@ func test_a_narrated_place_with_a_ruined_tower_lays_it_out() -> void:
 	assert_array(features.map(func(f): return f["id"])).contains(["ruined_tower"])
 	var plan := Layout.plan(result["spec"]["place"], Catalogue.load_from(), 1)
 	assert_array(plan["placements"].map(func(p): return p["id"])).contains(["ruined_tower"])
+
+
+func test_a_stood_in_thing_is_designed_once_and_built_from_its_design() -> void:
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	var service := NarrationService.new(backend)
+	var said := "By noon the road dropped into a little hamlet with a chapel and a well on the green, and a ruined tower above it."
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/canned/hamlet_green.json"))["spec"]
+	spec["meant"] = said
+	FakeBackend.scripted = [JSON.stringify(spec, "", false)]
+	var result: Dictionary = await service.narrate(said, {"time_of_day": "dusk", "weather": "clear"})
+	var world := Kept.new()
+	var stages := []
+	assert_int(await StandInDesigns.make(backend, world, result["substitutions"], said, func(w): stages.append(w))).is_equal(1)
+	assert_array(stages).is_equal(["ruined tower"])
+	assert_array(world.data["designs"]["ruined tower"]["parts"]).has_size(3)
+	assert_int(world.saves).is_equal(1)
+	# Not designed again.
+	assert_int(await StandInDesigns.make(backend, world, result["substitutions"], said)).is_equal(0)
+	var plan := Layout.plan(result["spec"]["place"], Catalogue.load_from(), 1)
+	var place: Node3D = auto_free(PlaceBuilder.build(plan, Catalogue.load_from()))
+	var tower: Node3D = place.find_child("ruined_tower", false, false)
+	assert_bool(tower.has_meta("made_shape")).is_true()
+	var chosen: Dictionary = plan["placements"].filter(func(p): return p["id"] == "ruined_tower")[0]
+	var foot := Footprint.of(Catalogue.find(Catalogue.load_from(), str(chosen["asset"])), int(chosen["variant"]))
+	var box := Footprint.bounds(tower)
+	assert_float(box.size.x).is_less_equal(float(foot["size"][0]) + 0.01)
+	assert_float(box.size.z).is_less_equal(float(foot["size"][1]) + 0.01)
+	assert_float(box.size.y).is_greater(1.0)

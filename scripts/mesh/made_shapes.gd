@@ -4,7 +4,8 @@ extends RefCounted
 ## its stand-in, scaled to fit the stand-in's footprint, so the layout doesn't change. The game
 ## hands over the world's kept shapes (use()); building a place asks for_id(). Only when a place
 ## is built, so a stand-in never changes in front of you: a shape made after a place was built
-## is there the next time it's built (going back).
+## is there the next time it's built (going back). A thing the storyteller designed (M11,
+## stand_in_designs.gd) comes first: design_for() and build_design().
 ##
 ##   MadeShapes.use(store.data.get("shapes", {}))
 ##   var obj := MadeShapes.for_id("ruined_tower")   # "" if there's none
@@ -12,6 +13,7 @@ extends RefCounted
 const ObjMesh = preload("res://scripts/mesh/obj_mesh.gd")
 const Workshop = preload("res://scripts/mesh/workshop.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const PartBuilder = preload("res://scripts/make/part_builder.gd")
 
 ## How much taller than its stand-in a shape may be: a tower stood in for by a hut is a tower,
 ## but nothing gets wider or deeper than the space laid out for it.
@@ -21,6 +23,8 @@ const COLOUR := Color(0.55, 0.45, 0.33)
 
 ## {words: {"obj", ...}}: the world's kept shapes (WorldStore's "shapes").
 static var kept := {}
+## {words: design}: the things the storyteller designed (WorldStore's "designs").
+static var designs := {}
 
 
 static func use(shapes: Dictionary) -> void:
@@ -30,17 +34,44 @@ static func use(shapes: Dictionary) -> void:
 ## The kept shape for a feature's id ("ruined_tower_1"): its words, or failing that its last
 ## word ("market_tent" finds "tent"). "" if there's none.
 static func for_id(id: String) -> String:
-	if kept.is_empty():
+	var words := _words_in(id, kept)
+	return "" if words == "" else str(kept[words].get("obj", ""))
+
+
+## The storyteller's design for a feature's id, found the same way; {} if there's none.
+static func design_for(id: String) -> Dictionary:
+	var words := _words_in(id, designs)
+	return {} if words == "" else designs[words]
+
+
+## The words in an id that name something kept in from: all of them, or the last.
+static func _words_in(id: String, from: Dictionary) -> String:
+	if from.is_empty():
 		return ""
 	var words := Workshop.worth(id.replace("_", " "))
 	if words == "":
 		return ""
-	if kept.has(words):
-		return str(kept[words].get("obj", ""))
+	if from.has(words):
+		return words
 	var last := words.get_slice(" ", words.get_slice_count(" ") - 1)
-	if kept.has(last):
-		return str(kept[last].get("obj", ""))
-	return ""
+	return last if from.has(last) else ""
+
+
+## A design built to fit a footprint, like build(): within its width and depth, up to TALLER
+## times its height, stood on the ground in its middle.
+static func build_design(design: Dictionary, foot: Dictionary) -> Node3D:
+	var thing := PartBuilder.build(design, 1.0)
+	var box := PartBuilder.extent(thing)
+	var size: Array = foot.get("size", [1.0, 1.0])
+	var height := float(foot.get("height", 2.0))
+	var fit := minf(minf(float(size[0]) / maxf(box.size.x, 0.0001), float(size[1]) / maxf(box.size.z, 0.0001)), height * TALLER / maxf(box.size.y, 0.0001))
+	thing.scale = Vector3.ONE * fit
+	var centre: Array = foot.get("centre", [0.0, 0.0])
+	thing.position = Vector3(float(centre[0]), 0.0, float(centre[1]))
+	var node := Node3D.new()
+	node.add_child(thing)
+	node.set_meta("made_shape", true)
+	return node
 
 
 ## The shape built to fit a footprint (footprint.gd: "size" [w, d], "centre" [x, z], "height"):

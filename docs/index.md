@@ -16,6 +16,35 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Making anything
+
+"Around the next corner is an airship with 78 cannons, and somehow our game makes something like that." The kit has 29 pieces, so most of what a story names isn't in it. Rather than hand-write each new thing, the storyteller now designs it and code builds it: the model says what it is and how many, and code places, counts, scales and builds.
+
+It took six rounds of twenty test narrations to get here (an airship, a swamp with alligators, a teapot house, a three-headed dog, a creepy graveyard, a tortoise with a village on its back...), each designed by the live model and rendered:
+- **Rounds 1 and 2: coordinates.** The 8B model counts exactly (78 cannons) but can't place parts by coordinates: they float, overlap and point anywhere.
+- **Round 3: attaching.** Each part says what it's on, which side, how many and in how many rows, and code works out where. Structure got better; proportions were still wrong (the airship a box with its balloon inside it).
+- **Round 4: checks.** Code finds what's wrong (a part hidden inside another, two in the same place, a number not kept) and asks once more. Crude still, and the model padded scenes with rocks and grass and picked garish colours: now scenes keep what's named plus two extras, and colours are tempered towards the material's own.
+- **Rounds 5 and 6: families.** The model sketches the thing in a line first, then picks a family (a creature, a vessel, a building, a tree, a tower, an arch, a vehicle, a landform) and gives its numbers (legs, tail length, roof shape), adding parts only for what the family hasn't got. The family knows how its parts go together, which the model doesn't. About half of round 6 reads as what was asked: the circus's striped big top, the clockwork tower with its gears, the tall ship, the cypress, the whale's jawbone arch, the tortoise with its shell, the scarecrow, the ice-fishing hut. The rest don't yet: the windmill came out as a box, as there are no sails in the tower family; the airship sits on the water with no envelope; the gallows is one big box; the dog has one head.
+
+![Round 6: each test's main thing](media/2026-12-06-make-anything-r6.webp)
+
+**In the game:** something the kit hasn't got in a place already got a stand-in (a hut, a well or a crate by its size). Now the storyteller designs it straight after the narration, while the road carries on ("The storyteller is designing (ruined tower)"), and the place builds the design in the stand-in's spot. Each thing's designed once and kept in the world.
+
+**The test rig** ("Make anything (the test rig)" in Run and Debug) is for judging designs: type or pick a narration, watch each step, turn the result round, and give a verdict that's kept with the design, to turn into checks later. The suggestion bar also shows what you picked now, and it can't be picked twice.
+
+Next: try it in play, then things passed on the way (the graveyard) ([plan](https://github.com/mtg101/WAISAD/blob/main/plan.md)).
+
+## 2026-12-06: Decisions so far
+
+Decisions made along the way, moved here from the plan (which now holds only what's still to do):
+- **Kit gaps** (5 Dec): stand-ins do for the proof of concept; more packs after, if they matter.
+- **Made shapes go in, close up too** (5 Dec): a rough shape of the thing beats the nearest piece of something else. A recipe of kit parts is better still, where one can make it.
+- **When the graphics card's busy, wait; never squeeze in** (5 Dec): spilling into shared memory grinds the whole PC.
+- **A word near a kit entry but not close (under 0.52) isn't that entry** (5 Dec): near ones are nearly always related, not the thing (a lighthouse and the lantern, a horse and the stable). They get a stand-in sized by what kind of thing they are, then a made shape of the right thing. The line can move if play shows near ones that were right.
+- **The game lets go of its models when it closes** (5 Dec), rather than leaving the card held for Ollama's half hour after you quit.
+- **Shapes:** up to three tries each, keeping the first that passes the checks (usually a minute or two; a thing that fails all three isn't tried again that session). A narration stops a shape being made, and it's tried again when it's quiet: the story comes first. At most three shapes from one narration.
+- **Tense** (6 Dec): left for later; "we went to the inn" is read as happening now.
+
 ## 2026-12-06: M11 begins: rainbows, northern lights, shooting stars
 
 "We need to be able to tell any story." The first bit is the sky: name a rainbow, the northern lights, a shooting star, a full moon or a red sky, and it's there. These are few and plainly named, so code finds them in your own words. The storyteller isn't asked, and the prompt doesn't change. Each shows only when it could be seen: a rainbow by day or at dusk, but not in fog; the northern lights and shooting stars at night, fainter under cloud. They stay until the time or the weather changes. The rainbow is put ahead of you as it appears, and then it stays where it is in the world. The first northern lights were a flat green wall across the whole sky; now they come in patches, brightest at their lower edge. The screenshot tool can show them (`--sky=rainbow,aurora`), and its window now opens off the screen.

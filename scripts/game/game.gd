@@ -57,6 +57,7 @@ const Workshop = preload("res://scripts/mesh/workshop.gd")
 const ShapeMaker = preload("res://scripts/mesh/shape_maker.gd")
 const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
 const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
+const StandInDesigns = preload("res://scripts/make/stand_in_designs.gd")
 const Dashboard = preload("res://scripts/dash/dashboard.gd")
 const StoryWords = preload("res://scripts/game/story_words.gd")
 const WindowPlaces = preload("res://scripts/dash/window_places.gd")
@@ -78,7 +79,8 @@ const STORY_LINES := 4
 const STAY_SECONDS := 8.0
 ## What the storyteller's doing, by NarrationService's stage (and looking for a place gone back to).
 const STAGES := {"asking": "The storyteller is reading it", "asking again": "Asking the storyteller again", "checking": "Checking what it made of it",
-	"keywords": "The storyteller failed: building it from your keywords", "recalling": "Looking for somewhere you've been that it means"}
+	"keywords": "The storyteller failed: building it from your keywords", "recalling": "Looking for somewhere you've been that it means",
+	"designing": "The storyteller is designing"}
 ## How many lines the F1 trail keeps.
 const TRAIL_LINES := 400
 ## How long the game's quiet (nothing said, heard or waiting) before a shape's made.
@@ -292,6 +294,7 @@ func _start_workshop(fake: bool) -> void:
 	workshop.after_shaping = _wake_speech
 	# Places are built with the world's shapes: those made before, and each one as it's made.
 	MadeShapes.use(store.data.get("shapes", {}))
+	MadeShapes.designs = store.data.get("designs", {})
 	workshop.shaped.connect(func(_word): MadeShapes.use(store.data.get("shapes", {})))
 
 
@@ -382,6 +385,9 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 		_status.text = "The storyteller didn't catch that: try saying it another way."
 		_settle(entry, "not understood: nothing changes", "failed")
 		return result
+	busy = true
+	await StandInDesigns.make(backend, store, result.get("substitutions", []), text, func(words): _on_stage("designing", words))
+	busy = false
 	if workshop != null:
 		workshop.want_from(result.get("substitutions", []))
 	var spec: Dictionary = result["spec"]

@@ -29,6 +29,17 @@
             "preLaunchTask": "Import assets"
         },
         {
+            "name": "Make anything (the test rig)",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "address": "127.0.0.1",
+            "port": 6010,
+            "scene": "res://scenes/rig.tscn",
+            "additional_options": "",
+            "preLaunchTask": "Import assets"
+        },
+        {
             "name": "Console (narration, spec and a 3D view)",
             "type": "godot",
             "request": "launch",

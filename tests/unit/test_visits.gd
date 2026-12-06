@@ -147,11 +147,12 @@ func test_in_the_game_walk_to_the_chapel_ask_for_a_forge_and_ride_on() -> void:
 			break
 	assert_str(bar.option(7)["text"]).contains("forge")
 	assert_bool(bar._lines[4].visible).is_true()
+	var fifth: String = bar.option(4)["text"]
 	var key := InputEventKey.new()
 	key.keycode = KEY_5
 	key.pressed = true
 	bar._input(key)
-	assert_str(game._entry.text).is_equal(bar.option(4)["text"])
+	assert_str(game._entry.text).is_equal(fifth)
 	game._send_at = INF
 	game._entry.text = ""
 	# Somewhere it has: walked to, and stood at.

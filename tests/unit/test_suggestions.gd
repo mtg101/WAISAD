@@ -106,6 +106,10 @@ func test_four_are_always_there_and_one_is_picked() -> void:
 	# 2 with the box empty: in the box, then sent.
 	bar._input(_key(KEY_2))
 	assert_str(game._entry.text).is_equal(first[1])
+	# Shown as picked, the rest gone, and nothing more to pick from this set.
+	assert_str(bar._lines[0].text).contains("✔").contains(first[1])
+	assert_bool(bar._lines[1].visible).is_false()
+	assert_dict(bar.option(0)).is_empty()
 	assert_str(game._status.text).contains("Picked")
 	for i in 120:
 		await get_tree().process_frame

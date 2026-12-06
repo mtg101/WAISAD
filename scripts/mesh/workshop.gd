@@ -70,7 +70,7 @@ func want_from(substitutions: Array) -> void:
 		if used != "nothing" and not SHAPED_KINDS.has(kinds.get(used, "")):
 			continue
 		var word := worth(str(sub.get("asked", "")))
-		if word == "" or has_shape(word) or queue.has(word) or _failed.has(word):
+		if word == "" or has_shape(word) or queue.has(word) or _failed.has(word) or store.data.get("designs", {}).has(word):
 			continue
 		queue.append(word)
 		added += 1

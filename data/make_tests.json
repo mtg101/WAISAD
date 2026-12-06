@@ -1,0 +1,25 @@
+{
+  "note": "Prompts for the make-anything rig and try-out (M11): things nothing was written for. Add any.",
+  "tests": {
+    "airship": "Around the next corner is an airship with 78 cannons, moored above the road.",
+    "swamp": "The road gives way to a swamp, where alligators bask in the mud among the cypress trees.",
+    "chessboard": "A giant's chessboard lies across the meadow, its pieces taller than a house.",
+    "whale_arch": "The jawbones of a great whale arch over the road like a gate.",
+    "clock_tower": "On the hilltop stands a clockwork tower, its great brass gears turning in the open.",
+    "teapot_house": "Beside the lane is a cottage shaped like a teapot, with a door in its side and a chimney for a spout.",
+    "circus": "A circus has set up in the field: a striped big top, painted wagons and a carousel.",
+    "ruined_castle": "A ruined castle sits on a crag, its broken towers covered in ivy.",
+    "frozen_lake": "We come to a frozen lake dotted with ice-fishing huts, a sled left on the shore.",
+    "port": "The road ends at a busy port: tall ships at anchor, warehouses along the quay, and a lighthouse on the point.",
+    "dragon_hoard": "In the hollow a red dragon sleeps curled on a hoard of gold.",
+    "windmill_ten_sails": "A windmill with ten sails turns slowly on the ridge.",
+    "tortoise_village": "A giant tortoise lumbers past, a whole village of huts on its back.",
+    "gallows": "A gallows stands at the crossroads, a crow on its beam.",
+    "balloon": "A striped hot-air balloon is tethered in the field, its basket full of sandbags.",
+    "stone_circle": "On the moor stands a ring of twelve standing stones.",
+    "three_headed_dog": "A three-headed dog guards the bridge.",
+    "glass_lighthouse": "A lighthouse made entirely of glass glitters on the rocks.",
+    "graveyard": "We pass a creepy graveyard, its crooked headstones leaning under a dead yew.",
+    "pumpkin_field": "A scarecrow keeps watch over a field of giant pumpkins."
+  }
+}
