@@ -20,6 +20,9 @@ extends RefCounted
 const Families = preload("res://scripts/make/families.gd")
 
 const MOST_COPIES := 200
+## A group's family (Designer.GROUP), and the most of one member in it.
+const GROUP := "group"
+const GROUP_MOST := 40
 const SIDES := ["top", "bottom", "front", "back", "left", "right", "sides", "ends", "around", "middle"]
 const FACINGS := ["up", "along", "across", "out"]
 const MATERIAL_COLOURS := {"wood": Color(0.45, 0.3, 0.18), "stone": Color(0.55, 0.53, 0.5), "brick": Color(0.6, 0.3, 0.22), "iron": Color(0.25, 0.25, 0.27),
@@ -37,6 +40,8 @@ static var _patterns := {}
 
 
 static func build(design: Dictionary, size_m: float) -> Node3D:
+	if str(design.get("family", "")) == GROUP:
+		return _group(design, size_m)
 	var body := Node3D.new()
 	var counts := {}
 	var seen := {}
@@ -55,16 +60,83 @@ static func build(design: Dictionary, size_m: float) -> Node3D:
 			piece.transform = each
 			body.add_child(piece)
 		counts[name] = int(counts.get(name, 0)) + placed.size()
+	var thing := _fitted(body, size_m)
+	thing.set_meta("counts", counts)
+	thing.set_meta("boxes", seen)
+	return thing
+
+
+## The body in a thing of its own, `size_m` at its biggest (or as it is, if size_m is 0), centred
+## and stood on the ground.
+static func _fitted(body: Node3D, size_m: float) -> Node3D:
 	var thing := Node3D.new()
 	thing.add_child(body)
 	var box := _bounds(body)
 	var biggest := maxf(box.size.x, maxf(box.size.y, box.size.z))
 	if biggest > 0.001:
-		body.scale = Vector3.ONE * (size_m / biggest)
+		body.scale = Vector3.ONE * (size_m / biggest if size_m > 0.0 else 1.0)
 		body.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z) * body.scale.x
-	thing.set_meta("counts", counts)
-	thing.set_meta("boxes", seen)
 	return thing
+
+
+## A group (Designer.design_group: a graveyard): each member built its own size, as many as it
+## says, laid out over the group's size as arranged (group_spots): `size_m` across at most, and
+## not scaled (a yew in a graveyard stays a yew's height).
+## Its meta "counts" is copies per member.
+static func _group(design: Dictionary, size_m: float) -> Node3D:
+	var body := Node3D.new()
+	var counts := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(design.get("sketch", "")))
+	var members: Array = design.get("members", [])
+	for i in members.size():
+		var member: Dictionary = members[i]
+		var own := clampf(float(member.get("size_m", 1.0)), 0.2, size_m)
+		var one := build(member.get("design", {}), own)
+		var inner: Node3D = one.get_child(0)
+		var spots := group_spots(str(member.get("arrangement", "scattered")), clampi(int(member.get("count", 1)), 1, GROUP_MOST), own, size_m, i, rng)
+		for spot in spots:
+			var turn := 0.0 if str(member.get("arrangement", "")) in ["row", "grid"] else rng.randf_range(-PI, PI)
+			var placed := Transform3D(Basis(Vector3.UP, turn), spot) * inner.transform
+			for piece in inner.get_children():
+				var copy: MeshInstance3D = piece.duplicate()
+				copy.transform = placed * (piece as Node3D).transform
+				body.add_child(copy)
+		counts[str(member.get("name", "thing"))] = spots.size()
+		one.free()
+	var thing := _fitted(body, 0.0)
+	thing.set_meta("counts", counts)
+	return thing
+
+
+## Where a group's member goes (each a spot on the ground round the middle), for `count` of one
+## `size` m across, over an `area` m across: one (the first kind in the middle, others off it),
+## a row, a grid (rows of them: headstones), a ring round the edge, or scattered (anything else).
+static func group_spots(arrangement: String, count: int, size: float, area: float, index: int, rng: RandomNumberGenerator) -> Array:
+	var out := []
+	var half := maxf(area / 2.0 - size / 2.0, 0.0)
+	match arrangement:
+		"one":
+			out.append(Vector3.ZERO if index == 0 else Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half)))
+		"row":
+			var gap := minf(size * 1.5, area * 0.9 / count)
+			for k in count:
+				out.append(Vector3((k - (count - 1) / 2.0) * gap, 0, 0))
+		"grid":
+			var across := ceili(sqrt(float(count)))
+			var gap := minf(size * 1.8, area * 0.8 / across)
+			for k in count:
+				@warning_ignore("integer_division")
+				var row := k / across
+				out.append(Vector3((k % across - (across - 1) / 2.0) * gap, 0, (row - (ceili(float(count) / across) - 1) / 2.0) * gap))
+		"ring":
+			for k in count:
+				var angle := TAU * k / count
+				out.append(Vector3(cos(angle), 0, sin(angle)) * maxf(half, size))
+		_:
+			for k in count:
+				out.append(Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half)))
+	return out
 
 
 ## A built thing's box, in its own space (its biggest side is the size it was built at).
@@ -77,6 +149,11 @@ static func extent(thing: Node3D) -> AABB:
 ## gives that no part has as its count.
 ## A design's parts: its family's (Families), if it has one, then its own.
 static func all_parts(design: Dictionary) -> Array:
+	if str(design.get("family", "")) == GROUP:
+		var members := []
+		for member in design.get("members", []):
+			members += all_parts(member.get("design", {}))
+		return members
 	var own: Array = design.get("parts", [])
 	var out: Array = own
 	if str(design.get("family", "")) in Families.PARAMS:

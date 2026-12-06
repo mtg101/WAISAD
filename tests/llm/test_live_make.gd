@@ -66,6 +66,23 @@ func test_the_storyteller_designs_a_gallows_that_builds(do_skip = OS.get_environ
 
 
 @warning_ignore("unused_parameter")
+func test_a_graveyard_is_designed_as_a_group(do_skip = OS.get_environment("WAISAD_LLM") != "1", skip_reason = "live LLM tests: run with --llm") -> void:
+	var backend: Node = auto_free(OllamaBackend.new())
+	add_child(backend)
+	await backend.warm_up()
+	var made: Dictionary = await Designer.design_thing(backend, {"name": "graveyard", "looks_like": "graveyard", "size_m": 20.0},
+		"We pass a creepy graveyard, its crooked headstones leaning under a dead yew.")
+	print("graveyard: ", JSON.stringify(made, "", false).left(1500))
+	assert_str(made["design"].get("family", "")).is_equal("group")
+	var members: Array = made["design"]["members"].map(func(m): return str(m["name"]).to_lower())
+	assert_bool(members.any(func(m): return m.contains("stone") or m.contains("grave"))).override_failure_message("no headstones: %s" % [members]).is_true()
+	var thing := PartBuilder.build(made["design"], 20.0)
+	assert_int(thing.get_meta("counts").values().reduce(func(a, b): return a + b, 0)).is_greater(3)
+	thing.free()
+	assert_float(float(made["seconds"])).is_less(90.0)
+
+
+@warning_ignore("unused_parameter")
 func test_birds_seen_after_a_hill_are_in_the_air(do_skip = OS.get_environment("WAISAD_LLM") != "1", skip_reason = "live LLM tests: run with --llm") -> void:
 	var backend: Node = auto_free(OllamaBackend.new())
 	add_child(backend)

@@ -11,6 +11,7 @@ extends RefCounted
 
 const Route = preload("res://scripts/journey/route.gd")
 const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
+const Moving = preload("res://scripts/journey/moving.gd")
 const Builder = preload("res://scripts/build/builder.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const Footprint = preload("res://scripts/layout/footprint.gd")
@@ -304,12 +305,29 @@ static func _made(out: Array, near: Dictionary, piece: Dictionary, half: float, 
 				y = Route.WATER_LEVEL
 			var turn := _facing_road(piece, s, side) + rng.randf_range(-40.0, 40.0)
 			var item := _thing({"design": each["words"], "size_m": size, "variant": 0}, piece, s, lat, turn, "made", y)
+			var moves := moving(str(each["words"]), where)
+			if moves != "":
+				item["moves"] = moves
 			out.append(item)
 			if where == "beside_the_road":
-				near["big"].append(Vector2(item["at"][0], item["at"][2]))
+				# Kept clear of trees and the rest (_clear keeps 8 m from each point): over all of a big one (a graveyard).
+				var reach := maxi(0, ceili((size / 2.0 - 4.0) / 6.0))
+				for dx in range(-reach, reach + 1):
+					for dz in range(-reach, reach + 1):
+						near["big"].append(Vector2(item["at"][0] + dx * 6.0, item["at"][2] + dz * 6.0))
 
 
-## One thing from plan(), built and set in place.
+## How a thing seen on the way moves (moving.gd), or "" if it stands still: in the air it circles;
+## a creature (its design's family) by the way grazes.
+static func moving(words: String, where: String) -> String:
+	if where == "in_the_air":
+		return "circle"
+	if where in ["beside_the_road", "far_off"] and str(MadeShapes.designs.get(words, {}).get("family", "")) == "creature":
+		return "graze"
+	return ""
+
+
+## One thing from plan(), built and set in place (in a Moving if it moves).
 static func build_item(item: Dictionary, catalogue: Dictionary, world_seed: int) -> Node3D:
 	var node: Node3D
 	if item.has("design"):
@@ -322,6 +340,15 @@ static func build_item(item: Dictionary, catalogue: Dictionary, world_seed: int)
 	node.rotation_degrees.y = float(item["turn"])
 	if item.has("scale"):
 		node.scale = Vector3.ONE * float(item["scale"])
+	if item.has("moves"):
+		var mover: Node3D = Moving.new()
+		mover.how = str(item["moves"])
+		var size := float(item.get("size_m", 1.0))
+		mover.reach = clampf(size * 8.0, 4.0, 14.0) if mover.how == "circle" else clampf(size * 0.8, 0.5, 2.5)
+		mover.transform = node.transform
+		node.transform = Transform3D.IDENTITY
+		mover.add_child(node)
+		return mover
 	return node
 
 

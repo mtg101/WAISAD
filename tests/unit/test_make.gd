@@ -113,6 +113,44 @@ func test_the_designer_picks_a_family_then_its_numbers_and_asks_again() -> void:
 	assert_str(" | ".join(PackedStringArray(stages))).contains("designing the scene").contains("the alligator (1 of 1)").contains("its numbers as a creature").contains("again: the crest is hidden")
 
 
+func test_a_group_is_its_kinds_designed_and_laid_out() -> void:
+	# A graveyard: the family pick says group, the scene step says headstones in a grid and a
+	# yew, and each is designed (the fake's post with a ball) and built as many times as said.
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	FakeBackend.scripted = [
+		JSON.stringify({"sketch": "rows of grey headstones round an old yew", "family": "group"}),
+		JSON.stringify({"ground": "grass", "ground_colour": "#405030", "water": 0.0, "water_colour": "#304050", "time_of_day": "dusk", "weather": "fog",
+			"things": [{"name": "headstone", "looks_like": "a grey stone slab", "count": 12, "arrangement": "grid", "size_m": 1.2},
+				{"name": "graveyard", "looks_like": "itself", "count": 1, "arrangement": "one", "size_m": 20},
+				{"name": "yew", "looks_like": "a dark old tree", "count": 1, "arrangement": "one", "size_m": 9}]})]
+	var stages := []
+	var made: Dictionary = await Designer.design_thing(backend, {"name": "graveyard", "looks_like": "graveyard", "size_m": 20.0}, "We pass a graveyard.", func(s): stages.append(s))
+	FakeBackend.scripted = []
+	var design: Dictionary = made["design"]
+	assert_str(design["family"]).is_equal("group")
+	assert_array(design["members"].map(func(m): return m["name"])).is_equal(["headstone", "yew"])
+	assert_bool(PartBuilder.all_parts(design).is_empty()).is_false()
+	assert_str(" | ".join(PackedStringArray(stages))).contains("a group: what's in it").contains("headstone (1 of 2)")
+	var thing := PartBuilder.build(design, 20.0)
+	assert_dict(thing.get_meta("counts")).is_equal({"headstone": 12, "yew": 1})
+	var box := PartBuilder.extent(thing)
+	assert_float(maxf(box.size.x, box.size.z)).is_between(6.0, 21.0)
+	assert_float(box.size.y).is_equal_approx(9.0, 0.1)  # the yew's height, not scaled up
+	assert_float(box.position.y).is_equal_approx(0.0, 0.01)
+	thing.free()
+
+
+func test_a_groups_spots_are_rows_rings_and_scatters_inside_it() -> void:
+	var rng := RandomNumberGenerator.new()
+	var grid := PartBuilder.group_spots("grid", 9, 1.0, 20.0, 0, rng)
+	assert_int(grid.size()).is_equal(9)
+	assert_int(grid.map(func(p): return snappedf(p.z, 0.01)).reduce(func(seen, z): return seen if seen.has(z) else seen + [z], []).size()).is_equal(3)
+	for spot in PartBuilder.group_spots("ring", 8, 1.0, 20.0, 1, rng) + PartBuilder.group_spots("scattered", 8, 2.0, 20.0, 1, rng):
+		assert_float(Vector2(spot.x, spot.z).length()).is_less_equal(10.0 * sqrt(2.0))
+	assert_vector(PartBuilder.group_spots("one", 1, 5.0, 20.0, 0, rng)[0]).is_equal(Vector3.ZERO)
+
+
 func test_the_rig_makes_a_thing_shows_it_and_keeps_a_verdict() -> void:
 	var runs := "user://test_rig_runs"
 	var judged := "user://test_rig_judged"

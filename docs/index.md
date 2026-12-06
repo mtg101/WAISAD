@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Graveyards, circling birds and sizes
+
+Three of the things passed on the way:
+- **Groups:** the designer can now say a thing is a group: many separate things together, like a graveyard, an orchard or a camp. It then asks what's in it and designs each kind. Live, "a creepy graveyard, its crooked headstones leaning under a dead yew" became 20 headstones and a yew. The headstones look like rocks for now.
+- **Moving:** birds circle, each in a flock on its own circle, and creatures by the way turn their heads and wander a step or two.
+- **Sizes:** in every journey logged so far, the storyteller's sizes were mostly fair. The bad ones were a deer at 0.2 m and a swan at 60. The designer now says how big one usually is, and a size more than four times off that is replaced, unless the narration says it's giant or tiny.
+
 ## 2026-12-06: Stuck waiting for the storyteller
 
 Played by hand, the game stopped at "waiting for the graphics card" for good. Here's how it happened:

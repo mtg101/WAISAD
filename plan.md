@@ -11,10 +11,9 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 
 **1. Look at it in play** in the game window, with the live model: places and journeys with things the kit lacks. What's built has only been checked headless so far. Also look at the wait: each new design takes the 8B model about 4 to 15 s.
 
-**2. Things passed on the way: what's left** (things named on a journey are designed and passed: `sightings.gd`)
-- **Groups:** a graveyard is headstones in rows inside a wall, under a yew; an orchard is trees in rows. The designer's scene step gives the things, counts and arrangement: use it for a group passed on the way.
-- **Moving:** birds hang still in the air, deer stand like statues. Birds circling, animals turning their heads or wandering a little.
-- **Sizes:** the storyteller's sizes for living things are often too small (a deer 0.2 m). Check a size against the design's family (a creature's body length).
+**2. Things passed on the way: what's left** (designed, grouped, sized and moving: `sightings.gd`, `moving.gd`)
+- **Look at it in play:** a graveyard, a flock and deer passed on a journey, in the window and with the live model. Their live run waits for a quiet card (KTBT's autoplay had it).
+- **Group designs:** the graveyard's headstones came out as stone crags, the dead yew green, and a wall round it isn't laid out as a wall. Better member designs, and a wall or fence as an edge, if play shows it matters.
 - **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
 
 **What the game playing itself found** (`python tools/autoplay.py`; the reports are in `reports/autoplay/`): fix these, then run it again for longer.

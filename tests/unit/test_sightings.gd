@@ -56,6 +56,16 @@ func test_both_parts_of_a_journey_keep_what_is_seen_in_them() -> void:
 	assert_int(world.saves).is_greater(0)
 
 
+func test_a_size_far_off_what_it_usually_is_is_its_usual_size() -> void:
+	# The storyteller gave a deer 0.2 m and a swan 60; the designer says how big one usually is.
+	assert_float(StandInDesigns.sized(0.2, 1.8, "We see deer in the woods.")).is_equal(1.8)
+	assert_float(StandInDesigns.sized(60.0, 1.5, "A swan on the river.")).is_equal(1.5)
+	assert_float(StandInDesigns.sized(1.2, 1.8, "We see deer in the woods.")).is_equal(1.2)
+	# Unless it's said to be: a giant tortoise is giant.
+	assert_float(StandInDesigns.sized(30.0, 1.0, "A giant tortoise lumbers past.")).is_equal(30.0)
+	assert_float(StandInDesigns.sized(2.0, 0.0, "No usual size given.")).is_equal(2.0)
+
+
 func test_scenery_builds_what_was_designed_in_the_air_and_by_the_way() -> void:
 	MadeShapes.designs = {"bird": FakeBackend.new().designed("thing"), "deer": FakeBackend.new().designed("thing")}
 	var segment := {"feature": "straight", "scenery": ["meadow"], "passing": [],
@@ -78,6 +88,35 @@ func test_scenery_builds_what_was_designed_in_the_air_and_by_the_way() -> void:
 	assert_int(node.get_child(0).get_child_count()).is_equal(3)
 	# The same seed, the same places.
 	assert_array(Scenery.plan(piece, catalogue).filter(func(i): return i["kind"] == "made")).is_equal(made)
+
+
+func test_birds_circle_and_creatures_graze() -> void:
+	var deer := FakeBackend.new().designed("thing")
+	deer["family"] = "creature"
+	MadeShapes.designs = {"bird": FakeBackend.new().designed("thing"), "deer": deer, "statue": FakeBackend.new().designed("thing")}
+	var segment := {"feature": "straight", "scenery": ["meadow"], "passing": [],
+		"made": [{"words": "bird", "count": 3, "where": "in_the_air", "size_m": 0.5}, {"words": "deer", "count": 2, "where": "beside_the_road", "size_m": 1.8},
+			{"words": "statue", "count": 1, "where": "beside_the_road", "size_m": 3.0}]}
+	var piece := Route.next_piece({}, segment, 1, 0)
+	var catalogue := Catalogue.load_from()
+	var made: Array = Scenery.plan(piece, catalogue).filter(func(i): return i["kind"] == "made")
+	var moves := {}
+	for item in made:
+		moves[item["design"]] = item.get("moves", "")
+	assert_dict(moves).is_equal({"bird": "circle", "deer": "graze", "statue": ""})
+	var bird_item: Dictionary = made.filter(func(i): return i["design"] == "bird")[0]
+	var bird: Node3D = Scenery.build_item(bird_item, catalogue, 1)
+	add_child(bird)
+	auto_free(bird)
+	var start := bird.position
+	for i in 10:
+		bird._step(0.5)
+	# It's flown round, still near where it was put and up in the air.
+	assert_float(bird.position.distance_to(start)).is_greater(0.5)
+	var put := Vector3(bird_item["at"][0], bird_item["at"][1], bird_item["at"][2])
+	assert_float(Vector2(bird.position.x - put.x, bird.position.z - put.z).length()).is_less_equal(bird.reach + 0.01)
+	assert_float(bird.position.y).is_greater(put.y - 1.0)
+	assert_bool(bird.get_child(0).has_meta("made_shape")).is_true()
 
 
 func test_nothing_is_in_the_air_unless_the_narration_says_so() -> void:

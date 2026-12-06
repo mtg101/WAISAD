@@ -110,7 +110,8 @@ static func kit_piece(words: String, catalogue: Dictionary) -> String:
 
 
 ## Finds what's seen and puts it in the segments: kit pieces in "passing", the rest designed
-## (design: a Callable(words, size_m) -> bool, true if there's a design for it) in "made".
+## (design: a Callable(words, size_m) -> float, the size to build it at, 0 if there's no design for
+## it) in "made".
 ## Things the place arrived at has (skip: their words) stay there, not on the way. Returns the things seen.
 static func add(backend: Node, catalogue: Dictionary, narration: String, segments: Array, design: Callable, skip: Array = []) -> Array:
 	if segments.is_empty():
@@ -132,7 +133,9 @@ static func add(backend: Node, catalogue: Dictionary, narration: String, segment
 		if designed >= MOST_DESIGNED:
 			continue
 		designed += 1
-		if await design.call(each["words"], each["size_m"]):
+		var size: float = await design.call(each["words"], each["size_m"])
+		if size > 0.0:
+			each["size_m"] = size
 			segment["made"] = segment.get("made", []) + [{"words": each["words"], "count": each["count"], "where": each["where"], "size_m": each["size_m"]}]
 			each["as"] = "designed"
 	return seen

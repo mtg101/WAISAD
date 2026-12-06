@@ -20,6 +20,11 @@ const Sightings = preload("res://scripts/make/sightings.gd")
 
 ## How big each kind of stand-in is asked to be, in metres at its biggest.
 const SIZES := {"building": 9.0, "structure": 5.0, "prop": 1.5}
+## How far off a thing's usual size the storyteller's may be (times, either way), and the words
+## that say it's meant to be (a giant tortoise).
+const SIZE_OFF := 4.0
+const SIZE_WORDS := ["giant", "giants", "gigantic", "huge", "enormous", "colossal", "vast", "massive", "towering", "great",
+	"tiny", "little", "miniature", "wee", "small"]
 ## Where a thing seen on the way is, for the story list.
 const PLACES := {"in_the_air": " overhead", "beside_the_road": " by the way", "on_the_water": " on the water", "far_off": " far off"}
 
@@ -49,7 +54,10 @@ static func after(backend: Node, store: RefCounted, catalogue: Dictionary, resul
 	if not travel is Dictionary:
 		return out
 	var before := MadeShapes.designs.size()
-	var design := func(words: String, size_m: float) -> bool: return await design_one(backend, MadeShapes.designs, words, size_m, narration, stage)
+	var design := func(words: String, size_m: float) -> float:
+		if not await design_one(backend, MadeShapes.designs, words, size_m, narration, stage):
+			return 0.0
+		return sized(size_m, float(MadeShapes.designs[words].get("usual_size_m", 0.0)), narration)
 	var there: Array = place.get("features", []).map(func(f): return Workshop.worth(str(f.get("id", "")).replace("_", " "))) if place is Dictionary else []
 	var last_words := there.map(func(w): return w.get_slice(" ", w.get_slice_count(" ") - 1))
 	if stage.is_valid():
@@ -81,6 +89,20 @@ static func make(backend: Node, store: RefCounted, substitutions: Array, narrati
 	if kept > 0 and store != null:
 		store.save()
 	return kept
+
+
+## The size to build a thing seen on the way: as the storyteller said, unless that's more than
+## SIZE_OFF times what one usually is (the designer's usual_size_m) either way, and the narration
+## doesn't say it's giant or tiny: then its usual size. The storyteller gave a deer 0.2 m and a
+## swan 60.
+static func sized(said_m: float, usual_m: float, narration: String) -> float:
+	if usual_m <= 0.0 or said_m <= 0.0:
+		return maxf(said_m, usual_m)
+	var lower := " " + narration.to_lower().replace(",", " ").replace(".", " ") + " "
+	if SIZE_WORDS.any(func(w): return lower.contains(" " + w + " ")):
+		return said_m
+	var ratio := said_m / usual_m
+	return usual_m if ratio > SIZE_OFF or ratio < 1.0 / SIZE_OFF else said_m
 
 
 ## Whether a design says its words name nothing to build (Designer.NOT_A_THING).
