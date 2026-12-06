@@ -104,6 +104,11 @@ static func score(expect: Dictionary, result: Dictionary) -> Dictionary:
 		checks["weather"] = str(expect["weather"]).split("|").has(str(spec.get("weather", {}).get("to", "")))
 	if expect.has("build"):
 		var built := Coverage.built(spec)
+		# "made:tent": a stand-in designed for what was said counts (M11: the tents a market stall stood for are designed as tents).
+		for sub in result["substitutions"]:
+			if sub.get("stand_in", false):
+				for w in Coverage.words(str(sub["asked"])):
+					built["made:" + w] = true
 		checks["build"] = (expect["build"] as Array).all(func(group): return (group as Array).any(func(a): return built.has(a)))
 	if expect.has("not_built"):
 		var made := Coverage.built(spec)

@@ -41,7 +41,13 @@ func test_both_parts_of_a_journey_keep_what_is_seen_in_them() -> void:
 		{"feature": "hill_crest", "side": "either", "scenery": ["hills"], "passing": []},
 		{"feature": "straight", "side": "either", "scenery": ["meadow"], "passing": []}]}}, "substitutions": []}
 	var world := Kept.new()
-	var said := "We go over a hill past a ruined chapel, and then we see birds."
+	# Autoplay: branches overhead and thorns were designed as things; they're the trees' and the brambles'.
+	FakeBackend.sighted.append({"name": "branch", "count": 1, "where": "in_the_air", "size_m": 2.0, "part": 1})
+	FakeBackend.sighted.append({"name": "thorns", "count": 1, "where": "beside_the_road", "size_m": 0.5, "part": 2})
+	# And a kit plant (the woods have oaks), and the eyes of something seen (autoplay designed an eye as a creature).
+	FakeBackend.sighted.append({"name": "tall oaks", "count": 4, "where": "beside_the_road", "size_m": 15.0, "part": 1})
+	FakeBackend.sighted.append({"name": "eyes", "count": 2, "where": "beside_the_road", "size_m": 0.1, "part": 2})
+	var said := "We go over a hill past a ruined chapel and tall oaks, branches overhead and thorns all round, and then we see birds, their eyes bright."
 	var stages := []
 	var made: Array = await StandInDesigns.after(backend, world, Catalogue.load_from(), result, said, func(what, w): stages.append("%s %s" % [what, w]))
 	var segments: Array = result["spec"]["travel"]["segments"]

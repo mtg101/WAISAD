@@ -120,8 +120,16 @@ func test_travel_that_does_not_leave_the_place_is_asked_again() -> void:
 	assert_str(NarrationService.staying("We leave the hamlet behind.", travel, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We climb up to the windmill on the ridge.", travel, PLACE)).contains("visit")
 	assert_str(NarrationService.staying("We ride on out of the hamlet.", travel, PLACE)).is_empty()
+	assert_str(NarrationService.staying("We ride past the young woman, who steps aside, allowing us to continue down the main road.", travel, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We climb up to the windmill on the ridge.", travel, {})).is_empty()
 	assert_str(NarrationService.staying("We climb up to the windmill on the ridge.", {"kind": "visit"}, PLACE)).is_empty()
+	# Arriving where they are (autoplay: a sign at the end of a clearing's path, and one lit up where they stood).
+	var arrive := {"kind": "arrive"}
+	assert_str(NarrationService.staying("We walk along the path until we come to a small wooden sign.", arrive, PLACE)).contains("visit").contains("not \"arrive\"")
+	assert_str(NarrationService.staying("The light grows brighter, showing a wooden sign.", arrive, PLACE)).contains("visit")
+	assert_str(NarrationService.staying("At last we came to a town on the coast.", arrive, PLACE)).is_empty()
+	assert_str(NarrationService.staying("We leave the hamlet and come to a little sign.", arrive, PLACE)).is_empty()
+	assert_str(NarrationService.staying("We come to a small wooden sign.", arrive, {})).is_empty()
 
 
 func test_in_the_game_walk_to_the_chapel_ask_for_a_forge_and_ride_on() -> void:
@@ -195,3 +203,22 @@ func _ride(game: Node3D, until: Callable) -> void:
 			break
 	for i in 3:
 		await get_tree().process_frame
+
+
+func test_a_journey_keeps_its_way_unless_another_is_named() -> void:
+	# Autoplay: on horseback, "following the river's bend" went by river.
+	var by_river := func() -> Dictionary: return {"kind": "travel", "travel": {"mode": "river", "segments": []}}
+	var spec: Dictionary = by_river.call()
+	var notes := []
+	NarrationService.kept_way("We leave the clearing, following the river's bend to the north.", spec, "road", notes)
+	assert_str(spec["travel"]["mode"]).is_equal("road")
+	assert_str(notes[0]).contains("still by road")
+	spec = by_river.call()
+	NarrationService.kept_way("We took a boat down the river.", spec, "road", [])
+	assert_str(spec["travel"]["mode"]).is_equal("river")
+	var ashore := {"kind": "travel", "travel": {"mode": "road", "segments": []}}
+	NarrationService.kept_way("We came ashore and walked up the lane.", ashore, "river", [])
+	assert_str(ashore["travel"]["mode"]).is_equal("road")
+	var drifting := {"kind": "travel", "travel": {"mode": "road", "segments": []}}
+	NarrationService.kept_way("We drifted past a mill.", drifting, "river", [])
+	assert_str(drifting["travel"]["mode"]).is_equal("river")

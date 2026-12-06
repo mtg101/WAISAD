@@ -8,16 +8,22 @@ const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 
 
 ## Saying the narration stops somewhere: stop at, pull into, draw up at, come to, arrive at, reach.
-const STOPS_AT := "\\b(?:(?:stop(?:s|ped|ping)?|pull(?:s|ed|ing)?(?: up)?|dr[ae]ws? up|c[oa]mes?|arriv(?:e|es|ed|ing)) (?:at|in|into|to)|reach(?:es|ed)?)\\b"
+const STOPS_AT := "\\b(?:(?:stop(?:s|ped|ping)?|paus(?:e|es|ed|ing)|halt(?:s|ed|ing)?|pull(?:s|ed|ing)?(?: up)?|dr[ae]ws? up|c[oa]mes?|arriv(?:e|es|ed|ing)) (?:at|in|into|to)|(?:stop(?:s|ped|ping)?|paus(?:e|es|ed|ing)|halt(?:s|ed|ing)?|pull(?:s|ed|ing)? up|dr[ae]ws? up) (?:beside|by|under)|reach(?:es|ed)?)\\b"
 
 
 ## Parts of the way, and of a place on it, that a stop can be at without arriving anywhere ("at the
-## far end of the bridge", "on the crest of the hill").
+## far end of the bridge", "on the crest of the hill"), and what stands by it ("halted beside a
+## massive ancient yew" was arriving, then going back to a clearing: autoplay).
 const WAY_PARTS := ["end", "edge", "top", "foot", "bottom", "middle", "midpoint", "side", "half", "bridge", "road", "lane", "track", "path",
-	"crossroads", "crossroad", "bend", "corner", "ford", "hill", "ridge", "crest", "summit", "verge", "way", "plank", "slat", "rail", "railing", "parapet"]
+	"crossroads", "crossroad", "fork", "junction", "turning", "bend", "corner", "ford", "hill", "ridge", "crest", "summit", "verge", "way", "plank", "slat", "rail", "railing", "parapet",
+	"tree", "oak", "yew", "elm", "willow", "pine", "beech", "birch", "boulder", "rock", "stone", "milestone", "signpost"]
 ## Words for places: a stop at one is an arrival.
 const PLACE_WORDS := ["inn", "tavern", "village", "hamlet", "town", "city", "mill", "farm", "port", "harbour", "harbor", "station", "castle", "church",
 	"chapel", "monastery", "abbey", "house", "cottage", "camp", "market", "square", "green", "quay", "wharf", "dock", "gate", "gates", "yard", "smithy", "forge"]
+
+
+## Words of the place types, which name a place too.
+const TYPE_WORDS := ["clearing", "glade", "crossing", "ferry", "landing"]
 
 
 ## Where a narration stops: {"said": the stop's words, "at": what it's at, "on_the_way": whether
@@ -40,8 +46,13 @@ static func stop_in(narration: String) -> Dictionary:
 		rest = rest.left(rest.find(","))
 	var words := Array(RegEx.create_from_string("[a-z]+").search_all(rest)).map(func(m): return str(m.get_string())).slice(0, 6)
 	var way := words.any(func(w): return WAY_PARTS.has(w) or WAY_PARTS.has(w.trim_suffix("s")))
-	var place := words.any(func(w): return PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")))
+	var place := names_place(" ".join(PackedStringArray(words)))
 	return {"said": found.get_string(), "at": " ".join(PackedStringArray(words)), "on_the_way": (way and not place) or (halt != null and words.is_empty())}
+
+
+## Whether words name a place (PLACE_WORDS, or a place type's: "clearing", "crossing").
+static func names_place(words: String) -> bool:
+	return Array(words.to_lower().split(" ", false)).any(func(w): return PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")) or TYPE_WORDS.has(w))
 
 
 ## A journey whose narration says it stops at a place: the model sometimes calls stopping at a

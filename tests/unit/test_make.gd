@@ -44,8 +44,12 @@ func test_three_heads_ten_sails_and_an_airship_aloft() -> void:
 	assert_int(int(dog.get_meta("counts")["eyes"])).is_equal(6)
 	assert_int(int(dog.get_meta("counts")["ears"])).is_equal(6)
 	dog.free()
-	var mill := PartBuilder.build({"family": "tower", "params": {"height": 12.0, "width": 4.0, "sails": 10}}, 12.0)
+	# Round 7: the model added a "sail" of its own beside the family's sails; it's dropped, a flag isn't.
+	var own := [{"name": "Sail", "shape": "box", "on": "tower"}, {"name": "flag", "shape": "box", "on": "tower"}]
+	var mill := PartBuilder.build({"family": "tower", "params": {"height": 12.0, "width": 4.0, "sails": 10}, "parts": own}, 12.0)
 	assert_int(int(mill.get_meta("counts")["sails"])).is_equal(10)
+	assert_bool(mill.get_meta("counts").has("Sail")).is_false()
+	assert_int(int(mill.get_meta("counts").get("flag", 0))).is_equal(1)
 	assert_float(PartBuilder.extent(mill).position.y).is_equal_approx(0.0, 0.05)  # no sail through the ground
 	mill.free()
 	var airship := {"family": "vessel", "params": {"envelope": true}, "aloft_m": 12.0}
@@ -146,6 +150,47 @@ func test_the_designer_picks_a_family_then_its_numbers_and_asks_again() -> void:
 	assert_int(made["tries"]["alligator"]).is_equal(2)
 	assert_array(made["problems"]["alligator"]).is_empty()
 	assert_str(" | ".join(PackedStringArray(stages))).contains("designing the scene").contains("the alligator (1 of 1)").contains("its numbers as a creature").contains("again: the crest is hidden")
+
+
+func test_a_castle_is_walls_towers_a_keep_and_a_gate() -> void:
+	# M11's castle came out a three-storey house with a gable roof.
+	var castle := PartBuilder.build({"family": "fortress", "params": {"width": 30.0, "depth": 24.0, "towers": 6, "tower_tops": "cone"}}, 30.0)
+	var counts: Dictionary = castle.get_meta("counts")
+	assert_int(int(counts["towers"])).is_equal(6)
+	assert_int(int(counts["tower tops"])).is_equal(6)
+	assert_int(int(counts["keep"])).is_equal(1)
+	assert_int(int(counts["gate"])).is_equal(1)
+	assert_int(int(counts["battlements"])).is_greater(20)
+	assert_float(PartBuilder.extent(castle).position.y).is_equal_approx(0.0, 0.05)
+	castle.free()
+	var ruin := PartBuilder.build({"family": "fortress", "params": {"ruined": true, "keep": false, "gate": false, "towers": 2}}, 20.0)
+	assert_bool(ruin.get_meta("counts").has("battlements")).is_false()
+	ruin.free()
+	assert_str(Designer.plain_family("grey castle")).is_equal("fortress")
+	# A hut on stilts stands on six posts, its floor 2 m up.
+	var hut := {"family": "building", "params": {"width": 4.0, "depth": 4.0, "stilts": 2.0}}
+	var built := PartBuilder.build(hut, 0.0)
+	assert_int(int(built.get_meta("counts")["stilts"])).is_equal(6)
+	var walls: AABB = built.get_meta("boxes")["walls"][0]
+	assert_float(walls.position.y).is_equal_approx(2.0, 0.05)
+	built.free()
+
+
+func test_a_plain_word_settles_the_family() -> void:
+	# Autoplay: a gate was designed as a building.
+	assert_str(Designer.plain_family("wooden gate")).is_equal("arch")
+	assert_str(Designer.plain_family("gates")).is_equal("arch")
+	assert_str(Designer.plain_family("old windmill")).is_equal("tower")
+	assert_str(Designer.plain_family("dead yew")).is_equal("tree")
+	assert_str(Designer.plain_family("monument")).is_equal("")
+	assert_str(Designer.plain_family("nets")).is_equal("none")  # live: designed as a boat
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	FakeBackend.scripted = [JSON.stringify({"sketch": "a wooden gate", "usual_size_m": 3, "aloft_m": 0, "family": "building"}),
+		JSON.stringify({"params": {}, "parts": [], "patterns": []})]
+	var made: Dictionary = await Designer.design_thing(backend, {"name": "gate", "looks_like": "a wooden gate", "size_m": 3.0}, "We pass a wooden gate.")
+	FakeBackend.scripted = []
+	assert_str(made["design"]["family"]).is_equal("arch")
 
 
 func test_a_group_is_its_kinds_designed_and_laid_out() -> void:

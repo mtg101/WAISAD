@@ -16,6 +16,43 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Any kind of place, and a long run on its own
+
+An evening with the card to myself: the bench, three 30-turn autoplays, and five places the kit has no type for (a castle, a harbour town, a monastery, a city market square and a stilt village in a swamp), each tried live, fixed, and tried again.
+
+**The bench** came out at 95% and then, after the fixes, **97%**, the best it's scored. It caught two things the newer code was getting wrong. "A wharf" was matched to the jetty by meaning, then swapped for a designed crate, because the check for quiet swaps only knew the word lists. And the market's tents, which used to be the kit's market stalls, are now designed as tents. That's the golden rule working, so the bench now counts a design of the word said as built.
+
+**The places** showed what "any kind of place" lacked:
+- **The castle** was a three-storey house with a gable roof, the size of a hut. A new family, the fortress (walls, corner towers, a keep, a gateway, battlements), builds castles, forts and stockades. A designed thing now takes its own room in a place, measured when it's designed (at most 26 m across), instead of the room its stand-in had.
+- **The harbour's fishing boats** weren't built at all, even after a retry. The kit's things an arrival names that are still missing are now added by code.
+- **The fountain** was the kit's well, and nothing noticed: the well is also what stands in for any structure, so the check skipped it. It's designed now.
+- **The swamp's black water** was a brown yard. Ground named for water is now water.
+- **The city's market square** was a hamlet's green, ringed by trees. A village, a town or a city now has houses (3, 6 or 9).
+- **Huts on stilts, a cottage made of gingerbread, a chapel of glass** are designed as said, and buildings can stand on stilts.
+- **Plain words settle the family:** a gate came back a building and nets a boat. A gate is now an arch, nets are parts alone, and a castle is a fortress, whatever the model picks.
+
+**The long autoplay** (30 turns, a quest for an astronomer's telescope):
+- **Arriving where you already are:** walking up a clearing's path "until we come to a small wooden sign" became a new clearing, built afresh, twice. At a place, an arrival that stops at nothing naming a place is now a visit.
+- **A river turned into a lump:** the storyteller named a feature "river" and built it as the bridge, so it was designed as a rock. Words for the setting are never designed now.
+- **Not things:** an inscription ("a name 'Raven' etched into it"), branches overhead, thorns, underbrush and "a stand of oaks" aren't things to design.
+- **Fewer retries:** things put "near the clearing", the place itself, now go by the road, which mends the bench's woodcutter's clearing (3 of 3).
+
+**A second 30 turns** (a quest for a healer), with those fixes in: nothing stuck, no fallbacks, nine retries. It found more of the same kind:
+- **The way changed by itself:** riding on horseback, "we leave the clearing, following the river's bend" went by river, in a boat. A journey now keeps its way unless the narration names a boat, a train, a ship, or walking, riding or coming ashore.
+- **A green in "green eyes":** that asked for the village green. Kit words that are also describing words count only at the end of a phrase.
+- **"Pause at the fork"** was an arrival at a river crossing. Pausing and halting are stops now, and a fork is part of the way.
+- **The figure's eyes** were designed as a creature of their own, and "a kind face" was spotted as a thing. Parts of something seen, faces, eyes and the like aren't things.
+- **"Riverbank"** as where a hut stands cost a retry: other words for the river and the road now mean them.
+- **Visiting people built the wrong things:** going to "the woman" added the kit's shrine, called "woman", and "the figure" a hut, since the kit has no people. A new thing visited is now designed when the kit's piece isn't it: the woman is designed as a person.
+
+**The third autoplay** (30 turns, a sealed letter for a duke's castle; nothing stuck, 8 retries): the traveller never reached a town, but it found four more slips, each fixed in code:
+- **Sounds and feelings designed as things:** "a faint rustling comes from within the tree" became a stand-in, "faint rustling come", designed as a tree; "a mixture of curiosity and caution" a "mixture". Sounds, smells and feelings (rustling, scent, mixture, curiosity...) aren't things now.
+- **The clearing's lantern counted as missing:** the storyteller had called it "light", built as the kit's lantern, and every visit after that named "the lantern" was told to add one. A place's things now count by their pieces as well as their ids.
+- **Halting beside a tree was arriving:** "she's halted beside a massive ancient yew" arrived somewhere, and going back matched the clearing behind. Halting, stopping or pulling up beside, by or under something is a stop too, and trees and stones are on the way, so it's asked again as travel. Coming by somewhere still isn't stopping.
+- **"Continue down the main road"** out of the village was taken as staying in it, and asked again: continuing down, up or through is leaving.
+
+**Moods:** "a creepy graveyard", "a cheerful inn", "a bleak moor" now colour the light, as the sky's sights do, from the player's own words. Eerie is grey-green, dim and misty; cheerful warmer and brighter; bleak drained and grey.
+
 ## 2026-12-06: Better designs, without the live model
 
 The card was busy with KTBT's own autoplay for most of the afternoon, so this round started with the shape code and the checks:

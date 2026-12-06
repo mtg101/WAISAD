@@ -25,6 +25,9 @@ const SIZES := {"building": 9.0, "structure": 5.0, "prop": 1.5}
 const SIZE_OFF := 4.0
 const SIZE_WORDS := ["giant", "giants", "gigantic", "huge", "enormous", "colossal", "vast", "massive", "towering", "great",
 	"tiny", "little", "miniature", "wee", "small"]
+## How much bigger or smaller than usual a word before a thing makes it (_said_size).
+const SAID_SIZES := {4.0: ["giant", "gigantic", "colossal", "enormous"], 2.0: ["huge", "great", "vast", "massive", "towering"],
+	0.25: ["tiny", "miniature"], 0.67: ["little", "small", "wee"]}
 ## Where a thing seen on the way is, for the story list.
 const PLACES := {"in_the_air": " overhead", "beside_the_road": " by the way", "on_the_water": " on the water", "far_off": " far off"}
 
@@ -38,8 +41,10 @@ static func after(backend: Node, store: RefCounted, catalogue: Dictionary, resul
 	await make(backend, store, result.get("substitutions", []), narration, stage)
 	var out := []
 	var place = result.get("spec", {}).get("place", null)
+	if place is Dictionary:
+		_not_others(place)
 	for sub in result.get("substitutions", []):
-		var words := Workshop.worth(str(sub.get("asked", "")))
+		var words := Workshop.design_words(str(sub.get("asked", "")))
 		if not sub.get("stand_in", false) or not MadeShapes.designs.has(words):
 			continue
 		if not nothing(MadeShapes.designs[words]):
@@ -72,6 +77,27 @@ static func after(backend: Node, store: RefCounted, catalogue: Dictionary, resul
 	return out
 
 
+## A place's designed things lose their own parts named for the place's other features (the
+## monastery designed with a bell tower, a cloister and a garden, each a feature of its own: live,
+## M11), and are measured again.
+static func _not_others(place: Dictionary) -> void:
+	var ids: Array = place.get("features", []).map(func(f): return Workshop.worth(str(f.get("id", "")).replace("_", " ").rstrip("0123456789 ")))
+	for id in ids:
+		var design: Dictionary = MadeShapes.designs.get(id, {})
+		var parts: Array = design.get("parts", [])
+		var another := func(part) -> bool:
+			var named := Workshop.worth(str(part.get("name", "")).replace("_", " ")) if part is Dictionary else ""
+			return named != "" and named != id and ids.has(named)
+		var kept := parts.filter(func(part): return not another.call(part))
+		if kept.size() == parts.size() or (kept.is_empty() and not design.get("family", "") in PartBuilder.Families.PARAMS):
+			continue
+		design["parts"] = kept
+		if design.has("foot_m"):
+			var usual := float(design.get("usual_size_m", 0.0))
+			design["foot_m"] = MadeShapes.measure_design(design, usual if usual > 0.0 else float(design["foot_m"].max()))
+		RunLog.write("design_trimmed", {"words": id, "dropped": parts.size() - kept.size()})
+
+
 ## Designs each stood-in thing not designed before. Returns how many were designed and kept. With
 ## no store (a sketch), they're kept for the session.
 static func make(backend: Node, store: RefCounted, substitutions: Array, narration: String, stage := Callable()) -> int:
@@ -81,7 +107,7 @@ static func make(backend: Node, store: RefCounted, substitutions: Array, narrati
 	for sub in substitutions:
 		if not sub.get("stand_in", false):
 			continue
-		var words := Workshop.worth(str(sub.get("asked", "")))
+		var words := Workshop.design_words(str(sub.get("asked", "")))
 		if words == "" or designs.has(words):
 			continue
 		if await design_one(backend, designs, words, SIZES[StandIns.size_of(words)], narration, stage):
@@ -127,5 +153,21 @@ static func design_one(backend: Node, designs: Dictionary, words: String, size_m
 		designs[words] = design
 	if parts.is_empty():
 		return false
+	# Its own room in a place, at its usual size (bigger if the narration says it's giant).
+	var usual := float(design.get("usual_size_m", 0.0))
+	design["foot_m"] = MadeShapes.measure_design(design, (usual if usual > 0.0 else size_m) * _said_size(narration, words))
 	designs[words] = design
 	return true
+
+
+## How much bigger or smaller than usual the narration says a thing is: a "giant tortoise" 4
+## times, a "huge" or "great" one 2, a "tiny" one a quarter, "little" or "small" two thirds; 1
+## if it doesn't say. Only a word just before the thing's last word counts.
+static func _said_size(narration: String, words: String) -> float:
+	var last := words.get_slice(" ", words.get_slice_count(" ") - 1)
+	var lower := " " + narration.to_lower().replace(",", " ").replace(".", " ") + " "
+	for scale in SAID_SIZES:
+		for w in SAID_SIZES[scale]:
+			if RegEx.create_from_string("\\b%s (?:[a-z]+ )?%ss?\\b" % [w, last]).search(lower) != null:
+				return float(scale)
+	return 1.0

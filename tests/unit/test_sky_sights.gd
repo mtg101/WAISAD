@@ -28,6 +28,26 @@ func test_sights_stay_while_the_time_and_weather_do() -> void:
 	assert_array(SkySights.after(earlier, {"time_of_day": "day", "weather": "clear"}, "and a comet")).is_equal(["rainbow", "shooting_stars"])
 
 
+func test_a_mood_is_found_kept_and_replaced() -> void:
+	assert_array(SkySights.named("We pass a creepy graveyard under a full moon")).is_equal(["full_moon", "eerie"])
+	assert_str(SkySights.mood_in("The bridge creaks ominously")).is_equal("eerie")
+	assert_str(SkySights.mood_in("A cheerful inn, after the bleak moor")).is_equal("cheerful")
+	assert_str(SkySights.mood_in("We rode on through the woods")).is_equal("")
+	var earlier := {"time_of_day": "dusk", "weather": "clear", "sky": ["red_sky", "eerie"]}
+	var same := {"time_of_day": "dusk", "weather": "clear"}
+	assert_array(SkySights.after(earlier, same, "On down the lane.")).is_equal(["red_sky", "eerie"])
+	assert_array(SkySights.after(earlier, same, "We came to a jolly little inn.")).is_equal(["red_sky", "cheerful"])
+	# The look: eerie is drained, dim and misty; cheerful bright; night stays night.
+	var plain := Atmosphere.settings("dusk", "clear")
+	var eerie := Atmosphere.settings("dusk", "clear", ["eerie"])
+	assert_float(eerie["saturation"]).is_less(plain["saturation"])
+	assert_float(eerie["mist"]).is_greater(plain["mist"])
+	assert_float(eerie["fog_density"]).is_greater(plain["fog_density"])
+	assert_float(Atmosphere.settings("dusk", "clear", ["cheerful"])["sun_energy"]).is_greater(plain["sun_energy"])
+	assert_float(Atmosphere.settings("night", "clear", ["cheerful"])["sun_energy"]).is_less(plain["sun_energy"])
+	assert_array(eerie.keys()).contains_exactly_in_any_order(plain.keys())
+
+
 func test_each_sight_shows_only_when_it_could_be_seen() -> void:
 	assert_float(Atmosphere.settings("day", "rain", ["rainbow"])["rainbow"]).is_equal(1.0)
 	assert_float(Atmosphere.settings("night", "clear", ["rainbow"])["rainbow"]).is_equal(0.0)

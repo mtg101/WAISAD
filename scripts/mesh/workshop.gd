@@ -91,6 +91,18 @@ static func worth(asked: String) -> String:
 	return " ".join(PackedStringArray(words))
 
 
+## The words a thing is designed and found by: worth()'s, or a person's ("old woman", "hooded
+## figure"), who can be designed (an upright creature) but isn't shaped.
+static func design_words(asked: String) -> String:
+	var worth_it := worth(asked)
+	if worth_it != "":
+		return worth_it
+	var words := Coverage.words(asked).filter(func(w): return w.length() > 1 and not Coverage.GENERIC_WORDS.has(w))
+	if words.is_empty() or words.size() > 3 or not words.any(func(w): return Coverage.PEOPLE_WORDS.has(w)):
+		return ""
+	return "" if words.any(func(w): return NOT_SHAPES.has(w) or Coverage.NOT_THINGS.has(w) or Coverage.PART_WORDS.has(w)) else " ".join(PackedStringArray(words))
+
+
 func has_shape(word: String) -> bool:
 	return store.data.get("shapes", {}).has(word)
 

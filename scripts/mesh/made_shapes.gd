@@ -18,6 +18,9 @@ const PartBuilder = preload("res://scripts/make/part_builder.gd")
 ## How much taller than its stand-in a shape may be: a tower stood in for by a hut is a tower,
 ## but nothing gets wider or deeper than the space laid out for it.
 const TALLER := 3.0
+## The widest or deepest a designed thing's own footprint may be, in metres: a place is about 84 m
+## across (Layout.REACH), and a castle at its usual 60 m would fill it.
+const WIDEST := 26.0
 ## A colour like the kit's weathered wood, until shapes get materials of their own.
 const COLOUR := Color(0.55, 0.45, 0.33)
 
@@ -48,13 +51,34 @@ static func design_for(id: String) -> Dictionary:
 static func _words_in(id: String, from: Dictionary) -> String:
 	if from.is_empty():
 		return ""
-	var words := Workshop.worth(id.replace("_", " "))
+	var words := Workshop.design_words(id.replace("_", " "))
 	if words == "":
 		return ""
 	if from.has(words):
 		return words
 	var last := words.get_slice(" ", words.get_slice_count(" ") - 1)
 	return last if from.has(last) else ""
+
+
+## The footprint a designed feature is laid out and built in: its own (`foot_m`, measured at its
+## usual size when it was designed: a castle, not the hut that stood in for it), at most WIDEST
+## across; else the stand-in's (designs from before foot_m, and shapes).
+static func foot_for(design: Dictionary, foot: Dictionary) -> Dictionary:
+	var own = design.get("foot_m", null)
+	if not own is Array or (own as Array).size() != 3:
+		return foot
+	var wide := maxf(float(own[0]), float(own[1]))
+	var k := minf(1.0, WIDEST / wide) if wide > 0.0 else 1.0
+	return {"size": [maxf(0.3, float(own[0]) * k), maxf(0.3, float(own[1]) * k)], "centre": [0.0, 0.0], "height": maxf(0.3, float(own[2]) * k)}
+
+
+## A design's own footprint at size_m, [width, depth, height] in metres, for foot_for (kept in
+## the design as foot_m when it's made).
+static func measure_design(design: Dictionary, size_m: float) -> Array:
+	var thing := PartBuilder.build(design, size_m, false)
+	var box := PartBuilder.extent(thing)
+	thing.free()
+	return [snappedf(box.size.x, 0.01), snappedf(box.size.z, 0.01), snappedf(box.size.y, 0.01)]
 
 
 ## A design built its own size (things passed on the way, scenery.gd): an empty node if there's

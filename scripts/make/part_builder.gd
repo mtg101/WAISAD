@@ -167,7 +167,8 @@ static func all_parts(design: Dictionary) -> Array:
 	var own: Array = design.get("parts", [])
 	var out: Array = own
 	if str(design.get("family", "")) in Families.PARAMS:
-		out = Families.parts(str(design["family"]), design.get("params", {})) + own
+		var made: Array = Families.parts(str(design["family"]), design.get("params", {}))
+		out = made + _not_doubled(own, made)
 	# Patterns on parts by name ({"part", "pattern", "colour2"}): stripes on a tent's roof.
 	for each in design.get("patterns", []):
 		for part in out:
@@ -175,6 +176,15 @@ static func all_parts(design: Dictionary) -> Array:
 				part["pattern"] = str(each.get("pattern", "plain"))
 				part["colour2"] = str(each.get("colour2", ""))
 	return out
+
+
+## The model's own parts but those the family already makes (a windmill's "sail" beside the
+## tower's sails, live in round 7): the family's numbers say how many.
+static func _not_doubled(own: Array, made: Array) -> Array:
+	var family_names := {}
+	for part in made:
+		family_names[str(part.get("name", "")).to_lower().trim_suffix("s")] = true
+	return own.filter(func(part): return not (part is Dictionary and family_names.has(str(part.get("name", "")).to_lower().strip_edges().trim_suffix("s"))))
 
 
 static func problems(design: Dictionary, said: String) -> Array:

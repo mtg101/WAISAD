@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
+const Workshop = preload("res://scripts/mesh/workshop.gd")
 
 var catalogue: Dictionary
 
@@ -110,6 +111,10 @@ func test_a_vehicle_the_kit_hasnt_got_is_spotted_at_an_arrival() -> void:
 
 func test_scenery_places_people_and_known_things_are_not_spotted() -> void:
 	for narration in [
+		"On the gate there's a name 'Raven' etched into the wood.",
+		"We follow a stream to a sign bearing an image of a crescent moon.",
+		"We climb into a stand of tall oaks, the underbrush rustling.",
+		"A woman with a kind face and piercing green eyes beckons us closer.",
 		"By noon the road dropped into a little hamlet with a chapel and a well on the green, and an old woman feeding hens.",
 		"Deep in the pines we came to a clearing with a woodcutter's hut and a fire still smoking.",
 		"We set off along the road through the woods and over a hill, as the fog came down.",
@@ -136,3 +141,18 @@ func test_the_travellers_own_ride_and_names_arent_things() -> void:
 	assert_array(Coverage.name_only("We pass the Black Swan Inn.")).contains(["swan"])
 	assert_array(Coverage.definite("The bridge creaks as we cross it and a cart comes the other way.")).contains(["bridge"])
 	assert_array(Coverage.definite("The bridge creaks as we cross it and a cart comes the other way.")).not_contains(["cart"])
+
+
+func test_green_eyes_are_not_the_green() -> void:
+	var said := func(text: String) -> Array: return Coverage.mentioned(text, catalogue).map(func(m): return m["word"])
+	assert_array(said.call("A woman with piercing green eyes beckons us.")).not_contains(["green"])
+	assert_array(said.call("A square tower stood over green fields.")).not_contains(["green", "square"])
+	assert_array(said.call("A chapel and a well on the green, and an old woman.")).contains(["green"])
+	assert_array(said.call("We came into the market square.")).contains(["square"])
+
+
+## Sounds and feelings aren't things (autoplay: "a faint rustling comes" and "a mixture of
+## curiosity and caution" were each designed).
+func test_sounds_and_feelings_are_not_things() -> void:
+	for words in ["faint rustling come", "mixture", "curiosity", "scent"]:
+		assert_str(Workshop.worth(words)).override_failure_message(words).is_empty()

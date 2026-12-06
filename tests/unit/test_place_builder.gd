@@ -54,6 +54,18 @@ func test_a_place_with_no_river_has_no_water() -> void:
 	assert_object(place.find_child("Water", false, false)).is_null()
 
 
+func test_ground_named_for_water_is_water() -> void:
+	# The stilt village's "black water", laid out as a yard, was a brown yard.
+	var place := {"type": "hamlet", "features": [{"id": "huts", "asset": "building_hut", "implied": false, "relations": [{"rel": "near", "target": "road"}]},
+		{"id": "black_water", "asset": "ground_yard", "implied": true, "relations": [{"rel": "beside", "target": "huts"}]},
+		{"id": "yard", "asset": "ground_yard", "implied": false, "relations": [{"rel": "near", "target": "huts"}]}], "props": []}
+	var built: Node3D = auto_free(PlaceBuilder.build(Layout.plan(place, Catalogue.load_from(), 1, LayoutTest.footprint), Catalogue.load_from()))
+	assert_object(built.find_child("black_water", false, false).find_child("Pond", true, false)).is_not_null()
+	assert_object(built.find_child("yard", false, false).find_child("Pond", true, false)).is_null()
+	assert_bool(PlaceBuilder.named_water("duck_ponds_2")).is_true()
+	assert_bool(PlaceBuilder.named_water("watermill")).is_false()
+
+
 func test_a_feature_with_a_made_shape_is_built_as_it_inside_its_footprint() -> void:
 	var plan := _plan("market_of_tents")
 	var features: Array = plan["placements"].filter(func(p): return p["from"] == "feature" and Workshop.worth(str(p["id"]).replace("_", " ")) != "" and p.get("mount", "") == "")

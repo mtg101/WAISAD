@@ -26,7 +26,8 @@ const PARAMS := {
 		"footprint": ["rect", "rect or round"], "width": [8.0, "metres, front to back"], "depth": [6.0, "metres, side to side"], "storeys": [1, "how many"],
 		"storey_height": [3.0, "metres"], "roof": ["gable", "gable, hip, flat, cone, dome or none"], "roof_height": [3.0, "metres"],
 		"wall_colour": ["#c8b898", "#rrggbb"], "wall_material": ["stone", "stone, brick, wood, plaster (paint)..."], "roof_colour": ["#7a4a32", "#rrggbb"],
-		"roof_material": ["tile", "tile, thatch, stone, iron, canvas..."], "windows": [2, "per storey on each long side"], "door": [true, "a door at the front"], "chimneys": [1, "how many"]},
+		"roof_material": ["tile", "tile, thatch, stone, iron, canvas..."], "windows": [2, "per storey on each long side"], "door": [true, "a door at the front"], "chimneys": [1, "how many"],
+		"stilts": [0.0, "metres it stands raised on posts above the ground or water (0: on the ground)"]},
 	"tree": {
 		"height": [10.0, "metres"], "trunk_width": [0.6, "metres"], "crown": ["round", "round, cone, columnar, droop, flat, palm or bare"],
 		"crown_width": [6.0, "metres"], "leaf_colour": ["#4a6a30", "#rrggbb"], "trunk_colour": ["#5a4030", "#rrggbb"], "roots": [false, "true: roots or knees showing round its foot"]},
@@ -41,6 +42,12 @@ const PARAMS := {
 	"vehicle": {
 		"length": [3.0, "metres"], "width": [1.6, "metres"], "body": ["cart", "cart, wagon, coach or sled"], "wheels": [2, "0, 2, 4 or 6"], "wheel_size": [1.0, "metres across"],
 		"cover": ["none", "none, hoops (a canvas cover on hoops), or roof"], "colour": ["#7a5a3a", "#rrggbb"], "cover_colour": ["#e0d8c0", "#rrggbb"], "material": ["wood", "wood, iron, paint..."]},
+	"fortress": {
+		"width": [30.0, "metres, front to back"], "depth": [24.0, "metres, side to side"], "wall_height": [8.0, "metres, the curtain wall"],
+		"towers": [4, "how many towers on the wall (0 to 8: the corners first)"], "tower_height": [12.0, "metres"], "round_towers": [true, "true: round, false: square"],
+		"tower_tops": ["battlements", "battlements or cone"], "keep": [true, "true: a tall keep inside the walls"], "keep_height": [18.0, "metres"],
+		"gate": [true, "true: a gateway in the front wall"], "battlements": [true, "true: notched tops on the walls"], "ruined": [false, "true: broken down and roofless"],
+		"colour": ["#8a867c", "#rrggbb"], "roof_colour": ["#4a4a5a", "#rrggbb, cone tops"], "material": ["stone", "stone, wood (a stockade), brick..."]},
 	"landform": {
 		"shape": ["boulder", "boulder, crag, hill, mound or pile"], "height": [2.0, "metres"], "width": [3.0, "metres"], "colour": ["#8a8478", "#rrggbb"], "material": ["stone", "stone, mud, snow, ice..."]},
 }
@@ -69,6 +76,8 @@ static func parts(family: String, given: Dictionary) -> Array:
 			return _arch(p)
 		"vehicle":
 			return _vehicle(p)
+		"fortress":
+			return _fortress(p)
 	return _landform(p)
 
 
@@ -262,7 +271,20 @@ static func _building(p: Dictionary) -> Array:
 	var chimneys := clampi(int(p["chimneys"]), 0, 6)
 	for i in chimneys:
 		out.append(_part("chimneys", "box", "brick", "#6a4a3a", Vector3(lerpf(-w * 0.3, w * 0.3, (i + 0.5) / chimneys), tall + rh * 0.6, d * 0.2), Vector3(0.6, rh * 0.9, 0.6)))
+	_on_stilts(out, clampf(_f(p, "stilts"), 0.0, 30.0), w, d)
 	return out
+
+
+## Everything raised by `high` metres, on posts under its corners and middles (a hut on stilts).
+static func _on_stilts(out: Array, high: float, w: float, d: float) -> void:
+	if high <= 0.0:
+		return
+	for part in out:
+		part["centre"][1] = float(part["centre"][1]) + high
+	var post := clampf(minf(w, d) * 0.06, 0.15, 0.6)
+	for x in [-0.45, 0.0, 0.45]:
+		for z in [-0.45, 0.45]:
+			out.append(_part("stilts", "cylinder", "wood", "#5a4632", Vector3(x * w, high / 2.0, z * d), Vector3(post, high, post)))
 
 
 static func _tree(p: Dictionary) -> Array:
@@ -366,6 +388,77 @@ static func _arch(p: Dictionary) -> Array:
 			return [_part("arch", "arch", mat, col, Vector3(0, tall / 2.0, 0), Vector3(span + thick * 2.0, tall, thick), Vector3(0, 90, 0)),
 				_part("point", "cone", mat, col, Vector3(0, tall, 0), Vector3(thick * 1.2, tall * 0.25, thick))]
 	return [_part("arch", "arch", mat, col, Vector3(0, tall / 2.0, 0), Vector3(span + thick * 2.0, tall, thick), Vector3(0, 90, 0))]
+
+
+## A castle, fort or walled stronghold: the keep (if any) first, then the curtain wall round it
+## with a gateway in its front (+x), towers at its corners and then along its sides, and
+## battlements: notches along the wall tops, a ring of them on each tower.
+static func _fortress(p: Dictionary) -> Array:
+	var w := _f(p, "width", 4.0)
+	var d := _f(p, "depth", 4.0)
+	var ruined := bool(p["ruined"])
+	var wall_h := _f(p, "wall_height", 1.0) * (0.6 if ruined else 1.0)
+	var thick := clampf(minf(w, d) * 0.05, 0.5, 3.0)
+	var mat := str(p["material"])
+	var col := str(p["colour"])
+	var notched := bool(p["battlements"]) and not ruined
+	var out := []
+	if bool(p["keep"]):
+		var kh := maxf(_f(p, "keep_height", 1.0), wall_h * 1.3) * (0.7 if ruined else 1.0)
+		var keep := Vector3(w * 0.34, kh, d * 0.34)
+		out.append(_part("keep", "box", mat, col, Vector3(-w * 0.08, kh / 2.0, 0), keep))
+		if notched:
+			_notches(out, Vector3(-w * 0.08, kh, 0), keep.x, keep.z, thick, mat, col)
+		out.append(_part("windows", "box", "glass", "#20242a", Vector3(-w * 0.08 + keep.x / 2.0, kh * 0.7, 0), Vector3(0.1, minf(2.0, kh * 0.12), minf(1.0, keep.z * 0.1))))
+	var gate := clampf(d * 0.18, 3.0, 8.0) if bool(p["gate"]) else 0.0
+	var side := (d - gate) / 2.0
+	out.append(_part("walls", "box", mat, col, Vector3(-w / 2.0 + thick / 2.0, wall_h / 2.0, 0), Vector3(thick, wall_h, d)))
+	out.append(_part("walls", "box", mat, col, Vector3(0, wall_h / 2.0, -d / 2.0 + thick / 2.0), Vector3(w, wall_h, thick)))
+	out.append(_part("walls", "box", mat, col, Vector3(0, wall_h / 2.0, d / 2.0 - thick / 2.0), Vector3(w, wall_h, thick)))
+	for flip in [-1.0, 1.0]:
+		out.append(_part("walls", "box", mat, col, Vector3(w / 2.0 - thick / 2.0, wall_h / 2.0, flip * (gate / 2.0 + side / 2.0)), Vector3(thick, wall_h, side)))
+	if gate > 0.0:
+		var opening := minf(wall_h * 0.7, gate * 1.3)
+		out.append(_part("walls", "box", mat, col, Vector3(w / 2.0 - thick / 2.0, (opening + wall_h) / 2.0, 0), Vector3(thick, wall_h - opening, gate)))
+		out.append(_part("gate", "box", "wood", "#4a3424", Vector3(w / 2.0 - thick * 0.3, opening / 2.0, 0), Vector3(0.25, opening, gate * 0.95)))
+	if notched:
+		_notches(out, Vector3(0, wall_h, 0), w, d, thick, mat, col)
+	var spots := [Vector2(w / 2, d / 2), Vector2(w / 2, -d / 2), Vector2(-w / 2, d / 2), Vector2(-w / 2, -d / 2),
+		Vector2(-w / 2, 0), Vector2(0, d / 2), Vector2(0, -d / 2), Vector2(w / 2, 0)]
+	var towers := clampi(int(p["towers"]), 0, 8)
+	var across := clampf(thick * 2.6, 2.0, 9.0)
+	var th := maxf(_f(p, "tower_height", 1.0), wall_h * 1.25) * (0.75 if ruined else 1.0)
+	var is_round := bool(p["round_towers"])
+	for i in towers:
+		var at: Vector2 = spots[i]
+		if i == 7 and gate > 0.0:
+			at = Vector2(w / 2, gate / 2.0 + across / 2.0)
+		out.append(_part("towers", "cylinder" if is_round else "box", mat, col, Vector3(at.x, th / 2.0, at.y), Vector3(across, th, across)))
+		if ruined:
+			continue
+		if str(p["tower_tops"]) == "cone":
+			out.append(_part("tower tops", "cone", "tile", str(p["roof_colour"]), Vector3(at.x, th + across * 0.5, at.y), Vector3(across * 1.15, across, across * 1.15)))
+		elif notched:
+			for k in 6:
+				var a := TAU * k / 6.0
+				out.append(_part("battlements", "box", mat, col, Vector3(at.x + cos(a) * across * 0.4, th + 0.4, at.y + sin(a) * across * 0.4), Vector3(across * 0.2, 0.8, across * 0.2)))
+	return out
+
+
+## Battlements round a rectangle's top (w by d, its middle at `top`): notches a merlon's width
+## apart along each side, at most 30 a side.
+static func _notches(out: Array, top: Vector3, w: float, d: float, thick: float, mat: String, col: String) -> void:
+	var tall := clampf(thick * 0.9, 0.5, 1.4)
+	for along_x in [true, false]:
+		var length := w if along_x else d
+		var count := clampi(int(length / 2.0), 2, 30)
+		var gap := length / count
+		for flip in [-1.0, 1.0]:
+			var first := top + (Vector3(-length / 2.0 + gap / 2.0, tall / 2.0, flip * (d / 2.0 - thick / 2.0)) if along_x else Vector3(flip * (w / 2.0 - thick / 2.0), tall / 2.0, -length / 2.0 + gap / 2.0))
+			var notch := _part("battlements", "box", mat, col, first, Vector3(gap * 0.5, tall, thick) if along_x else Vector3(thick, tall, gap * 0.5))
+			notch["copies"] = count
+			notch["step"] = [gap, 0, 0] if along_x else [0, 0, gap]
+			out.append(notch)
 
 
 static func _vehicle(p: Dictionary) -> Array:

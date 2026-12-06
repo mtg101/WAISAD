@@ -16,12 +16,21 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - **Group designs:** the graveyard's headstones came out as stone crags, the dead yew green, and a wall round it isn't laid out as a wall. Better member designs, and a wall or fence as an edge, if play shows it matters.
 - **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
 
-**What the game playing itself found** (`python tools/autoplay.py`; the reports are in `reports/autoplay/`): the four found in the first runs are fixed in code. Next, run it again for longer (30 turns or more) once the card is quiet, and see whether bridges, carriages, names and stops on the way still go wrong, and what else turns up. Run the bench too (`python tools/bench.py --label stop-on-the-way`): the stop check now sends an arrival back as travel, and that's new feedback to the storyteller.
+**What the game playing itself found** (`python tools/autoplay.py --turns 30`; the reports are in `reports/autoplay/`): three 30-turn runs, and what they found is fixed in code. Next:
+- **A quest to towns and castles never got there:** the third run (a letter from a harbour town to a castle, by way of a market city) spent its 30 turns between a hamlet, a clearing and the woods. Try a longer run, or a quest that starts on the way into a town, to see the new places come up on their own.
+- **A torch on a hill** was designed as "not a thing", and a figure in a clearing as a creature (the kit's crate stood in): small, but watch for things the designer turns away.
+- **Visiting a person** now designs them (a still figure, an upright creature): look at one in play. People who talk and move are Stage 3.
+- **Saying what's at a place only by seeing it light up** ("a faint glow appears ... a lantern hung from a tree") is an arrival every time; it's fair, but a long run makes a new clearing every few turns. Watch for it.
 
-**3. Any kind of place** (a port, a city, a castle, a monastery): the designer's scene step says what a place the kit has no type for is made of, and the layout places it.
+**3. Any kind of place: what's left** (a castle is a fortress now, towns and cities get houses, water a place names is water; `tools/play_try.gd` has five such places)
+- **Look at them in play,** in the window: the castle, the harbour town, the monastery, the city square and the stilt village.
+- **Water you can see across:** a harbour is a jetty by a river, not the sea; a swamp's water is ponds on the ground. A place on a coast or a lake (the sea to one side, the shore along it) when play shows it matters.
+- **A place's own walls** (a walled town, a castle you arrive inside): the layout puts things round the road, not inside a wall.
+- **Many things a place names at once** (stalls of fruit and cloth, nets drying on the wall): at most 3 stand-ins a narration are designed.
 
 **4. Better designs**
-- **Parts of a whole designed as wholes:** the balloon's basket and sandbags were designed as vessels, the basket 10 m aloft on its own. Things the scene lists that hang on another (a basket under a balloon) could go on it, as a thing's parts do. A family's own parts doubled by the model's (a windmill's "sail" beside its sails) could be dropped.
+- **Parts of a whole designed as wholes:** the balloon's basket and sandbags were designed as vessels, the basket 10 m aloft on its own. Things the scene lists that hang on another (a basket under a balloon) could go on it, as a thing's parts do.
+- **A part placed far off its thing:** the live bell tower measured 18 m across for a 3 m tower (a part well away from it), so it takes that much room. A check on where parts are, as the proportions check is on their size.
 - **Look at round 7 in pictures** (`python tools/compose_try.py --round r7 --shots-only`, a window off screen): the three-headed dog, the windmill, the airship, the gallows and the graveyard, by eye. Also watch how often the new proportions check asks again (each retry costs a few seconds).
 - **Designs found by meaning** (`KitMeaning`): "a pavilion" should find the tent already designed. This needs a closeness threshold for word against word, measured on the live embedder, as `SURE` was for the kit. A guessed one would merge things that aren't alike.
 - **Checks made from the rig's verdicts** (`tests/data/made/`), scored against the eye, once there are verdicts (none yet).
@@ -29,7 +38,7 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - More families where the rig shows a kind keeps failing.
 - Things on the water at a place (a floating island on a lake).
 
-**5. A mood** ("creepy", "eerie", "cheerful") shown in the look: mist, the light, bare trees. **Recommendation:** words in code, as the sky's sights are, with no prompt change: mood words are few and plain.
+**5. A mood: what's left** (eerie, cheerful and bleak colour the light and the mist): look at them in the window, and bare trees in an eerie wood (the scenery's trees are the kit's, which have no bare ones).
 
 ## Golden rules
 - we want the player to be able to describe anything and it happens
@@ -51,7 +60,6 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - "...a stone bridge crossed beside a mill" reads as a journey. Leave it.
 - "As night approached" sometimes stays at dusk.
 - The hovercraft is sometimes a journey, failing the live places test. Give that test a narration that plainly arrives.
-- "A woodcutter's clearing": things put "near the clearing" (the place itself) are turned down. Let a relation name the place.
 - Matching by meaning looks up some words that aren't things ("ahead", "crossed", "take": the end of a phrase after "a"). Harmless (none comes near), but each costs a lookup. Leave it unless it shows.
 
 **Places (M4)**

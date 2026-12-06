@@ -51,10 +51,15 @@ func test_a_journey_that_stops_somewhere_is_reported() -> void:
 	assert_array(SpecRules.narration_problems("We stopped at a mill.", Prompts.EXAMPLE_SPEC)).is_empty()
 	# Stopping on the way isn't arriving (autoplay: "at the far end of the bridge" arrived at a river crossing).
 	for said in ["The carriage comes to a stop, its wheels screeching on the rough planks, at the far end of the bridge.",
-			"The bridge creaks once more as we reach its far end, the carriage wheels rumbling.", "We stopped at the top of the hill to look back."]:
+			"The bridge creaks once more as we reach its far end, the carriage wheels rumbling.", "We stopped at the top of the hill to look back.",
+		"We pause at the fork, the horse's ears pricked at the figure.",
+		"She's halted beside a massive ancient yew, its branches twisted and gnarled with age."]:
 		assert_array(SpecRules.narration_problems(said, journey)).override_failure_message(said).is_empty()
 		var arrival: Array = SpecRules.narration_problems(said, {"kind": "arrive"})
 		assert_int(arrival.size()).override_failure_message(said).is_equal(1)
 		assert_str(arrival[0]).contains("only stops on the way").contains("\"travel\"")
 	assert_str(SpecRules.stop_in("We came to a halt by the far end of the bridge.")["at"]).is_equal("the far end of the bridge")
 	assert_bool(SpecRules.stop_in("We pulled up at the bridge inn.")["on_the_way"]).is_false()
+	# Coming by somewhere is passing it, not stopping; pulling up by an inn is arriving.
+	assert_dict(SpecRules.stop_in("We came by the old mill and rode on.")).is_empty()
+	assert_bool(SpecRules.stop_in("We pulled up by the inn under the oak.")["on_the_way"]).is_false()

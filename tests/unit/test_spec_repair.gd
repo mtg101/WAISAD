@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
+const Layout = preload("res://scripts/layout/layout.gd")
 
 const INN := "As night approached the carriage pulled into an inn, just as the rain started to fall."
 
@@ -156,3 +157,55 @@ func test_the_travellers_own_ride_is_not_passed() -> void:
 		{"feature": "straight", "side": "either", "scenery": [], "passing": ["carriage"]}]}, "substitutions": []}
 	SpecRepair.repair("Our carriage rattles on as a carriage passes the other way.", passed, catalogue)
 	assert_array(passed["travel"]["segments"][0]["passing"]).contains_exactly(["carriage"])
+
+
+func test_things_put_by_the_place_itself_go_by_the_road() -> void:
+	# The bench's woodcutter's clearing: the hut "near the clearing", which isn't a feature.
+	var spec := _arrival([_feature("hut", "building_hut", "clearing"), _feature("fire", "campfire", "hut")])
+	spec["place"]["type"] = "forest_clearing"
+	spec["place"]["props"] = [{"asset": "barrel", "count": 1, "near": "forest_clearing"}]
+	var notes := SpecRepair.repair("Deep in the pines we came to a clearing with a woodcutter's hut.", spec, catalogue)
+	assert_str(spec["place"]["features"][0]["relations"][0]["target"]).is_equal("road")
+	assert_str(spec["place"]["features"][1]["relations"][0]["target"]).is_equal("hut")
+	assert_str(spec["place"]["props"][0]["near"]).is_equal("road")
+	assert_str(" ".join(PackedStringArray(notes))).contains("isn't one of the place's things")
+	# Autoplay: a hut by the "riverbank".
+	var hut := _arrival([_feature("hut", "building_hut", "riverbank")])
+	SpecRepair.repair("A small wooden hut built into the riverbank's slope.", hut, catalogue)
+	assert_str(hut["place"]["features"][0]["relations"][0]["target"]).is_equal("river")
+	assert_array(SpecRules.problems(spec)).is_empty()
+
+
+func test_kit_things_named_but_left_out_of_an_arrival_are_added() -> void:
+	# The harbour town: "fishing boats tied up along the quay" built no boats, even when told.
+	var said := "The road dropped to a little harbour town, fishing boats tied up along the quay and a cart by the wall."
+	var spec := _arrival([_feature("harbour", "jetty")])
+	var missing := ["boat", "cart"]
+	var notes := SpecRepair.add_named(said, spec, missing, catalogue)
+	var props: Array = spec["place"]["props"].filter(func(p): return p["asset"] != "lantern")
+	assert_array(props.map(func(p): return [p["asset"], p["count"], p["near"]])).is_equal([["rowing_boat", 3, "harbour"], ["cart", 1, "harbour"]])
+	assert_array(missing).is_empty()
+	assert_int(notes.size()).is_equal(2)
+	# Journeys are left alone.
+	var journey := {"kind": "travel", "travel": {"mode": "road", "segments": []}}
+	assert_array(SpecRepair.add_named(said, journey, ["boat"], catalogue)).is_empty()
+
+
+func test_a_town_or_city_has_houses() -> void:
+	# "A busy market square in the city" was a hamlet's green and a fountain.
+	var spec := _arrival([_feature("square", "ground_square"), _feature("fountain", "well", "square")])
+	var notes := SpecRepair.repair("We came into a busy market square in the city, stalls round a fountain.", spec, catalogue)
+	var cottages: Array = spec["place"]["features"].filter(func(f): return f["asset"] == "building_cottage")
+	assert_int(cottages.size()).is_equal(9)
+	assert_str(" ".join(PackedStringArray(notes))).contains("a city")
+	assert_array(SpecRules.problems(spec).filter(func(p): return str(p).contains("cottage"))).is_empty()
+	spec["place"]["props"] = []
+	var plan := Layout.plan(spec["place"], catalogue, 1)
+	assert_int(plan["placements"].filter(func(p): return str(p["id"]).begins_with("cottage_")).size()).override_failure_message(str(plan["problems"])).is_equal(9)
+	# A hamlet with its cottages is left alone, and so is a place that names none.
+	var hamlet := _arrival([_feature("inn", "building_inn"), _feature("chapel", "building_chapel"), _feature("cottage", "building_cottage")])
+	SpecRepair.repair("We reached a quiet village at dusk.", hamlet, catalogue)
+	assert_int(hamlet["place"]["features"].size()).is_equal(3)
+	var inn := _arrival([_feature("inn", "building_inn")])
+	SpecRepair.repair("We stopped at an inn.", inn, catalogue)
+	assert_int(inn["place"]["features"].size()).is_equal(1)

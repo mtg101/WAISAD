@@ -30,9 +30,14 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 ## Tries in all: the first, and one retry with the problems listed.
 const ATTEMPTS := 2
 ## Words that leave a place (staying()): matched at a word's start.
+## Words that put the traveller back on the road from a boat or a train (kept_way), as stemmed.
+const ROAD_WORDS := ["ashore", "land", "landed", "disembark", "disembarked", "walk", "walked", "ride", "rode", "horse", "carriage", "coach",
+	"cart", "wagon", "foot", "road", "lane", "track", "alight", "alighted"]
 const LEAVING := ["leave", "left", "behind", "ride on", "rode on", "riding on", "set off", "set out", "depart", "onward", "on along",
 	"on down", "on up", "on through", "on the road", "road again", "travel on", "drive on", "journey on", "carry on", "carried on",
-	"away", "out of", "go on", "went on", "move on", "moved on", "head off", "headed off"]
+	"away", "out of", "go on", "went on", "move on", "moved on", "head off", "headed off", "continue on", "continued on", "continue along",
+	"continued along", "press on", "pressed on", "continue down", "continued down", "continue up", "continued up",
+	"continue through", "continued through"]
 
 var backend: Node
 var catalogue: Dictionary
@@ -74,8 +79,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 	var chat := Prompts.messages(narration, state, catalogue)
 	var at_place: Dictionary = state.get("place", {})
 	_asked_with = schema_here if not at_place.is_empty() else schema
-	# What's already there isn't missing: where the traveller is, and the place's things.
-	var where := " ".join(PackedStringArray([str(state.get("where", ""))] + at_place.get("things", []).map(func(t): return str(t["id"]).replace("_", " "))))
+	var where := already_there(state)
 	var best := {}
 	var why := ""
 	for attempt in ATTEMPTS:
@@ -94,6 +98,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		stage.emit("checking", "")
 		var meanings := await _meanings(narration, str(reply.get("text", "")))
 		var judged := judge(narration, str(reply.get("text", "")), where, meanings)
+		judged["meanings"] = meanings
 		var stays := staying(narration, judged["spec"], at_place)
 		if stays != "":
 			judged["rule_problems"].append(stays)
@@ -122,9 +127,19 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 
 	if result["ok"]:
 		mend_visit(result["spec"], at_place, result["repairs"])
+		kept_way(narration, result["spec"], str(state.get("travel_mode", "")), result["repairs"])
+		var unbuilt: Array = result["missing"].duplicate()
+		result["repairs"].append_array(SpecRepair.add_named(narration, result["spec"], result["missing"], catalogue, result.get("meanings", {})))
+		# What's now built isn't a problem left (as with every repair, which come before the checks).
+		for word in unbuilt.filter(func(w): return not result["missing"].has(w)):
+			var about := RegEx.create_from_string("named an? %s[, ]" % word)
+			result["coverage_problems"] = result["coverage_problems"].filter(func(line): return about.search(str(line)) == null)
 		StandIns.add(result["spec"], result["substitutions"])
-		StandIns.swapped(result["spec"], catalogue, result["substitutions"], narration)
-		StandIns.narrowed(narration, result["spec"], catalogue, result["substitutions"])
+		# A word matched by meaning (a wharf: the jetty) isn't a swap.
+		var matched: Dictionary = result.get("meanings", {})
+		StandIns.swapped(result["spec"], catalogue, result["substitutions"], narration, matched)
+		StandIns.narrowed(narration, result["spec"], catalogue, result["substitutions"], matched)
+		StandIns.visit_swapped(result["spec"], catalogue, result["substitutions"], matched)
 	SubstitutionLog.write(result["substitutions"], narration, "%s (%s)" % [result["backend"], result["source"]])
 	RunLog.write("narration", {
 		"narration": narration,
@@ -150,15 +165,49 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 ## At a place, a narration that doesn't leave it isn't "travel": it goes to something there, or
 ## something new there (the model called the walk to a tollhouse "on the far bank" travel: M10
 ## bench). The problem it's told, to try again, or "".
+##
+## Nor is it an arrival, unless it stops at something that names a place ("we came to the town"):
+## autoplay walked up a clearing's path "until we come to a small wooden sign", and a sign lit up
+## where they stood, and each became a new clearing, built afresh.
 static func staying(narration: String, spec: Dictionary, place: Dictionary) -> String:
-	if place.is_empty() or str(spec.get("kind", "")) != "travel":
+	var kind := str(spec.get("kind", ""))
+	if place.is_empty() or not ["travel", "arrive"].has(kind):
 		return ""
 	var said := " " + narration.to_lower() + " "
 	for words in LEAVING:
 		if said.contains(" " + words):
 			return ""
+	if kind == "arrive":
+		var stop := SpecRules.stop_in(narration)
+		if not stop.is_empty() and SpecRules.names_place(str(stop["at"])):
+			return ""
 	return ("the traveller is at the %s and this doesn't leave it: going to something there, or something new there, " +
-		"is kind \"visit\" (new true if it isn't one of the place's things), not \"travel\"") % str(place.get("type", "place")).replace("_", " ")
+		"is kind \"visit\" (new true if it isn't one of the place's things), not \"%s\"") % [str(place.get("type", "place")).replace("_", " "), kind]
+
+
+## A journey goes on the way the traveller was going unless the narration names another: a boat,
+## a train or a ship (FallbackSpec.mode_named), or for the road, walking, riding or coming ashore
+## (ROAD_WORDS). Autoplay: "we leave the clearing, following the river's bend" on horseback went
+## by river.
+static func kept_way(narration: String, spec: Dictionary, was: String, repairs: Array) -> void:
+	var travel = spec.get("travel", null)
+	if str(spec.get("kind", "")) != "travel" or not travel is Dictionary or was == "" or str(travel.get("mode", "")) == was:
+		return
+	if FallbackSpec.mode_named(narration) != "":
+		return
+	var said := Coverage.words(narration)
+	if str(travel.get("mode", "")) == "road" and ROAD_WORDS.any(func(w): return said.has(w)):
+		return
+	repairs.append("still by %s: the narration names no other way (the model said %s)" % [was, travel.get("mode", "")])
+	travel["mode"] = was
+
+
+## What's already there, so it isn't missing: where the traveller is, and the place's things, by
+## their ids and their pieces (the clearing's "light", built as the lantern, is "the lantern":
+## autoplay).
+static func already_there(state: Dictionary) -> String:
+	var things: Array = state.get("place", {}).get("things", []).map(func(t): return "%s %s" % [str(t["id"]), str(t.get("asset", ""))])
+	return " ".join(PackedStringArray([str(state.get("where", ""))] + things.map(func(t): return t.replace("_", " "))))
 
 
 ## Whether a visit's place is new is plain from the place's things, so code says it, not the

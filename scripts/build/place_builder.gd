@@ -19,6 +19,9 @@ const WATER_SHADER := preload("res://shaders/water.gdshader")
 const CELL := 2.0
 const GRASS := {"forest_clearing": Color(0.3, 0.4, 0.2), "river_crossing": Color(0.36, 0.45, 0.24)}
 const GRASS_DEFAULT := Color(0.38, 0.46, 0.23)
+## Words that make a ground feature water: "black_water" or a "pond" laid out as a yard is built
+## as water (M11's stilt village had a brown yard for its swamp's water).
+const WATER_WORDS := ["water", "pond", "pool", "lake", "mere", "tarn", "loch", "lagoon", "marsh", "swamp", "bog", "fen", "puddle", "mire"]
 const MUD := Color(0.4, 0.35, 0.26)
 const DIRT := Color(0.47, 0.39, 0.28)
 
@@ -77,8 +80,10 @@ static func build_placement(placement: Dictionary, plan: Dictionary, catalogue: 
 	var design := MadeShapes.design_for(str(placement["id"])) if feature else {}
 	if placement.get("mount", "") == "post":
 		node = _lantern_post()
+	elif feature and str(entry.get("kind", "")) == "ground" and named_water(str(placement["id"])):
+		node = _pond(Footprint.of(entry, int(placement["variant"])))
 	elif not design.is_empty():
-		node = MadeShapes.build_design(design, Footprint.of(entry, int(placement["variant"])))
+		node = MadeShapes.build_design(design, MadeShapes.foot_for(design, Footprint.of(entry, int(placement["variant"]))))
 		RunLog.write("design_used", {"id": placement["id"], "instead_of": placement["asset"]})
 	elif made != "":
 		node = MadeShapes.build(made, Footprint.of(entry, int(placement["variant"])))
@@ -227,6 +232,32 @@ static func _water(terrain: Dictionary) -> MeshInstance3D:
 	material.shader = WATER_SHADER
 	water.material_override = material
 	return water
+
+
+## Whether an id names water (WATER_WORDS, by its words: "black_water", "duck_pond_2").
+static func named_water(id: String) -> bool:
+	return Array(id.to_lower().split("_", false)).any(func(w): return WATER_WORDS.has(w) or WATER_WORDS.has(w.trim_suffix("s")))
+
+
+## Still water over a ground footprint: an oval its size, the river's water, just above the ground.
+static func _pond(foot: Dictionary) -> Node3D:
+	var size: Array = foot.get("size", [6.0, 6.0])
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.5
+	disc.bottom_radius = 0.5
+	disc.height = 0.04
+	disc.radial_segments = 32
+	var water := MeshInstance3D.new()
+	water.name = "Pond"
+	water.mesh = disc
+	water.scale = Vector3(float(size[0]), 1.0, float(size[1]))
+	water.position = Vector3(0, 0.06, 0)
+	var material := ShaderMaterial.new()
+	material.shader = WATER_SHADER
+	water.material_override = material
+	var node := Node3D.new()
+	node.add_child(water)
+	return node
 
 
 ## A lantern on a post, for lanterns that aren't on a wall.

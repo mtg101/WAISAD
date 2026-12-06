@@ -90,9 +90,24 @@ func test_the_world_remembers_where_the_last_narration_left_the_traveller() -> v
 		"travel": {"mode": "road", "segments": [{"feature": "hill_crest", "side": "either", "scenery": ["hills"], "passing": []}]}, "substitutions": []})
 	assert_array(service.judge("After the bridge the road climbed.", reply)["missing"]).contains(["bridge"])
 	assert_array(service.judge("After the bridge the road climbed.", reply, next["where"])["missing"]).is_empty()
+	# A place's things count by their pieces too: the clearing's "light" is its lantern (autoplay).
+	var there := NarrationService.already_there({"where": "in a clearing", "place": {"things": [{"id": "light", "asset": "lantern"}]}})
+	assert_str(there).contains("light lantern").contains("in a clearing")
 
 
 func test_the_checks_read_what_was_meant_unless_it_is_a_rewrite() -> void:
 	assert_str(NarrationService.meant("We pass them in on the left.", {"meant": "We pass an inn on the left."})).is_equal("We pass an inn on the left.")
 	assert_str(NarrationService.meant("We pass them in on the left.", {"meant": "A dragon lands on the castle roof."})).is_equal("We pass them in on the left.")
 	assert_str(NarrationService.meant("We pass them in on the left.", {})).is_equal("We pass them in on the left.")
+
+
+func test_a_kit_thing_left_out_twice_is_added_and_not_a_problem_left() -> void:
+	# The bench's inn: the carriage that pulled in, left out of both replies, is added by the inn.
+	var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/canned/inn_at_nightfall.json"))["spec"]
+	spec["place"]["features"] = spec["place"]["features"].filter(func(f): return f["asset"] != "carriage")
+	FakeBackend.scripted = [JSON.stringify(spec), JSON.stringify(spec)]
+	var result: Dictionary = await service.narrate(INN, {"time_of_day": "dusk", "weather": "clear"})
+	assert_array(result["spec"]["place"]["props"].map(func(p): return p["asset"])).contains(["carriage"])
+	assert_array(result["missing"]).is_empty()
+	assert_array(result["coverage_problems"].filter(func(line): return str(line).contains("carriage"))).is_empty()
+	assert_str(" ".join(PackedStringArray(result["repairs"]))).contains("named but not built")

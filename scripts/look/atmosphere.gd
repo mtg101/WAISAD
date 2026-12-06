@@ -64,6 +64,13 @@ const WEATHER_LOOKS := {
 	"storm": {"gloom": 0.55, "overcast": 0.7, "cloud_cover": 1.0, "sun_dim": 0.2, "fog_add": 0.024, "fog_sky": 0.4, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 1.0, "lightning": 1.0},
 	"fog": {"gloom": 0.1, "overcast": 0.55, "cloud_cover": 0.75, "sun_dim": 0.45, "fog_add": 0.045, "fog_sky": 0.85, "mist": 0.12, "stars_seen": 0.0, "rain": 0.0, "wetness": 0.3, "wind": 0.1, "lightning": 0.0},
 }
+## Moods (sky_sights.gd's MOODS) as changes to the look: eerie is grey-green, dim and misty;
+## cheerful warm, bright and clear; bleak drained and grey. Multiplied in, so night stays night.
+const MOOD_LOOKS := {
+	"eerie": {"saturation": 0.6, "contrast": 1.1, "sun": 0.7, "fog": 2.2, "mist": 0.18, "tint": Color(0.82, 0.95, 0.88)},
+	"cheerful": {"saturation": 1.22, "contrast": 1.03, "sun": 1.15, "fog": 0.6, "mist": 0.0, "tint": Color(1.06, 1.0, 0.88)},
+	"bleak": {"saturation": 0.5, "contrast": 0.97, "sun": 0.75, "fog": 1.5, "mist": 0.05, "tint": Color(0.9, 0.93, 0.98)},
+}
 ## Lightning in a storm: a flash every so often (seconds, least and most), bright for a moment.
 const LIGHTNING_EVERY := [4.0, 12.0]
 const LIGHTNING_SECONDS := 0.35
@@ -175,7 +182,23 @@ static func settings(time: String, sky: String, seen: Array = []) -> Dictionary:
 	if seen.has("full_moon") and night:
 		out["stars"] = float(out["stars"]) * 0.7
 	out["cloud_color"] = (out["cloud_color"] as Color).lerp(Color(1.0, 0.5, 0.32), 0.6 * float(out["red_sky"]))
+	for mood in MOOD_LOOKS:
+		if seen.has(mood):
+			_moody(out, MOOD_LOOKS[mood])
 	return out
+
+
+## A mood on top of the time and weather: the colour graded toward its tint, the light and colour
+## scaled, and mist added.
+static func _moody(out: Dictionary, look: Dictionary) -> void:
+	out["saturation"] = float(out["saturation"]) * float(look["saturation"])
+	out["contrast"] = float(out["contrast"]) * float(look["contrast"])
+	out["sun_energy"] = float(out["sun_energy"]) * float(look["sun"])
+	out["fog_density"] = float(out["fog_density"]) * float(look["fog"])
+	out["mist"] = maxf(float(out["mist"]), float(look["mist"]))
+	out["gain"] = (out["gain"] as Color) * (look["tint"] as Color)
+	for key in ["fog_color", "sky_horizon", "cloud_shade", "ambient_color"]:
+		out[key] = (out[key] as Color).lerp(out[key] * (look["tint"] as Color), 0.7)
 
 
 ## Part way (t from 0 to 1) from one look to another: numbers and colours blend.

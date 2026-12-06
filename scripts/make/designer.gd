@@ -12,6 +12,7 @@ extends RefCounted
 
 const PartBuilder = preload("res://scripts/make/part_builder.gd")
 const Families = preload("res://scripts/make/families.gd")
+const RunLog = preload("res://scripts/util/run_log.gd")
 
 const SHAPES := ["box", "cylinder", "sphere", "cone", "wedge", "torus", "capsule", "arch", "prism", "gear"]
 const MATERIALS := ["wood", "stone", "brick", "iron", "brass", "gold", "canvas", "cloth", "thatch", "tile",
@@ -19,6 +20,18 @@ const MATERIALS := ["wood", "stone", "brick", "iron", "brass", "gold", "canvas",
 const GROUNDS := ["grass", "mud", "swamp", "sand", "snow", "ice", "stone", "dirt", "water"]
 const ARRANGEMENTS := ["one", "scattered", "row", "ring", "cluster", "grid", "along_the_road", "in_the_water", "in_the_air"]
 const ATTEMPTS := 2
+## Words that can only be one family (plain_family).
+const PLAIN_FAMILIES := {
+	"arch": ["gate", "gateway", "archway", "arch", "gallows", "lychgate"],
+	"tower": ["tower", "windmill", "lighthouse", "belfry", "steeple", "minaret", "turret", "obelisk"],
+	"tree": ["tree", "oak", "yew", "willow", "pine", "elm", "birch", "beech", "fir", "spruce", "cedar", "palm", "sycamore", "chestnut", "rowan"],
+	"vessel": ["boat", "ship", "barge", "ferry", "raft", "galleon", "airship", "canoe", "skiff", "rowboat", "dinghy", "punt", "longship"],
+	"vehicle": ["cart", "wagon", "waggon", "coach", "carriage", "sled", "sledge", "cab", "caravan", "chariot"],
+	"building": ["house", "hut", "cottage", "hall", "barn", "shed", "chapel", "church", "temple", "tent", "shop", "stable", "cabin", "hovel", "shack", "pavilion"],
+	"landform": ["rock", "crag", "boulder", "mound", "cairn", "outcrop"],
+	"fortress": ["castle", "fort", "fortress", "citadel", "stronghold", "stockade", "fortification", "bastion"],
+	"none": ["net", "fountain", "signpost", "headstone", "gravestone", "tombstone", "banner", "flag", "walkway", "gangway", "trough", "pillory", "stocks"],
+}
 ## Things in a scene the narration doesn't name, at most.
 const EXTRAS := 2
 
@@ -31,7 +44,7 @@ const GROUP := PartBuilder.GROUP
 const DEAD_WORDS := ["dead", "bare", "leafless", "withered", "blasted", "lifeless", "skeletal", "lightning-struck", "wintry"]
 ## The most kinds of thing in a group (each takes the storyteller a few seconds).
 const GROUP_KINDS := 3
-const FAMILY_RULES := """You help design things for a game world built from simple shapes. Given a thing, first write "sketch": a sentence or two on its shape (what its body is, what sticks out where, its colours). Then "usual_size_m": how big one usually is at its biggest, in metres (a sparrow 0.2, a sheep 1.3, a horse 2.4, a cart 3, a cottage 9, a church 25; for a group, how far across it is). Then "aloft_m": how high above the ground it hangs, if it flies or floats in the air (an airship moored above the road 12, a floating island 30); 0 for anything that stands on the ground or floats on water. Then pick the family it is closest to, whose shape code can build well: creature (any animal, person, monster or giant), vessel (any boat or ship, or an airship), building (any house, hall, hut, shop, tent or temple), tree (any tree or big plant), tower (any tower, windmill, lighthouse, chimney or column), arch (any arch, gate or doorway standing alone, or a frame of posts and a beam: a gallows), vehicle (any cart, wagon, coach or sled), landform (a rock, crag, hill or pile). Or none, if it is none of these (a chessboard, a machine, a statue's plinth, a headstone, a signpost): it is then made from parts alone. Or group, if the words name many separate things together, standing apart (a graveyard of headstones, an orchard of trees, a camp of tents, a market of stalls): each kind in it is then designed in turn. Or not_a_thing, if the words don't name something solid you could see standing there (a meal, a mood, a sound, a quality, a person's manner): then nothing is built."""
+const FAMILY_RULES := """You help design things for a game world built from simple shapes. Given a thing, first write "sketch": a sentence or two on its shape (what its body is, what sticks out where, its colours). Then "usual_size_m": how big one usually is at its biggest, in metres (a sparrow 0.2, a sheep 1.3, a horse 2.4, a cart 3, a cottage 9, a church 25; for a group, how far across it is). Then "aloft_m": how high above the ground it hangs, if it flies or floats in the air (an airship moored above the road 12, a floating island 30); 0 for anything that stands on the ground or floats on water. Then pick the family it is closest to, whose shape code can build well: creature (any animal, person, monster or giant), vessel (any boat or ship, or an airship), building (any house, hall, hut, shop, tent or temple), tree (any tree or big plant), tower (any tower, windmill, lighthouse, chimney or column), arch (any arch, gate or doorway standing alone, or a frame of posts and a beam: a gallows), vehicle (any cart, wagon, coach or sled), fortress (any castle, fort, citadel or walled stronghold: walls round a keep, with towers), landform (a rock, crag, hill or pile). Or none, if it is none of these (a chessboard, a machine, a statue's plinth, a headstone, a signpost): it is then made from parts alone. Or group, if the words name many separate things together, standing apart (a graveyard of headstones, an orchard of trees, a camp of tents, a market of stalls): each kind in it is then designed in turn. Or not_a_thing, if the words don't name something solid you could see standing there (a meal, a mood, a sound, a quality, a person's manner): then nothing is built."""
 
 const FAMILY_THING_RULES := """You design one thing for a game world. Code builds it as a %s from these numbers, which you choose to fit it (metres, counts, #rrggbb colours):
 %s
@@ -101,6 +114,11 @@ static func design_thing(backend: Node, kind: Dictionary, narration: String, sta
 	var sketch := str(chosen.get("sketch", "")) if chosen is Dictionary else ""
 	var usual := clampf(float(chosen.get("usual_size_m", 0.0)), 0.0, 500.0) if chosen is Dictionary else 0.0
 	var aloft := clampf(float(chosen.get("aloft_m", 0.0)), 0.0, 200.0) if chosen is Dictionary else 0.0
+	var plain := plain_family(name)
+	if plain != "" and family != plain and family != GROUP:
+		# A gate is an arch, whatever the model picked (autoplay: a gate designed as a building).
+		RunLog.write("family_plain", {"name": name, "picked": family, "family": plain})
+		family = plain
 	if family == NOT_A_THING and not nothing_ok:
 		# The scene step listed it, so it's a thing (live, headstones came back "not a thing").
 		family = "none"
@@ -202,6 +220,19 @@ static func design_group(backend: Node, kind: Dictionary, sketch: String, narrat
 		members.append({"name": what, "count": clampi(int(each.get("count", 1)), 1, PartBuilder.GROUP_MOST), "arrangement": str(each.get("arrangement", "scattered")),
 			"size_m": clampf(float(each.get("size_m", 1.0)), 0.2, 60.0), "design": one["design"]})
 	return {"design": {"family": GROUP, "sketch": sketch, "members": members}, "problems": problems, "seconds": snappedf(took, 0.1), "tries": tries}
+
+
+## The family a thing's last word plainly names ("" if none): a gate is an arch, a windmill a
+## tower. Kept to words that can't be anything else.
+static func plain_family(name: String) -> String:
+	var words := name.to_lower().strip_edges().split(" ", false)
+	if words.is_empty():
+		return ""
+	var last := str(words[-1])
+	for family in PLAIN_FAMILIES:
+		if (PLAIN_FAMILIES[family] as Array).has(last) or (PLAIN_FAMILIES[family] as Array).has(last.trim_suffix("s")):
+			return family
+	return ""
 
 
 ## The scene's things, those the narration names first, and at most EXTRAS it doesn't (the model

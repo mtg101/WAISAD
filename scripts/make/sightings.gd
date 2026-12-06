@@ -11,6 +11,7 @@ extends RefCounted
 ##   await Sightings.add(backend, catalogue, narration, spec["travel"]["segments"], design, at_the_place)
 
 const Coverage = preload("res://scripts/spec/coverage.gd")
+const StandIns = preload("res://scripts/spec/stand_ins.gd")
 const Workshop = preload("res://scripts/mesh/workshop.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
@@ -23,6 +24,8 @@ const MOST_DESIGNED := 3
 ## thing the storyteller says is in the air stands beside the road (it put grazing deer up there).
 const AIR_WORDS := ["overhead", "above", "aloft", "sky", "flew", "fly", "flies", "flying", "flight", "wheel", "soar", "circl", "hover", "glid",
 	"flock", "bird", "wing", "swoop", "air"]
+## Plants the scenery has (its woods, meadows and hedges): not designed when seen.
+const PLANTS := ["oak", "pine", "fir", "spruce", "bush", "shrub", "hedge", "flower", "fern", "grass", "reed"]
 ## The land, not things on it, however the storyteller lists them.
 const LAND := ["stream", "brook", "creek", "river", "pond", "lake", "sea", "hill", "ridge", "valley", "wood", "woods", "tree", "field",
 	"meadow", "moor", "road", "lane", "track", "path", "sky", "cloud", "mist", "fog", "rain", "sun", "moon", "star", "bridge"]
@@ -78,7 +81,7 @@ static func find(backend: Node, narration: String, segments: Array) -> Array:
 		if not each is Dictionary or not _in(str(each.get("name", "")), said):
 			continue
 		var words := Workshop.worth(str(each.get("name", "")))
-		if words == "" or named.has(words) or named.has(Coverage.words(words)[-1]) or Coverage.words(words).any(func(w): return LAND.has(w)):
+		if words == "" or named.has(words) or named.has(Coverage.words(words)[-1]) or Coverage.words(words).any(func(w): return LAND.has(w)) or Coverage.setting(words) or _plant_or_part(words, narration):
 			continue
 		named.append(words)
 		var where := str(each.get("where", "")) if str(each.get("where", "")) in WHERE else "beside_the_road"
@@ -113,6 +116,13 @@ static func kit_piece(words: String, catalogue: Dictionary) -> String:
 ## Finds what's seen and puts it in the segments: kit pieces in "passing", the rest designed
 ## (design: a Callable(words, size_m) -> float, the size to build it at, 0 if there's no design for
 ## it) in "made".
+## A kit plant (an oak, pines: the scenery's woods have them) or a thing named only as part of
+## another ("a figure ... its eyes glowing": autoplay designed the eye as a creature).
+static func _plant_or_part(words: String, narration: String) -> bool:
+	var said := Coverage.words(words)
+	return (not said.is_empty() and PLANTS.has(said[-1])) or StandIns.part_of_something(narration, words)
+
+
 ## Things the place arrived at has (skip: their words) stay there, not on the way. Returns the things seen.
 static func add(backend: Node, catalogue: Dictionary, narration: String, segments: Array, design: Callable, skip: Array = []) -> Array:
 	if segments.is_empty():

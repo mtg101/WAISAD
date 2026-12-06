@@ -24,12 +24,18 @@ extends RefCounted
 ## Returns what it did, as notes for the log ([] if nothing).
 
 const Coverage = preload("res://scripts/spec/coverage.gd")
+const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const FallbackSpec = preload("res://scripts/narration/fallback_spec.gd")
 
 ## Words that say something about the time of day, or the weather (matched by their stems).
 const TIME_SAID := ["night", "midnight", "dark", "darkness", "nightfall", "dusk", "evening", "sunset", "sundown",
 	"twilight", "gloaming", "morning", "noon", "midday", "day", "daybreak", "dawn", "afternoon", "sunrise", "sun",
 	"light", "moon", "moonlight", "star", "late", "later", "early", "hour", "tonight"]
+## Other words for the river and the road as a relation's target (_place_targets).
+const RIVER_NAMES := ["riverbank", "river_bank", "bank", "riverside", "stream", "brook", "creek", "shore", "waterside", "waters", "ford"]
+const ROAD_NAMES := ["lane", "track", "roadside", "wayside", "street", "main_street", "highway", "trail"]
+## How many buildings a village, a town and a city have at least (_settlement).
+const SETTLEMENT := {"village": 3, "town": 6, "city": 9}
 const FOG_SAID := ["fog", "foggy", "mist", "misty", "haze", "hazy", "murk"]
 const WEATHER_SAID := ["rain", "raining", "rained", "storm", "drizzle", "shower", "downpour", "fog", "mist", "misty",
 	"foggy", "haze", "clear", "cleared", "sunny", "sunshine", "sun", "cloud", "cloudy", "snow", "wet", "dry",
@@ -48,6 +54,8 @@ static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, w
 	if str(spec.get("kind", "")) != "arrive" or not (place is Dictionary) or not (place.get("features", null) is Array):
 		return notes
 	var features: Array = place["features"]
+	notes.append_array(_place_targets(place))
+	notes.append_array(_settlement(narration, place))
 	var removed := {}
 	for feature in features.duplicate():
 		var id := str(feature.get("id", ""))
@@ -75,6 +83,83 @@ static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, w
 				feature["implied"] = true
 				notes.append("marked '%s' as the implied feature (nothing in the narration names it)" % feature.get("id", ""))
 				break
+	return notes
+
+
+## The kit's things an arrival names that the storyteller left out, even when told (`missing`:
+## Coverage's), added as props by the first feature, a few if the word's plural ("fishing boats
+## tied up along the quay" built no boats, twice: M11's harbour town). Kinds that are the ground,
+## and the traveller's own ride, aren't added. Returns notes.
+static func add_named(narration: String, spec: Dictionary, missing: Array, catalogue: Dictionary, meanings: Dictionary = {}) -> Array:
+	var place = spec.get("place", null)
+	if str(spec.get("kind", "")) != "arrive" or not place is Dictionary or (place.get("features", []) as Array).is_empty() or missing.is_empty():
+		return []
+	var kinds := {}
+	for asset in catalogue.get("assets", []):
+		kinds[asset["id"]] = str(asset.get("kind", ""))
+	var near := str(place["features"][0].get("id", ""))
+	var lower := narration.to_lower()
+	var notes := []
+	for mention in Coverage.mentioned(narration, catalogue, meanings):
+		var word := str(mention["word"])
+		var assets: Array = (mention["assets"] as Array).filter(func(a): return kinds.get(a, "") != "ground")
+		if not missing.has(word) or assets.is_empty():
+			continue
+		var many := RegEx.create_from_string("\\b%s(?:e?s)\\b" % word).search(lower) != null
+		place.get_or_add("props", []).append({"asset": assets[0], "count": 3 if many else 1, "near": near})
+		missing.erase(word)
+		notes.append("added %s %s by '%s': named but not built" % [3 if many else 1, assets[0], near])
+	return notes
+
+
+## An arrival at a village, town or city that has fewer buildings than one would (`SETTLEMENT`)
+## gets cottages facing the road up to that many: "a busy market square in the city" was a hamlet
+## with a fountain and stalls, trees all round (M11's places). Returns notes.
+static func _settlement(narration: String, place: Dictionary) -> Array:
+	var said := Coverage.words(narration)
+	var want := 0
+	for word in SETTLEMENT:
+		if said.has(word):
+			want = maxi(want, int(SETTLEMENT[word]))
+	var features: Array = place.get("features", [])
+	var have := features.filter(func(f): return str(f.get("asset", "")).begins_with("building_")).size()
+	if want <= have:
+		return []
+	var road_side := ["faces", "near"]
+	for i in want - have:
+		features.append({"id": "cottage_%d" % (i + 1), "asset": "building_cottage", "implied": false, "relations": [{"rel": road_side[i % 2], "target": "road"}]})
+	return ["added %d cottages: a %s has more than %d buildings" % [want - have, said.filter(func(w): return SETTLEMENT.has(w))[0], have]]
+
+
+## Things put by the place itself ("near the clearing" in a forest clearing), which isn't one of
+## its features, are put by the road, which runs through its middle (the rules turned it down and
+## a retry rarely mended it: the bench's woodcutter's clearing, 0 to 2 of 3).
+static func _place_targets(place: Dictionary) -> Array:
+	var ids := {}
+	for feature in place.get("features", []):
+		ids[str(feature.get("id", ""))] = true
+	var type := str(place.get("type", ""))
+	var names := ["place", "village", "town", "glade", type] + Array(type.split("_", false))
+	# The place itself, or another word for the river or the road ("riverbank": autoplay), isn't a feature.
+	var meant := func(target: String) -> String:
+		var lower := target.to_lower()
+		if ids.has(target) or SpecSchema.LANDMARKS.has(lower):
+			return ""
+		if names.has(lower) or ROAD_NAMES.has(lower):
+			return "road"
+		return "river" if RIVER_NAMES.has(lower) else ""
+	var notes := []
+	for feature in place.get("features", []):
+		for relation in feature.get("relations", []):
+			var to: String = meant.call(str(relation.get("target", "")))
+			if to != "":
+				notes.append("'%s' was by '%s', which isn't one of the place's things: by the %s" % [feature.get("id", ""), relation["target"], to])
+				relation["target"] = to
+	for prop in place.get("props", []):
+		var to: String = meant.call(str(prop.get("near", "")))
+		if to != "":
+			notes.append("a %s was near '%s', which isn't one of the place's things: by the %s" % [prop.get("asset", "prop"), prop["near"], to])
+			prop["near"] = to
 	return notes
 
 

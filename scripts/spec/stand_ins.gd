@@ -38,6 +38,14 @@ const LIKE_WORDS := ["stone", "wood", "wooden", "timber", "brick", "iron", "oak"
 ## "(was) shaped like a giant teapot" after a thing: what it's shaped like (_shaped_like()).
 const SHAPED_LIKE := ("^(?:(?:is|was|that|which|all) )*(?:shaped like|built like|made like|in the shape of|like) "
 	+ "(?:an? |the )?(?:(?:giant|huge|great|big|little|small|enormous|old) )?([a-z]+)")
+## "(was) made entirely of glass", "of bones" after a thing: what it's made of (_made_of()); and
+## "on stilts".
+const MADE_OF := ("^(?:(?:is|was|that|which|all|entirely|wholly|completely) )*(?:made|built|carved|cut|fashioned|woven|formed) "
+	+ "(?:(?:entirely|wholly|completely|all) )?(?:of|from|out of) (?:solid |pure |old )?([a-z]+)")
+## Stuff a thing can be "of" without "made" ("a tower of glass", "a hut of bones").
+const STUFF := ["glass", "ice", "bone", "gold", "silver", "crystal", "gingerbread", "candy", "sugar", "cheese", "straw", "mud", "clay",
+	"sand", "snow", "paper", "bronze", "brass", "marble", "obsidian", "jade", "ivory", "coral", "shell", "feather", "skull", "copper", "steel", "chocolate"]
+const ON_STILTS := "^(?:(?:raised|set|built|standing|perched) )?(?:up )?(?:on|upon) stilts"
 ## The most stand-ins one narration adds (as many as get shapes: Workshop.MOST_A_NARRATION).
 const MOST := 3
 
@@ -82,30 +90,60 @@ static func add(spec: Dictionary, substitutions: Array) -> Array:
 ## Turns each feature of a place whose words aren't its piece's (a "gallows" built as a rock, a
 ## "dragon" as a campfire) into a stand-in of its size, adding a substitution for it ("how":
 ## "swapped", with what it "was"), so it's designed. Ground, plants and things already stood in
-## for are left; at most MOST stand-ins in all. Returns the features changed.
-static func swapped(spec: Dictionary, catalogue: Dictionary, substitutions: Array, narration := "") -> Array:
+## for are left; at most MOST stand-ins in all; words matched by meaning (`meanings`: a wharf, the
+## jetty) count as the kit's. Returns the features changed.
+static func swapped(spec: Dictionary, catalogue: Dictionary, substitutions: Array, narration := "", meanings: Dictionary = {}) -> Array:
 	var place = spec.get("place", null)
 	if not (place is Dictionary):
 		return []
-	var index := Coverage.word_index(catalogue)
+	var index := Coverage.word_index(catalogue, meanings)
 	var kinds := {}
 	for asset in catalogue.get("assets", []):
 		kinds[asset["id"]] = str(asset.get("kind", ""))
 	var stood := substitutions.filter(func(sub): return sub.get("stand_in", false)).size()
+	# Things already stood in for, by their words (a fountain the storyteller built as the well, the
+	# structures' stand-in, isn't one: M11's market square).
+	var standing := substitutions.filter(func(sub): return sub.get("stand_in", false)).map(func(sub): return Workshop.worth(str(sub.get("asked", ""))))
 	var changed := []
 	for feature in place.get("features", []):
 		var was := str(feature.get("asset", ""))
-		if stood >= MOST or STAND_IN.values().has(was) or kinds.get(was, "") == "ground" or _plant(was):
+		if stood >= MOST or kinds.get(was, "") == "ground" or _plant(was):
 			continue
 		var words := Workshop.worth(str(feature.get("id", "")).replace("_", " ").rstrip("0123456789 "))
-		if words == "" or Coverage.words(words).any(func(w): return index.get(w, []).has(was)) or part_of_something(narration, words):
+		var kit_word := Coverage.words(words).any(func(w): return index.has(w))
+		var its_own := Coverage.words(words).any(func(w): return index.get(w, []).has(was))
+		var left := words == "" or standing.has(words) or (STAND_IN.values().has(was) and kit_word) or its_own
+		if left or Coverage.setting(words) or part_of_something(narration, words):
 			continue
 		feature["asset"] = STAND_IN[size_of(words)]
+		# What was spotted as stood in for by the kit's piece is now designed instead.
+		for sub in substitutions.duplicate():
+			if str(sub.get("used", "")) == was and Coverage.words(str(sub.get("asked", ""))) == Coverage.words(words):
+				substitutions.erase(sub)
 		substitutions.append({"asked": words, "used": feature["asset"], "how": "swapped", "was": was, "stand_in": true})
 		stood += 1
 		changed.append(feature)
 		RunLog.write("stand_in", {"id": feature["id"], "asset": feature["asset"], "was": was})
 	return changed
+
+
+## A visit to something new built as a kit piece its words aren't (autoplay: "the woman" as the
+## shrine, "the figure" as a hut, since the kit has no people) becomes a stand-in, so it's
+## designed (a person as an upright creature), as a place's quietly swapped feature is. Words
+## matched by meaning count as the piece's. Returns whether it changed.
+static func visit_swapped(spec: Dictionary, catalogue: Dictionary, substitutions: Array, meanings: Dictionary = {}) -> bool:
+	var to = spec.get("to", null)
+	if str(spec.get("kind", "")) != "visit" or not to is Dictionary or not bool(to.get("new", false)):
+		return false
+	var was := str(to.get("asset", ""))
+	var words := Workshop.design_words(str(to.get("id", "")).replace("_", " ").rstrip("0123456789 "))
+	var index := Coverage.word_index(catalogue, meanings)
+	if words == "" or _plant(was) or Coverage.setting(words) or Coverage.words(words).any(func(w): return index.get(w, []).has(was)):
+		return false
+	to["asset"] = STAND_IN[size_of(words)]
+	substitutions.append({"asked": words, "used": to["asset"], "how": "swapped", "was": was, "stand_in": true})
+	RunLog.write("stand_in", {"id": to.get("id", ""), "asset": to["asset"], "was": was})
+	return true
 
 
 ## Turns each feature the storyteller named for only part of what was said into a stand-in, so
@@ -115,21 +153,22 @@ static func swapped(spec: Dictionary, catalogue: Dictionary, substitutions: Arra
 ## that word for it: "watermill"), or a word just before it that says what it is, not what it's
 ## like (LIKE_WORDS, the kit's words, the scene's). At most MOST stand-ins in all. Returns the
 ## features changed.
-static func narrowed(narration: String, spec: Dictionary, catalogue: Dictionary, substitutions: Array) -> Array:
+static func narrowed(narration: String, spec: Dictionary, catalogue: Dictionary, substitutions: Array, meanings: Dictionary = {}) -> Array:
 	var place = spec.get("place", null)
 	if not (place is Dictionary):
 		return []
-	var index := Coverage.word_index(catalogue)
+	var index := Coverage.word_index(catalogue, meanings)
 	var kinds := {}
 	for asset in catalogue.get("assets", []):
 		kinds[asset["id"]] = str(asset.get("kind", ""))
 	var tokens := Array(RegEx.create_from_string("[a-z]+|[^a-z\\s]").search_all(narration.to_lower())).map(func(m): return str(m.get_string()))
 	var stood := substitutions.filter(func(sub): return sub.get("stand_in", false)).size()
+	var standing := substitutions.filter(func(sub): return sub.get("stand_in", false)).map(func(sub): return Workshop.worth(str(sub.get("asked", ""))))
 	var changed := []
 	for feature in place.get("features", []):
 		var was := str(feature.get("asset", ""))
 		var head := Workshop.worth(str(feature.get("id", "")).replace("_", " ").rstrip("0123456789 "))
-		if stood >= MOST or head == "" or STAND_IN.values().has(was) or kinds.get(was, "") == "ground" or _plant(was):
+		if stood >= MOST or head == "" or standing.has(head) or kinds.get(was, "") == "ground" or _plant(was):
 			continue
 		head = head.get_slice(" ", head.get_slice_count(" ") - 1)
 		var said := _said_as(tokens, head, index.keys() + Coverage.name_only(narration))
@@ -191,6 +230,10 @@ static func _said_as(tokens: Array, head: String, known: Array) -> String:
 		var like := _shaped_like(tokens.slice(i + 1, i + 9))
 		if like != "" and not known.has(like):
 			return like + " " + head
+		# "huts on stilts", "a cottage made of gingerbread", "a tower of glass": stilt huts, a gingerbread cottage.
+		var made := _made_of(tokens.slice(i + 1, i + 9))
+		if made != "":
+			return made + " " + head
 		var before := []
 		for k in range(i - 1, maxi(-1, i - 4), -1):
 			var t: String = tokens[k]
@@ -209,6 +252,24 @@ static func _shaped_like(after: Array) -> String:
 	var text := " ".join(PackedStringArray(after))
 	var found := RegEx.create_from_string(SHAPED_LIKE).search(text)
 	return Coverage.stem(found.get_string(1)) if found != null and not LIKE_WORDS.has(found.get_string(1)) else ""
+
+
+## What a thing's said to be made of, or stand on, from the words after it ("made entirely of
+## glass": "glass"; "of bones": "bone"; "on stilts": "stilt"), unless it's what the kit's are
+## (LIKE_WORDS: stone, wood); "" if nothing.
+static func _made_of(after: Array) -> String:
+	var text := " ".join(PackedStringArray(after))
+	if RegEx.create_from_string(ON_STILTS).search(text) != null:
+		return "stilt"
+	var found := RegEx.create_from_string(MADE_OF).search(text)
+	if found == null:
+		found = RegEx.create_from_string("^(?:(?:all|entirely) )?of (?:solid |pure )?([a-z]+)").search(text)
+		if found == null or not STUFF.has(Coverage.stem(found.get_string(1))):
+			return ""
+	var stuff := Coverage.stem(found.get_string(1))
+	if Coverage.PHRASE_ENDS.has(stuff) or ["the", "his", "her", "its", "their", "our", "my", "this", "that", "some", "good", "many"].has(stuff):
+		return ""
+	return "" if LIKE_WORDS.has(found.get_string(1)) or LIKE_WORDS.has(stuff) or Coverage.NOT_THINGS.has(stuff) or stuff.length() < 3 else stuff
 
 
 ## Whether a word before a thing says what it's like rather than what it is.

@@ -108,11 +108,69 @@ func test_a_stood_in_thing_is_designed_once_and_built_from_its_design() -> void:
 	var tower: Node3D = place.find_child("ruined_tower", false, false)
 	assert_bool(tower.has_meta("made_shape")).is_true()
 	var chosen: Dictionary = plan["placements"].filter(func(p): return p["id"] == "ruined_tower")[0]
-	var foot := Footprint.of(Catalogue.find(Catalogue.load_from(), str(chosen["asset"])), int(chosen["variant"]))
+	# Built in its own footprint, measured when it was designed.
+	var design: Dictionary = world.data["designs"]["ruined tower"]
+	assert_array(design["foot_m"]).has_size(3)
+	var foot := MadeShapes.foot_for(design, Footprint.of(Catalogue.find(Catalogue.load_from(), str(chosen["asset"])), int(chosen["variant"])))
 	var box := Footprint.bounds(tower)
 	assert_float(box.size.x).is_less_equal(float(foot["size"][0]) + 0.01)
 	assert_float(box.size.z).is_less_equal(float(foot["size"][1]) + 0.01)
 	assert_float(box.size.y).is_greater(1.0)
+
+
+func test_a_new_thing_visited_is_designed_people_too() -> void:
+	# Autoplay: visiting "the woman" added the shrine, "the figure" a hut: the kit has no people.
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	var subs := []
+	var visit := {"kind": "visit", "to": {"id": "woman", "new": true, "asset": "shrine", "relations": []}}
+	assert_bool(StandIns.visit_swapped(visit, Catalogue.load_from(), subs)).is_true()
+	assert_str(visit["to"]["asset"]).is_equal("crate")
+	assert_array(subs.map(func(s): return s["asked"])).is_equal(["woman"])
+	var world := Kept.new()
+	assert_int(await StandInDesigns.make(backend, world, subs, "A woman with silver hair beckons us closer.")).is_equal(1)
+	assert_bool(MadeShapes.design_for("woman").is_empty()).is_false()
+	# The kit's own (a hut visited is a hut), and somewhere already there, are left.
+	var hut := {"kind": "visit", "to": {"id": "hut", "new": true, "asset": "building_hut", "relations": []}}
+	assert_bool(StandIns.visit_swapped(hut, Catalogue.load_from(), [])).is_false()
+	var there := {"kind": "visit", "to": {"id": "figure", "new": false, "asset": "shrine", "relations": []}}
+	assert_bool(StandIns.visit_swapped(there, Catalogue.load_from(), [])).is_false()
+
+
+func test_a_design_loses_parts_that_are_the_places_other_things() -> void:
+	# Live: the monastery came with its bell tower, cloister and garden as parts, each a feature too.
+	var monastery := {"family": "building", "params": {"width": 10.0, "depth": 8.0}, "usual_size_m": 20.0,
+		"parts": [{"name": "bell tower", "shape": "cylinder", "on": "walls", "size": [2, 12, 2]}, {"name": "cloister", "shape": "box", "on": "walls", "size": [12, 1, 12]},
+			{"name": "arched door", "shape": "box", "on": "walls", "size": [0.2, 2, 1]}]}
+	monastery["foot_m"] = [0.0, 0.0, 0.0]
+	MadeShapes.designs = {"monastery": monastery}
+	var place := {"features": [{"id": "monastery"}, {"id": "bell_tower"}, {"id": "cloister"}]}
+	StandInDesigns._not_others(place)
+	assert_array(monastery["parts"].map(func(p): return p["name"])).is_equal(["arched door"])
+	assert_float(monastery["foot_m"].max()).is_equal_approx(20.0, 0.05)
+
+
+func test_a_designed_thing_takes_its_own_room_in_a_place() -> void:
+	# A castle stood in for by a hut was laid out and built hut-sized (5.5 m).
+	var castle := {"family": "building", "params": {"width": 30.0, "depth": 24.0, "storeys": 3}, "usual_size_m": 40.0}
+	castle["foot_m"] = MadeShapes.measure_design(castle, 40.0)
+	assert_float(maxf(castle["foot_m"][0], castle["foot_m"][1])).is_equal_approx(40.0, 0.5)
+	MadeShapes.designs = {"castle": castle}
+	var place := {"type": "hamlet", "features": [{"id": "castle", "asset": "building_hut", "implied": false, "relations": [{"rel": "near", "target": "road"}]},
+		{"id": "well", "asset": "well", "implied": true, "relations": [{"rel": "near", "target": "castle"}]}], "props": []}
+	var plan := Layout.plan(place, Catalogue.load_from(), 1)
+	assert_array(plan["placements"].map(func(p): return p["id"])).contains(["castle", "well"])
+	var built: Node3D = auto_free(PlaceBuilder.build(plan, Catalogue.load_from()))
+	var box := Footprint.bounds(built.find_child("castle", false, false))
+	assert_float(maxf(box.size.x, box.size.z)).is_greater(MadeShapes.WIDEST - 1.0)
+	assert_float(maxf(box.size.x, box.size.z)).is_less_equal(MadeShapes.WIDEST + 0.05)
+	# Designs from before foot_m keep the stand-in's room.
+	assert_array(MadeShapes.foot_for({"family": "building"}, {"size": [5.0, 5.0], "height": 6.0})["size"]).is_equal([5.0, 5.0])
+	# Giant, huge and little, said just before it.
+	assert_float(StandInDesigns._said_size("A giant tortoise dozed on the bank", "tortoise")).is_equal(4.0)
+	assert_float(StandInDesigns._said_size("a huge old oak", "oak")).is_equal(2.0)
+	assert_float(StandInDesigns._said_size("a little chapel, and a giant beside it", "chapel")).is_equal(0.67)
+	assert_float(StandInDesigns._said_size("A tortoise dozed by a giant", "tortoise")).is_equal(1.0)
 
 
 func test_things_quietly_built_as_something_else_are_stood_in_for() -> void:
@@ -127,6 +185,19 @@ func test_things_quietly_built_as_something_else_are_stood_in_for() -> void:
 	assert_array(subs.map(func(s): return [s["asked"], s["was"], s["stand_in"]])).is_equal([["gallows", "rock", true], ["sleeping dragon", "campfire", true], ["windmill", "building_mill", true]])
 	# At most three stand-ins: the tortoise waits.
 	assert_str(spec["place"]["features"][8]["asset"]).is_equal("rock")
+	# A fountain built as the well (the structures' stand-in) is designed; a cottage built as the hut is the kit's mismatch, not a swap.
+	var square := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("fountain", "well"), feature.call("cottage", "building_hut")]}}
+	assert_array(StandIns.swapped(square, Catalogue.load_from(), []).map(func(f): return f["id"])).is_equal(["fountain"])
+	# The setting isn't a thing to design (autoplay: a feature "river" built as the bridge became a lump).
+	var river := {"kind": "arrive", "place": {"type": "forest_clearing", "features": [feature.call("river", "bridge_wooden"), feature.call("stream", "jetty")]}}
+	assert_array(StandIns.swapped(river, Catalogue.load_from(), [])).is_empty()
+	# A word matched by meaning is the kit's (bench: the wharf as the jetty was swapped for a crate);
+	# a swap replaces the substitution spotted before it (the tents a market stall stood for).
+	var wharf := {"kind": "arrive", "place": {"type": "river_crossing", "features": [feature.call("wharf", "jetty"), feature.call("tents", "market_stall")]}}
+	var spotted := [{"asked": "tent", "used": "market_stall", "how": "detected"}]
+	StandIns.swapped(wharf, Catalogue.load_from(), spotted, "", {"wharf": {"asset": "jetty", "closeness": 0.6, "sure": true}})
+	assert_str(wharf["place"]["features"][0]["asset"]).is_equal("jetty")
+	assert_array(spotted.map(func(s): return [s["asked"], s["how"]])).is_equal([["tent", "swapped"]])
 
 
 func test_a_feature_named_for_part_of_what_was_said_is_stood_in_for() -> void:
@@ -157,6 +228,27 @@ func test_a_feature_named_for_part_of_what_was_said_is_stood_in_for() -> void:
 	# A watermill is the kit's mill.
 	var water := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("mill", "building_mill")]}}
 	assert_array(StandIns.narrowed("We came to a watermill by the ford.", water, Catalogue.load_from(), [])).is_empty()
+
+
+func test_a_kit_thing_said_to_be_made_of_something_else_is_designed_as_said() -> void:
+	# The stilt village: "huts on stilts" were the kit's hut on the ground.
+	var feature := func(id: String, asset: String) -> Dictionary: return {"id": id, "asset": asset, "implied": false, "relations": []}
+	var cases := {
+		"In the swamp we found a village of huts on stilts.": ["huts", "building_hut", "stilt hut"],
+		"A cottage made entirely of gingerbread stood in the glade.": ["cottage", "building_cottage", "gingerbread cottage"],
+		"We passed a chapel of glass on the hill.": ["chapel", "building_chapel", "glass chapel"],
+	}
+	for said in cases:
+		var spec := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call(cases[said][0], cases[said][1])]}}
+		var subs := []
+		StandIns.narrowed(said, spec, Catalogue.load_from(), subs)
+		assert_array(subs.map(func(s): return s["asked"])).override_failure_message(said).is_equal([cases[said][2]])
+	# What the kit's are made of, a bare "of" that isn't stuff, and plain huts stay the kit's.
+	for said in ["A cottage made of stone.", "The cottage of the miller.", "An inn of good repute.", "A hut by the water.", "The woodcutter's hut."]:
+		var spec := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("cottage", "building_cottage"), feature.call("inn", "building_inn"), feature.call("hut", "building_hut")]}}
+		var subs := []
+		StandIns.narrowed(said, spec, Catalogue.load_from(), subs)
+		assert_array(subs).override_failure_message(said).is_empty()
 
 
 func test_words_that_name_nothing_solid_lose_their_stand_in_and_are_not_asked_again() -> void:

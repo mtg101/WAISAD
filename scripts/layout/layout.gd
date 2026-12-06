@@ -28,6 +28,7 @@ const Footprint = preload("res://scripts/layout/footprint.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const Builder = preload("res://scripts/build/builder.gd")
 const SeededRng = preload("res://scripts/util/seeded_rng.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 
 ## Candidate spots tried for each feature.
 const TRIES := 72
@@ -146,7 +147,7 @@ static func _as_meant(state: Dictionary, item: Dictionary, relation: Dictionary)
 ## A new thing to place: its catalogue entry, a variant picked by the seed, and its footprint.
 static func _item(state: Dictionary, id: String, entry: Dictionary, rng: RandomNumberGenerator, from: String) -> Dictionary:
 	var variant := rng.randi_range(0, Builder.variants(entry) - 1)
-	var foot: Dictionary = state["measure"].call(entry, variant)
+	var foot := _foot(state, id, entry, variant, from)
 	var kind := str(entry.get("kind", "prop"))
 	var layer := "solid"
 	if kind == "ground":
@@ -162,6 +163,13 @@ static func _item(state: Dictionary, id: String, entry: Dictionary, rng: RandomN
 	if foot.get("chimney", false):
 		item["chimney"] = true
 	return item
+
+
+## A thing's footprint: its piece's, or a designed feature's own (a castle stood in for by a hut
+## takes a castle's room: MadeShapes.foot_for).
+static func _foot(state: Dictionary, id: String, entry: Dictionary, variant: int, from: String) -> Dictionary:
+	var foot: Dictionary = state["measure"].call(entry, variant)
+	return MadeShapes.foot_for(MadeShapes.design_for(id), foot) if from == "feature" else foot
 
 
 ## Tries candidate spots and keeps the best that fits. False if none did.
@@ -868,7 +876,7 @@ static func add_to(laid_out: Dictionary, feature: Dictionary, catalogue: Diction
 			continue
 		var item := _item(state, str(placement["id"]), entry, SeededRng.make(0, "unused"), str(placement["from"]))
 		item["variant"] = int(placement.get("variant", 0))
-		var foot: Dictionary = measure.call(entry, item["variant"])
+		var foot := _foot(state, str(placement["id"]), entry, item["variant"], str(placement["from"]))
 		item["size"] = foot["size"]
 		item["centre"] = foot.get("centre", [0.0, 0.0])
 		_pin(state, item, placement)

@@ -45,13 +45,19 @@ const PHRASE_ENDS := ["and", "or", "but", "at", "on", "in", "into", "by", "with"
 const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank", "village", "edge", "water", "valley",
 	"hamlet", "clearing", "crossing", "green", "town", "city", "country", "countryside", "land", "glade", "lane", "track",
 	"bend", "crest", "crossroad", "fork", "turn", "turning", "junction", "corner", "slope", "climb",
-	"descent", "incline", "gorge", "ravine", "summit", "top", "tunnel", "straight", "fog", "mist",
+	"descent", "incline", "gorge", "ravine", "summit", "top", "tunnel", "straight", "fog", "mist", "stream", "brook", "creek", "rivulet",
 	"rain", "storm", "drizzle", "shower", "wind",
 	"breeze", "sun", "moon", "star", "sky", "rainbow", "aurora", "lights", "meteor", "comet", "sunset", "sunrise",
 	"cloud", "night", "day", "noon", "dusk", "dawn", "evening", "morning",
 	"afternoon", "midnight", "while", "way", "bit", "mile", "hour", "time", "moment", "journey", "trip", "ride",
 	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot",
-	"reflection", "shadow", "silhouette", "ripple", "glow", "glimmer", "echo", "silence", "darkness", "gloom", "view", "sight"]
+	"reflection", "shadow", "silhouette", "ripple", "glow", "glimmer", "echo", "silence", "darkness", "gloom", "view", "sight",
+	"name", "inscription", "writing", "letter", "word", "motto", "legend", "etching", "engraving", "image", "picture", "carving", "symbol",
+	"branch", "bough", "twig", "leaf", "leave", "canopy", "undergrowth", "underbrush", "brush", "scrub", "bracken", "foliage", "root", "thorn",
+	"stand", "clump", "cluster", "bunch", "handful", "couple", "pair", "group", "number", "line", "row",
+	"face", "eye", "hand", "arm", "hair", "voice", "smile", "gaze", "glance", "nod", "expression", "breath", "cloak", "hood",
+	"rustling", "rustle", "creak", "creaking", "hoot", "hooting", "whisper", "murmur", "crackle", "clatter", "scent", "aroma", "stench",
+	"mixture", "mix", "blend", "sense", "hint", "feeling", "curiosity", "caution", "fear", "chill", "warmth", "stillness"]
 ## What the traveller rides in, and its parts: "our carriage", "the carriage's wheels", "our horses"
 ## are the traveller's own, not things passed (own()).
 const RIDE_WORDS := ["carriage", "coach", "cart", "wagon", "trap", "gig", "horse", "pony", "mule", "boat", "barge", "raft",
@@ -69,6 +75,8 @@ const SCENERY_ASSETS := {
 }
 
 
+## Kit words that are also describing words (_only_describes).
+const DESCRIBING := ["green", "square"]
 ## Words that are the same one or many: "gallows" isn't a "gallow".
 const SAME_PLURAL := ["gallows", "bellows", "barracks", "stocks", "scissors", "ferris", "canvas", "atlas", "lens", "chaos"]
 
@@ -120,10 +128,18 @@ static func mentioned(narration: String, catalogue: Dictionary, meanings: Dictio
 	var out := []
 	var seen := {}
 	for word in words(narration):
-		if index.has(word) and not seen.has(word):
+		if index.has(word) and not seen.has(word) and not (DESCRIBING.has(word) and _only_describes(narration, word)):
 			seen[word] = true
 			out.append({"word": word, "assets": index[word]})
 	return out
+
+
+## Whether a kit word that's also a describing word ("green eyes", "a square tower") is only
+## ever used to describe: followed by another word that doesn't end its phrase. Autoplay: "a
+## woman with piercing green eyes" asked for the village green.
+static func _only_describes(narration: String, word: String) -> bool:
+	var found := RegEx.create_from_string("\\b%s\\b(\\s+([a-z]+))?" % word).search_all(narration.to_lower())
+	return not found.is_empty() and found.all(func(m): return m.get_string(2) != "" and not PHRASE_ENDS.has(m.get_string(2)))
 
 
 ## Every asset the spec builds: its features, props, what a journey passes, and what its scenery
@@ -156,6 +172,12 @@ static func built(spec: Dictionary) -> Dictionary:
 ## Landmark words ("river", "road") name the setting, never a thing to build or substitute.
 static func _landmark(word: String) -> bool:
 	return SpecSchema.LANDMARKS.has(word)
+
+
+## Words that all name the setting (the river, a stream, the road, the green), not a thing to build.
+static func setting(words_said: String) -> bool:
+	var said := words(words_said)
+	return not said.is_empty() and said.all(func(w): return _landmark(w) or NOT_THINGS.has(w))
 
 
 ## A word for a person ("innkeeper", "ferryman" and the like included).
