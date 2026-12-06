@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Stuck waiting for the storyteller
+
+Played by hand, the game stopped at "waiting for the graphics card" for good. Here's how it happened:
+1. Pressing push-to-talk stopped a shape so that whisper could start again. That part was right.
+2. The game still counted itself as idle, so the shape started over 11 ms later.
+3. The shape-maker had just been let go, but Ollama still listed it while it unloaded. So the game took it for another program's.
+4. The model was loaded again, and when the next narration stopped the shape it wasn't let go, because "it isn't ours". It held 5 GB, and the storyteller waited for room that never came.
+
+Now a model that's let go is waited for until Ollama no longer lists it, and pressing push-to-talk counts as not idle: no shape starts until it's been quiet for 15 s again.
+
 ## 2026-12-06: The game plays itself
 
 "Get the LLM to test itself." With `python tools/autoplay.py`, the storyteller plays a traveller on a quest it makes up, says what happens next turn by turn, and the game builds it, headless, with nobody at it. A report says what each turn became, how long it took, what was designed, and what got stuck or fell back.

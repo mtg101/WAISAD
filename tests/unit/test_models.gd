@@ -16,17 +16,32 @@ class FakeCard extends "res://scripts/llm/card.gd":
 	var models := []
 	var unloaded := []
 	var readable := true
+	## Like Ollama: an unloaded model stays listed for this many more looks (-1: for good).
+	var slow_to_go := 0
+	var _going := {}
 
 	func memory() -> Dictionary:
 		return {"ok": readable, "used_mb": used_mb, "total_mb": total_mb, "error": "" if readable else "no nvidia-smi"}
 
 	func loaded() -> Dictionary:
 		await get_tree().process_frame
+		for model_name in _going.keys():
+			if _going[model_name] == 0:
+				_gone(model_name)
+			else:
+				_going[model_name] -= 1
 		return {"ok": true, "models": models.duplicate(true)}
 
 	func unload(model_name: String, _embedder := false) -> void:
 		await get_tree().process_frame
 		unloaded.append(model_name)
+		if slow_to_go != 0:
+			_going[model_name] = slow_to_go
+		else:
+			_gone(model_name)
+
+	func _gone(model_name: String) -> void:
+		_going.erase(model_name)
 		for m in models:
 			if m["name"] == model_name:
 				used_mb -= int(m["card_mb"])
@@ -141,6 +156,35 @@ func test_release_lets_go_of_ours() -> void:
 	models.let_go_all()
 	assert_array(card.unloaded).is_equal(["llama3.1:8b", "llama3.1:8b"])
 	assert_dict(models.ours).is_empty()
+
+
+func test_one_asked_for_again_as_it_goes_is_still_ours() -> void:
+	# 6 Dec 2026: the shape-maker, let go and asked for again at once, was still listed, looked
+	# like another program's, was never let go and kept the storyteller waiting for good.
+	loads = {"name": "hf.co/bartowski/LLaMA-Mesh-GGUF:Q4_K_M", "mb": 5035, "card_mb": 5035}
+	card.slow_to_go = 3
+	await models.ready_for("shape_maker", _warm, false)
+	await models.release("shape_maker")
+	assert_array(card.models).is_empty()
+	assert_bool(models.ours.is_empty()).is_true()
+	await models.ready_for("shape_maker", _warm, false)
+	assert_int(warms).is_equal(2)
+	assert_bool(models.ours.has(loads["name"])).is_true()
+	await models.release("shape_maker")
+	assert_array(card.models).is_empty()
+
+
+func test_one_that_wont_go_stays_ours_to_try_again() -> void:
+	models.gone_seconds = 0.2
+	card.slow_to_go = -1
+	await models.ready_for("storyteller", _warm)
+	await models.release("storyteller")
+	assert_bool(models.ours.has("llama3.1:8b")).is_true()
+	card.slow_to_go = 0
+	card._going.clear()
+	await models.release("storyteller")
+	assert_bool(models.ours.is_empty()).is_true()
+	assert_array(card.models).is_empty()
 
 
 func test_with_no_card_or_an_unreadable_one_it_just_warms_up() -> void:

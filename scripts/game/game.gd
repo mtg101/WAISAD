@@ -683,6 +683,7 @@ func _wake_speech() -> void:
 	if speech_state != "resting":
 		return
 	speech_state = ""
+	_quiet_since = _clock
 	if voice() != "off":
 		_warm_speech()
 
@@ -834,8 +835,8 @@ func _process(delta: float) -> void:
 			doing += " (%s)" % _stage_detail
 		var waiting := " %d more waiting." % _queue.size() if not _queue.is_empty() else ""
 		_status.text = "%s... %d s.%s" % [doing, int(_clock - _stage_since), waiting]
-	if busy or _hearing or not _queue.is_empty() or not _held.is_empty():
-		_quiet_since = _clock
+	if busy or _hearing or speech_state == "starting" or recorder.is_listening() or not _queue.is_empty() or not _held.is_empty():
+		_quiet_since = _clock  # not idle: no shape till it's been quiet a while (whisper woken for speaking, too)
 	elif workshop != null and workshop.has_work() and _clock - _quiet_since >= QUIET_SECONDS:
 		workshop.work()
 	if _clock >= _go_on_at:

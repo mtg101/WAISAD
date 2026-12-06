@@ -29,11 +29,15 @@ const MODELS := {
 }
 ## Room left over after loading, so the card isn't run to its last megabyte.
 const SPARE_MB := 500
+## How often a released model is looked for in Ollama's list, till it's gone.
+const GONE_CHECK_SECONDS := 0.25
 
 ## Reads the card (card.gd, or a fake in tests); null for none (the fake AI): no checks.
 var card: Node
 ## How long to wait between looks at a busy card.
 var check_seconds := 5.0
+## How long a released model may take to leave Ollama's list.
+var gone_seconds := 15.0
 ## Ollama names, if the backend uses others ({"storyteller": "llama3.2:3b"}).
 var names := {}
 ## Ollama names of the models the game loaded itself: the only ones it may let go of.
@@ -125,12 +129,25 @@ func game_mb() -> int:
 	return total
 
 
-## Lets go of a model, if the game loaded it.
+## Lets go of a model, if the game loaded it, and waits until Ollama no longer lists it. Ollama
+## goes on listing a model for a moment while it unloads, and one asked for again in that moment
+## looked like someone else's: loaded again, and never let go (6 Dec 2026: the shape-maker kept 5 GB
+## and the storyteller waited for good). One that's still listed after gone_seconds stays ours, so
+## the next release tries again.
 func release(role: String) -> void:
 	var model := str(names.get(role, MODELS[role]["ollama"]))
 	if card == null or not ours.has(model):
 		return
 	await card.unload(model, role == "embedder")
+	var deadline := Time.get_ticks_msec() + int(gone_seconds * 1000)
+	while true:
+		var there: Dictionary = await card.loaded()
+		if not there["ok"] or Card.find(there["models"], model).is_empty():
+			break
+		if Time.get_ticks_msec() > deadline:
+			RunLog.write("model_still_there", {"role": role, "model": model, "seconds": gone_seconds})
+			return
+		await get_tree().create_timer(GONE_CHECK_SECONDS).timeout
 	ours.erase(model)
 	RunLog.write("model_released", {"role": role, "model": model})
 
