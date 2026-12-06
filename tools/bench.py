@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
     ap.add_argument("--suggestions", action="store_true",
                     help="the suggestions bench (data/suggest_situations.json) instead of the narrations")
+    ap.add_argument("--lessons", default="",
+                    help="a lessons file (the game's user://lessons.json) to use, not add to")
     ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
     args = ap.parse_args()
     why = card.busy(own=OWN)
@@ -51,6 +53,8 @@ def main():
            "--seeds", seeds, "--label", args.label]
     if args.only:
         cmd += ["--only", args.only]
+    if args.lessons:
+        cmd += [f"--lessons={Path(args.lessons).resolve().as_posix()}"]
     done = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8", errors="replace",
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     keep = False

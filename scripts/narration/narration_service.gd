@@ -21,6 +21,7 @@ const SpecRules = preload("res://scripts/spec/spec_rules.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
 const WordBook = preload("res://scripts/spec/word_book.gd")
+const Lessons = preload("res://scripts/narration/lessons.gd")
 const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const SubstitutionLog = preload("res://scripts/spec/substitution_log.gd")
 const StandIns = preload("res://scripts/spec/stand_ins.gd")
@@ -79,6 +80,10 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		return result
 	var chat := Prompts.messages(narration, state, catalogue)
 	var at_place: Dictionary = state.get("place", {})
+	# Narrations like this one the storyteller got right on a retry before, as worked examples.
+	chat = Lessons.before(chat, await Lessons.examples(backend, narration, not at_place.is_empty()))
+	var told := str(chat[-1]["content"])
+	var first_problems := []
 	_asked_with = schema_here if not at_place.is_empty() else schema
 	var where := already_there(state)
 	var best := {}
@@ -102,12 +107,20 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		judged["meanings"] = meanings
 		var stays := staying(narration, judged["spec"], at_place)
 		if stays != "":
+			# At a place and not leaving it, a stop is going to something there, not arriving: the two
+			# asked for both at once (autoplay: "until we come to a small wooden sign", at a clearing).
+			judged["rule_problems"] = judged["rule_problems"].filter(func(p): return not str(p).begins_with("the narration stops at a place"))
 			judged["rule_problems"].append(stays)
 		if best.is_empty() or _worse(best, judged):
 			best = judged
 		var problems: Array = judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
 		RunLog.write("reply", {"attempt": attempt + 1, "ms": int(reply.get("ms", 0)), "ok": true, "problems": problems, "repairs": judged["repairs"]})
+		if attempt == 0:
+			first_problems = problems
 		if problems.is_empty():
+			# Right on a retry: a lesson kept for narrations like it.
+			if attempt > 0 and not first_problems.is_empty():
+				await Lessons.learn(backend, narration, told, judged["spec"], not at_place.is_empty(), first_problems)
 			break
 		if attempt + 1 < ATTEMPTS:
 			chat = _with_feedback(chat, judged["raw"], problems)
@@ -223,6 +236,12 @@ static func mend_visit(spec: Dictionary, place: Dictionary, repairs: Array) -> v
 	if bool(to.get("new", not there)) == there:
 		to["new"] = not there
 		repairs.append("visit: the %s is %s" % [str(to.get("id", "")), "already there" if there else "new"])
+
+
+## Keeps what the game learns in `folder` ("user://"): the word book and the lessons from retries.
+static func learn_in(folder: String) -> void:
+	WordBook.open(folder.path_join("word_book.json"))
+	Lessons.open(folder.path_join("lessons.json"))
 
 
 ## A reply, checked: {"ok": fits the schema, "spec", "raw", "schema_problems", "rule_problems",

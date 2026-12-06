@@ -9,7 +9,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 The AI should do what the "play, see what's missing, code more" loop does now (the word book is the start: devlog, 6 Dec). Recommended, in this order (each measured by the bench, all in data you can read and undo, none needs a window):
 1. **The word book, grown:** look at what autoplay teaches it (`user://word_book.json`), and move the hand lists' words into it once it agrees with them, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
-2. **Learning from its own retries.** When the checks catch a mistake and the retry gets it right, the narration and the right spec are kept; the next narration's prompt gets the two or three kept ones most like it (by meaning, the embedder). The storyteller gets better at the player's own kind of story with no code. Bench narrations are never kept, so the bench still measures.
+2. **Lessons from retries, grown:** watch whether the retries get fewer as lessons build up over autoplays (the bench with `--lessons`), and whether an example ever teaches something wrong (a lesson that passed the checks but was still off). If they help, a first try's own fault could be told with each ("last time this went wrong: ...").
 3. **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. *Later:* it needs pictures, so a window, and the VRAM turn-taking.
 4. **Families as data the AI writes:** a kind that keeps failing gets a recipe (parts with numbers) the AI writes and the world keeps, instead of shape code.
 

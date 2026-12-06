@@ -17,6 +17,7 @@ const FakeVisit = preload("res://scripts/llm/fake_visit.gd")
 const Game = preload("res://scripts/game/game.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 
 const HAMLET := "res://data/canned/hamlet_green.json"
 const PLACE := {"type": "hamlet", "things": [{"id": "chapel", "asset": "building_chapel"}, {"id": "well", "asset": "well"}]}
@@ -130,6 +131,24 @@ func test_travel_that_does_not_leave_the_place_is_asked_again() -> void:
 	assert_str(NarrationService.staying("At last we came to a town on the coast.", arrive, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We leave the hamlet and come to a little sign.", arrive, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We come to a small wooden sign.", arrive, {})).is_empty()
+
+
+
+## At a place, a journey that stops at something there is told only to be a visit, not also to
+## arrive (autoplay: the two asked at once, and the retry couldn't do both).
+func test_a_stop_at_a_place_is_told_to_be_a_visit_not_an_arrival_too() -> void:
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	var said := "We walk along the path until we come to a small wooden sign."
+	var travel := JSON.stringify({"meant": said, "ends": "by a small wooden sign", "kind": "travel", "time_of_day": {"from": "day", "to": "day"},
+		"weather": {"from": "clear", "to": "clear"}, "narration_echo": ["walk along the path", "small wooden sign"],
+		"travel": {"mode": "road", "segments": [{"feature": "straight", "side": "either", "scenery": ["woods"], "passing": ["signpost"]}]}, "substitutions": []})
+	FakeBackend.scripted = [travel, travel]
+	var result: Dictionary = await NarrationService.new(backend).narrate(said, {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "place": PLACE})
+	FakeBackend.scripted = []
+	var told := " ".join(PackedStringArray(result["rule_problems"]))
+	assert_str(told).contains("visit")
+	assert_str(told).not_contains("the narration stops at a place")
 
 
 func test_in_the_game_walk_to_the_chapel_ask_for_a_forge_and_ride_on() -> void:

@@ -11,6 +11,8 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
+Bench `lessons-1` (6 Dec, 108 runs, `--lessons` with the one lesson a 30-turn autoplay kept): **97%** (542 of 558), the same; median 1.4 s, worst 7.9 s; 20 retried, none fell back; nothing worse. No bench narration came within 0.6 of the lesson (a sign seen at a clearing), so none was used: this checks the plumbing, not what lessons do. Of that autoplay's 6 retries only 1 came back clean (a lesson is kept only then); one of the others had been told both "it stops at a place: arrive" and "you're at the clearing: visit", which no reply can be, now fixed.
+
 Bench `word-book` (6 Dec, 108 runs; a new question, the word book, asked about words the lists don't know, the book empty at the start): **97%** (542 of 558), the same; median 1.2 s, worst 8.0 s; 19 retried, none fell back. `inn_at_nightfall` 2 of 3 (3 last run, 1 the run before: the spread). The book was asked 22 times (about 0.5 s each, each word once) and learned: not things grey, secret, "were"; a person, woodcutter; places dale and shore; part of the way, wayside; the rest things, among them a few that aren't nouns at all ("ahead", "crossed", "take": harmless, as "thing" changes nothing). Nothing solid was called not a thing.
 
 Bench `sounds-and-stops` (6 Dec, 108 runs; no prompt change: sounds and feelings aren't things, halting beside a tree is a stop on the way, "continue down" is leaving, a place's things count by their pieces, and visits design people): **97%** (542 of 558), the same; median 1.2 s, worst 7.1 s; 20 retried, none fell back; nothing worse or better.

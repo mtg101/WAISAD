@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Lessons from retries
+
+The second step towards the game improving itself: when the checks catch a mistake and the retry gets the narration right, the game keeps the narration and the spec that passed, and puts the closest kept ones (by meaning, at least 0.6 alike on the embedder; alike narrations measured 0.65 to 0.71, unlike ones 0.37 to 0.48) before a new narration as worked examples. The game keeps them between sessions, so autoplay teaches it; the bench uses none unless given a file (`--lessons`), never one made from its own narrations.
+
+A 30-turn autoplay kept just one: of its 6 retries only 1 came back with no problems. One of the others had been told two things no reply could be at once (at a clearing, "until we come to a small wooden sign" was told it stops at a place, so arrive, and that it doesn't leave the clearing, so visit); at a place that doesn't leave, only the visit is asked for now. The bench with that one lesson held at 97%, but no bench narration was close enough to use it: whether lessons help needs more of them, from more autoplay.
+
 ## 2026-12-06: The word book
 
 The loop so far had been "play, see what's missing, code more": nearly every fix this week was a word added to one of the checks' lists (what isn't a thing, what's a person, what's part of the way, what's a place). The idea is that the AI does that. So the game now keeps a **word book**: a word the lists don't know is asked about once, with the narration it came in (a thing to build, not a thing, a person, part of the way, or a place), and the answer is kept and read by the checks as their lists are. The designer's "not a thing" teaches it too. The game keeps it between sessions, so autoplay teaches it overnight; the hand lists still come first. It's the first of four steps in the plan towards the game improving itself; the next is learning from its own retries.

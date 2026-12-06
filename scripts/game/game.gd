@@ -43,7 +43,6 @@ const OptionsPanel = preload("res://scripts/game/options_panel.gd")
 const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
 const Visits = preload("res://scripts/game/visits.gd")
 const SkySights = preload("res://scripts/look/sky_sights.gd")
-const WordBook = preload("res://scripts/spec/word_book.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Recall = preload("res://scripts/world/recall.gd")
@@ -69,7 +68,6 @@ const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": 
 const CHANGE_SECONDS := 5.0
 ## The last thing said out loud, as recorded (to listen to if it was misheard).
 const LAST_RECORDING := "user://last_heard.wav"
-const WORD_BOOK := "user://word_book.json"
 ## What's said while the next place is on its way, and on a journey, by the way of travelling.
 const GOING_ON := {"road": "The road goes on a little further...", "river": "The river winds on a little further...", "rail": "The train runs on a little further...", "sea": "The boat sails on a little further..."}
 ## How the story list says the way of travelling.
@@ -281,13 +279,13 @@ func _ready() -> void:
 	_entry.grab_focus()
 
 
-## The shape-maker (the fake one with the fake AI), and the word book (kept only with the real AI).
+## The shape-maker (the fake one with the fake AI), and what the game learns (kept only with the real AI).
 func _start_workshop(fake: bool) -> void:
 	var maker: Node = FakeShapeMaker.new() if fake else ShapeMaker.new()
 	add_child(maker)
 	if not fake:
 		models.names["shape_maker"] = maker.model
-		WordBook.open(WORD_BOOK)
+		NarrationService.learn_in("user://")
 	workshop = Workshop.new()
 	add_child(workshop)
 	workshop.maker = maker
