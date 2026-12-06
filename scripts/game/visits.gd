@@ -1,0 +1,51 @@
+extends RefCounted
+# gdlint: disable=max-line-length
+## Going to part of the place you're at (M10), for the game (game.gd): a narration the storyteller
+## calls a visit ("go to the chapel") walks there; one to something the place hasn't got ("visit
+## the forge", in a hamlet without one) adds it where you can't see it, keeps it in the world, and
+## walks there as it rises. The storyteller's id is tried first, then a thing of the same asset
+## (it said "church" for the chapel), and only then is it new.
+##
+##   var said := Visits.go(game, spec)   # what the status line says
+
+const RunLog = preload("res://scripts/util/run_log.gd")
+
+## The way the game's state tells the storyteller about the place you're at.
+static func place_now(journey: Node3D) -> Dictionary:
+	if journey.place_state != "arrived" or journey.place.is_empty():
+		return {}
+	return {"type": str(journey.place["plan"]["type"]), "things": journey.on_foot.things_here()}
+
+
+static func go(game: Node, spec: Dictionary) -> String:
+	var journey: Node3D = game.journey
+	var to: Dictionary = spec.get("to", {})
+	var things: Array = journey.on_foot.things_here()
+	var id := str(to.get("id", "")).strip_edges().to_lower().replace(" ", "_")
+	var asset := str(to.get("asset", ""))
+	var found := ""
+	for thing in things:
+		if thing["id"] == id:
+			found = id
+	if found == "" and not to.get("new", false):
+		for thing in things:
+			if thing["asset"] == asset:
+				found = str(thing["id"])
+				break
+	var words := id.replace("_", " ")
+	if found != "":
+		RunLog.write("visit", {"to": found, "asked": id, "new": false})
+		journey.on_foot.walk_to(found)
+		return "Walking over to the %s." % found.replace("_", " ")
+	var known := things.map(func(t): return t["id"])
+	var feature := {"id": id, "asset": asset, "implied": false, "relations": to.get("relations", []).filter(func(r): return known.has(str(r.get("target", ""))) or ["road", "river", "path", "square", "water"].has(str(r.get("target", ""))))}
+	var added: Dictionary = journey.on_foot.add_thing(feature)
+	RunLog.write("visit", {"to": id, "asset": asset, "new": true, "ok": added["ok"], "problems": added.get("problems", [])})
+	if not added["ok"]:
+		return "There's no room here for a %s: try somewhere else." % words
+	if game.here != "":
+		feature["pin"] = {"at": added["placement"]["at"], "turn": added["placement"]["turn"]}
+		game.store.add_feature(game.here, feature)
+	journey.on_foot.walk_to(id)
+	return "Walking round to the %s." % words
+

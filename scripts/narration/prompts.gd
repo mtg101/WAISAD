@@ -26,7 +26,8 @@ Reply with JSON only, following the schema. Rules:
 10. Feature ids are short lower_case names for the thing itself, the word the player used (inn, stables, yard, well), never a place or landmark name (not river or road).
 11. The narration is often spoken (then written down by speech recognition) or typed in a hurry, so words can be wrong: misheard (sounding alike) or mistyped (looking alike). So before anything else, write in "meant" the narration as the player meant it: the same words, except that any word that makes no sense where it is becomes the word that sounds or looks most like it and does make sense (a bench buy the oak: by the oak; we set out at done: at dawn; a fence round the pound: the pond). Then build what was meant, and echo what was meant.
 12. A journey's segments come in the order the traveller meets them. A fork is where the way splits and the traveller takes one of them; a turn is turning off onto another way (at a junction, or at a crossroads); a bend just curves. hill_crest is up over a hill and down again; uphill climbs and stays high (onto a ridge, up to the moor); downhill drops and stays low; a valley goes down into one and up the other side; a tunnel goes through a hill. "side" is the way it goes if the narration says (left, right), otherwise either.
-13. Narrations often begin with what has just happened (after we crossed the bridge, once out of the woods, leaving the inn) and then say what happens next. Put things in the order they happen, not the order they are said. If the traveller is already there (you are told where the traveller is), it is done: do not build it again, only what comes after it. If not, it is the first thing on the way. So "after we pass the mill, the rain stops", told just past a mill, is a journey on which the rain stops; told anywhere else, it is a journey past a mill, and then the rain stops."""
+13. Narrations often begin with what has just happened (after we crossed the bridge, once out of the woods, leaving the inn) and then say what happens next. Put things in the order they happen, not the order they are said. If the traveller is already there (you are told where the traveller is), it is done: do not build it again, only what comes after it. If not, it is the first thing on the way. So "after we pass the mill, the rain stops", told just past a mill, is a journey on which the rain stops; told anywhere else, it is a journey past a mill, and then the rain stops.
+14. When you are told the traveller is at a place and given its things, a narration that goes to something in the place (go to the forge, we visit the chapel, walk over to the well) is kind "visit", and "to" is where they go. If it is one of the place's things, even in other words (the smithy for a forge), give its id and asset, new false, relations []. If the place has nothing like it, it is new: a short id for it, its asset (the nearest, declared in substitutions if it has none of its own), new true, and its relations to the place's things. Going to something that isn't there yet is still "visit", never "travel": "travel" is only for leaving the place or travelling on; reaching another place is "arrive"."""
 
 const EXAMPLE_NARRATION := "By late afternoon the road came out of the woods at a hamlet with a well in the middle, and a woman was selling apples by a cider press."
 
@@ -102,7 +103,8 @@ static func system_prompt(catalogue: Dictionary) -> String:
 
 ## What the world is like now, and the narration.
 ## state: {"time_of_day", "weather", "travel_mode" (optional), "where" (optional: where the last
-## narration left the traveller)}.
+## narration left the traveller), "place" (optional, M10: the place they're at, {"type", "things":
+## [{"id", "asset"}]}, so they can go to its things)}.
 static func user_message(narration: String, state: Dictionary) -> String:
 	var lines := [
 		"Current time of day: %s. Current weather: %s." % [state.get("time_of_day", "day"), state.get("weather", "clear")],
@@ -111,6 +113,9 @@ static func user_message(narration: String, state: Dictionary) -> String:
 		lines.append("Travelling by: %s." % state["travel_mode"])
 	if str(state.get("where", "")) != "":
 		lines.append("The traveller is: %s." % str(state["where"]).trim_suffix("."))
+	var place: Dictionary = state.get("place", {})
+	if not place.is_empty():
+		lines.append("The traveller is at a %s. Its things (id: asset): %s." % [str(place.get("type", "place")).replace("_", " "), ", ".join(PackedStringArray(place.get("things", []).map(func(t): return "%s: %s" % [t["id"], t["asset"]])))])
 	lines.append(NARRATION_MARK + narration.strip_edges())
 	return "\n".join(PackedStringArray(lines))
 

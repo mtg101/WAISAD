@@ -47,12 +47,12 @@ func _run() -> void:
 		var context: Dictionary = case["context"]
 		for s in seeds:
 			backend.options = {"temperature": 0.7, "seed": s}
-			var reply: Dictionary = await backend.ask_json(Suggestions.messages(context), Suggestions.schema())
+			var reply: Dictionary = await backend.ask_json(Suggestions.messages(context), Suggestions.schema(Suggestions.at_place(context)))
 			var got := Suggestions.parse(str(reply.get("text", ""))) if reply["ok"] else []
 			var run := {"id": case["id"], "seed": s, "ms": reply["ms"], "problems": Suggestions.problems(got, context), "suggestions": []}
 			print("  %-14s seed %d  %5d ms  %s" % [case["id"], s, reply["ms"], "no problems" if run["problems"].is_empty() else "; ".join(PackedStringArray(run["problems"]))])
 			for option in got:
-				var state := {"time_of_day": context.get("time_of_day", "day"), "weather": context.get("weather", "clear"), "travel_mode": context.get("travel_mode", ""), "where": context.get("where", "")}
+				var state := {"time_of_day": context.get("time_of_day", "day"), "weather": context.get("weather", "clear"), "travel_mode": context.get("travel_mode", ""), "where": context.get("where", ""), "place": case.get("here", {})}
 				var result: Dictionary = await service.narrate(option["text"], state)
 				var checks := check(option["kind"], result, state)
 				run["suggestions"].append({"kind": option["kind"], "text": option["text"], "checks": checks, "ms": result["ms"], "spec_kind": str(result["spec"].get("kind", ""))})
@@ -82,6 +82,10 @@ static func check(kind: String, result: Dictionary, state: Dictionary) -> Dictio
 			checks["arrives"] = arrives
 		"change":
 			checks["changes"] = str(spec.get("time_of_day", {}).get("to", state["time_of_day"])) != str(state["time_of_day"]) or str(spec.get("weather", {}).get("to", state["weather"])) != str(state["weather"])
+		"visit_1", "visit_2", "visit_3":
+			checks["goes_to_a_thing_there"] = str(spec.get("kind", "")) == "visit" and not bool(spec.get("to", {}).get("new", true))
+		"visit_new":
+			checks["goes_to_a_new_thing"] = str(spec.get("kind", "")) == "visit" and bool(spec.get("to", {}).get("new", false))
 		"odd":
 			checks["not_in_kit"] = (result.get("substitutions", []) as Array).any(func(sub): return sub.get("stand_in", false) or str(sub.get("used", "")) == "nothing")
 	return checks

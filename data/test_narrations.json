@@ -1,5 +1,5 @@
 {
-  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice; and two misheard (a small time: a town; them in: an inn). Then a fork and a turn (ways: each segment feature, or several split by |, with its side, in order), and the same narration told where it has already happened and where it hasn't (not_built: assets that mustn't be built; state's where: where the last narration left the traveller). Then the clouds rolling in, a storm, and the sun coming out (weather can give several answers split by |: the rain easing off is clear or cloudy).",
+  "note": "M1's test narrations for tools/bench.py: the four place types, journeys, weather and time changes, and awkward ones. expect: kind; place (type); build (each a list of assets, any one of which must be built); asked (words a substitution must cover); time/weather ('to' values). M8 added two said out loud in play (5 Dec): a farm (not a place type: the nearest is a hamlet) and only the weather changing; then a train taken while on the river, twice; and two misheard (a small time: a town; them in: an inn). Then a fork and a turn (ways: each segment feature, or several split by |, with its side, in order), and the same narration told where it has already happened and where it hasn't (not_built: assets that mustn't be built; state's where: where the last narration left the traveller). Then the clouds rolling in, a storm, and the sun coming out (weather can give several answers split by |: the rain easing off is clear or cloudy). M10 added visits, said at a place (state's place: its type and things): to a thing there, one in other words, a new one, a kit thing it hasn't got, and leaving (expect visit: whether it's new, and the asset, any one of them).",
   "narrations": [
     {
       "id": "inn_at_nightfall",
@@ -186,6 +186,36 @@
       "narration": "Hmm.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},
       "expect": {}
+    },
+    {
+      "id": "visit_the_stables",
+      "narration": "Let's head round to the stables and see the horses.",
+      "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "", "where": "at the inn", "place": {"type": "inn", "things": [{"id": "inn", "asset": "building_inn"}, {"id": "stables", "asset": "building_stable"}, {"id": "yard", "asset": "ground_yard"}, {"id": "cart", "asset": "cart"}]}},
+      "expect": {"kind": "visit", "visit": {"new": false, "asset": ["building_stable"]}}
+    },
+    {
+      "id": "visit_in_other_words",
+      "narration": "We stroll over to the watermill by the stream.",
+      "state": {"time_of_day": "day", "weather": "cloudy", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "mill", "asset": "building_mill"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "well", "asset": "well"}]}},
+      "expect": {"kind": "visit", "visit": {"new": false, "asset": ["building_mill"]}}
+    },
+    {
+      "id": "visit_something_new",
+      "narration": "We wander up to the tollhouse on the far bank.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "by the river crossing", "place": {"type": "river_crossing", "things": [{"id": "bridge", "asset": "bridge_wooden"}, {"id": "jetty", "asset": "jetty"}, {"id": "boat", "asset": "rowing_boat"}, {"id": "cottage", "asset": "building_cottage"}]}},
+      "expect": {"kind": "visit", "visit": {"new": true, "asset": ["building_hut", "building_cottage"]}, "asked": ["tollhouse"]}
+    },
+    {
+      "id": "visit_a_kit_thing_not_there",
+      "narration": "Then we climb the path up to the wayside shrine on the hillside.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "mill", "asset": "building_mill"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "well", "asset": "well"}]}},
+      "expect": {"kind": "visit", "visit": {"new": true, "asset": ["shrine"]}}
+    },
+    {
+      "id": "leaving_a_place",
+      "narration": "We leave the hamlet behind and ride on along the lane between the fields.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "mill", "asset": "building_mill"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "well", "asset": "well"}]}},
+      "expect": {"kind": "travel"}
     }
   ]
 }

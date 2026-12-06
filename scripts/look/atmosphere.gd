@@ -75,6 +75,11 @@ const GREYED := ["sky_top", "sky_horizon", "sky_ground", "cloud_color", "cloud_s
 
 var time_of_day := "dusk"
 var weather := "clear"
+## Sights in the sky (sky_sights.gd: rainbow, aurora, shooting_stars, full_moon, red_sky), shown
+## when the time and weather let them be seen.
+var sights: Array = []
+## Which way the rainbow is (level, in the world): set in front of the traveller as it appears.
+var rainbow_toward := Vector3(0, 0, -1)
 ## The look on screen now.
 var current := {}
 ## Fog of the place's own on top of the weather's (0 to 1): a fog bank on the way (journey.gd).
@@ -102,17 +107,18 @@ var _flash := 0.0
 
 func _ready() -> void:
 	_build()
-	current = settings(time_of_day, weather)
+	current = settings(time_of_day, weather, sights)
 	_apply(current)
 
 
 ## Moves to a new time and weather over some seconds (0: at once). Unknown names keep the old one.
-func set_state(time: String, sky: String, seconds := 4.0) -> void:
+func set_state(time: String, sky: String, seconds := 4.0, seen: Array = []) -> void:
 	time_of_day = time if TIMES_OF_DAY.has(time) else time_of_day
 	weather = sky if WEATHERS.has(sky) else weather
+	sights = seen.duplicate()
 	if not is_node_ready():
 		return
-	_to = settings(time_of_day, weather)
+	_to = settings(time_of_day, weather, sights)
 	if seconds <= 0.0:
 		_elapsed = 0.0
 		_seconds = 0.0
@@ -141,8 +147,9 @@ func _process(delta: float) -> void:
 		rain.global_position = camera.global_position + Vector3(ahead.x, 0.0, ahead.z) * 8.0 + Vector3(0, 9, 0)
 
 
-## The look for a time of day and a weather (unknown names: dusk, clear).
-static func settings(time: String, sky: String) -> Dictionary:
+## The look for a time of day and a weather (unknown names: dusk, clear), with any sights in the sky
+## that can be seen then.
+static func settings(time: String, sky: String, seen: Array = []) -> Dictionary:
 	var light: Dictionary = TIME_LOOKS.get(time, TIME_LOOKS["dusk"])
 	var air: Dictionary = WEATHER_LOOKS.get(sky, WEATHER_LOOKS["clear"])
 	var out := light.duplicate()
@@ -158,6 +165,16 @@ static func settings(time: String, sky: String) -> Dictionary:
 	out["fog_density"] = float(light["fog_density"]) + float(air["fog_add"])
 	for key in ["cloud_cover", "fog_sky", "mist", "rain", "wetness", "wind", "lightning"]:
 		out[key] = air[key]
+	var night := time == "night"
+	var open_sky := 1.0 - 0.8 * float(air["cloud_cover"])
+	out["rainbow"] = 1.0 if seen.has("rainbow") and not night and not ["fog", "storm"].has(sky) else 0.0
+	out["aurora"] = open_sky if seen.has("aurora") and night and sky != "fog" else 0.0
+	out["shooting"] = open_sky if seen.has("shooting_stars") and night and sky != "fog" else 0.0
+	out["red_sky"] = (1.0 if time == "dusk" else 0.6) if seen.has("red_sky") and not night and sky != "fog" else 0.0
+	out["sun_size"] = float(out["sun_size"]) * (2.4 if seen.has("full_moon") and night else 1.0)
+	if seen.has("full_moon") and night:
+		out["stars"] = float(out["stars"]) * 0.7
+	out["cloud_color"] = (out["cloud_color"] as Color).lerp(Color(1.0, 0.5, 0.32), 0.6 * float(out["red_sky"]))
 	return out
 
 
@@ -293,6 +310,9 @@ func _apply(look: Dictionary) -> void:
 	sky_material.set_shader_parameter("cloud_cover", look["cloud_cover"])
 	sky_material.set_shader_parameter("stars", look["stars"])
 	sky_material.set_shader_parameter("sun_size", look["sun_size"])
+	for key in ["rainbow", "aurora", "shooting", "red_sky"]:
+		sky_material.set_shader_parameter(key, look.get(key, 0.0))
+	sky_material.set_shader_parameter("rainbow_centre", (Vector3(rainbow_toward.x, 0.0, rainbow_toward.z).normalized() if Vector2(rainbow_toward.x, rainbow_toward.z).length() > 0.01 else Vector3(0, 0, -1)) + Vector3(0, -0.22, 0))
 	rain.amount_ratio = clampf(look["rain"], 0.0, 1.0)
 	rain.emitting = look["rain"] > 0.01
 	rain.visible = rain.emitting

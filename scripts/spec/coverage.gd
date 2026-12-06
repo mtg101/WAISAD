@@ -44,7 +44,8 @@ const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank"
 	"bend", "crest", "crossroad", "fork", "turn", "turning", "junction", "corner", "slope", "climb",
 	"descent", "incline", "gorge", "ravine", "summit", "top", "tunnel", "straight", "fog", "mist",
 	"rain", "storm", "drizzle", "shower", "wind",
-	"breeze", "sun", "moon", "star", "sky", "cloud", "night", "day", "noon", "dusk", "dawn", "evening", "morning",
+	"breeze", "sun", "moon", "star", "sky", "rainbow", "aurora", "lights", "meteor", "comet", "sunset", "sunrise",
+	"cloud", "night", "day", "noon", "dusk", "dawn", "evening", "morning",
 	"afternoon", "midnight", "while", "way", "bit", "mile", "hour", "time", "moment", "journey", "trip", "ride",
 	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot"]
 ## A journey's bridge segment is a bridge built on the way.
@@ -125,6 +126,9 @@ static func built(spec: Dictionary) -> Dictionary:
 			out[str(feature.get("asset", ""))] = true
 		for prop in place.get("props", []):
 			out[str(prop.get("asset", ""))] = true
+	var to = spec.get("to", null)
+	if to is Dictionary:
+		out[str(to.get("asset", ""))] = true
 	var travel = spec.get("travel", null)
 	if travel is Dictionary:
 		for segment in travel.get("segments", []):

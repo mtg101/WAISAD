@@ -16,6 +16,18 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: M11 begins: rainbows, northern lights, shooting stars
+
+"We need to be able to tell any story." The first bit is the sky: name a rainbow, the northern lights, a shooting star, a full moon or a red sky, and it's there. These are few and plainly named, so code finds them in your own words. The storyteller isn't asked, and the prompt doesn't change. Each shows only when it could be seen: a rainbow by day or at dusk, but not in fog; the northern lights and shooting stars at night, fainter under cloud. They stay until the time or the weather changes. The rainbow is put ahead of you as it appears, and then it stays where it is in the world. The first northern lights were a flat green wall across the whole sky; now they come in patches, brightest at their lower edge. The screenshot tool can show them (`--sky=rainbow,aurora`), and its window now opens off the screen.
+
+Next is the creepy graveyard, things passed on the way that the kit hasn't got, then the port city: places of any kind ([plan](https://github.com/mtg101/WAISAD/blob/main/plan.md)).
+
+## 2026-12-06: M10, going to parts of a place
+
+Once you've arrived, "go to the stables" or "visit the church" gets you out of the carriage and walking there at eye height, round what's in the way, to stand in front of it. Ask for something the place hasn't got ("the forge") and it's added somewhere you can't see, then rises out of the ground as you come to it. It's kept in the world, in the same spot next time. Riding on walks you back to the carriage first. At a place there are four more suggestions (5 to 8, or LB and the d-pad): three of its things and one it might have.
+
+The bench said the model had two habits to fix. It called the stables new with them standing there, so code now decides that from the place's own things. And it called a walk to something new ("up to the tollhouse on the far bank") "travel", so the prompt now says that's still a visit, and a journey at a place that doesn't leave it is sent back to be tried again. Visits went from 2 of 12 to 6 of 12 with the prompt change. The retry hasn't been benched yet.
+
 ## 2026-12-06: Suggestions of what could happen next
 
 Testing late at night means no talking, and typing a whole narration each time is a pain. So, while the game's being tried out, four suggestions of what could happen next are always on screen, bottom right. The storyteller writes them after each narration, from where you are, the time and weather, and what you said last. There's always one of each kind: carrying on the way, arriving somewhere, the time or weather changing, and something odd (a thing the kit hasn't got, to try the stand-ins and the shape-maker). Press 1 to 4 (with the box empty), or the d-pad on a controller: the suggestion goes in the box and is sent a moment later, the same as what whisper hears, unless you change it.

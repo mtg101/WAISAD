@@ -29,6 +29,7 @@ const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 const Painterly = preload("res://scripts/look/painterly.gd")
 const Vehicles = preload("res://scripts/journey/vehicles.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const OnFoot = preload("res://scripts/journey/on_foot.gd")
 
 ## Metres a second (a brisk carriage), and how far ahead the road is built and behind it's kept
 ## (ahead: it was 130 m, but a piece is added whole once there's less, so there was often 200 m in
@@ -84,6 +85,8 @@ var place := {}
 var history: Array = []
 ## What the traveller rides in, following the way's mode.
 var vehicle: Node3D
+## Walking round a place on foot, away from the carriage (M10): on_foot.gd.
+var on_foot := OnFoot.new(self)
 
 var _path_points := PackedVector3Array()
 var _path_dist := PackedFloat32Array()
@@ -212,6 +215,9 @@ func mode_ahead() -> String:
 ## none) and builds it, out of sight. `mode`: how it's reached ("" the way as it is). False if a
 ## place is already on its way (the traveller has to get there first).
 func arrive(spec_place: Dictionary, place_seed := -1, mode := "") -> bool:
+	if place_state == "arrived" and on_foot.stroll.away():
+		on_foot.walk_back(func(): arrive(spec_place, place_seed, mode))
+		return true
 	if place_state == "arrived":
 		depart()
 	if place_state != "":
@@ -240,11 +246,16 @@ func _lay_out_now(spec_place: Dictionary, layout_seed: int) -> Array:
 func depart() -> void:
 	if place_state != "arrived":
 		return
+	if on_foot.stroll.away():
+		on_foot.walk_back(depart)
+		return
 	place_state = ""
 	stop_at = INF
 	speed = 0.5
 	_pieces.append({"node": place["node"], "end": place["end"], "kind": "place"})
 	place = {}
+	on_foot.been_to.clear()
+	RunLog.write("left_place", {})
 
 
 ## Waits for the work still on worker threads (they use the journey), before it goes.
@@ -259,6 +270,7 @@ func step(delta: float) -> void:
 	if not _tasks.is_empty() and WorkerThreadPool.is_task_completed(_tasks[0]):
 		WorkerThreadPool.wait_for_task_completion(_tasks.pop_front())
 	_do_work(BUDGET_MS)
+	on_foot.walk(delta)
 	_move(delta)
 	_extend()
 	_forget_behind()
@@ -596,6 +608,9 @@ func _place_camera(delta: float) -> void:
 			_look_time += delta
 		var yaw := deg_to_rad(float(place["plan"]["camera"]["sweep"])) * sin(TAU * _look_time / LOOK_PERIOD)
 		ahead = eye + (_look - eye).rotated(Vector3.UP, yaw)
+	if on_foot.stroll.away():
+		eye = on_foot.stroll.eye()
+		ahead = on_foot.stroll.ahead()
 	if eye.distance_to(ahead) < 0.01:
 		return
 	var want := Transform3D.IDENTITY.translated(eye).looking_at(ahead, Vector3.UP)
@@ -690,3 +705,10 @@ func _make_horizon(colour: Color, y: float, inner: float) -> MeshInstance3D:
 	horizon.material_override = Painterly.painted(PlaceBuilder.vertex_coloured())
 	horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return horizon
+
+
+
+## A thing that rises now, as a place's things do on arriving (on_foot.gd: a new one walked up to).
+func _rise_later(entry: Dictionary) -> void:
+	entry["start"] = _reveal_time
+	_rising.append(entry)

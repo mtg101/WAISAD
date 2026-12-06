@@ -108,6 +108,16 @@ func add_place(spec: Dictionary, narration: String, place_seed: int) -> Dictiona
 	return made
 
 
+## A thing added to a place that's already canon (M10: "go to the forge", where there wasn't one),
+## pinned where it was put ({"at", "turn"}), so it's there, in the same spot, when you come back.
+func add_feature(id: String, feature: Dictionary) -> void:
+	var found := place(id)
+	if found.is_empty():
+		return
+	found["spec"]["features"].append(feature.duplicate(true))
+	save()
+
+
 func set_embedding(id: String, vector: PackedFloat32Array) -> void:
 	var found := place(id)
 	if not found.is_empty():

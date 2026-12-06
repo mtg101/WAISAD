@@ -33,6 +33,33 @@ Stage 2's rungs 1 and 4 (the [ladder](#stage-2-improving-the-uninhabited-world))
 - **A narration while a shape's being made?** Built as: the shape stops, and is tried again when it's quiet. The story comes first.
 - **Many things wanted at once** (a market's worth)? Built as: at most three from one narration.
 
+## M10, going to parts of a place: what's left
+
+Built 6 Dec (devlog): "go to the chapel" walks there; something the place hasn't got is added out of sight and rises as you come to it; leaving walks back to the carriage; four more suggestions at a place (5 to 8, or LB and the d-pad).
+- **Bench the "doesn't leave the place" retry** (`python tools/bench.py --label m10-staying --only visit_the_stables,visit_in_other_words,visit_something_new,visit_a_kit_thing_not_there,leaving_a_place,hamlet_green,inn_for_the_night,mill_by_the_bridge`, then `--suggestions`): it couldn't run while the game was being played. Visits were 6 of 12 before it.
+- **Try it in play,** and tune what feels wrong: the walking pace (3.4 m/s), where you stand (3 m out from the thing, on the side you came from), how close a new thing is before it rises (24 m).
+- **Walking round things is rough:** each thing's a circle, and up to five detours are tried. If walks clip corners or go the long way round, a grid path over the place's footprints.
+- **A place laid out again** (going back) keeps a new thing where it was put, but its trees and bushes can shift a little round it.
+- **Interiors:** not yet. "Into the inn" stands you at its door. How tense is read is left until later (6 Dec).
+
+## M11, tell any story
+
+"We need to be able to see rainbows in the sky, pass a creepy graveyard, or visit the port city" (6 Dec). Sights in the sky are built (devlog). The kit has 29 pieces and 4 place types (inn, river crossing, hamlet, clearing), so the rest is about making what it hasn't got. In this order:
+
+**1. Things passed on the way that the kit hasn't got** (a graveyard, an orchard, ruins, a gallows): stand-ins and made shapes on journeys, as places have (M9's first item, brought here; `scenery.gd` builds journeys).
+- **Groups as recipes**, hand-written first: a graveyard is gravestones in rows inside a low wall, a yew, perhaps the chapel; an orchard is fruit trees in rows; ruins are broken walls. A piece the kit lacks (a gravestone) is a simple shape (a slab, a cross) or a made one.
+- **A mood** ("creepy", "eerie", "cheerful") shown in the look: mist, the light, bare trees. **Recommendation:** words in code, as the sky's sights are, no prompt change: mood words are few and plain.
+
+**2. Any kind of place** (a port city, a town, a castle, a farm, a monastery): place types become recipes too (a ground, the main buildings, what goes round them, and an edge).
+- **A port:** the sea on one side (the water from M7), jetties in a row, boats, crates and barrels, warehouses. **Recommendation:** buildings the kit hasn't got (a warehouse, a tavern) stand in as its buildings resized and recoloured, then come from more kit.
+- **A city:** much bigger than a hamlet: streets of houses, and you go to parts of it (M10) rather than seeing it all at once.
+
+**3. More kit** for what's named most: the substitution log says which (`tools/file_asset_requests`, the `asset-wanted` issues).
+
+**Questions** (recommendations)
+- **Graveyard or port city first?** The graveyard and things passed on the way: smaller, it builds on M9's stand-ins, and every journey gains from it. Then the place recipes.
+- **Who writes the recipes?** Hand-written for the commonest; later the storyteller proposes them and code checks them.
+
 ## Issues
 
 **Kit gaps.** Decided (5 Dec): stand-ins do for the proof of concept; more packs after, if they matter.

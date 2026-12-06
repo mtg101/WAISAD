@@ -16,6 +16,8 @@ extends RefCounted
 ## "recent" (the last few narrations, oldest first)}.
 
 const KINDS := ["journey", "arrive", "change", "odd"]
+## At a place (M10), four more (5 to 8): three of its things to go to, and one it might have.
+const HERE_KINDS := ["visit_1", "visit_2", "visit_3", "visit_new"]
 
 const RULES := """You suggest what a player might say next in a storybook travel game. The player narrates a journey out loud and the world is built from their words: the way travelled (by road, river, rail or sea) and what is passed on it, and the places arrived at (an inn, a hamlet, a river crossing or a forest clearing), at a time of day and in some weather.
 
@@ -27,6 +29,13 @@ Write four suggestions. Each is one or two sentences of under 25 words, as the p
 
 Reply with JSON only."""
 
+const HERE_RULES := """
+The traveller is at a place, and can go to parts of it. Four more suggestions, each a few words as the player would say it ("go over to the chapel", "let's look at the well"):
+- visit_1, visit_2, visit_3: going to three different things the place has (from its list), ones they haven't been to yet if there are any.
+- visit_new: going to something the place hasn't got but might well have (a bakery in a hamlet, a stable yard behind an inn)."""
+
+## How the place's things are listed (the fake AI reads them back).
+const THINGS := "The place's things: "
 ## Words that name a place to arrive at, and words for a change of time or weather (the checks).
 const PLACE_WORDS := ["inn", "tavern", "hamlet", "village", "farm", "crossing", "ford", "ferry", "clearing", "glade", "town", "station", "harbour", "quay", "jetty", "mill", "cottage", "camp", "market", "square", "green", "lodge", "port", "dock"]
 const CHANGE_WORDS := ["dawn", "sunrise", "morning", "noon", "midday", "afternoon", "evening", "dusk", "sunset", "twilight", "night", "nightfall", "midnight", "dark", "darkness", "rain", "raining", "rained", "storm", "stormy", "thunder", "lightning", "snow", "snowing", "fog", "foggy", "mist", "misty", "cloud", "clouds", "cloudy", "overcast", "sun", "sunny", "sunshine", "wind", "windy", "drizzle", "cleared", "clearing", "shower", "hail", "lighter", "darker"]
@@ -37,15 +46,26 @@ const SAME := 0.6
 const STOP_WORDS := ["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "as", "we", "our", "us", "by", "with", "was", "were", "is", "it", "its", "from", "into", "then", "there", "that", "this", "up", "down", "past"]
 
 
-static func schema() -> Dictionary:
+## here: at a place, with its four more.
+static func schema(here := false) -> Dictionary:
 	var properties := {}
-	for kind in KINDS:
+	var kinds := kinds_for(here)
+	for kind in kinds:
 		properties[kind] = {"type": "string"}
-	return {"title": "suggestions", "type": "object", "properties": properties, "required": KINDS}
+	return {"title": "suggestions", "type": "object", "properties": properties, "required": kinds}
+
+
+static func kinds_for(here: bool) -> Array:
+	return KINDS + HERE_KINDS if here else KINDS
+
+
+## Whether a context is at a place (it lists the place's things).
+static func at_place(context: Dictionary) -> bool:
+	return not (context.get("things", []) as Array).is_empty()
 
 
 static func messages(context: Dictionary) -> Array:
-	return [{"role": "system", "content": RULES}, {"role": "user", "content": user_message(context)}]
+	return [{"role": "system", "content": RULES + (HERE_RULES if at_place(context) else "")}, {"role": "user", "content": user_message(context)}]
 
 
 static func user_message(context: Dictionary) -> String:
@@ -56,6 +76,10 @@ static func user_message(context: Dictionary) -> String:
 		lines.append("The traveller is %s." % str(context["place"]).trim_suffix("."))
 	elif str(context.get("where", "")) != "":
 		lines.append("The traveller is: %s." % str(context["where"]).trim_suffix("."))
+	if at_place(context):
+		lines.append(THINGS + ", ".join(PackedStringArray(context["things"])) + ".")
+		if not (context.get("been_to", []) as Array).is_empty():
+			lines.append("They have been to: " + ", ".join(PackedStringArray(context["been_to"])) + ".")
 	var recent: Array = context.get("recent", [])
 	if recent.is_empty():
 		lines.append("Nothing has been said yet: the journey is just starting.")
@@ -73,7 +97,7 @@ static func parse(text: String) -> Array:
 	if not data is Dictionary:
 		return []
 	var out := []
-	for kind in KINDS:
+	for kind in KINDS + HERE_KINDS:
 		var said := str(data.get(kind, "")).strip_edges().replace("\n", " ")
 		if said != "" and said != "<null>":
 			out.append({"kind": kind, "text": said})
@@ -83,8 +107,10 @@ static func parse(text: String) -> Array:
 ## What's wrong with a set of suggestions, in words ([] if nothing).
 static func problems(options: Array, context: Dictionary) -> Array:
 	var out := []
-	if options.size() < KINDS.size():
-		out.append("only %d of %d" % [options.size(), KINDS.size()])
+	var wanted := kinds_for(at_place(context)).size()
+	if options.size() < wanted:
+		out.append("only %d of %d" % [options.size(), wanted])
+	var things: Array = context.get("things", [])
 	var recent: Array = context.get("recent", [])
 	var last := str(recent[-1]) if not recent.is_empty() else ""
 	for i in options.size():
@@ -104,6 +130,11 @@ static func problems(options: Array, context: Dictionary) -> Array:
 			out.append("arrive: names no place to arrive at")
 		if kind == "change" and not _has_any(words, CHANGE_WORDS):
 			out.append("change: no change of time or weather")
+		var names := things.filter(func(t): return _names(words, str(t)))
+		if kind.begins_with("visit_") and kind != "visit_new" and names.is_empty():
+			out.append("%s: names none of the place's things" % kind)
+		if kind == "visit_new" and not names.is_empty():
+			out.append("visit_new: the place already has the %s" % names[0])
 	return out
 
 
@@ -129,3 +160,8 @@ static func _has_any(words: Array, wanted: Array) -> bool:
 		if word in wanted or str(word).trim_suffix("s") in wanted:
 			return true
 	return false
+
+
+## Whether words name a thing by its id (chapel, market_stall: market or stall).
+static func _names(words: Array, id: String) -> bool:
+	return Array(id.split("_")).any(func(w): return w.length() > 2 and (words.has(w) or words.has(w + "s")))

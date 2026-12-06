@@ -111,7 +111,15 @@ static func _journey(game: Node) -> Dictionary:
 		"revealing":
 			return {"what": "Journey", "state": "the %s is rising into view" % place.get("type", "place"), "level": "busy"}
 	if journey.place_state == "arrived":
-		return {"what": "Journey", "state": "arrived; looking round · %s" % where, "level": "good"}
+		var stroll = journey.on_foot.stroll
+		match str(stroll.state):
+			"out":
+				return {"what": "Journey", "state": "on foot: walking to the %s, %d m to go" % [str(stroll.target).replace("_", " "), int(stroll.left())], "level": "busy"}
+			"there":
+				return {"what": "Journey", "state": "on foot: at the %s (been to %s)" % [str(stroll.target).replace("_", " "), ", ".join(PackedStringArray(journey.on_foot.been_to))], "level": "good"}
+			"back":
+				return {"what": "Journey", "state": "on foot: walking back to the carriage, %d m to go" % int(stroll.left()), "level": "busy"}
+		return {"what": "Journey", "state": "arrived; looking round from the carriage · %s" % where, "level": "good"}
 	return {"what": "Journey", "state": "riding on · %s" % where, "level": "good"}
 
 

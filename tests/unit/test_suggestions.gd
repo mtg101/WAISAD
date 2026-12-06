@@ -49,6 +49,26 @@ func test_the_checks_catch_bad_suggestions() -> void:
 	assert_array(Suggestions.problems([{"kind": "odd", "text": "A camel."}], {})).contains(["odd: too short (2 words)"])
 
 
+func test_at_a_place_there_are_four_more() -> void:
+	var here := CONTEXT.merged({"things": ["chapel", "well", "market_stall"], "been_to": ["well"]})
+	assert_array(Suggestions.schema(true)["required"]).is_equal(["journey", "arrive", "change", "odd", "visit_1", "visit_2", "visit_3", "visit_new"])
+	var chat := Suggestions.messages(here)
+	assert_str(chat[0]["content"]).contains("visit_new")
+	assert_str(chat[1]["content"]).contains("The place's things: chapel, well, market_stall.").contains("They have been to: well.")
+	assert_str(Suggestions.messages(CONTEXT)[0]["content"]).not_contains("visit_new")
+	var options := [
+		{"kind": "journey", "text": "We rowed on under a stone bridge and round a slow bend."},
+		{"kind": "arrive", "text": "At last we came to a ferry crossing with a hut and a rope."},
+		{"kind": "change", "text": "The rain stopped and the moon came out over the reeds."},
+		{"kind": "odd", "text": "A camel stood on the bank, chewing and watching us pass."},
+		{"kind": "visit_1", "text": "Let's wander over to the chapel door."},
+		{"kind": "visit_2", "text": "We stroll across to the market stalls."},
+		{"kind": "visit_3", "text": "We sit down on the grass for a while."},
+		{"kind": "visit_new", "text": "We look for the well behind the houses."},
+	]
+	assert_array(Suggestions.problems(options, here)).contains_exactly(["visit_3: names none of the place's things", "visit_new: the place already has the well"])
+
+
 func _start() -> Node3D:
 	RunLog.folder = ProjectSettings.globalize_path("user://test_game_log")
 	RunLog.new_file()

@@ -119,6 +119,9 @@ static func _place_feature(state: Dictionary, feature: Dictionary) -> void:
 	for relation in item["relations"]:
 		if str(relation.get("rel", "")) == "on":
 			item["on"] = str(relation.get("target", ""))
+	if feature.get("pin", null) is Dictionary:
+		_pin(state, item, feature["pin"])
+		return
 	if RIVER_THINGS.has(asset) and not state["terrain"]["river"].is_empty():
 		_place_by_river(state, item)
 		return
@@ -303,6 +306,8 @@ static func _fits(state: Dictionary, item: Dictionary, rect: Dictionary) -> bool
 			continue
 		if item["from"] == "prop" and other["layer"] == "ground":
 			continue
+		if state.get("over_scatter", false) and other["from"] == "scatter":
+			continue
 		if _overlaps(rect, other["rect"], _margin(item, other)):
 			return false
 	return true
@@ -323,7 +328,10 @@ static func _score(state: Dictionary, item: Dictionary, rect: Dictionary) -> flo
 	var score := 0.0
 	for relation in item["relations"]:
 		score += 10.0 * _relation(state, item, rect, relation)
-	score += 2.0 * _visible(state, rect["c"])
+	if state.has("hide_from"):
+		score += 12.0 * _out_of_sight(state, rect)
+	else:
+		score += 2.0 * _visible(state, rect["c"])
 	score -= 0.05 * (rect["c"] as Vector2).distance_to(Terrain.CENTRE)
 	score -= 6.0 * _hidden(state, item, rect)
 	return score
@@ -816,15 +824,7 @@ static func _result(state: Dictionary) -> Dictionary:
 			sweep = maxf(sweep, rad_to_deg(absf(look.angle_to(to))) + 6.0)
 	var placements := []
 	for item in state["placed"]:
-		var out := {
-			"id": item["id"], "asset": item["asset"], "variant": item["variant"],
-			"at": [snappedf(item["at"][0], 0.01), snappedf(item["at"][1], 0.01), snappedf(item["at"][2], 0.01)],
-			"turn": snappedf(fposmod(float(item["turn"]), 360.0), 0.1), "from": item["from"],
-		}
-		for key in ["mount", "chimney"]:
-			if item.has(key):
-				out[key] = item[key]
-		placements.append(out)
+		placements.append(_placement(item))
 	return {
 		"type": state["type"], "seed": state["seed"], "terrain": terrain,
 		"camera": {
@@ -835,3 +835,80 @@ static func _result(state: Dictionary) -> Dictionary:
 		"placements": placements,
 		"problems": state["problems"],
 	}
+
+
+static func _placement(item: Dictionary) -> Dictionary:
+	var out := {
+		"id": item["id"], "asset": item["asset"], "variant": item["variant"],
+		"at": [snappedf(item["at"][0], 0.01), snappedf(item["at"][1], 0.01), snappedf(item["at"][2], 0.01)],
+		"turn": snappedf(fposmod(float(item["turn"]), 360.0), 0.1), "from": item["from"],
+	}
+	for key in ["mount", "chimney"]:
+		if item.has(key):
+			out[key] = item[key]
+	return out
+
+
+# --- Adding to a place already there (M10) -------------------------------------------------------
+
+## A new thing for a place that's laid out and built (a forge asked for in a hamlet): placed among
+## what's there, which doesn't move, out of sight of `viewer` looking towards `looking` (behind
+## them, or behind a building), as it's built while they walk to it. It may go over scatter (trees,
+## bushes), which is taken away. The plan (laid_out) gets it, and loses that scatter. {"ok", "placement",
+## "removed": [scatter ids], "problems"}.
+static func add_to(laid_out: Dictionary, feature: Dictionary, catalogue: Dictionary, viewer: Vector2, looking: Vector2, footprints := Callable()) -> Dictionary:
+	var measure: Callable = footprints if footprints.is_valid() else Callable(Footprint, "of")
+	var state := {
+		"terrain": laid_out["terrain"], "catalogue": catalogue, "measure": measure, "seed": laid_out["seed"], "type": laid_out["type"],
+		"placed": [], "by_id": {}, "problems": [], "main_side": 0, "hide_from": viewer, "hide_looking": looking.normalized(), "over_scatter": true,
+	}
+	for placement in laid_out["placements"]:
+		var entry := Catalogue.find(catalogue, str(placement["asset"]))
+		if entry.is_empty():
+			continue
+		var item := _item(state, str(placement["id"]), entry, SeededRng.make(0, "unused"), str(placement["from"]))
+		item["variant"] = int(placement.get("variant", 0))
+		var foot: Dictionary = measure.call(entry, item["variant"])
+		item["size"] = foot["size"]
+		item["centre"] = foot.get("centre", [0.0, 0.0])
+		_pin(state, item, placement)
+	var id := str(feature.get("id", ""))
+	if state["by_id"].has(id):
+		return {"ok": false, "placement": {}, "removed": [], "problems": ["there's already a %s" % id]}
+	_place_feature(state, feature)
+	if not state["by_id"].has(id):
+		return {"ok": false, "placement": {}, "removed": [], "problems": state["problems"]}
+	var made: Dictionary = state["by_id"][id]
+	var removed := []
+	for other in state["placed"]:
+		if other["from"] == "scatter" and other.has("rect") and _overlaps(made["rect"], other["rect"], 0.3):
+			removed.append(other["id"])
+	var placement := _placement(made)
+	laid_out["placements"] = laid_out["placements"].filter(func(p): return not removed.has(p["id"])) + [placement]
+	return {"ok": true, "placement": placement, "removed": removed, "problems": state["problems"]}
+
+
+## An item put where it's told ({"at": [x, y, z] (its origin), "turn"}), with nothing tried.
+static func _pin(state: Dictionary, item: Dictionary, pin: Dictionary) -> void:
+	var at: Array = pin["at"]
+	var turn := float(pin.get("turn", 0.0))
+	var axes := _rect(item, Vector2.ZERO, turn)
+	var centre := Vector2(float(at[0]), float(at[2])) + (axes["ax"] as Vector2) * float(item["centre"][0]) + (axes["az"] as Vector2) * float(item["centre"][1])
+	item["rect"] = _rect(item, centre, turn)
+	item["turn"] = turn
+	item["at"] = [float(at[0]), float(at[1]), float(at[2])]
+	state["placed"].append(item)
+	state["by_id"][item["id"]] = item
+
+
+## 1 if a spot can't be seen by whoever's at hide_from (behind them, or behind a building or
+## structure), else 0.
+static func _out_of_sight(state: Dictionary, rect: Dictionary) -> float:
+	var viewer: Vector2 = state["hide_from"]
+	var to: Vector2 = (rect["c"] as Vector2) - viewer
+	if to.length() < 0.5 or (state["hide_looking"] as Vector2).dot(to.normalized()) < 0.3:
+		return 1.0
+	for other in state["placed"]:
+		if (other["kind"] == "building" or other["kind"] == "structure") and other["from"] != "scatter" and other.has("rect") and _crosses(viewer, rect["c"], other["rect"], 0.5):
+			return 1.0
+	return 0.0

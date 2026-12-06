@@ -41,6 +41,8 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const OptionsPanel = preload("res://scripts/game/options_panel.gd")
 const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
+const Visits = preload("res://scripts/game/visits.gd")
+const SkySights = preload("res://scripts/look/sky_sights.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Recall = preload("res://scripts/world/recall.gd")
@@ -368,7 +370,10 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	# embedder too (matching by meaning and going back use it).
 	await models.ready_for("storyteller", backend.warm_up)
 	await models.ready_for("embedder", _warm_embedder)
-	var result: Dictionary = await service.narrate(text, state)
+	# At a place, the storyteller's told its things, so you can go to them (M10).
+	var told := state.duplicate()
+	told["place"] = Visits.place_now(journey)
+	var result: Dictionary = await service.narrate(text, told)
 	last_result = result
 	busy = false
 	_stage = ""
@@ -380,8 +385,17 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	if workshop != null:
 		workshop.want_from(result.get("substitutions", []))
 	var spec: Dictionary = result["spec"]
+	var was := state
 	state = NarrationService.state_after(state, spec)
+	state["sky"] = SkySights.after(was, state, text)
 	store.set_state(state)
+	if str(spec.get("kind", "")) == "visit":
+		_show_weather(state)
+		_status.text = Visits.go(self, spec)
+		_settle(entry, "to the %s" % str(spec["to"].get("id", "")).replace("_", " "), "visit")
+		if _go_on_at < INF:
+			_go_on_at = _clock + journey.on_foot.stroll.left() / 3.0 + STAY_SECONDS
+		return result
 	var narrated: Array = []
 	var mode := ""
 	if spec.get("travel", null) is Dictionary:
@@ -434,7 +448,11 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 
 
 func _show_weather(now: Dictionary) -> void:
-	atmosphere.set_state(now["time_of_day"], now["weather"], CHANGE_SECONDS)
+	var seen: Array = now.get("sky", [])
+	var camera := get_viewport().get_camera_3d()
+	if seen.has("rainbow") and not atmosphere.sights.has("rainbow") and camera != null:
+		atmosphere.rainbow_toward = -camera.global_transform.basis.z
+	atmosphere.set_state(now["time_of_day"], now["weather"], CHANGE_SECONDS, seen)
 	journey.weather = now["weather"]
 
 
@@ -548,6 +566,8 @@ func _where(entry: Dictionary) -> String:
 			out = StoryWords.where_on_the_way(journey.progress(int(entry["journey"])))
 		"arrive", "back":
 			out = StoryWords.where_the_place_is(journey.arrival_progress())
+		"visit":
+			out = "walking there, %d m to go" % int(journey.on_foot.stroll.left()) if journey.on_foot.stroll.walking() else "done"
 	if out in ["done", "arrived"]:
 		entry["done"] = true
 	return out

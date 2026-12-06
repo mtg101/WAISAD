@@ -3,7 +3,8 @@ extends RefCounted
 ## It's sent to Ollama as the reply's `format`, which constrains the model to it, and the same
 ## schema is checked again on our side (SchemaCheck) whatever the backend.
 ##
-## Two shapes (anyOf), one per kind: an arrival has a place and a twist, a journey its route.
+## Two shapes (anyOf), one per kind: an arrival has a place and a twist, a journey its route. At a
+## place (M10), a third: a visit to one of its things, or to a new one ("to").
 ##
 ## The model writes the properties in the order they're given here, so the order is the order it
 ## thinks in: what kind of narration this is, then the time and weather, then the player's details
@@ -26,7 +27,8 @@ const RELATION := ["faces", "beside", "near", "behind", "across", "along", "on"]
 const LANDMARKS := ["road", "river", "path", "square", "water"]
 
 
-static func build(catalogue: Dictionary) -> Dictionary:
+## here: the traveller's at a place, so a visit is offered too.
+static func build(catalogue: Dictionary, here := false) -> Dictionary:
 	var assets := Catalogue.ids(catalogue)
 	var place_types: Array = catalogue.get("place_types", [])
 	var substitutions := {
@@ -65,7 +67,50 @@ static func build(catalogue: Dictionary) -> Dictionary:
 		"travel": _travel(assets),
 		"substitutions": substitutions,
 	}
-	return {"anyOf": [_object(arrive), _object(travel)]}
+	if not here:
+		return {"anyOf": [_object(arrive), _object(travel)]}
+	var visit := {
+		"meant": meant,
+		"ends": ends,
+		"kind": {"type": "string", "enum": ["visit"]},
+		"time_of_day": _change(TIME_OF_DAY),
+		"weather": _change(WEATHER),
+		"narration_echo": echo,
+		"to": _to(assets),
+		"substitutions": substitutions,
+	}
+	return {"anyOf": [_object(arrive), _object(travel), _object(visit)]}
+
+
+## Where a visit goes: one of the place's things (its id; new false), or a new one (new true: a
+## short id, its asset, and how it relates to what's there).
+static func _to(assets: Array) -> Dictionary:
+	return {
+		"type": "object",
+		"properties": {
+			"id": {"type": "string", "minLength": 1},
+			"new": {"type": "boolean"},
+			"asset": {"type": "string", "enum": assets},
+			"relations": _relations(),
+		},
+		"required": ["id", "new", "asset", "relations"],
+		"additionalProperties": false,
+	}
+
+
+static func _relations() -> Dictionary:
+	return {
+		"type": "array",
+		"items": {
+			"type": "object",
+			"properties": {
+				"rel": {"type": "string", "enum": RELATION},
+				"target": {"type": "string", "minLength": 1},
+			},
+			"required": ["rel", "target"],
+			"additionalProperties": false,
+		},
+	}
 
 
 ## The branch of a built schema for one kind ("arrive" or "travel"), or {}.
@@ -121,18 +166,7 @@ static func _place(assets: Array, place_types: Array) -> Dictionary:
 						"id": {"type": "string", "minLength": 1},
 						"asset": {"type": "string", "enum": assets},
 						"implied": {"type": "boolean"},
-						"relations": {
-							"type": "array",
-							"items": {
-								"type": "object",
-								"properties": {
-									"rel": {"type": "string", "enum": RELATION},
-									"target": {"type": "string", "minLength": 1},
-								},
-								"required": ["rel", "target"],
-								"additionalProperties": false,
-							},
-						},
+						"relations": _relations(),
 					},
 					"required": ["id", "asset", "implied", "relations"],
 					"additionalProperties": false,

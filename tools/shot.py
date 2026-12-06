@@ -61,7 +61,8 @@ def main():
         ask = "--shot=" + out.as_posix()
     exe = godot()
     subprocess.run([exe, "--headless", "--path", str(ROOT), "--import"], capture_output=True)
-    done = subprocess.run([exe, "--path", str(ROOT), "--resolution", args.size, args.scene, "--", ask] + extra,
+    # Off the screen, so it doesn't get in the way (it still draws there).
+    done = subprocess.run([exe, "--path", str(ROOT), "--resolution", args.size, "--position", "-4000,-4000", args.scene, "--", ask] + extra,
                           capture_output=True, text=True, timeout=600)
     text = (done.stdout or "") + (done.stderr or "")
     errors = [line for line in text.splitlines() if "ERROR" in line or "error(" in line.lower()]

@@ -108,6 +108,9 @@ static func score(expect: Dictionary, result: Dictionary) -> Dictionary:
 	if expect.has("not_built"):
 		var made := Coverage.built(spec)
 		checks["not_built"] = not (expect["not_built"] as Array).any(func(a): return made.has(a))
+	if expect.has("visit"):
+		var to = spec.get("to", {})
+		checks["visit"] = to is Dictionary and bool(to.get("new", false)) == bool(expect["visit"]["new"]) and (expect["visit"]["asset"] as Array).has(str(to.get("asset", "")))
 	if expect.has("ways"):
 		checks["ways"] = ways_met(expect["ways"], spec)
 	if expect.has("asked"):

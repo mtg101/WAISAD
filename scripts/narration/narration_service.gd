@@ -29,17 +29,27 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## Tries in all: the first, and one retry with the problems listed.
 const ATTEMPTS := 2
+## Words that leave a place (staying()): matched at a word's start.
+const LEAVING := ["leave", "left", "behind", "ride on", "rode on", "riding on", "set off", "set out", "depart", "onward", "on along",
+	"on down", "on up", "on through", "on the road", "road again", "travel on", "drive on", "journey on", "carry on", "carried on",
+	"away", "out of", "go on", "went on", "move on", "moved on", "head off", "headed off"]
 
 var backend: Node
 var catalogue: Dictionary
 var schema: Dictionary
+## At a place (M10): visits too.
+var schema_here: Dictionary
 var meaning: KitMeaning
+## The schema the narration being judged was asked with.
+var _asked_with: Dictionary
 
 
 func _init(with_backend: Node, with_catalogue: Dictionary = {}) -> void:
 	backend = with_backend
 	catalogue = with_catalogue if not with_catalogue.is_empty() else Catalogue.load_from()
 	schema = SpecSchema.build(catalogue)
+	schema_here = SpecSchema.build(catalogue, true)
+	_asked_with = schema
 	meaning = KitMeaning.new(backend, catalogue)
 
 
@@ -62,13 +72,17 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		result["error"] = "Nothing was narrated."
 		return result
 	var chat := Prompts.messages(narration, state, catalogue)
+	var at_place: Dictionary = state.get("place", {})
+	_asked_with = schema_here if not at_place.is_empty() else schema
+	# What's already there isn't missing: where the traveller is, and the place's things.
+	var where := " ".join(PackedStringArray([str(state.get("where", ""))] + at_place.get("things", []).map(func(t): return str(t["id"]).replace("_", " "))))
 	var best := {}
 	var why := ""
 	for attempt in ATTEMPTS:
 		result["attempts"] = attempt + 1
 		stage.emit("asking" if attempt == 0 else "asking again", why)
 		RunLog.write("ask", {"attempt": attempt + 1, "backend": result["backend"], "why": why})
-		var reply: Dictionary = await backend.ask_json(chat, schema)
+		var reply: Dictionary = await backend.ask_json(chat, _asked_with)
 		result["ms"] += int(reply.get("ms", 0))
 		if not reply.get("ok", false):
 			result["error"] = str(reply.get("error", "the backend failed"))
@@ -79,7 +93,10 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 			continue
 		stage.emit("checking", "")
 		var meanings := await _meanings(narration, str(reply.get("text", "")))
-		var judged := judge(narration, str(reply.get("text", "")), str(state.get("where", "")), meanings)
+		var judged := judge(narration, str(reply.get("text", "")), where, meanings)
+		var stays := staying(narration, judged["spec"], at_place)
+		if stays != "":
+			judged["rule_problems"].append(stays)
 		if best.is_empty() or _worse(best, judged):
 			best = judged
 		var problems: Array = judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
@@ -104,6 +121,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		result["error"] = ""
 
 	if result["ok"]:
+		mend_visit(result["spec"], at_place, result["repairs"])
 		StandIns.add(result["spec"], result["substitutions"])
 	SubstitutionLog.write(result["substitutions"], narration, "%s (%s)" % [result["backend"], result["source"]])
 	RunLog.write("narration", {
@@ -127,6 +145,34 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 	return result
 
 
+## At a place, a narration that doesn't leave it isn't "travel": it goes to something there, or
+## something new there (the model called the walk to a tollhouse "on the far bank" travel: M10
+## bench). The problem it's told, to try again, or "".
+static func staying(narration: String, spec: Dictionary, place: Dictionary) -> String:
+	if place.is_empty() or str(spec.get("kind", "")) != "travel":
+		return ""
+	var said := " " + narration.to_lower() + " "
+	for words in LEAVING:
+		if said.contains(" " + words):
+			return ""
+	return ("the traveller is at the %s and this doesn't leave it: going to something there, or something new there, " +
+		"is kind \"visit\" (new true if it isn't one of the place's things), not \"travel\"") % str(place.get("type", "place")).replace("_", " ")
+
+
+## Whether a visit's place is new is plain from the place's things, so code says it, not the
+## model (which called the stables new with them standing there: M10 bench). The same id or the
+## same asset is one that's there, as Visits.go finds it.
+static func mend_visit(spec: Dictionary, place: Dictionary, repairs: Array) -> void:
+	if str(spec.get("kind", "")) != "visit" or not spec.get("to") is Dictionary:
+		return
+	var to: Dictionary = spec["to"]
+	var there: bool = place.get("things", []).any(
+		func(t): return str(t.get("id", "")) == str(to.get("id", "")) or str(t.get("asset", "")) == str(to.get("asset", "")))
+	if bool(to.get("new", not there)) == there:
+		to["new"] = not there
+		repairs.append("visit: the %s is %s" % [str(to.get("id", "")), "already there" if there else "new"])
+
+
 ## A reply, checked: {"ok": fits the schema, "spec", "raw", "schema_problems", "rule_problems",
 ## "coverage_problems", "substitutions", "missing"}. `where`: where the traveller already is; a
 ## thing named there isn't missing ("after we crossed the bridge", told just over the bridge).
@@ -139,7 +185,7 @@ func judge(narration: String, raw: String, where := "", meanings: Dictionary = {
 		out["schema_problems"] = ["the reply must be a single JSON object"]
 		return out
 	out["spec"] = parsed
-	out["schema_problems"] = SchemaCheck.problems(parsed, schema)
+	out["schema_problems"] = SchemaCheck.problems(parsed, _asked_with)
 	if not out["schema_problems"].is_empty():
 		return out
 	out["ok"] = true

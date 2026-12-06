@@ -33,6 +33,9 @@ static func problems(spec: Dictionary) -> Array:
 				out.append("a journey needs 'travel' (its mode and segments)")
 			elif (spec["travel"].get("segments", []) as Array).is_empty():
 				out.append("a journey needs at least one segment")
+		"visit":
+			if not (spec.get("to", null) is Dictionary) or str(spec["to"].get("id", "")).strip_edges() == "":
+				out.append("a visit needs 'to': where in the place the traveller goes")
 	return out
 
 
