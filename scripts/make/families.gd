@@ -15,6 +15,7 @@ const PARAMS := {
 		"legs": [4, "0, 2, 4, 6 or 8"], "leg_length": [0.6, "metres"], "upright": [false, "true: stands on two legs, body upright, with arms (a person, a giant, a bear rearing)"],
 		"neck_length": [0.0, "metres (0: none)"], "head_size": [0.4, "metres"], "snout_length": [0.0, "metres (0: none; long for a crocodile or a horse)"],
 		"tail_length": [0.5, "metres (0: none)"], "wing_span": [0.0, "metres across both wings (0: none)"], "horns": [0, "0, 1 or 2"], "ears": [false, "true: two ears"],
+		"heads": [1, "how many heads, side by side (a three-headed dog 3, a hydra more)"],
 		"colour": ["#7a6a50", "#rrggbb"], "underside_colour": ["#a89878", "#rrggbb"], "material": ["fur", "fur, scales, leather, bone, stone..."]},
 	"vessel": {
 		"length": [8.0, "metres"], "beam": [2.5, "metres wide"], "hull_height": [1.5, "metres"], "masts": [0, "how many"], "mast_height": [8.0, "metres"],
@@ -31,7 +32,9 @@ const PARAMS := {
 		"crown_width": [6.0, "metres"], "leaf_colour": ["#4a6a30", "#rrggbb"], "trunk_colour": ["#5a4030", "#rrggbb"], "roots": [false, "true: roots or knees showing round its foot"]},
 	"tower": {
 		"height": [15.0, "metres"], "width": [5.0, "metres"], "shape": ["round", "round or square"], "top": ["cone", "cone, flat, battlements, dome or spire"],
-		"top_colour": ["#6a4a3a", "#rrggbb"], "colour": ["#9a948a", "#rrggbb"], "material": ["stone", "stone, brick, wood, brass..."], "windows": [3, "how many, up its front"], "ruined": [false, "true: broken off and jagged at the top"]},
+		"top_colour": ["#6a4a3a", "#rrggbb"], "colour": ["#9a948a", "#rrggbb"], "material": ["stone", "stone, brick, wood, brass..."], "windows": [3, "how many, up its front"], "ruined": [false, "true: broken off and jagged at the top"],
+		"sails": [0, "how many sails turning on its front near the top (a windmill 4; 0: none)"], "sail_length": [0.0, "metres from the hub to a sail's tip (0: about a third of its height)"],
+		"sail_colour": ["#e8e0c8", "#rrggbb"]},
 	"arch": {
 		"span": [6.0, "metres between its feet"], "height": [6.0, "metres"], "thickness": [0.8, "metres"], "curve": ["round", "round, pointed, or lintel (two posts and a beam)"],
 		"colour": ["#a8a090", "#rrggbb"], "material": ["stone", "stone, bone, wood, iron..."]},
@@ -102,10 +105,11 @@ static func _creature(p: Dictionary) -> Array:
 		out.append(_part("body", "capsule", mat, skin, Vector3(0, hips + bl / 2.0, 0), Vector3(bh, bl, bw)))
 		out.append(_part("legs", "cylinder", mat, skin, Vector3(0, hips / 2.0, bw * 0.25), Vector3(leg_w, hips, leg_w), Vector3.ZERO, true))
 		out.append(_part("arms", "cylinder", mat, skin, Vector3(0, hips + bl * 0.6, bw / 2.0 + leg_w * 0.6), Vector3(leg_w * 0.8, bl * 0.75, leg_w * 0.8), Vector3(10, 0, 0), true))
-		out.append(_part("head", "sphere", mat, skin, Vector3(0, hips + bl + head * 0.45, 0), Vector3.ONE * head))
-		out.append(_part("eyes", "sphere", "glass", "#202020", Vector3(head * 0.42, hips + bl + head * 0.55, head * 0.18), Vector3.ONE * head * 0.14, Vector3.ZERO, true))
-		_head_things(out, p, Vector3(0, hips + bl + head * 0.45, 0), head, mat, skin)
-		return out
+		var top := []
+		top.append(_part("head", "sphere", mat, skin, Vector3(0, hips + bl + head * 0.45, 0), Vector3.ONE * head))
+		top.append(_part("eyes", "sphere", "glass", "#202020", Vector3(head * 0.42, hips + bl + head * 0.55, head * 0.18), Vector3.ONE * head * 0.14, Vector3.ZERO, true))
+		_head_things(top, p, Vector3(0, hips + bl + head * 0.45, 0), head, mat, skin)
+		return out + _heads(top, p, head)
 	var body_y := leg + bh / 2.0 * 0.8
 	out.append(_part("body", "capsule", mat, skin, Vector3(0, body_y, 0), Vector3(bh, bl, bw), Vector3(0, 0, 90)))
 	out.append(_part("belly", "capsule", mat, str(p["underside_colour"]), Vector3(0, body_y - bh * 0.12, 0), Vector3(bh * 0.85, bl * 0.9, bw * 1.02), Vector3(0, 0, 90)))
@@ -116,17 +120,19 @@ static func _creature(p: Dictionary) -> Array:
 			out.append(_part("legs", "cylinder", mat, skin, Vector3(x, (leg + bh * 0.3) / 2.0, bw * 0.32), Vector3(leg_w, leg + bh * 0.3, leg_w), Vector3.ZERO, true))
 	var neck := _f(p, "neck_length")
 	var head_at := Vector3(bl / 2.0 + head * 0.35, body_y + bh * 0.1, 0)
+	var front := []
 	if neck > 0.0:
 		var nw := clampf(bh * 0.45, 0.04, 3.0)
 		var lean := Vector3(0.6, 0.8, 0) * neck
-		out.append(_part("neck", "cylinder", mat, skin, Vector3(bl * 0.42, body_y + bh * 0.2, 0) + lean / 2.0, Vector3(nw, neck * 1.1, nw), Vector3(0, 0, -37)))
+		front.append(_part("neck", "cylinder", mat, skin, Vector3(bl * 0.42, body_y + bh * 0.2, 0) + lean / 2.0, Vector3(nw, neck * 1.1, nw), Vector3(0, 0, -37)))
 		head_at = Vector3(bl * 0.42, body_y + bh * 0.2, 0) + lean + Vector3(head * 0.2, 0, 0)
-	out.append(_part("head", "sphere", mat, skin, head_at, Vector3(head * 1.1, head * 0.85, head * 0.9)))
-	out.append(_part("eyes", "sphere", "glass", "#202020", head_at + Vector3(head * 0.38, head * 0.2, head * 0.3), Vector3.ONE * head * 0.18, Vector3.ZERO, true))
+	front.append(_part("head", "sphere", mat, skin, head_at, Vector3(head * 1.1, head * 0.85, head * 0.9)))
+	front.append(_part("eyes", "sphere", "glass", "#202020", head_at + Vector3(head * 0.38, head * 0.2, head * 0.3), Vector3.ONE * head * 0.18, Vector3.ZERO, true))
 	var snout := _f(p, "snout_length")
 	if snout > 0.0:
-		out.append(_part("snout", "box", mat, skin, head_at + Vector3(head * 0.4 + snout / 2.0, -head * 0.15, 0), Vector3(snout, head * 0.4, head * 0.55)))
-	_head_things(out, p, head_at, head, mat, skin)
+		front.append(_part("snout", "box", mat, skin, head_at + Vector3(head * 0.4 + snout / 2.0, -head * 0.15, 0), Vector3(snout, head * 0.4, head * 0.55)))
+	_head_things(front, p, head_at, head, mat, skin)
+	out += _heads(front, p, head)
 	var tail := _f(p, "tail_length")
 	if tail > 0.0:
 		var tw := clampf(minf(bh, bw) * 0.7, 0.03, 4.0)
@@ -135,6 +141,27 @@ static func _creature(p: Dictionary) -> Array:
 	if span > 0.0:
 		var wing := span / 2.0
 		out.append(_part("wings", "wedge", mat, skin, Vector3(0, body_y + bh * 0.45, bw / 2.0 + wing / 2.0), Vector3(bl * 0.7, bh * 0.12, wing), Vector3(-12, 0, 0), true))
+	return out
+
+
+## The head's parts (and its neck) as many times as it has heads, side by side across the body;
+## with more than one, each mirrored part (eyes, ears, horns) is a left and a right of its own.
+static func _heads(of_head: Array, p: Dictionary, head: float) -> Array:
+	var count := clampi(int(p["heads"]), 1, 9)
+	if count == 1:
+		return of_head
+	var out := []
+	for k in count:
+		var dz := (k - (count - 1) / 2.0) * head * 1.15
+		for part in of_head:
+			var z := float(part["centre"][2])
+			var sides := [1.0, -1.0] if bool(part["mirrored"]) and absf(z) > 0.05 else [1.0]
+			for side in sides:
+				var copy: Dictionary = part.duplicate(true)
+				copy["centre"][2] = z * side + dz
+				copy["turn"] = [float(part["turn"][0]) * side, float(part["turn"][1]) * side, float(part["turn"][2])]
+				copy["mirrored"] = false
+				out.append(copy)
 	return out
 
 
@@ -303,7 +330,26 @@ static func _tower(p: Dictionary) -> Array:
 	var windows := clampi(int(p["windows"]), 0, 20)
 	for i in windows:
 		out.append(_part("windows", "box", "glass", "#2a3038", Vector3(wide * 0.5, body * (i + 0.6) / (windows + 0.4), 0), Vector3(0.2, minf(1.4, body / (windows + 1) * 0.5), minf(0.8, wide * 0.18))))
+	_sails(out, p, body, wide)
 	return out
+
+
+## A windmill's sails on the tower's front (+x) near its top, round a hub, evenly spaced; kept
+## off the ground.
+static func _sails(out: Array, p: Dictionary, body: float, wide: float) -> void:
+	var count := clampi(int(p["sails"]), 0, 16)
+	if count == 0:
+		return
+	var hub_y := body * 0.85
+	var hub := Vector3(wide * 0.5 + wide * 0.12, hub_y, 0)
+	var long := clampf(_f(p, "sail_length") if _f(p, "sail_length") > 0.0 else body / 3.0, 0.3, hub_y * 0.92)
+	var hub_r := clampf(wide * 0.12, 0.1, 1.5)
+	out.append(_part("hub", "cylinder", "wood", "#4a3a2a", hub, Vector3(hub_r * 2.0, wide * 0.25, hub_r * 2.0), Vector3(0, 0, 90)))
+	for k in count:
+		var a := TAU * k / count
+		var reach := hub_r + long / 2.0
+		out.append(_part("sails", "box", "canvas", str(p["sail_colour"]), hub + Vector3(wide * 0.06, cos(a) * reach, sin(a) * reach),
+			Vector3(0.08, long, maxf(long * 0.22, 0.2)), Vector3(rad_to_deg(a), 0, 0)))
 
 
 static func _arch(p: Dictionary) -> Array:

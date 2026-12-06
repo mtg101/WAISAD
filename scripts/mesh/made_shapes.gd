@@ -58,11 +58,11 @@ static func _words_in(id: String, from: Dictionary) -> String:
 
 
 ## A design built its own size (things passed on the way, scenery.gd): an empty node if there's
-## no design.
-static func build_design_sized(design: Dictionary, size_m: float) -> Node3D:
+## no design. lifted false: not raised by its aloft_m (it's placed in the air already).
+static func build_design_sized(design: Dictionary, size_m: float, lifted := true) -> Node3D:
 	if design.is_empty():
 		return Node3D.new()
-	var node := PartBuilder.build(design, size_m)
+	var node := PartBuilder.build(design, size_m, lifted)
 	node.set_meta("made_shape", true)
 	return node
 
@@ -70,14 +70,15 @@ static func build_design_sized(design: Dictionary, size_m: float) -> Node3D:
 ## A design built to fit a footprint, like build(): within its width and depth, up to TALLER
 ## times its height, stood on the ground in its middle.
 static func build_design(design: Dictionary, foot: Dictionary) -> Node3D:
-	var thing := PartBuilder.build(design, 1.0)
+	var thing := PartBuilder.build(design, 1.0, false)
 	var box := PartBuilder.extent(thing)
 	var size: Array = foot.get("size", [1.0, 1.0])
 	var height := float(foot.get("height", 2.0))
 	var fit := minf(minf(float(size[0]) / maxf(box.size.x, 0.0001), float(size[1]) / maxf(box.size.z, 0.0001)), height * TALLER / maxf(box.size.y, 0.0001))
 	thing.scale = Vector3.ONE * fit
 	var centre: Array = foot.get("centre", [0.0, 0.0])
-	thing.position = Vector3(float(centre[0]), 0.0, float(centre[1]))
+	# Fitted on the ground, then raised if it flies (an airship moored over the inn).
+	thing.position = Vector3(float(centre[0]), clampf(float(design.get("aloft_m", 0.0)), 0.0, 200.0), float(centre[1]))
 	var node := Node3D.new()
 	node.add_child(thing)
 	node.set_meta("made_shape", true)

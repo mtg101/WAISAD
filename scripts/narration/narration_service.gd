@@ -123,7 +123,8 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 	if result["ok"]:
 		mend_visit(result["spec"], at_place, result["repairs"])
 		StandIns.add(result["spec"], result["substitutions"])
-		StandIns.swapped(result["spec"], catalogue, result["substitutions"])
+		StandIns.swapped(result["spec"], catalogue, result["substitutions"], narration)
+		StandIns.narrowed(narration, result["spec"], catalogue, result["substitutions"])
 	SubstitutionLog.write(result["substitutions"], narration, "%s (%s)" % [result["backend"], result["source"]])
 	RunLog.write("narration", {
 		"narration": narration,

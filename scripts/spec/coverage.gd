@@ -1,7 +1,8 @@
 extends RefCounted
 ## Does the world match the words? Checks a spec against the narration it came from, using each
 ## catalogue asset's "words" (what players call it):
-## - missing: a thing the player named ("the carriage pulled in") that isn't built or substituted;
+## - missing: a thing the player named ("the carriage pulled in") that isn't built or substituted
+##   (on a journey or a visit, not the traveller's own ride: "our carriage", own());
 ## - mismatched: a feature named for one thing but built from another ("stables" from the inn);
 ## - detected substitutions: a feature named for something not in the catalogue ("station" built
 ##   from the stable), which the model didn't own up to: logged like the ones it did.
@@ -28,7 +29,9 @@ const VEHICLES := ["carriage", "rowing_boat"]
 ## Words for people: a feature named for one is a person built as a thing (no "innkeeper" inns).
 const PEOPLE_WORDS := ["person", "people", "man", "woman", "men", "women", "child", "children", "boy", "girl",
 	"wife", "husband", "driver", "traveller", "traveler", "guest", "stranger", "contact", "guard", "soldier",
-	"merchant", "seller", "farmer", "priest", "monk", "landlord", "landlady", "host", "maid", "servant", "crowd"]
+	"merchant", "seller", "farmer", "priest", "monk", "landlord", "landlady", "host", "maid", "servant", "crowd",
+	"patron", "villager", "innkeeper", "onlooker", "passerby", "pilgrim", "folk", "rider", "coachman", "boatman",
+	"ferryman", "fisherman", "shepherd", "peasant", "customer", "drinker", "townsfolk", "local"]
 ## Parts and rooms of a building: the kit's buildings come whole, so a feature named for one is
 ## sent back rather than logged as an asset the kit lacks.
 const PART_WORDS := ["porch", "door", "doorway", "entrance", "exit", "window", "roof", "chimney", "wall", "room",
@@ -47,7 +50,14 @@ const NOT_THINGS := ["wood", "forest", "meadow", "field", "hill", "moor", "bank"
 	"breeze", "sun", "moon", "star", "sky", "rainbow", "aurora", "lights", "meteor", "comet", "sunset", "sunrise",
 	"cloud", "night", "day", "noon", "dusk", "dawn", "evening", "morning",
 	"afternoon", "midnight", "while", "way", "bit", "mile", "hour", "time", "moment", "journey", "trip", "ride",
-	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot"]
+	"pace", "distance", "few", "lot", "little", "further", "long", "short", "halt", "stop", "rest", "spot",
+	"reflection", "shadow", "silhouette", "ripple", "glow", "glimmer", "echo", "silence", "darkness", "gloom", "view", "sight"]
+## What the traveller rides in, and its parts: "our carriage", "the carriage's wheels", "our horses"
+## are the traveller's own, not things passed (own()).
+const RIDE_WORDS := ["carriage", "coach", "cart", "wagon", "trap", "gig", "horse", "pony", "mule", "boat", "barge", "raft",
+	"oar", "train", "engine", "locomotive", "ship", "wheel", "rein", "seat", "sail", "deck", "hoof", "hooves", "bridle", "harness"]
+## Words before a thing that make it one of many, not the one already there ("a carriage passes").
+const INDEFINITE := ["a", "an", "another", "some", "two", "three", "four", "five", "several", "many", "other", "few", "more"]
 ## A journey's bridge segment is a bridge built on the way.
 const BRIDGE_ASSETS := ["bridge_stone", "bridge_wooden"]
 ## What each scenery plants along the way (scripts/journey/scenery.gd's KINDS, and its cottages
@@ -231,8 +241,10 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 	var kinds := {}
 	for asset in catalogue.get("assets", []):
 		kinds[asset["id"]] = asset.get("kind", "")
+	# Riding or visiting, the traveller's own ride isn't missing; arriving, it stands at the place.
+	var owned := own(narration) if str(spec.get("kind", "")) != "arrive" else []
 	for mention in mentioned(narration, catalogue, meanings):
-		if asked.has(mention["word"]):
+		if asked.has(mention["word"]) or owned.has(mention["word"]):
 			continue
 		var options: Array = mention["assets"]
 		if travelling and not options.any(func(a): return PASSABLE_KINDS.has(kinds.get(a, "")) and not VEHICLES.has(a)):
@@ -310,3 +322,72 @@ static func named(narration: String) -> Array:
 		if not phrase.is_empty():
 			out.append(phrase)
 	return out
+
+
+## The words a narration uses for the traveller's own ride (stemmed): whatever follows "our" or
+## "my" (up to three words: "our horse-drawn carriage"), and ride words (RIDE_WORDS) never said
+## with "a", "an" or a number ("the carriage's wheels creak", but not "a carriage passes").
+## The autoplay found "we ride our carriage" put the kit's carriage on the way.
+static func own(narration: String) -> Array:
+	var tokens := Array(RegEx.create_from_string("[a-z]+").search_all(narration.to_lower())).map(func(m): return str(m.get_string()))
+	var out := {}
+	var passed := {}
+	for i in tokens.size():
+		if tokens[i] in ["our", "my"]:
+			for k in range(i + 1, mini(i + 4, tokens.size())):
+				if PHRASE_ENDS.has(tokens[k]) or tokens[k] in ["a", "an", "the"]:
+					break
+				out[stem(tokens[k])] = true
+		var word := stem(tokens[i])
+		if RIDE_WORDS.has(word) or RIDE_WORDS.has(tokens[i]):
+			var before := tokens.slice(maxi(0, i - 3), i)
+			var nearest := before.filter(func(t): return t in INDEFINITE or t in ["the", "our", "my", "its", "their"])
+			if not nearest.is_empty() and INDEFINITE.has(nearest[-1]):
+				passed[word] = true
+			else:
+				out[word] = true
+	for word in passed:
+		out.erase(word)
+	return out.keys()
+
+
+## Words (stemmed) the narration uses only inside a name: a run of capitalised words not just
+## opening a sentence ("the Black Swan Inn", "the River Elmsley"). The Black Swan got a swan.
+static func name_only(narration: String) -> Array:
+	var inside := {}
+	var outside := {}
+	var tokens := RegEx.create_from_string("[A-Za-z]+|[.!?]").search_all(narration)
+	var i := 0
+	while i < tokens.size():
+		var run := []
+		var starts := i == 0 or ".!?".contains(tokens[i - 1].get_string())
+		while i < tokens.size() and _capitalised(tokens[i].get_string()):
+			run.append(tokens[i].get_string())
+			i += 1
+		var a_name := run.size() >= 2 or (run.size() == 1 and not starts)
+		for word in run:
+			(inside if a_name else outside)[stem(word)] = true
+		if run.is_empty():
+			outside[stem(tokens[i].get_string())] = true
+			i += 1
+	return inside.keys().filter(func(w): return not outside.has(w))
+
+
+## A word of two letters or more starting with a capital ("Swan", not "I" or "swan").
+static func _capitalised(token: String) -> bool:
+	return token.length() > 1 and token[0] != token[0].to_lower()
+
+
+## Words (stemmed) the narration only names as one already known: with "the", "this", "that" or
+## "its" nearest before them, never "a" or "another" ("the bridge creaks again as we continue
+## over it").
+static func definite(narration: String) -> Array:
+	var tokens := Array(RegEx.create_from_string("[a-z]+").search_all(narration.to_lower())).map(func(m): return str(m.get_string()))
+	var known := {}
+	var other := {}
+	for i in tokens.size():
+		var before := tokens.slice(maxi(0, i - 3), i).filter(func(t): return t in INDEFINITE or t in ["the", "this", "that", "its", "our", "my", "their"])
+		if before.is_empty():
+			continue
+		(other if INDEFINITE.has(before[-1]) else known)[stem(tokens[i])] = true
+	return known.keys().filter(func(w): return not other.has(w))

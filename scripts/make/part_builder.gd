@@ -23,6 +23,8 @@ const MOST_COPIES := 200
 ## A group's family (Designer.GROUP), and the most of one member in it.
 const GROUP := "group"
 const GROUP_MOST := 40
+## How many times longer than the main body one of the model's own parts may be (problems()).
+const TOO_BIG := 2.0
 const SIDES := ["top", "bottom", "front", "back", "left", "right", "sides", "ends", "around", "middle"]
 const FACINGS := ["up", "along", "across", "out"]
 const MATERIAL_COLOURS := {"wood": Color(0.45, 0.3, 0.18), "stone": Color(0.55, 0.53, 0.5), "brick": Color(0.6, 0.3, 0.22), "iron": Color(0.25, 0.25, 0.27),
@@ -39,9 +41,17 @@ static var _meshes := {}
 static var _patterns := {}
 
 
-static func build(design: Dictionary, size_m: float) -> Node3D:
-	if str(design.get("family", "")) == GROUP:
-		return _group(design, size_m)
+## A design that flies or floats (its "aloft_m") is lifted that high above the ground, unless
+## lifted is false (a thing already placed in the air, a group's member).
+static func build(design: Dictionary, size_m: float, lifted := true) -> Node3D:
+	var thing := _group(design, size_m) if str(design.get("family", "")) == GROUP else _parts(design, size_m)
+	if lifted and float(design.get("aloft_m", 0.0)) > 0.0:
+		var body: Node3D = thing.get_child(0)
+		body.position.y += clampf(float(design["aloft_m"]), 0.0, 200.0)
+	return thing
+
+
+static func _parts(design: Dictionary, size_m: float) -> Node3D:
 	var body := Node3D.new()
 	var counts := {}
 	var seen := {}
@@ -92,7 +102,7 @@ static func _group(design: Dictionary, size_m: float) -> Node3D:
 	for i in members.size():
 		var member: Dictionary = members[i]
 		var own := clampf(float(member.get("size_m", 1.0)), 0.2, size_m)
-		var one := build(member.get("design", {}), own)
+		var one := build(member.get("design", {}), own, false)
 		var inner: Node3D = one.get_child(0)
 		var spots := group_spots(str(member.get("arrangement", "scattered")), clampi(int(member.get("count", 1)), 1, GROUP_MOST), own, size_m, i, rng)
 		for spot in spots:
@@ -194,12 +204,24 @@ static func problems(design: Dictionary, said: String) -> Array:
 				else:
 					out.append("the %s is hidden inside the %s: put it on a side of it, outside" % [name, other])
 				break
+	# Proportions: one of the model's parts far bigger than the main body (round 4's airship had
+	# its balloon inside a box twice its size).
+	var main := str(parts[0].get("name", "")) if parts[0] is Dictionary else ""
+	if boxes.has(main):
+		var body_big := _longest(boxes[main][0])
+		for name in boxes:
+			if own.has(name) and name != main and _longest(boxes[name][0]) > body_big * TOO_BIG:
+				out.append("one %s is bigger than the whole %s: make it smaller, or make the %s the main body" % [name, main, name])
 	var numbers := RegEx.create_from_string("\\b(\\d{2,4})\\b")
 	for found in numbers.search_all(said):
 		var wanted := int(found.get_string(1))
 		if not counts.values().has(wanted):
 			out.append("you were told %d of something: one part's count must be %d" % [wanted, wanted])
 	return out
+
+
+static func _longest(box: AABB) -> float:
+	return maxf(box.size.x, maxf(box.size.y, box.size.z))
 
 
 ## Where a part's copies go, from what it's on: [Transform3D]. Each copy's box is kept (by the

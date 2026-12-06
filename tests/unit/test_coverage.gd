@@ -118,3 +118,21 @@ func test_scenery_places_people_and_known_things_are_not_spotted() -> void:
 	]:
 		var found := Coverage.check(narration, {"kind": "travel", "travel": {"mode": "road", "segments": []}, "substitutions": []}, catalogue)
 		assert_array(found["substitutions"]).override_failure_message("%s: %s" % [narration, found["substitutions"]]).is_empty()
+
+
+func test_the_travellers_own_ride_and_names_arent_things() -> void:
+	var owned := Coverage.own("We ride our horse-drawn carriage over the bridge; the carriage's wheels creak and our horses snort.")
+	for word in ["carriage", "horse", "wheel"]:
+		assert_array(owned).contains([word])
+	assert_array(owned).not_contains(["bridge"])
+	assert_array(Coverage.own("A carriage passes us on the road.")).not_contains(["carriage"])
+	# "The carriage pulled in" with no carriage built isn't missing: it's the traveller's.
+	var visit := {"kind": "visit", "to": {"id": "inn", "asset": "building_inn"}}
+	assert_array(Coverage.check("We step down from the carriage at the inn.", visit, catalogue)["missing"]).not_contains(["carriage"])
+	# A word only in a name isn't a thing: the Black Swan Inn has no swan, unless one's seen too.
+	var named := Coverage.name_only("we pass the Black Swan Inn, where patrons spill out. On the River Elmsley a swan glides.")
+	assert_array(named).contains(["black", "inn", "river", "elmsley"])
+	assert_array(named).not_contains(["swan", "we", "on"])
+	assert_array(Coverage.name_only("We pass the Black Swan Inn.")).contains(["swan"])
+	assert_array(Coverage.definite("The bridge creaks as we cross it and a cart comes the other way.")).contains(["bridge"])
+	assert_array(Coverage.definite("The bridge creaks as we cross it and a cart comes the other way.")).not_contains(["cart"])

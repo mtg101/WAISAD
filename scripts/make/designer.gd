@@ -27,9 +27,11 @@ const NOT_A_THING := "not_a_thing"
 ## The family for words that name many things together (a graveyard): each kind is designed, and
 ## they're laid out as the scene step says (PartBuilder builds the group).
 const GROUP := PartBuilder.GROUP
+## Words that make a tree bare (the start of a word: "withered", "leafless").
+const DEAD_WORDS := ["dead", "bare", "leafless", "withered", "blasted", "lifeless", "skeletal", "lightning-struck", "wintry"]
 ## The most kinds of thing in a group (each takes the storyteller a few seconds).
 const GROUP_KINDS := 3
-const FAMILY_RULES := """You help design things for a game world built from simple shapes. Given a thing, first write "sketch": a sentence or two on its shape (what its body is, what sticks out where, its colours). Then "usual_size_m": how big one usually is at its biggest, in metres (a sparrow 0.2, a sheep 1.3, a horse 2.4, a cart 3, a cottage 9, a church 25; for a group, how far across it is). Then pick the family it is closest to, whose shape code can build well: creature (any animal, person, monster or giant), vessel (any boat or ship, or an airship), building (any house, hall, hut, shop, tent or temple), tree (any tree or big plant), tower (any tower, lighthouse, chimney or column), arch (any arch, gate or doorway standing alone), vehicle (any cart, wagon, coach or sled), landform (a rock, crag, hill or pile). Or none, if it is none of these (a chessboard, a machine, a statue's plinth): it is then made from parts alone. Or group, if the words name many separate things together, standing apart (a graveyard of headstones, an orchard of trees, a camp of tents, a market of stalls): each kind in it is then designed in turn. Or not_a_thing, if the words don't name something solid you could see standing there (a meal, a mood, a sound, a quality, a person's manner): then nothing is built."""
+const FAMILY_RULES := """You help design things for a game world built from simple shapes. Given a thing, first write "sketch": a sentence or two on its shape (what its body is, what sticks out where, its colours). Then "usual_size_m": how big one usually is at its biggest, in metres (a sparrow 0.2, a sheep 1.3, a horse 2.4, a cart 3, a cottage 9, a church 25; for a group, how far across it is). Then "aloft_m": how high above the ground it hangs, if it flies or floats in the air (an airship moored above the road 12, a floating island 30); 0 for anything that stands on the ground or floats on water. Then pick the family it is closest to, whose shape code can build well: creature (any animal, person, monster or giant), vessel (any boat or ship, or an airship), building (any house, hall, hut, shop, tent or temple), tree (any tree or big plant), tower (any tower, windmill, lighthouse, chimney or column), arch (any arch, gate or doorway standing alone, or a frame of posts and a beam: a gallows), vehicle (any cart, wagon, coach or sled), landform (a rock, crag, hill or pile). Or none, if it is none of these (a chessboard, a machine, a statue's plinth, a headstone, a signpost): it is then made from parts alone. Or group, if the words name many separate things together, standing apart (a graveyard of headstones, an orchard of trees, a camp of tents, a market of stalls): each kind in it is then designed in turn. Or not_a_thing, if the words don't name something solid you could see standing there (a meal, a mood, a sound, a quality, a person's manner): then nothing is built."""
 
 const FAMILY_THING_RULES := """You design one thing for a game world. Code builds it as a %s from these numbers, which you choose to fit it (metres, counts, #rrggbb colours):
 %s
@@ -70,7 +72,7 @@ static func design(backend: Node, narration: String, stage := Callable()) -> Dic
 	for k in kinds.size():
 		var kind: Dictionary = kinds[k]
 		var name := str(kind.get("name", "thing"))
-		var one: Dictionary = await design_thing(backend, kind, narration, func(what: String): tell.call("the %s (%d of %d): %s" % [name, k + 1, kinds.size(), what]))
+		var one: Dictionary = await design_thing(backend, kind, narration, func(what: String): tell.call("the %s (%d of %d): %s" % [name, k + 1, kinds.size(), what]), true, false)
 		out["things"][name] = one["design"]
 		out["problems"][name] = one["problems"]
 		out["seconds"][name] = one["seconds"]
@@ -82,7 +84,8 @@ static func design(backend: Node, narration: String, stage := Callable()) -> Dic
 ## closest to (and a sketch of it), then its numbers and its own parts, checked and asked again
 ## once with the problems. {"design", "problems", "seconds", "tries"}. A group (a graveyard) is
 ## designed as its kinds of thing (design_group); one of those can't be a group itself.
-static func design_thing(backend: Node, kind: Dictionary, narration: String, stage := Callable(), group_ok := true) -> Dictionary:
+## nothing_ok false (a thing the scene step listed): "not a thing" is taken as "none".
+static func design_thing(backend: Node, kind: Dictionary, narration: String, stage := Callable(), group_ok := true, nothing_ok := true) -> Dictionary:
 	var tell := func(what: String) -> void:
 		if stage.is_valid():
 			stage.call(what)
@@ -97,12 +100,17 @@ static func design_thing(backend: Node, kind: Dictionary, narration: String, sta
 	var family := str(chosen.get("family", "none")) if chosen is Dictionary else "none"
 	var sketch := str(chosen.get("sketch", "")) if chosen is Dictionary else ""
 	var usual := clampf(float(chosen.get("usual_size_m", 0.0)), 0.0, 500.0) if chosen is Dictionary else 0.0
+	var aloft := clampf(float(chosen.get("aloft_m", 0.0)), 0.0, 200.0) if chosen is Dictionary else 0.0
+	if family == NOT_A_THING and not nothing_ok:
+		# The scene step listed it, so it's a thing (live, headstones came back "not a thing").
+		family = "none"
 	if family == NOT_A_THING:
 		tell.call("not a thing: nothing to build")
 		return {"design": {"family": NOT_A_THING, "sketch": sketch}, "problems": [], "seconds": snappedf(took, 0.1), "tries": 0}
 	if family == GROUP and group_ok:
 		var group := await design_group(backend, kind, sketch, narration, stage)
 		group["design"]["usual_size_m"] = usual
+		group["design"]["aloft_m"] = aloft
 		group["seconds"] = snappedf(took + float(group["seconds"]), 0.1)
 		return group
 	var rules := THING_RULES
@@ -126,7 +134,9 @@ static func design_thing(backend: Node, kind: Dictionary, narration: String, sta
 		if family in Families.PARAMS:
 			made["family"] = family
 			made["sketch"] = sketch
+			_bare_if_dead(made, "%s %s %s %s" % [name, kind.get("looks_like", ""), sketch, _just_before(narration, name)])
 		made["usual_size_m"] = usual
+		made["aloft_m"] = aloft
 		var problems := PartBuilder.problems(made, "%s %s" % [kind.get("looks_like", ""), narration])
 		if best.is_empty() or problems.size() < wrong.size():
 			best = made
@@ -136,6 +146,28 @@ static func design_thing(backend: Node, kind: Dictionary, narration: String, sta
 		chat = chat + [{"role": "assistant", "content": str(answer["text"])},
 			{"role": "user", "content": "Problems: %s. Give the whole design again, with these fixed." % "; ".join(PackedStringArray(problems))}]
 	return {"design": best, "problems": wrong, "seconds": snappedf(took, 0.1), "tries": tries}
+
+
+## A tree whose words say it's dead, bare or leafless gets the bare crown, whatever the model chose
+## (the graveyard's "dead yew" came out green).
+static func _bare_if_dead(made: Dictionary, words: String) -> void:
+	if str(made.get("family", "")) != "tree" or not made.get("params", null) is Dictionary:
+		return
+	var lower := " " + words.to_lower() + " "
+	if DEAD_WORDS.any(func(w): return lower.contains(" " + w)):
+		made["params"]["crown"] = "bare"
+
+
+## The two words just before any word of a thing's name in the narration ("yew tree" in "under
+## a dead yew": "a dead"), or "".
+static func _just_before(narration: String, name: String) -> String:
+	var named := Array(name.to_lower().split(" ", false)).map(func(w): return w.trim_suffix("s"))
+	var words := narration.to_lower().replace(",", " ").replace(".", " ").split(" ", false)
+	var out := []
+	for i in words.size():
+		if named.has(words[i].trim_suffix("s")):
+			out.append(" ".join(words.slice(maxi(0, i - 2), i)))
+	return " ".join(PackedStringArray(out))
 
 
 ## A group (a graveyard): the scene step says what kinds of thing are in it, how many and how
@@ -161,7 +193,7 @@ static func design_group(backend: Node, kind: Dictionary, sketch: String, narrat
 		var told := func(step: String) -> void:
 			if stage.is_valid():
 				stage.call("%s (%d of %d): %s" % [what, k + 1, kinds.size(), step])
-		var one: Dictionary = await design_thing(backend, each, narration, told, false)
+		var one: Dictionary = await design_thing(backend, each, narration, told, false, false)
 		took += float(one["seconds"])
 		tries += int(one["tries"])
 		problems += one["problems"].map(func(p): return "%s: %s" % [what, p])
@@ -197,8 +229,8 @@ static func _names(family: String) -> Array:
 
 static func family_schema() -> Dictionary:
 	return {"type": "object", "title": "family", "properties": {"sketch": {"type": "string"},
-		"usual_size_m": {"type": "number"},
-		"family": {"type": "string", "enum": Families.PARAMS.keys() + ["none", GROUP, NOT_A_THING]}}, "required": ["sketch", "usual_size_m", "family"]}
+		"usual_size_m": {"type": "number"}, "aloft_m": {"type": "number"},
+		"family": {"type": "string", "enum": Families.PARAMS.keys() + ["none", GROUP, NOT_A_THING]}}, "required": ["sketch", "usual_size_m", "aloft_m", "family"]}
 
 
 ## The family's numbers (typed from their defaults), its own parts, and patterns on parts.

@@ -70,14 +70,15 @@ static func find(backend: Node, narration: String, segments: Array) -> Array:
 		chat = chat + [{"role": "assistant", "content": str(reply["text"])},
 			{"role": "user", "content": "The narration doesn't say %s: use only its own words for what it names, and leave out what it doesn't. Give the whole list again." % ", ".join(PackedStringArray(invented))}]
 	var out := []
-	var named := []
+	# The traveller's own ride ("our horses") and words only in a name ("the Black Swan Inn") aren't seen.
+	var named := Coverage.own(narration) + Coverage.name_only(narration)
 	var lower := " " + narration.to_lower()
 	var airborne := AIR_WORDS.any(func(w): return lower.contains(" " + w))
 	for each in (got.get("things", []) if got is Dictionary else []):
 		if not each is Dictionary or not _in(str(each.get("name", "")), said):
 			continue
 		var words := Workshop.worth(str(each.get("name", "")))
-		if words == "" or named.has(words) or Coverage.words(words).any(func(w): return LAND.has(w)):
+		if words == "" or named.has(words) or named.has(Coverage.words(words)[-1]) or Coverage.words(words).any(func(w): return LAND.has(w)):
 			continue
 		named.append(words)
 		var where := str(each.get("where", "")) if str(each.get("where", "")) in WHERE else "beside_the_road"

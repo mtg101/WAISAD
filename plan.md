@@ -16,28 +16,20 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - **Group designs:** the graveyard's headstones came out as stone crags, the dead yew green, and a wall round it isn't laid out as a wall. Better member designs, and a wall or fence as an edge, if play shows it matters.
 - **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
 
-**What the game playing itself found** (`python tools/autoplay.py`; the reports are in `reports/autoplay/`): fix these, then run it again for longer.
-- **The same thing again is built again:** "we continue over the bridge" five times built five bridges. A narration that goes on with what you're on (the same bridge, road or river) should carry on with it, not make another.
-- **Your own carriage is passed by the road:** "we ride our carriage" puts the kit's carriage on the way. What the traveller rides in isn't something passed.
-- **Names become things:** the Black Swan Inn got a swan designed, "patrons spill out" a patron, and a swan's reflection was designed as a rock. Names of places, people and reflections aren't things to build.
-- **"The far end of the bridge" arrived at a river crossing:** stopping somewhere isn't arriving at a place.
+**What the game playing itself found** (`python tools/autoplay.py`; the reports are in `reports/autoplay/`): the four found in the first runs are fixed in code. Next, run it again for longer (30 turns or more) once the card is quiet, and see whether bridges, carriages, names and stops on the way still go wrong, and what else turns up. Run the bench too (`python tools/bench.py --label stop-on-the-way`): the stop check now sends an arrival back as travel, and that's new feedback to the storyteller.
 
 **3. Any kind of place** (a port, a city, a castle, a monastery): the designer's scene step says what a place the kit has no type for is made of, and the layout places it.
 
 **4. Better designs**
-- Designs found by meaning, as the kit's entries are (`KitMeaning`): "a pavilion" finds the tent already designed. Kept by their words for now.
-- Proportions: parts the right size for each other (round 4's airship was a box with its balloon inside).
-- Missed in play (6 Dec): a windmill built as the kit's mill and a gryphon statue as the shrine (the kit's words say they're the same); a teapot-shaped cottage built as a cottage, with its spout designed on its own.
-- What round 6 got wrong: the windmill's ten sails (the tower family has no sails, so it came out a plain box); the airship drawn as a ship on the water, its envelope missing; three heads on a dog (a creature has one); a gallows as one big box.
-- Checks made from the rig's verdicts (`tests/data/made/`), scored against the eye.
+- **Parts of a whole designed as wholes:** the balloon's basket and sandbags were designed as vessels, the basket 10 m aloft on its own. Things the scene lists that hang on another (a basket under a balloon) could go on it, as a thing's parts do. A family's own parts doubled by the model's (a windmill's "sail" beside its sails) could be dropped.
+- **Look at round 7 in pictures** (`python tools/compose_try.py --round r7 --shots-only`, a window off screen): the three-headed dog, the windmill, the airship, the gallows and the graveyard, by eye. Also watch how often the new proportions check asks again (each retry costs a few seconds).
+- **Designs found by meaning** (`KitMeaning`): "a pavilion" should find the tent already designed. This needs a closeness threshold for word against word, measured on the live embedder, as `SURE` was for the kit. A guessed one would merge things that aren't alike.
+- **Checks made from the rig's verdicts** (`tests/data/made/`), scored against the eye, once there are verdicts (none yet).
+- **Sails that turn, and other moving parts:** the builder would need to nest moving parts, which the group and size code don't expect yet.
 - More families where the rig shows a kind keeps failing.
-- Things in the air or on the water (an airship, a floating island): a design can't say it flies yet.
+- Things on the water at a place (a floating island on a lake).
 
 **5. A mood** ("creepy", "eerie", "cheerful") shown in the look: mist, the light, bare trees. **Recommendation:** words in code, as the sky's sights are, with no prompt change: mood words are few and plain.
-
-**Questions** (recommendations)
-- **Which model designs?** Keep `llama3.1:8b` until the rig shows what it can't do, then try a bigger one in the rig: it must fit in the VRAM budget, taking turns with whisper.
-- **Next after trying it in play?** Things passed on the way: every journey gains from it, and the graveyard was the first thing asked for.
 
 ## Golden rules
 - we want the player to be able to describe anything and it happens

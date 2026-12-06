@@ -16,6 +16,27 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Better designs, without the live model
+
+The card was busy with KTBT's own autoplay for most of the afternoon, so this round started with the shape code and the checks:
+- **Families:** a creature can have three heads (the three-headed dog had one), a tower can have sails (the windmill with ten sails was a plain tower), and anything can float or fly at a height the designer gives (the airship sat on the ground). Gallows are now listed under arches and headstones as parts alone (they came out as one box and as rock crags), and a dead tree is bare.
+- **Named for less than was said:** in play, "a windmill" was built as the kit's watermill and "a stone gryphon statue" as its shrine. The storyteller had shortened them to "mill" and "statue", which the checks accept. Now a feature whose name is only part of what was said is designed as what was said: windmill, gryphon statue, and "a cottage shaped like a giant teapot". The teapot's spout ("its spout") is no longer a thing of its own.
+- **Proportions:** one of the designer's parts more than twice the length of the main body is sent back.
+
+KTBT's run let go of the card later, so it was tried live. The dog has three heads, the windmill ten sails, the airship floats 12 m up, the gallows is posts and a beam, and the dead yew is bare. Two new misses were fixed straight away. The headstones were called "not a thing", which is now taken as "made from parts" when the scene listed them. The windmill and the teapot cottage were designed but not built, because the place still called them "mill" and "cottage"; they're now renamed to what was said, and the stray "teapot" the storyteller added beside the cottage is merged into it.
+
+## 2026-12-06: What the game playing itself found, fixed
+
+The four things the first autoplay runs found:
+- **The same bridge again:** "the bridge creaks again as we continue over it" built a new bridge each turn, five for one. A thing named with "the" that the traveller is already at ("over the bridge, at its midpoint") isn't built again. "A bridge" is still a new one.
+- **Our own carriage:** "we ride our horse-drawn carriage" put the kit's carriage beside the road. What follows "our" or "my", and the carriage, horses or boat said with "the", is the traveller's own: not passed, not seen on the way, and not missing. Arriving, it still stands at the place.
+- **Names:** the Black Swan Inn got swans designed. A word used only inside a capitalised name isn't a thing seen. Patrons and villagers are people (not built yet), and a reflection or a shadow isn't a thing.
+- **Stopping isn't arriving:** "comes to a stop at the far end of the bridge" became an arrival at a river crossing. A stop at part of the way (the far end, the top of the hill) is travel, and an arrival that only stops there is sent back.
+
+All fixed in code and tested with the real sentences. The live autoplay rerun waits for a quiet card: KTBT's own autoplay has it.
+
+Decided: the storyteller's own model, `llama3.1:8b`, keeps designing. It's good for now, and it's already on the card for the narration.
+
 ## 2026-12-06: Graveyards, circling birds and sizes
 
 Three of the things passed on the way:

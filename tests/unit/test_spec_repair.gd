@@ -129,3 +129,30 @@ func test_what_has_just_happened_where_the_traveller_is_is_not_built_again() -> 
 	# Anywhere else, the bridge is the first thing on the way.
 	SpecRepair.repair(said, away, catalogue, "on the road through the fields")
 	assert_str(away["travel"]["segments"][0]["feature"]).is_equal("bridge")
+
+
+func test_the_same_one_again_where_the_traveller_is_is_not_built_again() -> void:
+	# Autoplay: "the bridge creaks again as we continue over it" built a fifth bridge for one.
+	var said := "The bridge creaks again as we continue over it, the driver urging the horses on."
+	var spec := {"kind": "travel", "travel": {"mode": "road", "segments": [
+		{"feature": "bridge", "side": "either", "scenery": [], "passing": ["bridge_wooden"]}]}, "substitutions": []}
+	var away := spec.duplicate(true)
+	SpecRepair.repair(said, spec, catalogue, "over the bridge, at its midpoint")
+	assert_str(spec["travel"]["segments"][0]["feature"]).is_equal("straight")
+	assert_array(spec["travel"]["segments"][0]["passing"]).is_empty()
+	# A bridge said anew is another bridge, wherever the traveller is.
+	SpecRepair.repair("We come to a bridge over a stream.", away, catalogue, "over the bridge, at its midpoint")
+	assert_str(away["travel"]["segments"][0]["feature"]).is_equal("bridge")
+
+
+func test_the_travellers_own_ride_is_not_passed() -> void:
+	# Autoplay: "we ride our horse-drawn carriage" put the kit's carriage on the way.
+	var spec := {"kind": "travel", "travel": {"mode": "road", "segments": [
+		{"feature": "bridge", "side": "either", "scenery": [], "passing": ["carriage", "bridge_wooden"]}]}, "substitutions": []}
+	var notes := SpecRepair.repair("We ride our horse-drawn carriage over a rickety bridge.", spec, catalogue)
+	assert_array(spec["travel"]["segments"][0]["passing"]).contains_exactly(["bridge_wooden"])
+	assert_str(" ".join(PackedStringArray(notes))).contains("the traveller's own")
+	var passed := {"kind": "travel", "travel": {"mode": "road", "segments": [
+		{"feature": "straight", "side": "either", "scenery": [], "passing": ["carriage"]}]}, "substitutions": []}
+	SpecRepair.repair("Our carriage rattles on as a carriage passes the other way.", passed, catalogue)
+	assert_array(passed["travel"]["segments"][0]["passing"]).contains_exactly(["carriage"])

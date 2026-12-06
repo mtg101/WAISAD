@@ -37,6 +37,41 @@ func test_a_thing_is_its_size_and_stands_on_the_ground() -> void:
 	thing.free()
 
 
+func test_three_heads_ten_sails_and_an_airship_aloft() -> void:
+	# Round 6: a three-headed dog had one head, a windmill's ten sails were missing, an airship sat on the ground.
+	var dog := PartBuilder.build({"family": "creature", "params": {"heads": 3, "ears": true, "snout_length": 0.3}}, 2.0)
+	assert_int(int(dog.get_meta("counts")["head"])).is_equal(3)
+	assert_int(int(dog.get_meta("counts")["eyes"])).is_equal(6)
+	assert_int(int(dog.get_meta("counts")["ears"])).is_equal(6)
+	dog.free()
+	var mill := PartBuilder.build({"family": "tower", "params": {"height": 12.0, "width": 4.0, "sails": 10}}, 12.0)
+	assert_int(int(mill.get_meta("counts")["sails"])).is_equal(10)
+	assert_float(PartBuilder.extent(mill).position.y).is_equal_approx(0.0, 0.05)  # no sail through the ground
+	mill.free()
+	var airship := {"family": "vessel", "params": {"envelope": true}, "aloft_m": 12.0}
+	var up := PartBuilder.build(airship, 20.0)
+	assert_float(PartBuilder.extent(up).position.y).is_equal_approx(12.0, 0.05)
+	up.free()
+	var held := PartBuilder.build(airship, 20.0, false)
+	assert_float(PartBuilder.extent(held).position.y).is_equal_approx(0.0, 0.05)
+	held.free()
+
+
+func test_a_dead_tree_is_bare_and_a_part_bigger_than_the_thing_is_sent_back() -> void:
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	FakeBackend.scripted = [JSON.stringify({"sketch": "a dark old yew", "usual_size_m": 12.0, "aloft_m": 0.0, "family": "tree"}),
+		JSON.stringify({"params": {"crown": "cone", "height": 12.0}, "parts": [], "patterns": []})]
+	var yew: Dictionary = await Designer.design_thing(backend, {"name": "yew tree", "looks_like": "a dark tree", "size_m": 12.0}, "Headstones lean under a dead yew.")
+	FakeBackend.scripted = []
+	assert_str(yew["design"]["params"]["crown"]).is_equal("bare")
+	assert_float(float(yew["design"]["usual_size_m"])).is_equal(12.0)
+	# A balloon three times the size of the gondola it's on.
+	var big := {"parts": [{"name": "gondola", "shape": "box", "material": "wood", "colour": "#806040", "size": [3, 1, 2], "on": "ground", "side": "top", "count": 1, "rows": 1, "facing": "up"},
+		{"name": "balloon", "shape": "sphere", "material": "canvas", "colour": "#c04040", "size": [9, 9, 9], "on": "gondola", "side": "top", "count": 1, "rows": 1, "facing": "up"}]}
+	assert_str(" ".join(PackedStringArray(PartBuilder.problems(big, "a balloon")))).contains("one balloon is bigger than the whole gondola")
+
+
 func test_parts_attach_where_they_are_said_to() -> void:
 	var design := {"family": "vessel", "params": {"length": 40.0, "beam": 8.0, "hull_height": 5.0, "envelope": true}, "parts": [CANNONS]}
 	var thing := PartBuilder.build(design, 40.0)

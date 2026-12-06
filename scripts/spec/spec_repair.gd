@@ -41,6 +41,7 @@ static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, w
 	var notes := _unsaid_changes(narration, spec)
 	notes.append_array(_already_there(narration, spec, catalogue, where))
 	notes.append_array(_unsaid_passing(narration, spec, catalogue))
+	notes.append_array(_own_ride(narration, spec, catalogue))
 	notes.append_array(_named_way(narration, spec))
 	notes.append_array(_said_sides(narration, spec))
 	var place = spec.get("place", null)
@@ -115,20 +116,47 @@ static func _unsaid_passing(narration: String, spec: Dictionary, catalogue: Dict
 	return notes
 
 
-## What the narration opens with having just happened, if the traveller is already there: not
-## built again on this journey.
+## Things passed that the narration only names as the traveller's own ride ("we ride our carriage
+## over a bridge": the kit's carriage was put on the way) are taken out.
+static func _own_ride(narration: String, spec: Dictionary, catalogue: Dictionary) -> Array:
+	var notes := []
+	var travel = spec.get("travel", null)
+	if str(spec.get("kind", "")) != "travel" or not (travel is Dictionary):
+		return notes
+	var owned := Coverage.own(narration)
+	var others := {}
+	var ours := {}
+	for mention in Coverage.mentioned(narration, catalogue):
+		for asset in mention["assets"]:
+			(ours if owned.has(mention["word"]) else others)[asset] = mention["word"]
+	for segment in travel.get("segments", []):
+		var passing: Array = segment.get("passing", [])
+		for asset in passing.duplicate():
+			if ours.has(asset) and not others.has(asset):
+				passing.erase(asset)
+				notes.append("took out '%s' passed on the way (it's the traveller's own: '%s')" % [asset, ours[asset]])
+	return notes
+
+
+## What the narration opens with having just happened, or names with "the" as where the traveller
+## already is: not built again on this journey.
 static func _already_there(narration: String, spec: Dictionary, catalogue: Dictionary, where: String) -> Array:
 	var notes := []
 	var travel = spec.get("travel", null)
 	if where == "" or str(spec.get("kind", "")) != "travel" or not (travel is Dictionary):
 		return notes
 	var opening := RegEx.create_from_string("^\\s*(?:after|once|having|leaving|as we left|when we(?:'d| had)?)\\b[^,.;]*").search(narration.to_lower())
-	if opening == null:
-		return notes
 	var there := Coverage.words(where)
 	var done := {}
-	for mention in Coverage.mentioned(opening.get_string(), catalogue):
+	for mention in Coverage.mentioned(opening.get_string() if opening != null else "", catalogue):
 		if there.has(mention["word"]):
+			for asset in mention["assets"]:
+				done[asset] = mention["word"]
+	# The same one again: named with "the" where the traveller already is ("over the bridge, at its
+	# midpoint"; "the bridge creaks as we go on over it" built five bridges for one: autoplay).
+	var known := Coverage.definite(narration)
+	for mention in Coverage.mentioned(narration, catalogue):
+		if known.has(mention["word"]) and there.has(mention["word"]):
 			for asset in mention["assets"]:
 				done[asset] = mention["word"]
 	if done.is_empty():

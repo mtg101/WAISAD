@@ -129,6 +129,36 @@ func test_things_quietly_built_as_something_else_are_stood_in_for() -> void:
 	assert_str(spec["place"]["features"][8]["asset"]).is_equal("rock")
 
 
+func test_a_feature_named_for_part_of_what_was_said_is_stood_in_for() -> void:
+	# Seen in play: "a windmill" became a feature "mill" (the kit's watermill), "a stone gryphon
+	# statue" a "statue" (the kit's shrine). What it's like (stone, old, thatched) and names don't count.
+	var feature := func(id: String, asset: String) -> Dictionary: return {"id": id, "asset": asset, "implied": false, "relations": []}
+	var said := "At dusk we came to the Black Swan Inn on a green, with a windmill turning on the hill above it, a stone gryphon statue by the old well and a thatched cottage."
+	var spec := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("green", "ground_square"), feature.call("inn", "building_inn"),
+		feature.call("mill", "building_mill"), feature.call("statue", "shrine"), feature.call("well", "well"), feature.call("cottage", "building_cottage")]}}
+	var subs := []
+	var changed := StandIns.narrowed(said, spec, Catalogue.load_from(), subs)
+	# Renamed to what was said, so the design's found by its name.
+	assert_array(changed.map(func(f): return [f["id"], f["asset"]])).is_equal([["windmill", "building_hut"], ["gryphon_statue", "well"]])
+	assert_array(subs.map(func(s): return [s["asked"], s["was"], s["how"]])).is_equal([["windmill", "building_mill", "narrowed"], ["gryphon statue", "shrine", "narrowed"]])
+	# Shaped like something: a teapot cottage; and its spout is part of it, not a thing of its own.
+	var teapot_said := "The lane ended at a hamlet where one cottage was shaped like a giant teapot, steam curling from its spout."
+	# Live, the storyteller split it in two, a cottage and a teapot: one teapot cottage is designed.
+	var teapot := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("cottage", "building_cottage"), feature.call("spout", "lantern"),
+		{"id": "teapot", "asset": "rock", "implied": true, "relations": [{"rel": "near", "target": "cottage"}]}, {"id": "path", "asset": "ground_yard", "implied": false, "relations": [{"rel": "near", "target": "teapot"}]}]}}
+	var teapot_subs := []
+	StandIns.swapped(teapot, Catalogue.load_from(), teapot_subs, teapot_said)
+	StandIns.narrowed(teapot_said, teapot, Catalogue.load_from(), teapot_subs)
+	assert_array(teapot_subs.map(func(s): return s["asked"])).is_equal(["teapot cottage"])
+	assert_array(teapot["place"]["features"].map(func(f): return f["id"])).is_equal(["teapot_cottage", "spout", "path"])
+	assert_str(teapot["place"]["features"][2]["relations"][0]["target"]).is_equal("teapot_cottage")
+	assert_bool(StandIns.part_of_something("Steam curls from its spout.", "spout")).is_true()
+	assert_bool(StandIns.part_of_something("A spout stands by the road; its spout drips.", "spout")).is_false()
+	# A watermill is the kit's mill.
+	var water := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("mill", "building_mill")]}}
+	assert_array(StandIns.narrowed("We came to a watermill by the ford.", water, Catalogue.load_from(), [])).is_empty()
+
+
 func test_words_that_name_nothing_solid_lose_their_stand_in_and_are_not_asked_again() -> void:
 	var backend: Node = auto_free(FakeBackend.new())
 	add_child(backend)

@@ -331,7 +331,7 @@ static func moving(words: String, where: String) -> String:
 static func build_item(item: Dictionary, catalogue: Dictionary, world_seed: int) -> Node3D:
 	var node: Node3D
 	if item.has("design"):
-		node = MadeShapes.build_design_sized(MadeShapes.designs.get(str(item["design"]), {}), float(item["size_m"]))
+		node = MadeShapes.build_design_sized(MadeShapes.designs.get(str(item["design"]), {}), float(item["size_m"]), item.get("moves", "") != "circle")
 	elif item.has("asset"):
 		node = Builder.make(Catalogue.find(catalogue, str(item["asset"])), world_seed, int(item["variant"]))
 	else:

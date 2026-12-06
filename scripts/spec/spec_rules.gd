@@ -11,15 +11,53 @@ const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const STOPS_AT := "\\b(?:(?:stop(?:s|ped|ping)?|pull(?:s|ed|ing)?(?: up)?|dr[ae]ws? up|c[oa]mes?|arriv(?:e|es|ed|ing)) (?:at|in|into|to)|reach(?:es|ed)?)\\b"
 
 
-## A journey whose narration says it stops somewhere: the model sometimes calls stopping at a place
-## that isn't one of the place types (a farm) travel, with "ends" still on the road (M8). [] if fine.
-static func narration_problems(narration: String, spec: Dictionary) -> Array:
-	if str(spec.get("kind", "")) != "travel":
-		return []
-	var found := RegEx.create_from_string(STOPS_AT).search(narration.to_lower())
+## Parts of the way, and of a place on it, that a stop can be at without arriving anywhere ("at the
+## far end of the bridge", "on the crest of the hill").
+const WAY_PARTS := ["end", "edge", "top", "foot", "bottom", "middle", "midpoint", "side", "half", "bridge", "road", "lane", "track", "path",
+	"crossroads", "crossroad", "bend", "corner", "ford", "hill", "ridge", "crest", "summit", "verge", "way", "plank", "slat", "rail", "railing", "parapet"]
+## Words for places: a stop at one is an arrival.
+const PLACE_WORDS := ["inn", "tavern", "village", "hamlet", "town", "city", "mill", "farm", "port", "harbour", "harbor", "station", "castle", "church",
+	"chapel", "monastery", "abbey", "house", "cottage", "camp", "market", "square", "green", "quay", "wharf", "dock", "gate", "gates", "yard", "smithy", "forge"]
+
+
+## Where a narration stops: {"said": the stop's words, "at": what it's at, "on_the_way": whether
+## that's part of the way rather than a place}; {} if it doesn't stop. "comes to a stop ... at the
+## far end of the bridge" is on the way.
+static func stop_in(narration: String) -> Dictionary:
+	var lower := narration.to_lower()
+	var found := RegEx.create_from_string(STOPS_AT).search(lower)
 	if found == null:
+		return {}
+	var rest := lower.substr(found.get_end())
+	var sentence_end := rest.find(".")
+	rest = rest.left(sentence_end) if sentence_end >= 0 else rest
+	var halt := RegEx.create_from_string("^\\s*(?:a |an )?(?:stop|halt|rest|standstill)\\b").search(rest)
+	if halt != null:
+		# "comes to a stop, its wheels screeching, at the far end of the bridge": what it's at comes after.
+		var at := RegEx.create_from_string("\\b(?:at|on|in|by|beside|near|before)\\s+([a-z' ]+)").search(rest.substr(halt.get_end()))
+		rest = at.get_string(1) if at != null else ""
+	elif rest.find(",") >= 0:
+		rest = rest.left(rest.find(","))
+	var words := Array(RegEx.create_from_string("[a-z]+").search_all(rest)).map(func(m): return str(m.get_string())).slice(0, 6)
+	var way := words.any(func(w): return WAY_PARTS.has(w) or WAY_PARTS.has(w.trim_suffix("s")))
+	var place := words.any(func(w): return PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")))
+	return {"said": found.get_string(), "at": " ".join(PackedStringArray(words)), "on_the_way": (way and not place) or (halt != null and words.is_empty())}
+
+
+## A journey whose narration says it stops at a place: the model sometimes calls stopping at a
+## place that isn't one of the place types (a farm) travel, with "ends" still on the road (M8). And
+## an arrival whose narration only stops on the way ("at the far end of the bridge" arrived at a
+## river crossing: autoplay). [] if fine.
+static func narration_problems(narration: String, spec: Dictionary) -> Array:
+	var stop := stop_in(narration)
+	if stop.is_empty():
 		return []
-	return ["the narration stops at a place ('%s'): unless it goes on past it, kind is \"arrive\", with the place (the nearest place type if it is none of them)" % found.get_string()]
+	var kind := str(spec.get("kind", ""))
+	if kind == "travel" and not stop["on_the_way"]:
+		return ["the narration stops at a place ('%s'): unless it goes on past it, kind is \"arrive\", with the place (the nearest place type if it is none of them)" % stop["said"]]
+	if kind == "arrive" and stop["on_the_way"]:
+		return ["the narration only stops on the way ('%s %s'), not at a place: kind is \"travel\", a short stretch, not \"arrive\"" % [stop["said"], stop["at"]]]
+	return []
 
 
 ## Every broken rule, in plain words; [] if none. Assumes the spec already fits the schema.
