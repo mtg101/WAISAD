@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: Suggestions of what could happen next
+
+Testing late at night means no talking, and typing a whole narration each time is a pain. So, while the game's being tried out, four suggestions of what could happen next are always on screen, bottom right. The storyteller writes them after each narration, from where you are, the time and weather, and what you said last. There's always one of each kind: carrying on the way, arriving somewhere, the time or weather changing, and something odd (a thing the kit hasn't got, to try the stand-ins and the shape-maker). Press 1 to 4 (with the box empty), or the d-pad on a controller: the suggestion goes in the box and is sent a moment later, the same as what whisper hears, unless you change it.
+
+They take about a second a set, on the same model as the narrations, so they need no more of the graphics card. They have a bench of their own: six situations (setting out, a river in the rain, a hamlet, a night train in fog, a stormy sea, an inn ahead), and each suggestion is narrated to check it does what it says. In the first run, all 48 were understood, the arrivals arrived and the journeys went on (with one miss). The "odd" thing missed twice: once it was a strange carriage, which the kit already has.
+
+Also: the shape-maker is now asked for "an elephant", not "a elephant". The first elephant wasn't made: the game was closed while LLaMA-Mesh was still loading. It's still queued.
+
 ## 2026-12-05: A testing dashboard
 
 The game's going to be tuned for a long time, so it needs a proper way to see what it's doing. F1 now opens a dashboard in a window of its own, beside the game (on the other screen, if there is one), built from the run log as it's written:

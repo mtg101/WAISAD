@@ -19,6 +19,8 @@ static var think_seconds := 0.0
 static var scripted: Array = []
 
 var fixtures: Array = []
+## How many sets of suggestions it's given (each set starts further along the fixtures).
+var _suggested := 0
 
 
 func _init(folder: String = FOLDER) -> void:
@@ -29,8 +31,10 @@ func describe() -> String:
 	return "fake"
 
 
-func ask_json(messages: Array, _schema: Dictionary) -> Dictionary:
+func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	await _think()
+	if str(schema.get("title", "")) == "suggestions":
+		return {"ok": true, "text": JSON.stringify(suggestions()), "error": "", "ms": 0}
 	if not scripted.is_empty():
 		return {"ok": true, "text": str(scripted.pop_front()), "error": "", "ms": 0}
 	var narration := Prompts.narration_in(messages)
@@ -38,6 +42,17 @@ func ask_json(messages: Array, _schema: Dictionary) -> Dictionary:
 	if fixture.is_empty():
 		return {"ok": false, "text": "", "error": "The fake AI has no canned reply for that.", "ms": 0}
 	return {"ok": true, "text": JSON.stringify(fixture["spec"], "", false), "error": "", "ms": 0}
+
+
+## Suggestions for what happens next: the fixtures' own narrations (so a picked one is understood),
+## a journey's for carrying on and for a change, an arrival's for arriving, and an elephant.
+func suggestions() -> Dictionary:
+	var journeys := fixtures.filter(func(f): return str(f["spec"].get("kind", "")) != "arrive")
+	var arrivals := fixtures.filter(func(f): return str(f["spec"].get("kind", "")) == "arrive")
+	_suggested += 1
+	var pick := func(from: Array, n: int) -> String: return str(from[n % from.size()]["narration"]) if not from.is_empty() else ""
+	return {"journey": pick.call(journeys, _suggested), "arrive": pick.call(arrivals, _suggested), "change": pick.call(journeys, _suggested + 1),
+		"odd": "We passed an elephant standing by the water, watching us go by."}
 
 
 func embed(texts: Array, _kind: String = "") -> Array:

@@ -59,6 +59,7 @@ func test_a_shape_is_made_kept_in_the_world_and_not_made_again() -> void:
 	assert_bool(workshop.has_shape("signpost")).is_true()
 	assert_str(workshop.shape("signpost")["obj"]).starts_with("v ")
 	assert_str(said[0]).contains("shaping a signpost")
+	assert_str(Workshop._a("elephant")).is_equal("an elephant")
 	assert_str(said[-1]).is_equal("")
 	assert_array(workshop.queue).is_empty()
 	workshop.want_from([{"asked": "signposts", "used": "nothing"}])

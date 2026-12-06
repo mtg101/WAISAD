@@ -39,6 +39,8 @@ const Models = preload("res://scripts/llm/models.gd")
 const Card = preload("res://scripts/llm/card.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const OptionsPanel = preload("res://scripts/game/options_panel.gd")
+const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Recall = preload("res://scripts/world/recall.gd")
@@ -99,6 +101,8 @@ var busy := false
 ## Makes shapes for things the kit hasn't got, while the game's quiet (workshop.gd).
 var workshop: Workshop
 ## The testing dashboard: a window of its own (F1).
+## What could happen next (suggest_bar.gd).
+var suggest_bar: Node
 var dashboard: Dashboard
 var last_result := {}
 ## Canon: the places made, and the road between them.
@@ -717,6 +721,15 @@ func hear(wav: PackedByteArray, seconds := 0.0, loudest := 0.0) -> void:
 	_send_at = _clock + heard_seconds
 
 
+## A suggestion picked: in the box, and sent after a moment unless it's changed (as what's heard is).
+func take_suggestion(text: String) -> void:
+	_heard = text
+	_entry.text = text
+	_entry.caret_column = text.length()
+	_status.text = "Picked: \"%s\". Type to change it first." % text
+	_send_at = _clock + heard_seconds
+
+
 func _on_entry_changed(_text: String) -> void:
 	if _send_at < INF:
 		_send_at = INF
@@ -883,11 +896,11 @@ func _build_ui() -> void:
 	bottom.alignment = BoxContainer.ALIGNMENT_END
 	bottom.offset_top = -260
 	layer.add_child(bottom)
-	_story_label = _label(15, Color(0.85, 0.88, 0.95, 0.85))
+	_story_label = OptionsPanel.label(15, Color(0.85, 0.88, 0.95, 0.85))
 	bottom.add_child(_story_label)
-	_twist = _label(22, Color(1.0, 0.93, 0.8))
+	_twist = OptionsPanel.label(22, Color(1.0, 0.93, 0.8))
 	bottom.add_child(_twist)
-	_status = _label(17, Color(0.92, 0.92, 0.9))
+	_status = OptionsPanel.label(17, Color(0.92, 0.92, 0.9))
 	bottom.add_child(_status)
 	_entry = LineEdit.new()
 	_entry.placeholder_text = "What happens next? (Enter)"
@@ -908,64 +921,27 @@ func _build_ui() -> void:
 	_details = Trail.panel()
 	_details.text = "\n".join(PackedStringArray(_trail))
 	layer.add_child(_details)
-	_hint = _label(13, Color(1, 1, 1, 0.55))
+	_hint = OptionsPanel.label(13, Color(1, 1, 1, 0.55))
 	_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_hint.text = "F1: the testing dashboard     Esc: options"
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_hint.position = Vector2(16, 12)
 	layer.add_child(_hint)
-	_build_options(layer)
-
-
-## The options (Esc): voice narration off, push to talk, or always on (not yet, so greyed out).
-func _build_options(layer: CanvasLayer) -> void:
-	_options = PanelContainer.new()
-	_options.visible = false
-	_options.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_options.custom_minimum_size = Vector2(620, 0)
-	_options.position = Vector2(-310, -140)
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.05, 0.05, 0.08, 0.88)
-	panel.set_corner_radius_all(8)
-	panel.set_content_margin_all(20)
-	_options.add_theme_stylebox_override("panel", panel)
-	layer.add_child(_options)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	_options.add_child(column)
-	column.add_child(_label(24, Color(1.0, 0.93, 0.8)))
-	column.get_child(0).text = "Options"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	column.add_child(row)
-	var name_label := _label(18, Color(0.92, 0.92, 0.9))
-	name_label.text = "Voice narration"
-	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(name_label)
-	_voice_choice = OptionButton.new()
-	_voice_choice.add_theme_font_size_override("font_size", 18)
-	for item in ["Off", "Push to talk", "Always on (not yet)"]:
-		_voice_choice.add_item(item)
-	_voice_choice.set_item_disabled(2, true)
-	_voice_choice.set_item_tooltip(2, "Coming later: knowing when you've finished speaking, without a key held, needs trying out first.")
-	_voice_choice.item_selected.connect(func(i): set_voice(Settings.VOICE[i]))
-	row.add_child(_voice_choice)
-	_voice_note = _label(15, Color(0.85, 0.85, 0.82))
-	column.add_child(_voice_note)
-	var close := _label(13, Color(1, 1, 1, 0.55))
-	close.text = "Esc (or Start on a controller) to close. On a controller, the right stick looks round (click it to look ahead again)."
-	column.add_child(close)
-
-
-func _label(size: int, colour: Color) -> Label:
-	var label := Label.new()
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", colour)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	return label
+	var options := OptionsPanel.build(layer, set_voice)
+	_options = options["panel"]
+	_voice_choice = options["choice"]
+	_voice_note = options["note"]
+	# What could happen next, always there while it's being tried out: 1 to 4, or the d-pad.
+	suggest_bar = SuggestBar.new()
+	suggest_bar.game = self
+	suggest_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	suggest_bar.custom_minimum_size = Vector2(640, 0)
+	suggest_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	suggest_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	suggest_bar.offset_right = -40
+	suggest_bar.offset_bottom = -270
+	suggest_bar.picked.connect(take_suggestion)
+	layer.add_child(suggest_bar)
 
 
 func _show_details(result: Dictionary) -> void:

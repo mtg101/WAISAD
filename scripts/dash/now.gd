@@ -13,7 +13,21 @@ const DashStyle = preload("res://scripts/dash/dash_style.gd")
 
 
 static func rows(game: Node, session: RefCounted) -> Array:
-	return [_voice(game, session), _storyteller(game), _embedder(game, session), _shapes(game), _journey(game), _card(session), _speed()]
+	return [_voice(game, session), _storyteller(game), _suggestions(game), _embedder(game, session), _shapes(game), _journey(game), _card(session), _speed()]
+
+
+static func _suggestions(game: Node) -> Dictionary:
+	var bar: Node = game.get("suggest_bar")
+	if bar == null:
+		return {"what": "Suggestions", "state": "-", "level": "off"}
+	match str(bar.doing):
+		"thinking":
+			return {"what": "Suggestions", "state": "the storyteller's thinking of what could happen next…", "level": "busy"}
+		"ready":
+			return {"what": "Suggestions", "state": "%d ready (took %s): 1-4 or the d-pad" % [bar.options.size(), DashStyle.ms(bar.took_ms)], "level": "good"}
+		"":
+			return {"what": "Suggestions", "state": "none yet: after the storyteller's ready", "level": "off"}
+	return {"what": "Suggestions", "state": str(bar.doing), "level": "warning"}
 
 
 static func _voice(game: Node, session: RefCounted) -> Dictionary:

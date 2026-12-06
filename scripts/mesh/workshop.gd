@@ -110,7 +110,7 @@ func work() -> void:
 	_stop = false
 	var word: String = queue[0]
 	shaping.emit("The story's developing: shaping a %s..." % word)
-	RunLog.write("shaping", {"word": word, "asked": maker.wording("a " + word), "maker": maker.describe()})
+	RunLog.write("shaping", {"word": word, "asked": maker.wording(_a(word)), "maker": maker.describe()})
 	# Room on the card: the game's storyteller and embedder go (they come back with the next
 	# narration), and whisper if the game started it (before_shaping), and the shape-maker comes in.
 	await models.release("storyteller")
@@ -143,7 +143,7 @@ func _make(word: String) -> bool:
 	for attempt in TRIES:
 		if _stop:
 			break
-		var made: Dictionary = await maker.make("a " + word)
+		var made: Dictionary = await maker.make(_a(word))
 		if _stop:
 			break
 		if not made["ok"]:
@@ -190,3 +190,8 @@ func _give_up(word: String, why: String) -> void:
 	queue.erase(word)
 	_failed[word] = true
 	RunLog.write("shape_failed", {"word": word, "why": why})
+
+
+## "a tower", "an elephant": as the shape-maker's asked for it.
+static func _a(word: String) -> String:
+	return ("an " if word.left(1) in ["a", "e", "i", "o", "u"] else "a ") + word

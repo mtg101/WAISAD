@@ -37,6 +37,8 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 
 **Going back** (M6) uses only the embedding model, `embeddinggemma`: no prompt change. With a narration naming the place and saying it's a return, the right place scores about 0.62 to 0.69 cosine; two inns, one "by the water" and one "on the windy hills", were each picked correctly (`tests/llm/test_live_recall.gd`).
 
+**Suggestions** (6 Dec, `scripts/narration/suggestions.gd`; its own bench, `python tools/bench.py --suggestions`): the storyteller writes four short narrations of what could happen next, one per required field (journey, arrive, change, odd), with short rules and no examples. Bench `first` (6 situations, seeds 1 and 2): about **1 s** a set (median 1.0 s, worst 1.4 s); 10 of 12 sets with no problems; every one of the 48 understood when narrated, with no fallback; the journey went on 11/12, the arrival arrived 12/12, the change changed the time or weather 11/12, the odd thing was something the kit hasn't got 10/12. Noticed: it slips into the present tense and lower case on the opening situation; arrivals sometimes get made-up names (Greenhaven, Kaimana) and run long (41 words); the "odd" thing is three times a strange carriage, which the kit has (so it isn't odd to the game), and a steam boat once.
+
 ## Open
 
 - **"A woodcutter's clearing": things put "near the clearing"**, the place itself, which the rules turn down (0 to 2 of 3 clean over the last runs). **Recommendation:** let a relation name the place's own type (or its words) as a target, as it can the road and the river: it's a fair thing to say, and the layout can treat it as the place's middle.
@@ -52,6 +54,8 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 - **The hovercraft is sometimes a journey** ("We crossed the river on a hovercraft and came ashore at a jetty"): 1 of 3 on the bench, and at the end of M5 the live places test got a journey three times running (with the code from M4, which passed that test that morning, as well). Seeded replies from Ollama evidently aren't repeatable from one session to the next. **Recommendation:** give the live places test its own river-crossing narration that plainly arrives ("...and stepped off the ferry at the inn by the landing"), keeping the hovercraft for the bench, where a miss is a score rather than a failure.
 - **The inn still retries for something** about half the time (about 5 s instead of 3).
 - **Places vary a lot from run to run** (M4's live test). The hovercraft narration once came back with the wooden bridge as a prop and a "shore" built from a yard, as well as the jetty and boat. Handled in the layout (bridges, jetties and boats go to the river however they're listed, and only one bridge). **Recommendation:** leave the prompt alone until the Gate shows whether sparse or odd places matter.
+- **Suggestions: the odd thing is sometimes in the kit** (a strange carriage, 3 of 12). **Recommendation:** name what the kit has in the odd one's rule (carts, carriages, boats, people) as things that don't count, and bench again.
+- **Suggestions: now and then too long** (32 and 41 words). **Recommendation:** leave it unless it's a nuisance in play; if it is, a word limit in the schema's description, or the code trims after the first sentence.
 
 ## Fixed
 

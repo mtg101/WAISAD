@@ -120,6 +120,16 @@ static func _describe(kind: String, e: Dictionary) -> Array:
 			return ["%s isn't in the kit: a %s stands in for it until its shape's made" % [e.get("id", "?"), e.get("asset", "?")]]
 		"shape_used":
 			return ["%s built as its made shape, in the %s's place" % [e.get("id", "?"), e.get("instead_of", "?")]]
+		"suggested":
+			if not e.get("ok", false):
+				return ["No suggestions this time (%.1f s): %s" % [int(e.get("ms", 0)) / 1000.0, e.get("error", "?")]]
+			var said: Array = e.get("options", [])
+			var out := ["Suggested (%.1f s)%s:" % [int(e.get("ms", 0)) / 1000.0, ", with problems: " + "; ".join(PackedStringArray(e.get("problems", []))) if not e.get("problems", []).is_empty() else ""]]
+			for i in said.size():
+				out.append("  %d. %s" % [i + 1, said[i]])
+			return out
+		"suggestion_picked":
+			return ["Picked suggestion %d (%s): \"%s\"" % [int(e.get("n", 0)), e.get("kind", "?"), e.get("text", "")]]
 		"shape_waits":
 			return ["No room on the graphics card to shape the %s: trying again in %d s" % [e.get("word", "?"), int(e.get("seconds", 0))]]
 		"shape_stopped":
