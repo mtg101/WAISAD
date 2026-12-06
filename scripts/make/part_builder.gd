@@ -25,6 +25,8 @@ const GROUP := "group"
 const GROUP_MOST := 40
 ## How many times longer than the main body one of the model's own parts may be (problems()).
 const TOO_BIG := 2.0
+## How far off the main body one of the model's own parts may be, in its lengths (problems()).
+const TOO_FAR := 1.0
 const SIDES := ["top", "bottom", "front", "back", "left", "right", "sides", "ends", "around", "middle"]
 const FACINGS := ["up", "along", "across", "out"]
 const MATERIAL_COLOURS := {"wood": Color(0.45, 0.3, 0.18), "stone": Color(0.55, 0.53, 0.5), "brick": Color(0.6, 0.3, 0.22), "iron": Color(0.25, 0.25, 0.27),
@@ -222,12 +224,22 @@ static func problems(design: Dictionary, said: String) -> Array:
 		for name in boxes:
 			if own.has(name) and name != main and _longest(boxes[name][0]) > body_big * TOO_BIG:
 				out.append("one %s is bigger than the whole %s: make it smaller, or make the %s the main body" % [name, main, name])
+		# Where: one of them far off it, which makes the whole thing take that much room.
+		for name in boxes:
+			if own.has(name) and name != main and (boxes[name] as Array).any(func(b: AABB): return _gap(b, boxes[main][0]) > body_big * TOO_FAR):
+				out.append("a %s is far off the %s: put it on the %s, or nearer" % [name, main, main])
 	var numbers := RegEx.create_from_string("\\b(\\d{2,4})\\b")
 	for found in numbers.search_all(said):
 		var wanted := int(found.get_string(1))
 		if not counts.values().has(wanted):
 			out.append("you were told %d of something: one part's count must be %d" % [wanted, wanted])
 	return out
+
+
+## How far apart two boxes are (0 if they touch).
+static func _gap(a: AABB, b: AABB) -> float:
+	var apart := (a.get_center() - b.get_center()).abs() - (a.size + b.size) / 2.0
+	return apart.max(Vector3.ZERO).length()
 
 
 static func _longest(box: AABB) -> float:
@@ -274,6 +286,10 @@ static func _spots(parent: AABB, side: String, count: int, rows: int, size: Vect
 	elif side == "ends":
 		faces = ["front", "back"]
 	var out := []
+	# A row through the middle longer than what it's on goes round it instead (the bell tower's ten
+	# ivy leaves made an 18 m bar across a 3 m tower: live, M11).
+	if side == "middle" and count * size.x > parent.size.x * 1.2:
+		side = "around"
 	if side == "around" or side == "middle":
 		var centre := parent.get_center()
 		var radius := maxf(parent.size.x, parent.size.z) / 2.0 + maxf(size.x, size.z) / 2.0

@@ -5,6 +5,7 @@ extends RefCounted
 ## reported (the console shows them); M1 repairs what it can.
 
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
+const WordBook = preload("res://scripts/spec/word_book.gd")
 
 
 ## Saying the narration stops somewhere: stop at, pull into, draw up at, come to, arrive at, reach.
@@ -45,14 +46,15 @@ static func stop_in(narration: String) -> Dictionary:
 	elif rest.find(",") >= 0:
 		rest = rest.left(rest.find(","))
 	var words := Array(RegEx.create_from_string("[a-z]+").search_all(rest)).map(func(m): return str(m.get_string())).slice(0, 6)
-	var way := words.any(func(w): return WAY_PARTS.has(w) or WAY_PARTS.has(w.trim_suffix("s")))
+	var way := words.any(func(w): return WAY_PARTS.has(w) or WAY_PARTS.has(w.trim_suffix("s")) or WordBook.is_a(w.trim_suffix("s"), "way"))
 	var place := names_place(" ".join(PackedStringArray(words)))
 	return {"said": found.get_string(), "at": " ".join(PackedStringArray(words)), "on_the_way": (way and not place) or (halt != null and words.is_empty())}
 
 
-## Whether words name a place (PLACE_WORDS, or a place type's: "clearing", "crossing").
+## Whether words name a place (PLACE_WORDS, a place type's: "clearing", "crossing", or the word
+## book's: "priory").
 static func names_place(words: String) -> bool:
-	return Array(words.to_lower().split(" ", false)).any(func(w): return PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")) or TYPE_WORDS.has(w))
+	return Array(words.to_lower().split(" ", false)).any(func(w): return PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")) or TYPE_WORDS.has(w) or WordBook.is_a(w.trim_suffix("s"), "place"))
 
 
 ## A journey whose narration says it stops at a place: the model sometimes calls stopping at a

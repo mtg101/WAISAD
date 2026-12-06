@@ -11,6 +11,8 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 
 ## Where it stands
 
+Bench `word-book` (6 Dec, 108 runs; a new question, the word book, asked about words the lists don't know, the book empty at the start): **97%** (542 of 558), the same; median 1.2 s, worst 8.0 s; 19 retried, none fell back. `inn_at_nightfall` 2 of 3 (3 last run, 1 the run before: the spread). The book was asked 22 times (about 0.5 s each, each word once) and learned: not things grey, secret, "were"; a person, woodcutter; places dale and shore; part of the way, wayside; the rest things, among them a few that aren't nouns at all ("ahead", "crossed", "take": harmless, as "thing" changes nothing). Nothing solid was called not a thing.
+
 Bench `sounds-and-stops` (6 Dec, 108 runs; no prompt change: sounds and feelings aren't things, halting beside a tree is a stop on the way, "continue down" is leaving, a place's things count by their pieces, and visits design people): **97%** (542 of 558), the same; median 1.2 s, worst 7.1 s; 20 retried, none fell back; nothing worse or better.
 
 Bench `kept-way` (6 Dec, 108 runs; no prompt change: a journey keeps its way unless another is named, "pause at" is a stop and a fork part of the way, describing words and faces aren't things): **97%** (542 of 558, the best yet); median 1.2 s, worst 7.0 s; 20 of 108 retried, none fell back; nothing worse. `inn_at_nightfall` 3 of 3 clean (the carriage the model leaves out is added by code), `visit_something_new` 3 of 3.

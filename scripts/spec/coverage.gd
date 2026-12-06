@@ -16,6 +16,7 @@ extends RefCounted
 ## nearest entry.
 
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
+const WordBook = preload("res://scripts/spec/word_book.gd")
 
 ## Feature-id words that say where or which, not what.
 const GENERIC_WORDS := ["main", "front", "back", "rear", "side", "left", "right", "north", "south", "east",
@@ -177,22 +178,28 @@ static func _landmark(word: String) -> bool:
 ## Words that all name the setting (the river, a stream, the road, the green), not a thing to build.
 static func setting(words_said: String) -> bool:
 	var said := words(words_said)
-	return not said.is_empty() and said.all(func(w): return _landmark(w) or NOT_THINGS.has(w))
+	return not said.is_empty() and said.all(func(w): return _landmark(w) or not_thing_word(w))
 
 
 ## A word for a person ("innkeeper", "ferryman" and the like included).
 ## What a feature's id names if it isn't a thing to build: "person", "part" (of a building), or "".
 static func not_a_thing(id: String) -> String:
 	var id_words := _thing_words(id.replace("_", " "))
-	if id_words.any(func(w): return _person(w)):
+	if id_words.any(func(w): return is_person(w)):
 		return "person"
 	if id_words.any(func(w): return PART_WORDS.has(w)):
 		return "part"
 	return ""
 
 
-static func _person(word: String) -> bool:
-	return PEOPLE_WORDS.has(word) or word.ends_with("keeper") or word.ends_with("man") or word.ends_with("woman")
+static func is_person(word: String) -> bool:
+	return PEOPLE_WORDS.has(word) or word.ends_with("keeper") or word.ends_with("man") or word.ends_with("woman") or WordBook.is_a(word, "person")
+
+
+## A word that isn't a thing to build: the hand list's (NOT_THINGS), or the word book's (not a
+## thing, or part of the way).
+static func not_thing_word(word: String) -> bool:
+	return NOT_THINGS.has(word) or WordBook.is_a(word, "not_thing") or WordBook.is_a(word, "way")
 
 
 ## Everything the checks find: {"missing": [words], "mismatched": [problem lines],
@@ -223,7 +230,7 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 			var id_words := _thing_words(id.replace("_", " ")).filter(func(w): return not _landmark(w))
 			if id_words.is_empty() or id_words.any(func(w): return index.has(w) and (index[w] as Array).has(asset)):
 				continue
-			if id_words.any(func(w): return _person(w)):
+			if id_words.any(func(w): return is_person(w)):
 				result["mismatched"].append("feature '%s' is a person: people go in people_hints, not features" % id)
 				continue
 			if id_words.any(func(w): return PART_WORDS.has(w)):
@@ -249,7 +256,7 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 	for phrase in named(narration):
 		var head: String = phrase[-1]
 		var known := func(w: String) -> bool:
-			return asked.has(w) or place_words.has(w) or index.has(w) or NOT_THINGS.has(w) or PART_WORDS.has(w) or _landmark(w) or _person(w)
+			return asked.has(w) or place_words.has(w) or index.has(w) or not_thing_word(w) or PART_WORDS.has(w) or _landmark(w) or is_person(w)
 		if phrase.any(known):
 			continue
 		var sub := {"asked": " ".join(PackedStringArray(phrase)), "used": "nothing", "how": "detected"}
@@ -299,7 +306,7 @@ static func unknown(narration: String, spec: Dictionary, catalogue: Dictionary) 
 			place_words[w] = true
 	var out := []
 	for w in candidates:
-		if out.has(w) or index.has(w) or place_words.has(w) or NOT_THINGS.has(w) or PART_WORDS.has(w) or _landmark(w) or _person(w):
+		if out.has(w) or index.has(w) or place_words.has(w) or not_thing_word(w) or PART_WORDS.has(w) or _landmark(w) or is_person(w):
 			continue
 		out.append(w)
 	return out

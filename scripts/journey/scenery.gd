@@ -43,6 +43,9 @@ const KINDS := {
 	"river_bank": [[OAKS, 10], [BUSHES, 6], [GRASS, 20], [FLOWERS, 6]],
 	"village_edge": [[OAKS, 8], [BUSHES, 8], [FLOWERS, 12], [GRASS, 16]],
 }
+## How many of a wood's leafy trees are dead in a mood (sky_sights.gd's MOODS): an eerie wood's
+## half, a bleak one's third.
+const DEAD_IN := {"eerie": 0.5, "bleak": 0.35}
 ## An island at sea: per island, whatever its size.
 const ISLAND := [[PINES, 5], [OAKS, 3], [ROCKS, 5], [BUSHES, 3], [GRASS, 8]]
 ## How far from the way's edge each kind of thing keeps (big things further).
@@ -141,8 +144,9 @@ static func plan(piece: Dictionary, catalogue: Dictionary) -> Array:
 		for kind in KINDS.get(scenery, KINDS["meadow"]):
 			var models: Array = kind[0]
 			var count := int(round(float(kind[1]) * length / 100.0 * share))
+			var dead: float = DEAD_IN.get(str(piece.get("mood", "")), 0.0) if models == OAKS else 0.0
 			for k in count:
-				_scatter(out, near, piece, models, rng, 0.0)
+				_scatter(out, near, piece, DEAD if dead > 0.0 and rng.randf() < dead else models, rng, 0.0)
 	# A bend that hides what's after it: woods thick on its inside, right up to the way.
 	if piece["conceals"] and piece["feature"] == "bend":
 		var inside := signf(float(piece["turn"]))

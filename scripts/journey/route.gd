@@ -227,7 +227,7 @@ static func next_piece(last: Dictionary, segment: Dictionary, world_seed: int, i
 		"branches": _branches(junction, turn, count * STEP, others, from, facing),
 		"river": river,
 		"conceals": ["bend", "hill_crest", "fog_bank", "cutting", "tunnel"].has(feature),
-		"seed": world_seed,
+		"seed": world_seed, "mood": str(segment.get("mood", "")),
 		"mode": way, "from_mode": from_mode, "change": change, "platform": platform,
 		"islands": _islands(way, segment.get("passing", []), count * STEP, world_seed, index),
 	}

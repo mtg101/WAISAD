@@ -86,7 +86,7 @@ static func worth(asked: String) -> String:
 	if words.is_empty() or words.size() > 3 or Coverage.not_a_thing(asked) != "":
 		return ""
 	for w in words:
-		if NOT_SHAPES.has(w) or Coverage.NOT_THINGS.has(w) or Coverage.PART_WORDS.has(w) or Coverage.PEOPLE_WORDS.has(w):
+		if NOT_SHAPES.has(w) or Coverage.not_thing_word(w) or Coverage.PART_WORDS.has(w) or Coverage.is_person(w):
 			return ""
 	return " ".join(PackedStringArray(words))
 
@@ -98,9 +98,9 @@ static func design_words(asked: String) -> String:
 	if worth_it != "":
 		return worth_it
 	var words := Coverage.words(asked).filter(func(w): return w.length() > 1 and not Coverage.GENERIC_WORDS.has(w))
-	if words.is_empty() or words.size() > 3 or not words.any(func(w): return Coverage.PEOPLE_WORDS.has(w)):
+	if words.is_empty() or words.size() > 3 or not words.any(func(w): return Coverage.is_person(w)):
 		return ""
-	return "" if words.any(func(w): return NOT_SHAPES.has(w) or Coverage.NOT_THINGS.has(w) or Coverage.PART_WORDS.has(w)) else " ".join(PackedStringArray(words))
+	return "" if words.any(func(w): return NOT_SHAPES.has(w) or Coverage.not_thing_word(w) or Coverage.PART_WORDS.has(w)) else " ".join(PackedStringArray(words))
 
 
 func has_shape(word: String) -> bool:

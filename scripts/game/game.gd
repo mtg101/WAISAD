@@ -43,6 +43,7 @@ const OptionsPanel = preload("res://scripts/game/options_panel.gd")
 const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
 const Visits = preload("res://scripts/game/visits.gd")
 const SkySights = preload("res://scripts/look/sky_sights.gd")
+const WordBook = preload("res://scripts/spec/word_book.gd")
 const KitLoader = preload("res://scripts/journey/kit_loader.gd")
 const WorldStore = preload("res://scripts/world/world_store.gd")
 const Recall = preload("res://scripts/world/recall.gd")
@@ -68,6 +69,7 @@ const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": 
 const CHANGE_SECONDS := 5.0
 ## The last thing said out loud, as recorded (to listen to if it was misheard).
 const LAST_RECORDING := "user://last_heard.wav"
+const WORD_BOOK := "user://word_book.json"
 ## What's said while the next place is on its way, and on a journey, by the way of travelling.
 const GOING_ON := {"road": "The road goes on a little further...", "river": "The river winds on a little further...", "rail": "The train runs on a little further...", "sea": "The boat sails on a little further..."}
 ## How the story list says the way of travelling.
@@ -279,12 +281,13 @@ func _ready() -> void:
 	_entry.grab_focus()
 
 
-## The shape-maker: the fake one with the fake AI.
+## The shape-maker (the fake one with the fake AI), and the word book (kept only with the real AI).
 func _start_workshop(fake: bool) -> void:
 	var maker: Node = FakeShapeMaker.new() if fake else ShapeMaker.new()
 	add_child(maker)
 	if not fake:
 		models.names["shape_maker"] = maker.model
+		WordBook.open(WORD_BOOK)
 	workshop = Workshop.new()
 	add_child(workshop)
 	workshop.maker = maker
@@ -292,11 +295,9 @@ func _start_workshop(fake: bool) -> void:
 	workshop.store = store
 	workshop.catalogue = service.catalogue
 	workshop.shaping.connect(_on_card_waiting)
-	# Whisper makes room on the card for the shape-maker, and starts again after.
-	workshop.before_shaping = _rest_speech
+	workshop.before_shaping = _rest_speech  # whisper makes room on the card for the shape-maker, and starts again after
 	workshop.after_shaping = _wake_speech
-	# Places are built with the world's shapes: those made before, and each one as it's made.
-	MadeShapes.use(store.data.get("shapes", {}))
+	MadeShapes.use(store.data.get("shapes", {}))  # places are built with the world's shapes: those made before, and each one as it's made
 	MadeShapes.designs = store.data.get("designs", {})
 	workshop.shaped.connect(func(_word): MadeShapes.use(store.data.get("shapes", {})))
 
@@ -409,7 +410,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 	var mode := ""
 	if spec.get("travel", null) is Dictionary:
 		mode = str(spec["travel"].get("mode", ""))
-		narrated = spec["travel"].get("segments", []).map(func(each): return _with_mode(each, mode))
+		narrated = spec["travel"].get("segments", []).map(func(each): return _with_mode(each, mode, SkySights.mood_now(state)))
 	var arriving := str(spec.get("kind", "")) == "arrive"
 	# Another place said before the one on its way is reached, or anything after that: held, and
 	# done in order after a look round (its time and weather too).
@@ -442,8 +443,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 		_start_arrival(spec, text)
 		_settle(entry, StoryWords.made_of(text, result, spec, state), "arrive")
 	else:
-		# Road narrated while a place is on its way: before it, if it's not in the way yet (it
-		# waits), or after it (ridden once you've looked round).
+		# Road narrated while a place is on its way: before it, if it's not in the way yet (it waits), or after it (ridden once you've looked round).
 		var coming := journey.arrival_progress()
 		var when := ""
 		if str(coming["state"]) in ["laying_out", "building", "ready"]:
@@ -580,9 +580,9 @@ func _where(entry: Dictionary) -> String:
 	return out
 
 
-## A segment with its way of travelling (the spec gives one for the whole journey).
-static func _with_mode(segment: Dictionary, mode: String) -> Dictionary:
-	var each := segment.duplicate()
+## A segment with its way of travelling (the spec gives one for the whole journey) and the mood.
+static func _with_mode(segment: Dictionary, mode: String, mood := "") -> Dictionary:
+	var each := segment.merged({"mood": mood}, true)
 	if mode != "" and not each.has("mode"):
 		each["mode"] = mode
 	return each

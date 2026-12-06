@@ -20,6 +20,7 @@ const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
+const WordBook = preload("res://scripts/spec/word_book.gd")
 const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const SubstitutionLog = preload("res://scripts/spec/substitution_log.gd")
 const StandIns = preload("res://scripts/spec/stand_ins.gd")
@@ -255,12 +256,17 @@ func judge(narration: String, raw: String, where := "", meanings: Dictionary = {
 
 
 ## The words in a reply and its narration that the word lists don't know, matched by meaning ({}
-## if there are none, or the reply isn't a spec).
+## if there are none, or the reply isn't a spec). Those the word book doesn't know either are asked
+## about first (WordBook.learn), and those it says aren't things aren't matched.
 func _meanings(narration: String, raw: String) -> Dictionary:
 	var parsed = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
 		return {}
-	var unknown := Coverage.unknown(meant(narration, parsed), parsed, catalogue)
+	var heard := meant(narration, parsed)
+	var unknown := Coverage.unknown(heard, parsed, catalogue)
+	if not WordBook.unknown_to(unknown).is_empty():
+		await WordBook.learn(backend, heard, unknown)
+		unknown = Coverage.unknown(heard, parsed, catalogue)
 	if unknown.is_empty():
 		return {}
 	return await meaning.meanings(unknown)

@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 const PartBuilder = preload("res://scripts/make/part_builder.gd")
 const Families = preload("res://scripts/make/families.gd")
 const Designer = preload("res://scripts/make/designer.gd")
+const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 
 const CANNONS := {"name": "cannons", "shape": "cylinder", "material": "iron", "colour": "#333333", "size": [1.5, 0.4, 0.4], "on": "hull", "side": "sides", "count": 78, "rows": 3, "facing": "out"}
@@ -74,6 +75,20 @@ func test_a_dead_tree_is_bare_and_a_part_bigger_than_the_thing_is_sent_back() ->
 	var big := {"parts": [{"name": "gondola", "shape": "box", "material": "wood", "colour": "#806040", "size": [3, 1, 2], "on": "ground", "side": "top", "count": 1, "rows": 1, "facing": "up"},
 		{"name": "balloon", "shape": "sphere", "material": "canvas", "colour": "#c04040", "size": [9, 9, 9], "on": "gondola", "side": "top", "count": 1, "rows": 1, "facing": "up"}]}
 	assert_str(" ".join(PackedStringArray(PartBuilder.problems(big, "a balloon")))).contains("one balloon is bigger than the whole gondola")
+
+
+## The live bell tower's ten ivy leaves "in the middle" made an 18 m bar across a 3 m tower: a row
+## that won't fit goes round instead, and a part far off the thing is sent back.
+func test_a_part_far_off_its_thing_is_kept_near_or_sent_back() -> void:
+	var tower := {"family": "tower", "params": {"height": 10.0, "width": 3.0, "shape": "square", "top": "dome", "windows": 4.0, "sails": 0.0},
+		"parts": [{"name": "ivy", "shape": "wedge", "material": "wood", "colour": "#228B22", "size": [1.5, 3.0, 1.5], "on": "around", "side": "middle",
+			"count": 10, "rows": 1, "facing": "up"}]}
+	var foot := MadeShapes.measure_design(tower, 10.0)
+	assert_float(maxf(foot[0], foot[1])).is_less(7.0)
+	assert_array(PartBuilder.problems(tower, "a bell tower")).is_empty()
+	var flagged := {"parts": [{"name": "post", "shape": "box", "material": "wood", "colour": "#806040", "size": [1, 3, 1], "on": "ground", "side": "top", "count": 1, "rows": 1, "facing": "up"},
+		{"name": "sign", "shape": "box", "material": "wood", "colour": "#806040", "size": [1, 1, 0.1], "centre": [9, 2, 0]}]}
+	assert_str(" ".join(PackedStringArray(PartBuilder.problems(flagged, "a signpost")))).contains("a sign is far off the post")
 
 
 func test_parts_attach_where_they_are_said_to() -> void:

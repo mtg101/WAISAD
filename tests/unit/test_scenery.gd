@@ -66,6 +66,16 @@ func test_woods_are_thicker_than_meadow() -> void:
 	assert_int(trees.call("woods")).is_greater(trees.call("meadow") * 4)
 
 
+
+## An eerie wood has dead trees among its leafy ones; a plain one has none.
+func test_an_eerie_wood_has_dead_trees() -> void:
+	var dead := func(mood: String) -> int:
+		var items := Scenery.plan(_piece({"feature": "straight", "scenery": ["woods"], "passing": [], "mood": mood}), catalogue)
+		return items.filter(func(i): return Scenery.DEAD.has(str(i.get("model", "")))).size()
+	assert_int(dead.call("")).is_equal(0)
+	assert_int(dead.call("eerie")).is_greater(10)
+
+
 func test_a_hiding_bend_is_thick_with_trees_on_its_inside() -> void:
 	var piece := Route.concealing(Route.next_piece({}, {}, 2, 0), "clear", 2, 1)
 	while piece["feature"] != "bend":

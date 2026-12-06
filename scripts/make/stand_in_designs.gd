@@ -17,6 +17,7 @@ const Workshop = preload("res://scripts/mesh/workshop.gd")
 const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Sightings = preload("res://scripts/make/sightings.gd")
+const WordBook = preload("res://scripts/spec/word_book.gd")
 
 ## How big each kind of stand-in is asked to be, in metres at its biggest.
 const SIZES := {"building": 9.0, "structure": 5.0, "prop": 1.5}
@@ -151,6 +152,9 @@ static func design_one(backend: Node, designs: Dictionary, words: String, size_m
 	# Not a thing at all ("a fine supper"): remembered, so it isn't asked about again.
 	if str(design.get("family", "")) == Designer.NOT_A_THING:
 		designs[words] = design
+		# And the word book learns it, if it's one word it doesn't know.
+		if not words.contains(" ") and WordBook.teach(words, "not_thing", "designer"):
+			WordBook.save()
 	if parts.is_empty():
 		return false
 	# Its own room in a place, at its usual size (bigger if the narration says it's giant).

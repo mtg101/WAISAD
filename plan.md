@@ -5,6 +5,16 @@ What's left to build for [When All Is Said and Done](concept.md).
 - Elsewhere: the model's quirks in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md), what exists now in the [README](README.md#status).
 - What's left is [the three stages](#after-the-poc-three-stages), and the issues as they matter.
 
+## Next: the game improving itself
+
+The AI should do what the "play, see what's missing, code more" loop does now (the word book is the start: devlog, 6 Dec). Recommended, in this order (each measured by the bench, all in data you can read and undo, none needs a window):
+1. **The word book, grown:** look at what autoplay teaches it (`user://word_book.json`), and move the hand lists' words into it once it agrees with them, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
+2. **Learning from its own retries.** When the checks catch a mistake and the retry gets it right, the narration and the right spec are kept; the next narration's prompt gets the two or three kept ones most like it (by meaning, the embedder). The storyteller gets better at the player's own kind of story with no code. Bench narrations are never kept, so the bench still measures.
+3. **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. *Later:* it needs pictures, so a window, and the VRAM turn-taking.
+4. **Families as data the AI writes:** a kind that keeps failing gets a recipe (parts with numbers) the AI writes and the world keeps, instead of shape code.
+
+Autoplay overnight would then be the teacher: it plays, the game learns, and the report says what it learned and what it couldn't, which is all that's left for us. Guards: only keep what passed every check (or two askings agree), and the bench before and after.
+
 ## Next: M11, tell any story
 
 The storyteller designs whatever the kit hasn't got, and code builds it (the golden rules below). What's left:
@@ -26,11 +36,10 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - **Look at them in play,** in the window: the castle, the harbour town, the monastery, the city square and the stilt village.
 - **Water you can see across:** a harbour is a jetty by a river, not the sea; a swamp's water is ponds on the ground. A place on a coast or a lake (the sea to one side, the shore along it) when play shows it matters.
 - **A place's own walls** (a walled town, a castle you arrive inside): the layout puts things round the road, not inside a wall.
-- **Many things a place names at once** (stalls of fruit and cloth, nets drying on the wall): at most 3 stand-ins a narration are designed.
+- **Many things a place names at once:** up to 5 stand-ins a narration are designed now. Watch the wait in play; if it drags, design the first few before the place is laid out and the rest while you ride in.
 
 **4. Better designs**
 - **Parts of a whole designed as wholes:** the balloon's basket and sandbags were designed as vessels, the basket 10 m aloft on its own. Things the scene lists that hang on another (a basket under a balloon) could go on it, as a thing's parts do.
-- **A part placed far off its thing:** the live bell tower measured 18 m across for a 3 m tower (a part well away from it), so it takes that much room. A check on where parts are, as the proportions check is on their size.
 - **Look at round 7 in pictures** (`python tools/compose_try.py --round r7 --shots-only`, a window off screen): the three-headed dog, the windmill, the airship, the gallows and the graveyard, by eye. Also watch how often the new proportions check asks again (each retry costs a few seconds).
 - **Designs found by meaning** (`KitMeaning`): "a pavilion" should find the tent already designed. This needs a closeness threshold for word against word, measured on the live embedder, as `SURE` was for the kit. A guessed one would merge things that aren't alike.
 - **Checks made from the rig's verdicts** (`tests/data/made/`), scored against the eye, once there are verdicts (none yet).
@@ -38,7 +47,7 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - More families where the rig shows a kind keeps failing.
 - Things on the water at a place (a floating island on a lake).
 
-**5. A mood: what's left** (eerie, cheerful and bleak colour the light and the mist): look at them in the window, and bare trees in an eerie wood (the scenery's trees are the kit's, which have no bare ones).
+**5. A mood: what's left** (eerie, cheerful and bleak colour the light and the mist, and an eerie or bleak wood has dead trees): look at them in the window.
 
 ## Golden rules
 - we want the player to be able to describe anything and it happens

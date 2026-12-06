@@ -43,6 +43,12 @@ static func named(text: String) -> Array:
 	return out
 
 
+## The mood the world's in now (a state's "sky"), or "".
+static func mood_now(state: Dictionary) -> String:
+	var moods: Array = state.get("sky", []).filter(func(s): return MOODS.has(s))
+	return "" if moods.is_empty() else str(moods[0])
+
+
 ## The mood a narration names ("" if none): the first said, if it names more than one.
 static func mood_in(text: String) -> String:
 	var said := " " + text.to_lower() + " "

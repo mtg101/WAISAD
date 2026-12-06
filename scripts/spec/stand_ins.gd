@@ -46,8 +46,9 @@ const MADE_OF := ("^(?:(?:is|was|that|which|all|entirely|wholly|completely) )*(?
 const STUFF := ["glass", "ice", "bone", "gold", "silver", "crystal", "gingerbread", "candy", "sugar", "cheese", "straw", "mud", "clay",
 	"sand", "snow", "paper", "bronze", "brass", "marble", "obsidian", "jade", "ivory", "coral", "shell", "feather", "skull", "copper", "steel", "chocolate"]
 const ON_STILTS := "^(?:(?:raised|set|built|standing|perched) )?(?:up )?(?:on|upon) stilts"
-## The most stand-ins one narration adds (as many as get shapes: Workshop.MOST_A_NARRATION).
-const MOST := 3
+## The most stand-ins one narration adds, each designed (a few seconds each, while the road goes
+## on): a market's stalls of fruit and of cloth, its nets and its fountain (M11).
+const MOST := 5
 
 
 ## How big a thing its words say it is: "building", "structure" or "prop".
@@ -269,12 +270,12 @@ static func _made_of(after: Array) -> String:
 	var stuff := Coverage.stem(found.get_string(1))
 	if Coverage.PHRASE_ENDS.has(stuff) or ["the", "his", "her", "its", "their", "our", "my", "this", "that", "some", "good", "many"].has(stuff):
 		return ""
-	return "" if LIKE_WORDS.has(found.get_string(1)) or LIKE_WORDS.has(stuff) or Coverage.NOT_THINGS.has(stuff) or stuff.length() < 3 else stuff
+	return "" if LIKE_WORDS.has(found.get_string(1)) or LIKE_WORDS.has(stuff) or Coverage.not_thing_word(stuff) or stuff.length() < 3 else stuff
 
 
 ## Whether a word before a thing says what it's like rather than what it is.
 static func _like(word: String, known: Array) -> bool:
-	if LIKE_WORDS.has(word) or known.has(word) or Coverage.NOT_THINGS.has(word) or Coverage.GENERIC_WORDS.has(word) or word.length() < 3:
+	if LIKE_WORDS.has(word) or known.has(word) or Coverage.not_thing_word(word) or Coverage.GENERIC_WORDS.has(word) or word.length() < 3:
 		return true
 	return ["ed", "ing", "en", "ly"].any(func(e): return word.ends_with(e)) or (word.ends_with("y") and not word.ends_with("ey"))
 

@@ -181,10 +181,15 @@ func test_things_quietly_built_as_something_else_are_stood_in_for() -> void:
 	var subs := []
 	var changed := StandIns.swapped(spec, Catalogue.load_from(), subs)
 	# The kit's own words (a statue is a shrine, a mill a mill), ground, plants and "ring" are left.
-	assert_array(changed.map(func(f): return [f["id"], f["asset"]])).is_equal([["gallows", "well"], ["sleeping_dragon", "crate"], ["windmill", "building_hut"]])
-	assert_array(subs.map(func(s): return [s["asked"], s["was"], s["stand_in"]])).is_equal([["gallows", "rock", true], ["sleeping dragon", "campfire", true], ["windmill", "building_mill", true]])
-	# At most three stand-ins: the tortoise waits.
-	assert_str(spec["place"]["features"][8]["asset"]).is_equal("rock")
+	assert_array(changed.map(func(f): return f["id"])).is_equal(["gallows", "sleeping_dragon", "windmill", "tortoise"])
+	assert_array(subs.map(func(s): return [s["asked"], s["was"], s["stand_in"]])).is_equal(
+		[["gallows", "rock", true], ["sleeping dragon", "campfire", true], ["windmill", "building_mill", true], ["tortoise", "rock", true]])
+	# At most five stand-ins: with five already, the tortoise waits.
+	var full := spec.duplicate(true)
+	full["place"]["features"][8]["asset"] = "rock"
+	var five := [1, 2, 3, 4, 5].map(func(n): return {"asked": "thing %d" % n, "used": "crate", "stand_in": true})
+	StandIns.swapped(full, Catalogue.load_from(), five)
+	assert_str(full["place"]["features"][8]["asset"]).is_equal("rock")
 	# A fountain built as the well (the structures' stand-in) is designed; a cottage built as the hut is the kit's mismatch, not a swap.
 	var square := {"kind": "arrive", "place": {"type": "hamlet", "features": [feature.call("fountain", "well"), feature.call("cottage", "building_hut")]}}
 	assert_array(StandIns.swapped(square, Catalogue.load_from(), []).map(func(f): return f["id"])).is_equal(["fountain"])

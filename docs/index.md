@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-06: The word book
+
+The loop so far had been "play, see what's missing, code more": nearly every fix this week was a word added to one of the checks' lists (what isn't a thing, what's a person, what's part of the way, what's a place). The idea is that the AI does that. So the game now keeps a **word book**: a word the lists don't know is asked about once, with the narration it came in (a thing to build, not a thing, a person, part of the way, or a place), and the answer is kept and read by the checks as their lists are. The designer's "not a thing" teaches it too. The game keeps it between sessions, so autoplay teaches it overnight; the hand lists still come first. It's the first of four steps in the plan towards the game improving itself; the next is learning from its own retries.
+
 ## 2026-12-06: Any kind of place, and a long run on its own
 
 An evening with the card to myself: the bench, three 30-turn autoplays, and five places the kit has no type for (a castle, a harbour town, a monastery, a city market square and a stilt village in a swamp), each tried live, fixed, and tried again.
@@ -50,6 +54,8 @@ An evening with the card to myself: the bench, three 30-turn autoplays, and five
 - **The clearing's lantern counted as missing:** the storyteller had called it "light", built as the kit's lantern, and every visit after that named "the lantern" was told to add one. A place's things now count by their pieces as well as their ids.
 - **Halting beside a tree was arriving:** "she's halted beside a massive ancient yew" arrived somewhere, and going back matched the clearing behind. Halting, stopping or pulling up beside, by or under something is a stop too, and trees and stones are on the way, so it's asked again as travel. Coming by somewhere still isn't stopping.
 - **"Continue down the main road"** out of the village was taken as staying in it, and asked again: continuing down, up or through is leaving.
+
+**Before a playtest** (no window, no live model): the bell tower's ten ivy leaves had been laid in a row through its middle, an 18 m bar across a 3 m tower, so it took 18 m of room; a row that won't fit along what it's on now goes round it, and a design with a part far off its main body is sent back, as one with a part too big is. A place's narration can have up to 5 things designed, not 3. And an eerie or bleak wood has the kit's dead trees among the oaks (the kit had them all along, on the moor).
 
 **Moods:** "a creepy graveyard", "a cheerful inn", "a bleak moor" now colour the light, as the sky's sights do, from the player's own words. Eerie is grey-green, dim and misty; cheerful warmer and brighter; bleak drained and grey.
 
