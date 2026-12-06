@@ -46,6 +46,10 @@ var queue := []
 var working := false
 ## Why shapes can't be made this session ("" if they can): the shape-maker wouldn't load.
 var out_of_order := ""
+## Called (and awaited) after the game's models are let go and before the shape-maker loads:
+## the game lets go of whisper, if it started it. after_shaping puts it back.
+var before_shaping: Callable
+var after_shaping: Callable
 var _stop := false
 ## When it may try again after the card was too full (ticks, ms).
 var _rest_until := 0
@@ -105,33 +109,41 @@ func work() -> void:
 	working = true
 	_stop = false
 	var word: String = queue[0]
-	var thing := "a " + word
-	shaping.emit("The story's developing: shaping %s..." % thing)
-	RunLog.write("shaping", {"word": word, "asked": maker.wording(thing), "maker": maker.describe()})
+	shaping.emit("The story's developing: shaping a %s..." % word)
+	RunLog.write("shaping", {"word": word, "asked": maker.wording("a " + word), "maker": maker.describe()})
 	# Room on the card: the game's storyteller and embedder go (they come back with the next
-	# narration), and the shape-maker comes in.
+	# narration), and whisper if the game started it (before_shaping), and the shape-maker comes in.
 	await models.release("storyteller")
 	await models.release("embedder")
+	if before_shaping.is_valid():
+		await before_shaping.call()
+	var made := await _make(word)
+	working = false
+	shaping.emit("")
+	if after_shaping.is_valid():
+		after_shaping.call()
+	if made:
+		shaped.emit(word)
+
+
+## The shape-maker loaded and given its tries; the first that passes is kept. Whether one was.
+func _make(word: String) -> bool:
 	var loaded: Dictionary = await models.ready_for("shape_maker", maker.warm_up, false)
 	if loaded.get("busy", false):
 		# Not now: something else has the card. It stays queued, and it's tried again later.
 		_rest_until = Time.get_ticks_msec() + int(REST_SECONDS * 1000)
 		RunLog.write("shape_waits", {"word": word, "seconds": REST_SECONDS})
-		working = false
-		shaping.emit("")
-		return
+		return false
 	if not loaded["ok"]:
 		# Not this word's fault: it stays queued, and nothing's shaped until the next session.
 		out_of_order = str(loaded["error"])
 		RunLog.write("shape_failed", {"word": word, "why": "the shape-maker didn't load: %s" % out_of_order})
-		working = false
-		shaping.emit("")
-		return
+		return false
 	var kept := {}
 	for attempt in TRIES:
 		if _stop:
 			break
-		var made: Dictionary = await maker.make(thing)
+		var made: Dictionary = await maker.make("a " + word)
 		if _stop:
 			break
 		if not made["ok"]:
@@ -148,21 +160,23 @@ func work() -> void:
 	await models.release("shape_maker")
 	if _stop:
 		RunLog.write("shape_stopped", {"word": word})
-		working = false
-		shaping.emit("")
-		return
+		return false
 	if kept.is_empty():
 		_give_up(word, "no try passed the checks")
-		return
+		return false
 	queue.pop_front()
 	if not store.data.has("shapes"):
 		store.data["shapes"] = {}
 	store.data["shapes"][word] = kept
 	store.save()
 	RunLog.write("shape_made", {"word": word, "tries": kept["tries"], "faces": kept["faces"]})
-	working = false
-	shaping.emit("")
-	shaped.emit(word)
+	return true
+
+
+## Makes the next queued shape now, even if it was resting after a full card (the dashboard).
+func work_now() -> void:
+	_rest_until = 0
+	await work()
 
 
 ## Abandons the shape being made (it stays queued, for later).
@@ -176,5 +190,3 @@ func _give_up(word: String, why: String) -> void:
 	queue.erase(word)
 	_failed[word] = true
 	RunLog.write("shape_failed", {"word": word, "why": why})
-	working = false
-	shaping.emit("")

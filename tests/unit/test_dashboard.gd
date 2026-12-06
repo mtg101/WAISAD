@@ -72,7 +72,8 @@ func test_shapes_their_tries_and_the_headline_numbers() -> void:
 	assert_str(shape["status"]).is_equal("made")
 	assert_bool(shape["tries"][0]["passed"]).is_false()
 	assert_bool(shape["tries"][1]["passed"]).is_true()
-	session.sample_card(9000, 12288, 5300, 1000)
+	session.sample_card(9000, 12288, {"models": 5300, "whisper": 1200, "drawing": 600}, 1000)
+	assert_int(session.card[-1]["ours_mb"]).is_equal(7100)
 	session.sample_frames(60.0, 20.0, 1000)
 	var t := session.totals()
 	assert_int(t["narrations"]).is_equal(1)
@@ -110,8 +111,32 @@ func test_in_the_game_every_narration_is_there_and_f1_shows_it() -> void:
 	dash.refresh()
 	assert_str(dash._chain.text).contains("carriage pulled into an inn").contains("It made")
 	assert_int(dash._understanding.bars.size()).is_equal(1)
+	# Now: what everything's doing, live, on one page with the rest.
+	var now: String = dash._now.text
+	for part in ["Voice (whisper)", "Storyteller", "Embedder", "Shape-maker", "Journey", "Graphics card", "Speed"]:
+		assert_str(now).contains(part)
+	game.recorder.start()
+	await get_tree().process_frame
+	dash.refresh()
+	assert_str(dash._now.text).contains("LISTENING")
+	game.recorder.stop()
+	# The chain, plain, for the clipboard.
+	assert_str(dash.picked_chain()).contains("carriage pulled into an inn").contains("Stages:").not_contains("[b]")
 	game.toggle_dashboard()
 	assert_bool(dash.visible).is_false()
+	# The testing buttons: say something from the dashboard; ride faster.
+	dash.controls.narrate.emit("We rode on past a shrine.")
+	for i in 120:
+		await get_tree().process_frame
+		if dash.session.narrations.size() == 2 and int(dash.session.narrations[1]["done_thinking_at"]) >= 0:
+			break
+	assert_int(dash.session.narrations.size()).is_equal(2)
+	dash.controls.speed.emit(4.0)
+	assert_float(Engine.time_scale).is_equal(4.0)
+	assert_str(dash.controls.said.text).contains("4×")
+	dash.controls.speed.emit(1.0)
+	dash.controls.shape_now.emit()
+	assert_str(dash.controls.said.text).is_not_empty()
 	Game.start_fake = false
 	Game.world_path = "user://world.json"
 	Settings.path = "user://settings.cfg"

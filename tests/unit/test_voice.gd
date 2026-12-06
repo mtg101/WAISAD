@@ -125,6 +125,38 @@ func after() -> void:
 	Game.heard_seconds = 1.5
 	FakeSpeech.heard = []
 	FakeSpeech.up = true
+	FakeSpeech.started = false
+
+
+func test_whisper_makes_room_for_a_shape_and_alt_brings_it_back() -> void:
+	# Started by the game: it's let go of while a shape's made, and started again after.
+	FakeSpeech.up = false
+	var game := await _start()
+	assert_bool(game.speech.started_here()).is_true()
+	game.workshop.queue = ["signpost"]
+	await game.workshop.work_now()
+	for i in 10:
+		await get_tree().process_frame
+	assert_bool(game.workshop.has_shape("signpost")).is_true()
+	assert_str(game.speech_state).is_equal("ready")
+	assert_bool(FakeSpeech.up).is_true()
+	# Resting (as while shaping): Alt stops the shape and brings whisper back instead of listening.
+	await game._rest_speech()
+	assert_str(game.speech_state).is_equal("resting")
+	assert_bool(FakeSpeech.up).is_false()
+	assert_str(game._hint.text).contains("Alt")
+	game._input(_key(KEY_ALT, true))
+	assert_bool(game.recorder.is_listening()).is_false()
+	assert_str(game._status.text).contains("starting again")
+	for i in 10:
+		await get_tree().process_frame
+	assert_str(game.speech_state).is_equal("ready")
+	game._input(_key(KEY_ALT, false))
+	# Whisper someone else started is left alone.
+	FakeSpeech.started = false
+	await game._rest_speech()
+	assert_str(game.speech_state).is_equal("ready")
+	FakeSpeech.started = false
 
 
 func test_what_was_heard_shows_then_is_narrated() -> void:

@@ -9,10 +9,32 @@ static var heard: Array = []
 ## Whether it's already running (whisper-server, started by anyone); if not, the game starts it
 ## through the models' manager, as it does whisper.
 static var up := true
+## Whether the game started it (so it's the game's to let go of while a shape's made).
+static var started := false
 
 
 func describe() -> String:
 	return "fake"
+
+
+func started_here() -> bool:
+	return started and up
+
+
+func let_go() -> bool:
+	if not started_here():
+		return false
+	up = false
+	return true
+
+
+## Starting it (if it wasn't running) makes it the game's own.
+func warm_up() -> Dictionary:
+	await get_tree().process_frame
+	if not up:
+		up = true
+		started = true
+	return {"ok": true, "error": "", "ms": 0}
 
 
 func running() -> bool:

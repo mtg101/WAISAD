@@ -22,6 +22,16 @@ func transcribe(_wav: PackedByteArray) -> Dictionary:
 	return {"ok": false, "text": "", "error": "no speech backend", "ms": 0}
 
 
+## Whether this started the server (so it's the game's, to let go of and start again).
+func started_here() -> bool:
+	return false
+
+
+## Stops the server, if this started it (to make room on the graphics card): whether it did.
+func let_go() -> bool:
+	return false
+
+
 ## Gets it ready to listen (starts it, loads its model). {"ok": bool, "error": String, "ms": int}.
 func warm_up() -> Dictionary:
 	await get_tree().process_frame

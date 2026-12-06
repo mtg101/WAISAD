@@ -51,6 +51,19 @@ func transcribe(wav: PackedByteArray) -> Dictionary:
 	return {"ok": true, "text": clean(str(data["text"])), "error": "", "ms": ms}
 
 
+func started_here() -> bool:
+	return _pid > 0
+
+
+## Stops whisper-server if the game started it (one that was already running is left alone).
+func let_go() -> bool:
+	if _pid <= 0:
+		return false
+	OS.kill(_pid)
+	_pid = -1
+	return true
+
+
 ## Ready if the server answers; if it doesn't, starts it and waits for it to load its model.
 func warm_up() -> Dictionary:
 	var started := Time.get_ticks_msec()

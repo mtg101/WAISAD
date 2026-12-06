@@ -26,7 +26,11 @@ The game's going to be tuned for a long time, so it needs a proper way to see wh
 - **Shapes:** each thing sent to the shape-maker, what it was asked, every try's time, faces, verdict and the start of what it sent back.
 - **Models:** each one loaded, let go or waited for. The old F1 trail is a tab, and still over the game on Shift+F1.
 
+First go: it opened in the top-left corner with its title bar off the screen, so it couldn't be moved. Now there are two ordinary windows, placed and remembered: the game, 1920×1080, just the world being narrated, and the dashboard, 1080×1920 portrait, with everything else and the buttons for testing: say something (or any of the bench's narrations in a click), make a shape now, let go of the models, ride at 2× or 4×, copy a narration's whole chain to paste, take a screenshot, open the logs. Then tabs turned out to be the wrong shape: the card's memory took three quarters of the screen, and there was no telling what whisper was doing. So it's one page now: the numbers, then **Now** (what whisper, the storyteller, the embedder, the shape-maker, the journey and the card are each doing this moment, read live from the game: whisper LISTENING for 2.3 s, the storyteller asking for 1.1 s with one waiting, the shape-maker 9 s of quiet away from starting), the buttons, the narrations and the picked one's whole chain and waterfall, six small charts, and the trail.
+
 The colours were checked for colour-blind readers, and every bar and line has a tooltip. `game.gd` went over its 1000-line limit with it, so the story list's words moved to a file of their own.
+
+Its first real use showed something straight away: the card at 11.2 of 12 GB, half of it "everything else", and the shape-maker never fitting. The game's share counted only its models in Ollama; whisper (1.1 GB, started by the game) and Godot's own drawing (about 1 GB) were in "everything else". Now they're counted as the game's, and Now says how it splits. And with the storyteller and embedder let go there was still about 300 MB too little for LLaMA-Mesh, so whisper now makes room too: let go of while a shape's made (only if the game started it), started again after. Holding Alt while it's away stops the shape (it stays queued) and brings whisper back: speaking matters more than a shape.
 
 ## 2026-12-05: M8, narrating out loud
 

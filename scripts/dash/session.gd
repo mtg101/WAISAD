@@ -8,7 +8,7 @@ extends RefCounted
 ## and its stages, timed to the millisecond (RunLog's at_ms), for the waterfall.
 ##
 ##   session.add(line)                     # every run log line
-##   session.sample_card(used, total, ours)
+##   session.sample_card(used, total, {"models": mb, "whisper": mb, "drawing": mb})
 ##   session.sample_frames(fps, worst_ms)
 
 ## A stage's category for each milestone that starts it: the waterfall's colours and legend.
@@ -26,7 +26,7 @@ const MOST_SAMPLES := 1200
 var narrations: Array = []
 ## Each shape the workshop wanted: {"word", "instead_of", "asked", "maker", "tries": [...], "status", "narration"}.
 var shapes: Array = []
-## {"at", "used_mb", "total_mb", "ours_mb"}
+## {"at", "used_mb", "total_mb", "ours_mb", "parts"}
 var card: Array = []
 ## {"at", "fps", "worst_ms"}
 var frames: Array = []
@@ -37,6 +37,8 @@ var startup := {}
 ## Push to talk that heard nothing (too short, silent): {"at", "why", "seconds"}.
 var misses: Array = []
 var events := 0
+## What whisper heard last: {"text", "ms", "seconds", "at"}.
+var last_heard := {}
 var _heard := {}
 
 
@@ -55,6 +57,7 @@ func add(line: Dictionary) -> void:
 				misses.append({"at": at, "why": "dropped" if line.get("dropped", false) else ("silent" if line.get("silent", false) else str(line.get("error", ""))), "seconds": float(line.get("seconds", 0.0))})
 			else:
 				_heard = {"text": str(line.get("text", "")), "ms": int(line.get("ms", 0)), "seconds": float(line.get("seconds", 0.0)), "at": at}
+				last_heard = _heard
 		"queued":
 			var queued := _new_narration(str(line.get("said", "")), at)
 			queued["queued"] = true
@@ -153,8 +156,12 @@ func add(line: Dictionary) -> void:
 				now["shapes_used"].append(str(line.get("id", "")))
 
 
-func sample_card(used_mb: int, total_mb: int, ours_mb: int, at := -1) -> void:
-	card.append({"at": at if at >= 0 else Time.get_ticks_msec(), "used_mb": used_mb, "total_mb": total_mb, "ours_mb": ours_mb})
+## parts: the game's share by what it's for, {"models", "whisper", "drawing"} in MB; ours_mb is their sum.
+func sample_card(used_mb: int, total_mb: int, parts: Dictionary, at := -1) -> void:
+	var ours := 0
+	for part in parts.values():
+		ours += int(part)
+	card.append({"at": at if at >= 0 else Time.get_ticks_msec(), "used_mb": used_mb, "total_mb": total_mb, "ours_mb": ours, "parts": parts})
 	if card.size() > MOST_SAMPLES:
 		card.pop_front()
 

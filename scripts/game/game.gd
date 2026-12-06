@@ -55,6 +55,8 @@ const FakeShapeMaker = preload("res://scripts/mesh/fake_shape_maker.gd")
 const MadeShapes = preload("res://scripts/mesh/made_shapes.gd")
 const Dashboard = preload("res://scripts/dash/dashboard.gd")
 const StoryWords = preload("res://scripts/game/story_words.gd")
+const WindowPlaces = preload("res://scripts/dash/window_places.gd")
+const TestActions = preload("res://scripts/dash/test_actions.gd")
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const CHANGE_SECONDS := 5.0
@@ -159,6 +161,9 @@ var _wait_until := 3.0
 var _worst_frame := 0.0
 var _just_shot := false
 var _quiet_since := 0.0
+## Played by someone (not the tests, nor a scripted run): the windows are placed and remembered.
+var _playing := false
+var _dashboard_placed := false
 
 
 func _ready() -> void:
@@ -226,7 +231,11 @@ func _ready() -> void:
 	_use_service(NarrationService.new(backend))
 	journey.catalogue = service.catalogue
 	settings = Settings.load_from()
-	_show_dashboard(bool(settings.get_value("dashboard", "open", true)) and not start_fake and _said.is_empty() and _shots_dir == "" and DisplayServer.get_name() != "headless")
+	# Played (not tested): two ordinary windows, the game and the dashboard, as they were left.
+	_playing = not start_fake and _said.is_empty() and _shots_dir == "" and DisplayServer.get_name() != "headless"
+	if _playing:
+		WindowPlaces.place_game(get_window(), settings)
+	_show_dashboard(_playing and bool(settings.get_value("dashboard", "open", true)))
 	recorder = Recorder.new()
 	add_child(recorder)
 	if start_fake or not _said.is_empty() or _shots_dir != "":
@@ -272,6 +281,9 @@ func _start_workshop(fake: bool) -> void:
 	workshop.store = store
 	workshop.catalogue = service.catalogue
 	workshop.shaping.connect(_on_card_waiting)
+	# Whisper makes room on the card for the shape-maker, and starts again after.
+	workshop.before_shaping = _rest_speech
+	workshop.after_shaping = _wake_speech
 	# Places are built with the world's shapes: those made before, and each one as it's made.
 	MadeShapes.use(store.data.get("shapes", {}))
 	workshop.shaped.connect(func(_word): MadeShapes.use(store.data.get("shapes", {})))
@@ -529,23 +541,12 @@ func _where(entry: Dictionary) -> String:
 		"failed", "refused":
 			out = "skipped"
 		"travel":
-			out = _where_on_the_way(journey.progress(int(entry["journey"])))
+			out = StoryWords.where_on_the_way(journey.progress(int(entry["journey"])))
 		"arrive", "back":
 			out = StoryWords.where_the_place_is(journey.arrival_progress())
 	if out in ["done", "arrived"]:
 		entry["done"] = true
 	return out
-
-
-static func _where_on_the_way(way: Dictionary) -> String:
-	match str(way["state"]):
-		"queued":
-			return "next, after the %d m already built" % int(way["metres"])
-		"ahead":
-			return "starts in %d m" % int(way["metres"])
-		"here":
-			return "riding it now"
-	return "done"
 
 
 ## A segment with its way of travelling (the spec gives one for the whole journey).
@@ -638,10 +639,33 @@ func _warm_speech() -> void:
 	_show_voice()
 
 
+## Whisper lets go of the card while a shape's made (only if the game started it).
+func _rest_speech() -> void:
+	if speech.started_here() and speech.let_go():
+		speech_state = "resting"
+		RunLog.write("speech_rests", {"backend": speech.describe()})
+		_show_voice()
+
+
+## Whisper back after resting (with voice on; with it off, it starts when it's turned on).
+func _wake_speech() -> void:
+	if speech_state != "resting":
+		return
+	speech_state = ""
+	if voice() != "off":
+		_warm_speech()
+
+
 ## Push to talk pressed: listen (unless the storyteller's busy, or there's nothing to listen with).
 func start_listening() -> void:
 	if _hearing:
 		_status.text = "Still hearing the last one: a moment."
+		return
+	if speech_state == "resting":
+		# Speaking matters more than a shape: it stops (and stays queued), and whisper starts again.
+		workshop.stop()
+		_wake_speech()
+		_status.text = "Whisper's starting again (it made room for a shape): a moment, or type it."
 		return
 	if speech_state != "ready":
 		_status.text = "Voice isn't working (%s): type it instead. Esc for options." % ("still starting" if speech_state == "starting" else speech_state)
@@ -744,12 +768,14 @@ func _show_voice() -> void:
 			state_note = "Listening with %s." % speech.describe()
 		"starting", "":
 			state_note = "Getting %s ready..." % speech.describe() if mode != "off" else ""
+		"resting":
+			state_note = "Whisper's made room on the graphics card for a shape: it's back after (hold Alt to bring it back now)."
 		_:
 			state_note = "Voice isn't working: %s." % speech_state
 	_voice_note.text = ("Hold Alt (either one), or Y / Triangle on a controller, say what happens, and let go. What was heard shows in the box for a moment before it's sent: type to change it first.\n" if mode == "push" else "") + state_note
-	var keys := "F1: what's going on, step by step     Esc: options"
+	var keys := "F1: the testing dashboard     Esc: options"
 	if mode == "push":
-		keys += "     Alt: hold to speak" if speech_state in ["ready", "starting"] else "     Voice isn't working (Esc)"
+		keys += "     Alt: hold to speak" if speech_state in ["ready", "starting", "resting"] else "     Voice isn't working (Esc)"
 	_hint.text = keys
 
 
@@ -821,17 +847,26 @@ func _start_dashboard() -> void:
 	get_tree().root.gui_embed_subwindows = false
 	dashboard = Dashboard.new()
 	dashboard.trail = _trail
+	dashboard.game = self
 	dashboard.visible = false
 	add_child(dashboard)
 	dashboard.window_input.connect(func(event: InputEvent):
 		if event is InputEventKey and event.pressed and event.keycode == KEY_F1:
 			toggle_dashboard())
+	TestActions.connect_to(self)
 
 
 func _show_dashboard(on: bool) -> void:
 	if on and not dashboard.visible:
-		dashboard.open_beside(get_window())
+		if _playing and not _dashboard_placed:
+			WindowPlaces.place_dashboard(dashboard, get_window(), settings)
+			_dashboard_placed = true
+		dashboard.show()
+		dashboard.refresh()
+		get_window().grab_focus()
 	elif not on:
+		if _playing:
+			WindowPlaces.remember(get_window(), dashboard, settings)
 		dashboard.hide()
 
 
@@ -952,6 +987,9 @@ func _on_logged(line: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	RunLog.watchers.erase(_on_logged)
+	if _playing and settings != null:
+		WindowPlaces.remember(get_window(), dashboard, settings)
+		Settings.save_to(settings)
 	if workshop != null:
 		workshop.stop()
 	if models != null:

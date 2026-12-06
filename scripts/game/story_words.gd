@@ -68,3 +68,15 @@ static func where_the_place_is(place_now: Dictionary) -> String:
 		"revealing":
 			return "rising into view"
 	return "arrived"
+
+
+## Where a narrated journey's got to: "next, after the 40 m already built", "riding it now".
+static func where_on_the_way(way: Dictionary) -> String:
+	match str(way["state"]):
+		"queued":
+			return "next, after the %d m already built" % int(way["metres"])
+		"ahead":
+			return "starts in %d m" % int(way["metres"])
+		"here":
+			return "riding it now"
+	return "done"

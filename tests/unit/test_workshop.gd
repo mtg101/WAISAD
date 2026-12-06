@@ -65,6 +65,20 @@ func test_a_shape_is_made_kept_in_the_world_and_not_made_again() -> void:
 	assert_array(workshop.queue).is_empty()
 
 
+func test_room_is_made_before_shaping_and_given_back_after() -> void:
+	# (whisper, in the game): let go of before the shape-maker loads, back after, made or not.
+	var steps := []
+	workshop.before_shaping = func(): steps.append("before")
+	workshop.after_shaping = func(): steps.append("after %d" % maker.asked.size())
+	workshop.want_from([{"asked": "signpost", "used": "nothing"}])
+	await workshop.work()
+	assert_array(steps).is_equal(["before", "after 1"])
+	maker.replies = {"a beehive": ["I cannot create images."]}
+	workshop.want_from([{"asked": "beehive", "used": "nothing"}])
+	await workshop.work()
+	assert_array(steps).is_equal(["before", "after 1", "before", "after 4"])
+
+
 func test_a_bad_try_is_tried_again_and_three_bad_give_up() -> void:
 	maker.replies = {"a lantern": ["Sorry, I can't make that.", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3", FakeShapeMaker.box()],
 		"a beehive": ["I cannot create images."]}
