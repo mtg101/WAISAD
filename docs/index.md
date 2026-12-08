@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: The morning report
+
+The first night's two mistakes took an hour of digging through logs to find. Now `tools/overnight.py` (the night's script, moved into the repo) ends by writing a **morning report** (`tools/night_report.py`): what the word book learned, by kind; the lessons kept, by the problem they fixed, with examples; retries over the night; and at the top, what looks wrong. Run on the first night, it flagged everything found by hand: 141 of the 245 lessons fixing one kind of problem (the wrong staying check), retries not falling (7.0 a run in the first quarter of the night, 7.5 in the last), and the swords, candles and mushrooms the designer taught were never things, each with the narration it came in. It also found what the digging hadn't: the book disagrees with the checks' lists on six words (monastery, fortress, farm, station and wharf it calls things, not places), which matters before the lists move into the book. Undoing a word or a kind of lesson is one command, with a copy kept first.
+
 ## 2026-12-07: The first night of the game teaching itself
 
 Autoplay ran overnight, headless: 75 runs of 30 turns (8 hours), alternating its own quests with five set ones (a letter to a castle, a monastery's map, wool to a walled city, a fishing village and lighthouse, a ruined fortress). By morning the word book held 417 words and the lessons were at their limit of 200.

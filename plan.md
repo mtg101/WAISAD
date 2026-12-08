@@ -3,51 +3,55 @@
 What's left to build for [When All Is Said and Done](concept.md).
 - **Only what's still to do goes here.** When something's built it comes out: what happened into the [devlog](docs/index.md), how it works into [architecture.md](architecture.md); a part-built item keeps only what's left.
 - Elsewhere: the model's quirks in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md), what exists now in the [README](README.md#status).
-- What's left is [the three stages](#after-the-poc-three-stages), and the issues as they matter.
+- **What to do next is the first section.** Then what needs a playtest, the later work, [the three stages](#after-the-poc-three-stages), and the issues as they matter.
 
-## Next: the game improving itself
+## Do next, in order
 
-The AI should do what the "play, see what's missing, code more" loop does now (the word book is the start: devlog, 6 Dec). Recommended, in this order (each measured by the bench, all in data you can read and undo, none needs a window):
-1. **The word book, grown:** look at what autoplay teaches it (`user://word_book.json`), and move the hand lists' words into it once it agrees with them, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
-2. **Lessons from retries, grown:** they help the first try (bench: 12 retries, not 19) but keep what a wrong check made the model say (devlog, 7 Dec). Recommended next: a night's report of what was learned (new words by kind, lessons by the problem they fixed), so it's read and undone in minutes; when a check changes, lessons it made are checked again (each keeps its problems, so this is code); and another night, to see whether retries fall now the staying check is fixed. Then a first try's own fault could be told with each ("last time this went wrong: ...").
-3. **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. *Later:* it needs pictures, so a window, and the VRAM turn-taking.
-4. **Families as data the AI writes:** a kind that keeps failing gets a recipe (parts with numbers) the AI writes and the world keeps, instead of shape code.
+Each step is one sitting of work, none needs a window, and each ends with the tests and, where the AI is involved, the bench.
 
-Autoplay overnight would then be the teacher: it plays, the game learns, and the report says what it learned and what it couldn't, which is all that's left for us. Guards: only keep what passed every check (or two askings agree), and the bench before and after.
+1. **Lessons checked again when a check changes.** Each lesson keeps the problems its first try had; when the checks change, a lesson whose problems the checks no longer raise is dropped (as the 13 were by hand on 7 Dec). *Why:* a lesson is only as good as the check that passed it.
+2. **Run a second night of autoplay** (`python tools/overnight.py`), then read its morning report (`reports/night/`). *What it answers:* do retries per run fall now that the staying check is fixed, and does the quest to towns and castles get there now?
+3. **The word book, grown:** once the morning report shows the book agreeing with the checks' hand lists (the first night it disagreed on six: monastery, fortress, farm, station and wharf it called things, not places), move the lists' words into it, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
+4. **Your playtest** (the list below), with whatever the nights have taught it.
 
-## Next: M11, tell any story
+After that, the bigger steps towards the game improving itself (each measured by the bench, all in data you can read and undo):
+- **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. Needs pictures, so a window, and the VRAM turn-taking.
+- **Families as data the AI writes:** a kind that keeps failing gets a recipe (parts with numbers) the AI writes and the world keeps, instead of shape code.
+- **A lesson told with its fault:** with each lesson, what the first try got wrong ("last time this went wrong: ..."), if lessons keep helping.
 
-The storyteller designs whatever the kit hasn't got, and code builds it (the golden rules below). What's left:
+The aim: autoplay overnight is the teacher. It plays, the game learns, and the morning report says what it learned and what it couldn't, which is all that's left for us. Guards: only keep what passed every check (or two askings agree), and the bench before and after.
 
-**1. Look at it in play** in the game window, with the live model: places and journeys with things the kit lacks. What's built has only been checked headless so far. Also look at the wait: each new design takes the 8B model about 4 to 15 s.
+## Your playtest: what to look at in the window
 
-**2. Things passed on the way: what's left** (designed, grouped, sized and moving: `sightings.gd`, `moving.gd`)
-- **Look at it in play:** a graveyard, a flock and deer passed on a journey, in the window and with the live model. Their live run waits for a quiet card (KTBT's autoplay had it).
-- **Group designs:** the graveyard's headstones came out as stone crags, the dead yew green, and a wall round it isn't laid out as a wall. Better member designs, and a wall or fence as an edge, if play shows it matters.
-- **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
+Everything below has only been checked headless. It needs you (or a window, with your OK), with the live model. Anything that looks wrong becomes a step above.
+- **Things the kit lacks, designed and built,** at places and on journeys; and the wait for each new design (about 4 to 15 s on the 8B model).
+- **Things passed on the way:** a graveyard, a flock and deer. Do they go in the right part of the journey (crows were over the bridge, not the woods)? Do the graveyard's headstones read as headstones (they came out as stone crags, and the dead yew green)? Their live run waits for a quiet card (KTBT's autoplay had it).
+- **New kinds of place:** the castle, the harbour town, the monastery, the city square and the stilt village (`tools/play_try.gd` has all five).
+- **Many things named at once:** up to 5 stand-ins a narration are designed now. If the wait drags, design the first few before the place is laid out and the rest while you ride in.
+- **Visiting a person:** they're designed now (a still figure, an upright creature). People who talk and move are Stage 3.
+- **Moods:** eerie, cheerful and bleak light and mist, and an eerie or bleak wood's dead trees.
+- **Round 7 of the designs in pictures** (`python tools/compose_try.py --round r7 --shots-only`, a window off screen): the three-headed dog, the windmill, the airship, the gallows and the graveyard. Also how often the proportions check asks again (each retry costs a few seconds).
 
-**What the game playing itself found** (`python tools/autoplay.py --turns 30`; the reports are in `reports/autoplay/`): three 30-turn runs, and what they found is fixed in code. Next:
-- **A quest to towns and castles never got there:** the third run (a letter from a harbour town to a castle, by way of a market city) spent its 30 turns between a hamlet, a clearing and the woods. Likely the staying check holding the traveller at each place (fixed 7 Dec): the next night's reports will say.
-- **A torch on a hill** was designed as "not a thing", and a figure in a clearing as a creature (the kit's crate stood in): small, but watch for things the designer turns away.
-- **Visiting a person** now designs them (a still figure, an upright creature): look at one in play. People who talk and move are Stage 3.
-- **Saying what's at a place only by seeing it light up** ("a faint glow appears ... a lantern hung from a tree") is an arrival every time; it's fair, but a long run makes a new clearing every few turns. Watch for it.
+## Later: M11, tell any story
 
-**3. Any kind of place: what's left** (a castle is a fortress now, towns and cities get houses, water a place names is water; `tools/play_try.gd` has five such places)
-- **Look at them in play,** in the window: the castle, the harbour town, the monastery, the city square and the stilt village.
-- **Water you can see across:** a harbour is a jetty by a river, not the sea; a swamp's water is ponds on the ground. A place on a coast or a lake (the sea to one side, the shore along it) when play shows it matters.
+The storyteller designs whatever the kit hasn't got, and code builds it (the golden rules below). Left, when play or the reports show it matters:
+
+**Watch in autoplay reports** (`python tools/autoplay.py --turns 30`; reports in `reports/autoplay/`)
+- **Things the designer turns away:** a torch on a hill was "not a thing", and a figure in a clearing was designed as a creature (the kit's crate stood in).
+- **Seeing a place light up** ("a faint glow appears ... a lantern hung from a tree") is an arrival every time. That's fair, but a long run makes a new clearing every few turns.
+
+**Places**
+- **Water you can see across:** a harbour is a jetty by a river, not the sea, and a swamp's water is ponds on the ground. A place on a coast or a lake (the sea to one side, the shore along it).
 - **A place's own walls** (a walled town, a castle you arrive inside): the layout puts things round the road, not inside a wall.
-- **Many things a place names at once:** up to 5 stand-ins a narration are designed now. Watch the wait in play; if it drags, design the first few before the place is laid out and the rest while you ride in.
+- Things on the water at a place (a floating island on a lake).
 
-**4. Better designs**
+**Better designs**
+- **Group designs:** better member designs, and a wall or fence as an edge (round a graveyard).
 - **Parts of a whole designed as wholes:** the balloon's basket and sandbags were designed as vessels, the basket 10 m aloft on its own. Things the scene lists that hang on another (a basket under a balloon) could go on it, as a thing's parts do.
-- **Look at round 7 in pictures** (`python tools/compose_try.py --round r7 --shots-only`, a window off screen): the three-headed dog, the windmill, the airship, the gallows and the graveyard, by eye. Also watch how often the new proportions check asks again (each retry costs a few seconds).
 - **Designs found by meaning** (`KitMeaning`): "a pavilion" should find the tent already designed. This needs a closeness threshold for word against word, measured on the live embedder, as `SURE` was for the kit. A guessed one would merge things that aren't alike.
 - **Checks made from the rig's verdicts** (`tests/data/made/`), scored against the eye, once there are verdicts (none yet).
 - **Sails that turn, and other moving parts:** the builder would need to nest moving parts, which the group and size code don't expect yet.
 - More families where the rig shows a kind keeps failing.
-- Things on the water at a place (a floating island on a lake).
-
-**5. A mood: what's left** (eerie, cheerful and bleak colour the light and the mist, and an eerie or bleak wood has dead trees): look at them in the window.
 
 ## Golden rules
 - we want the player to be able to describe anything and it happens

@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""What a night of autoplay taught the game, on one page: words the word book learned (by kind),
+lessons kept (by the problem they fixed), retries over the night, and what looks wrong.
+
+    python tools/night_report.py                                  # the latest night (tools/overnight.py's log)
+    python tools/night_report.py --night reports/autoplay/overnight_2026-12-06.log
+    python tools/night_report.py --since "2026-12-06 21:46" --until "2026-12-07 05:48"
+    python tools/night_report.py --forget sword candle            # take words out of the word book
+    python tools/night_report.py --drop-lessons "doesn't leave it"  # take out lessons with this in their problems
+
+Reads the game's own word book and lessons (user://, the game's user data folder) and the run logs
+in logs/ from the night. The report goes to reports/night/<date>.md. --forget and --drop-lessons
+keep a copy of the file first (<name>.before_<time>.json, beside it).
+
+What it flags (warnings, at the top):
+- a word called "not a thing" that the kit has as a thing, or that was designed and built that night
+  (the first night: swords and candles, from the designer);
+- a word taught by the designer (it answers for one sighting, not the word);
+- a word the book has as one kind and the checks' own lists as another (the lists win);
+- one kind of problem behind most of the night's lessons (the first night: a check that was wrong);
+- retries not falling from the first quarter of the night to the last;
+- the lessons at their limit, so the oldest went.
+"""
+import argparse
+import collections
+import json
+import os
+import re
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+USER = Path(os.path.expandvars("%APPDATA%")) / "Godot" / "app_userdata" / "WAISAD"
+OUT = ROOT / "reports" / "night"
+# The checks' own lists (the word book is read after them): the file, the const, the kind.
+HAND_LISTS = [
+    ("scripts/spec/coverage.gd", "NOT_THINGS", "not_thing"),
+    ("scripts/spec/coverage.gd", "PEOPLE_WORDS", "person"),
+    ("scripts/spec/spec_rules.gd", "WAY_PARTS", "way"),
+    ("scripts/spec/spec_rules.gd", "PLACE_WORDS", "place"),
+    ("scripts/spec/spec_rules.gd", "TYPE_WORDS", "place"),
+    ("scripts/spec/spec_rules.gd", "WHOLE_PLACES", "place"),
+]
+KINDS = ["thing", "not_thing", "person", "way", "place"]
+LESSONS_MOST = 200
+# One kind of problem behind more than this share of the night's lessons is worth a look.
+ONE_RULE = 0.4
+
+
+def hand_lists() -> dict:
+    """{word: kind} from the checks' lists, and the kit's words as things."""
+    out = {}
+    for file, name, kind in HAND_LISTS:
+        text = (ROOT / file).read_text(encoding="utf-8")
+        found = re.search(r"const %s := \[(.*?)\]" % name, text, re.S)
+        for word in re.findall(r'"([^"]+)"', found.group(1)) if found else []:
+            out.setdefault(word, kind)
+    catalogue = json.loads((ROOT / "assets" / "catalogue.json").read_text(encoding="utf-8"))
+    for asset in catalogue.get("assets", []):
+        for word in asset.get("words", []):
+            if " " not in word:
+                out.setdefault(word, "thing")
+    return out
+
+
+def stamp(path: Path):
+    found = re.search(r"(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)", path.name)
+    return datetime.strptime(found.group(1), "%Y-%m-%d_%H-%M-%S") if found else None
+
+
+def night_from(log: Path) -> tuple:
+    """(start, end, [autoplay report paths]) from tools/overnight.py's log."""
+    text = log.read_text(encoding="utf-8")
+    day = datetime.strptime(re.search(r"(\d{4}-\d\d-\d\d)", log.name).group(1), "%Y-%m-%d")
+    reports = [ROOT / p.replace("\\", "/") for p in re.findall(r"(reports[\\/]autoplay[\\/]\S+\.md)", text)]
+    times = [stamp(r) for r in reports if stamp(r)]
+    start = min(times) if times else day
+    started = re.search(r"from (\d\d):(\d\d)", text)
+    if started:
+        start = day.replace(hour=int(started.group(1)), minute=int(started.group(2)))
+    end = datetime.now()
+    done = re.search(r"Done at (\d\d):(\d\d)", text)
+    if done and times:
+        last = max(times)
+        end = last.replace(hour=int(done.group(1)), minute=int(done.group(2)))
+        if end < last:
+            end = end.replace(day=last.day + 1)
+    return start, end, reports
+
+
+def events(start, end):
+    """Every run log event between start and end, with the file it's in: [(file, event)]."""
+    out = []
+    for path in sorted((ROOT / "logs").glob("run_*.jsonl")):
+        when = stamp(path)
+        if when is None or when < start or when > end:
+            continue
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                out.append((path.name, json.loads(line)))
+            except ValueError:
+                pass
+    return out
+
+
+def run_figures(reports: list) -> list:
+    """[(time, retried, stuck, fell back, turns)] from the autoplay reports."""
+    out = []
+    for path in reports:
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        turns = re.search(r"\*\*Turns:\*\* (\d+)", text)
+        if turns and int(turns.group(1)) == 0:
+            continue
+        number = [re.search(pattern, text) for pattern in
+                  (r"\*\*retried:\*\* (\d+)", r"\*\*Stuck:\*\* (\d+)", r"\*\*fell back to keywords:\*\* (\d+)")]
+        out.append((stamp(path), *[int(n.group(1)) if n else 0 for n in number], int(turns.group(1)) if turns else 0))
+    return sorted(out, key=lambda r: r[0] or datetime.min)
+
+
+def problem_kind(problem: str) -> str:
+    """A problem with its particulars taken out, so alike ones count together."""
+    kind = re.sub(r"(?<![A-Za-z])'[^']*'(?![A-Za-z])", "'…'", problem)
+    kind = re.sub(r"\bnamed an? [a-z_ ]+?, but", "named a …, but", kind)
+    kind = re.sub(r"\bat the [a-z_ ]+? and this", "at the … and this", kind)
+    kind = re.sub(r"\bbuilt from [a-z_]+, but an? [a-z_ ]+ is [a-z_]+", "built from …, but a … is …", kind)
+    kind = re.sub(r"\(.*$", "", kind)
+    return kind.split(":")[0].strip()[:110]
+
+
+def backup(path: Path) -> Path:
+    copy = path.with_name("%s.before_%s.json" % (path.stem, datetime.now().strftime("%Y-%m-%d_%H-%M-%S")))
+    shutil.copy2(path, copy)
+    return copy
+
+
+def forget(words: list, user: Path) -> None:
+    path = user / "word_book.json"
+    book = json.loads(path.read_text(encoding="utf-8"))
+    copy = backup(path)
+    gone = [w for w in words if book["words"].pop(w.lower(), None) is not None]
+    path.write_text(json.dumps(book), encoding="utf-8")
+    print("Took %d of %d out of the word book (a copy: %s): %s" % (len(gone), len(words), copy.name, ", ".join(gone) or "none"))
+
+
+def drop_lessons(text: str, user: Path) -> None:
+    path = user / "lessons.json"
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    copy = backup(path)
+    before = len(kept["lessons"])
+    kept["lessons"] = [l for l in kept["lessons"] if not any(text in str(p) for p in l.get("problems", []))]
+    path.write_text(json.dumps(kept), encoding="utf-8")
+    print("Took %d of %d lessons out (a copy: %s)" % (before - len(kept["lessons"]), before, copy.name))
+
+
+def report(start, end, reports: list, user: Path) -> str:
+    book_path, lessons_path = user / "word_book.json", user / "lessons.json"
+    book = json.loads(book_path.read_text(encoding="utf-8"))["words"] if book_path.exists() else {}
+    lessons = json.loads(lessons_path.read_text(encoding="utf-8"))["lessons"] if lessons_path.exists() else []
+    lists = hand_lists()
+    all_events = events(start, end)
+    runs = run_figures(reports)
+
+    # What was learned, with the narration it came in (the next one told, or the sighting before).
+    learned = []
+    by_file = collections.defaultdict(list)
+    for file, e in all_events:
+        by_file[file].append(e)
+    designed_fine = set()
+    for file, evs in by_file.items():
+        for i, e in enumerate(evs):
+            if e.get("event") == "designed" and int(e.get("parts", 0)) > 0:
+                designed_fine.add(str(e.get("words", "")))
+            if e.get("event") != "word_learned":
+                continue
+            # The narration it came in: the nearest one with the word in it, before or after.
+            # ("eddy" in "eddies": its first letters).
+            word = str(e.get("word", "")).lower()
+            stem = word[:-1] if len(word) > 3 else word
+            near = sorted((abs(j - i), str(n.get("narration", ""))) for j, n in enumerate(evs)
+                          if n.get("narration") and stem in str(n.get("narration", "")).lower())
+            said = near[0][1] if near else ""
+            learned.append({"word": str(e.get("word", "")), "is": str(e.get("is", "")), "from": str(e.get("from", "")), "said": said})
+    kept = [e for _, e in all_events if e.get("event") == "lesson_kept"]
+    used = [e for _, e in all_events if e.get("event") == "lessons_used"]
+    told = [e for _, e in all_events if e.get("event") == "narration" and e.get("source") in ("llm", "fallback")]
+
+    warnings = []
+    word_warnings = []
+    differ = []
+    for w in learned:
+        word, kind, now = w["word"], w["is"], book.get(w["word"])
+        gone = "" if now is not None else " (no longer in the book)"
+        if kind == "not_thing" and lists.get(word) == "thing":
+            word_warnings.append("**%s** was called not a thing, but the kit has it as a thing%s." % (word, gone))
+        elif kind == "not_thing" and word in designed_fine:
+            word_warnings.append("**%s** was called not a thing, but it was designed and built that night%s." % (word, gone))
+        elif w["from"] == "designer":
+            word_warnings.append("**%s** was taught by the designer as %s, for one sighting%s: \"%s\"" % (word, kind.replace("_", " "), gone, w["said"][:160]))
+        if word in lists and lists[word] != kind:
+            differ.append("%s (book: %s, lists: %s)" % (word, kind.replace("_", " "), lists[word].replace("_", " ")))
+    problems = collections.Counter()
+    examples = collections.defaultdict(list)
+    for e in kept:
+        for p in e.get("problems", [])[:1]:
+            problems[problem_kind(str(p))] += 1
+            examples[problem_kind(str(p))].append(str(e.get("narration", "")))
+    if kept:
+        top, n = problems.most_common(1)[0]
+        if n > ONE_RULE * len(kept):
+            warnings.append("**%d of the %d lessons kept** fixed one kind of problem: \"%s\". A check behind most lessons may be wrong: "
+                            "read its examples below." % (n, len(kept), top))
+    quarter = max(1, -(-len(runs) // 4))
+    first = sum(r[1] for r in runs[:quarter]) / quarter if runs else 0
+    last = sum(r[1] for r in runs[-quarter:]) / quarter if runs else 0
+    if len(runs) >= 8 and last >= first:
+        warnings.append("**Retries didn't fall:** %.1f a run in the first quarter of the night, %.1f in the last." % (first, last))
+    if len(lessons) >= LESSONS_MOST:
+        warnings.append("**The lessons are at their limit** (%d): the oldest went as new ones came." % LESSONS_MOST)
+    warnings += word_warnings
+    if differ:
+        warnings.append("**The book and the checks' lists disagree** (the lists win, so it changes nothing yet): " + ", ".join(sorted(differ)))
+
+    lines = ["# Night report: %s to %s" % (start.strftime("%Y-%m-%d %H:%M"), end.strftime("%Y-%m-%d %H:%M")), ""]
+    turns = sum(r[4] for r in runs)
+    by_kind = collections.Counter(w["is"] for w in learned)
+    lines += ["- **Autoplay runs:** %d (%d turns); **narrations told:** %d, retried %d, fell back to keywords %d; stuck %d" % (
+        len(runs), turns, len(told), sum(1 for e in told if int(e.get("attempts", 1)) > 1),
+        sum(1 for e in told if e.get("source") == "fallback"), sum(r[2] for r in runs)),
+        "- **Words learned:** %d (%s); the book has %d" % (len(learned), ", ".join("%s %d" % (k, by_kind[k]) for k in KINDS if by_kind[k]), len(book)),
+        "- **Lessons:** %d kept, %d narrations had some; %d in the file now (at most %d)" % (len(kept), len(used), len(lessons), LESSONS_MOST),
+        ""]
+    lines += ["## Look at these first", ""]
+    lines += ["- " + w for w in warnings] if warnings else ["Nothing looks wrong."]
+    lines += ["", "## Retries over the night", "", "| Part of the night | Runs | Retries a run | Stuck | Fell back |", "|---|---|---|---|---|"]
+    for i in range(0, len(runs), quarter):
+        part = runs[i:i + quarter]
+        lines.append("| %s to %s | %d | %.1f | %d | %d |" % (part[0][0].strftime("%H:%M") if part[0][0] else "?", part[-1][0].strftime("%H:%M") if part[-1][0] else "?",
+                                                         len(part), sum(r[1] for r in part) / len(part), sum(r[2] for r in part), sum(r[3] for r in part)))
+    lines += ["", "## Lessons, by the problem they fixed", ""]
+    for kind, n in problems.most_common():
+        lines.append("- **%d**: %s" % (n, kind))
+        for said in examples[kind][:2]:
+            lines.append("  - \"%s\"" % said[:200])
+    if not problems:
+        lines.append("None kept.")
+    lines += ["", "## Words learned, by kind", ""]
+    for kind in KINDS:
+        words = [w for w in learned if w["is"] == kind]
+        if not words:
+            continue
+        lines.append("**%s** (%d): %s" % (kind.replace("_", " "), len(words), ", ".join(sorted(w["word"] + ("*" if w["from"] == "designer" else "") for w in words))))
+        lines.append("")
+    lines += ["\\* taught by the designer.", "",
+              "## To undo", "",
+              "- A word: `python tools/night_report.py --forget <word> ...` (asked again next time it comes up).",
+              "- Lessons: `python tools/night_report.py --drop-lessons \"<words from their problem>\"`.",
+              "- Both keep a copy first, beside the file: %s" % user.as_posix(), ""]
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="What a night of autoplay taught the game.")
+    ap.add_argument("--night", default="", help="tools/overnight.py's log (else the latest)")
+    ap.add_argument("--since", default="", help="instead of a night's log: from this time (YYYY-MM-DD HH:MM)")
+    ap.add_argument("--until", default="", help="with --since: to this time (else now)")
+    ap.add_argument("--user", default=str(USER), help="the game's user data folder")
+    ap.add_argument("--forget", nargs="+", default=[], help="take these words out of the word book")
+    ap.add_argument("--drop-lessons", default="", help="take out lessons with this in their problems")
+    args = ap.parse_args()
+    user = Path(args.user)
+    if args.forget or args.drop_lessons:
+        if args.forget:
+            forget(args.forget, user)
+        if args.drop_lessons:
+            drop_lessons(args.drop_lessons, user)
+        return
+    if args.since:
+        start = datetime.strptime(args.since, "%Y-%m-%d %H:%M")
+        end = datetime.strptime(args.until, "%Y-%m-%d %H:%M") if args.until else datetime.now()
+        reports = [p for p in (ROOT / "reports" / "autoplay").glob("20*.md") if stamp(p) and start <= stamp(p) <= end]
+    else:
+        nights = sorted((ROOT / "reports" / "autoplay").glob("overnight_*.log"))
+        log = Path(args.night) if args.night else (nights[-1] if nights else None)
+        if log is None or not log.exists():
+            sys.exit("No night's log (tools/overnight.py writes one); give --since instead.")
+        start, end, reports = night_from(log)
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / ("%s.md" % start.strftime("%Y-%m-%d"))
+    path.write_text(report(start, end, reports, user), encoding="utf-8")
+    print("Night report: %s" % path.relative_to(ROOT).as_posix())
+
+
+if __name__ == "__main__":
+    main()
