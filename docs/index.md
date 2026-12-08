@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-08: Lessons judged again when the checks change
+
+A lesson is only as good as the check that passed it, and the first night showed what a wrong check does: it makes lessons that teach its mistake. Now each lesson keeps its first reply, where the traveller was, and a fingerprint of the code that judged it. When that code has changed, a lesson about to be used is judged again first, the same way a narration is: it goes if its first reply now passes (the check that caught it has changed its mind) or its kept reply now fails. Only lessons in use are judged, so it costs a few checks after a change, never a pass over all 200. The night's 187 lessons came from before first replies were kept, so they're judged on their reply alone; on the bench 8 were judged and 1 dropped, and the bench was 97% (543 of 558, the best yet) with 13 retries, against 19 with no lessons. The morning report lists what's dropped.
+
 ## 2026-12-08: The morning report
 
 The first night's two mistakes took an hour of digging through logs to find. Now `tools/overnight.py` (the night's script, moved into the repo) ends by writing a **morning report** (`tools/night_report.py`): what the word book learned, by kind; the lessons kept, by the problem they fixed, with examples; retries over the night; and at the top, what looks wrong. Run on the first night, it flagged everything found by hand: 141 of the 245 lessons fixing one kind of problem (the wrong staying check), retries not falling (7.0 a run in the first quarter of the night, 7.5 in the last), and the swords, candles and mushrooms the designer taught were never things, each with the narration it came in. It also found what the digging hadn't: the book disagrees with the checks' lists on six words (monastery, fortress, farm, station and wharf it calls things, not places), which matters before the lists move into the book. Undoing a word or a kind of lesson is one command, with a copy kept first.

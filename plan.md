@@ -9,10 +9,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Each step is one sitting of work, none needs a window, and each ends with the tests and, where the AI is involved, the bench.
 
-1. **Lessons checked again when a check changes.** Each lesson keeps the problems its first try had; when the checks change, a lesson whose problems the checks no longer raise is dropped (as the 13 were by hand on 7 Dec). *Why:* a lesson is only as good as the check that passed it.
-2. **Run a second night of autoplay** (`python tools/overnight.py`), then read its morning report (`reports/night/`). *What it answers:* do retries per run fall now that the staying check is fixed, and does the quest to towns and castles get there now?
-3. **The word book, grown:** once the morning report shows the book agreeing with the checks' hand lists (the first night it disagreed on six: monastery, fortress, farm, station and wharf it called things, not places), move the lists' words into it, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
-4. **Your playtest** (the list below), with whatever the nights have taught it.
+1. **Run a second night of autoplay** (`python tools/overnight.py`), then read its morning report (`reports/night/`). *What it answers:* do retries per run fall now that the staying check is fixed, and does the quest to towns and castles get there now?
+2. **The word book, grown:** once the morning report shows the book agreeing with the checks' hand lists (the first night it disagreed on six: monastery, fortress, farm, station and wharf it called things, not places), move the lists' words into it, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
+3. **Your playtest** (the list below), with whatever the nights have taught it.
 
 After that, the bigger steps towards the game improving itself (each measured by the bench, all in data you can read and undo):
 - **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. Needs pictures, so a window, and the VRAM turn-taking.

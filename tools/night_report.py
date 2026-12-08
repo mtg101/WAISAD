@@ -186,6 +186,8 @@ def report(start, end, reports: list, user: Path) -> str:
             learned.append({"word": str(e.get("word", "")), "is": str(e.get("is", "")), "from": str(e.get("from", "")), "said": said})
     kept = [e for _, e in all_events if e.get("event") == "lesson_kept"]
     used = [e for _, e in all_events if e.get("event") == "lessons_used"]
+    rechecked = [e for _, e in all_events if e.get("event") == "lessons_rechecked"]
+    dropped = [n for e in rechecked for n in e.get("dropped", [])]
     told = [e for _, e in all_events if e.get("event") == "narration" and e.get("source") in ("llm", "fallback")]
 
     warnings = []
@@ -232,6 +234,8 @@ def report(start, end, reports: list, user: Path) -> str:
         sum(1 for e in told if e.get("source") == "fallback"), sum(r[2] for r in runs)),
         "- **Words learned:** %d (%s); the book has %d" % (len(learned), ", ".join("%s %d" % (k, by_kind[k]) for k in KINDS if by_kind[k]), len(book)),
         "- **Lessons:** %d kept, %d narrations had some; %d in the file now (at most %d)" % (len(kept), len(used), len(lessons), LESSONS_MOST),
+        "- **Judged again** (kept under checks since changed): %d, of which %d no longer right and dropped" % (
+            sum(int(e.get("checked", 0)) for e in rechecked), len(dropped)),
         ""]
     lines += ["## Look at these first", ""]
     lines += ["- " + w for w in warnings] if warnings else ["Nothing looks wrong."]
@@ -247,6 +251,10 @@ def report(start, end, reports: list, user: Path) -> str:
             lines.append("  - \"%s\"" % said[:200])
     if not problems:
         lines.append("None kept.")
+    if dropped:
+        lines += ["", "## Lessons dropped when judged again", ""] + ["- \"%s\"" % n[:200] for n in dropped[:20]]
+        if len(dropped) > 20:
+            lines.append("- and %d more" % (len(dropped) - 20))
     lines += ["", "## Words learned, by kind", ""]
     for kind in KINDS:
         words = [w for w in learned if w["is"] == kind]

@@ -27,13 +27,20 @@ const SAME := 0.95
 const TAKE := 2
 ## The most kept: the oldest go.
 const MOST := 200
+## The code that judges a narration: when it changes, a lesson is judged again before it's used
+## (examples(), with NarrationService.still_right), as a lesson is only as good as the check that
+## passed it.
+const CHECKS := ["res://scripts/narration/narration_service.gd", "res://scripts/spec/spec_rules.gd", "res://scripts/spec/coverage.gd",
+	"res://scripts/spec/spec_repair.gd", "res://scripts/spec/schema_check.gd"]
 
 ## [{"narration", "told" (the user message), "reply" (the spec, as JSON), "here" (at a place),
-## "problems" (what the first try got wrong), "vector"}].
+## "problems" (what the first try got wrong), "first" (its reply), "place" and "where" (where the
+## traveller was), "checks" (the checks it was judged by: checks_now()), "vector"}].
 static var kept: Array = []
 static var path := ""
 ## Whether new lessons are kept (false for a file the bench only reads).
 static var adding := false
+static var _checks_now := ""
 
 
 ## Uses the lessons kept at `at` ("" for none), adding new ones if `add`.
@@ -64,9 +71,18 @@ static func save() -> void:
 		file.store_string(JSON.stringify({"lessons": out}))
 
 
+## The checks as they are: the code that judges a narration, fingerprinted.
+static func checks_now() -> String:
+	if _checks_now == "":
+		_checks_now = "".join(PackedStringArray(CHECKS.map(func(f): return FileAccess.get_md5(f)))).md5_text()
+	return _checks_now
+
+
 ## The kept lessons most like `narration` (at most TAKE, at least CLOSE alike, from the same kind of
 ## chat: at a place or not), as chat messages: the narration as told, then the spec that passed.
-static func examples(backend: Node, narration: String, here: bool) -> Array:
+## `still_right` (NarrationService.still_right): a lesson kept under other checks is judged again
+## first, and dropped if it's no longer right.
+static func examples(backend: Node, narration: String, here: bool, still_right := Callable()) -> Array:
 	var same_kind := kept.filter(func(l): return bool(l.get("here", false)) == here)
 	if same_kind.is_empty() or backend == null:
 		return []
@@ -81,12 +97,27 @@ static func examples(backend: Node, narration: String, here: bool) -> Array:
 	scored.sort_custom(func(a, b): return a[0] > b[0])
 	var out := []
 	var used := []
-	for each in scored.slice(0, TAKE):
+	var rechecked := []
+	var dropped := []
+	for each in scored:
+		if used.size() >= TAKE:
+			break
+		var lesson: Dictionary = each[1]
+		if still_right.is_valid() and str(lesson.get("checks", "")) != checks_now():
+			rechecked.append(lesson["narration"])
+			if not await still_right.call(lesson):
+				dropped.append(lesson["narration"])
+				kept.erase(lesson)
+				continue
+			lesson["checks"] = checks_now()
 		out.append({"role": "user", "content": each[1]["told"]})
 		out.append({"role": "assistant", "content": each[1]["reply"]})
 		used.append({"narration": each[1]["narration"], "closeness": snappedf(each[0], 0.001)})
 	if not used.is_empty():
 		RunLog.write("lessons_used", {"narration": narration, "used": used})
+	if not rechecked.is_empty():
+		RunLog.write("lessons_rechecked", {"checked": rechecked.size(), "dropped": dropped, "kept": kept.size()})
+		save()
 	return out
 
 
@@ -97,7 +128,8 @@ static func before(chat: Array, examples_now: Array) -> Array:
 
 ## Keeps a narration the retry got right: `told` the user message it came in, `spec` what passed,
 ## `problems` what the first try got wrong. One just like it already kept is replaced.
-static func learn(backend: Node, narration: String, told: String, spec: Dictionary, here: bool, problems: Array) -> void:
+## `more`: {"first": the first reply, "place", "where"}, so it can be judged again.
+static func learn(backend: Node, narration: String, told: String, spec: Dictionary, here: bool, problems: Array, more := {}) -> void:
 	if not adding or backend == null:
 		return
 	var vectors: Array = await backend.embed([narration], "document")
@@ -105,7 +137,8 @@ static func learn(backend: Node, narration: String, told: String, spec: Dictiona
 		return
 	kept = kept.filter(func(l): return KitMeaning.cosine(vectors[0], l["vector"]) < SAME)
 	kept.append({"narration": narration, "told": told, "reply": JSON.stringify(spec, "", false), "here": here,
-		"problems": problems, "vector": vectors[0]})
+		"problems": problems, "first": str(more.get("first", "")), "place": more.get("place", {}), "where": str(more.get("where", "")),
+		"checks": checks_now(), "vector": vectors[0]})
 	if kept.size() > MOST:
 		kept = kept.slice(kept.size() - MOST)
 	RunLog.write("lesson_kept", {"narration": narration, "problems": problems, "kept": kept.size()})

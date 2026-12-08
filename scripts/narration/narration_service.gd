@@ -81,9 +81,10 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 	var chat := Prompts.messages(narration, state, catalogue)
 	var at_place: Dictionary = state.get("place", {})
 	# Narrations like this one the storyteller got right on a retry before, as worked examples.
-	chat = Lessons.before(chat, await Lessons.examples(backend, narration, not at_place.is_empty()))
+	chat = Lessons.before(chat, await Lessons.examples(backend, narration, not at_place.is_empty(), still_right))
 	var told := str(chat[-1]["content"])
 	var first_problems := []
+	var first_raw := ""
 	_asked_with = schema_here if not at_place.is_empty() else schema
 	var where := already_there(state)
 	var best := {}
@@ -102,25 +103,19 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 				result["raw"] = str(reply.get("text", ""))
 			continue
 		stage.emit("checking", "")
-		var meanings := await _meanings(narration, str(reply.get("text", "")))
-		var judged := judge(narration, str(reply.get("text", "")), where, meanings)
-		judged["meanings"] = meanings
-		var stays := staying(narration, judged["spec"], at_place)
-		if stays != "":
-			# At a place and not leaving it, a stop is going to something there, not arriving: the two
-			# asked for both at once (autoplay: "until we come to a small wooden sign", at a clearing).
-			judged["rule_problems"] = judged["rule_problems"].filter(func(p): return not str(p).begins_with("the narration stops at a place"))
-			judged["rule_problems"].append(stays)
+		var judged := await check(narration, str(reply.get("text", "")), where, at_place)
 		if best.is_empty() or _worse(best, judged):
 			best = judged
-		var problems: Array = judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
+		var problems := problems_of(judged)
 		RunLog.write("reply", {"attempt": attempt + 1, "ms": int(reply.get("ms", 0)), "ok": true, "problems": problems, "repairs": judged["repairs"]})
 		if attempt == 0:
 			first_problems = problems
+			first_raw = str(reply.get("text", ""))
 		if problems.is_empty():
 			# Right on a retry: a lesson kept for narrations like it.
 			if attempt > 0 and not first_problems.is_empty():
-				await Lessons.learn(backend, narration, told, judged["spec"], not at_place.is_empty(), first_problems)
+				await Lessons.learn(backend, narration, told, judged["spec"], not at_place.is_empty(), first_problems,
+					{"first": first_raw, "place": at_place, "where": where})
 			break
 		if attempt + 1 < ATTEMPTS:
 			chat = _with_feedback(chat, judged["raw"], problems)
@@ -266,6 +261,43 @@ static func mend_visit(spec: Dictionary, place: Dictionary, repairs: Array) -> v
 static func learn_in(folder: String) -> void:
 	WordBook.open(folder.path_join("word_book.json"))
 	Lessons.open(folder.path_join("lessons.json"))
+
+
+## A reply checked as a narration's are: judge(), with words matched by meaning ("meanings") and,
+## at a place, staying().
+func check(narration: String, raw: String, where: String, place: Dictionary) -> Dictionary:
+	var meanings := await _meanings(narration, raw)
+	var judged := judge(narration, raw, where, meanings)
+	judged["meanings"] = meanings
+	var stays := staying(narration, judged["spec"], place)
+	if stays != "":
+		# At a place and not leaving it, a stop is going to something there, not arriving: the two
+		# asked for both at once (autoplay: "until we come to a small wooden sign", at a clearing).
+		judged["rule_problems"] = judged["rule_problems"].filter(func(p): return not str(p).begins_with("the narration stops at a place"))
+		judged["rule_problems"].append(stays)
+	return judged
+
+
+static func problems_of(judged: Dictionary) -> Array:
+	return judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
+
+
+## Whether a lesson is still right by the checks as they are now (Lessons.examples asks, when the
+## checks have changed since it was kept): the reply it keeps still passes, and its first reply
+## still doesn't. A first reply that passes now was caught by a check that's since changed its mind,
+## so the lesson teaches what that check used to say (the first night: 141 lessons from a wrong
+## staying check). Lessons kept before the first reply was (7 Dec) are judged on their reply alone.
+func still_right(lesson: Dictionary) -> bool:
+	var place: Dictionary = lesson.get("place", {})
+	var where := str(lesson.get("where", ""))
+	var narration := str(lesson.get("narration", ""))
+	var was := _asked_with
+	_asked_with = schema_here if bool(lesson.get("here", false)) else schema
+	var right := problems_of(await check(narration, str(lesson.get("reply", "")), where, place)).is_empty()
+	if right and str(lesson.get("first", "")) != "":
+		right = not problems_of(await check(narration, str(lesson["first"]), where, place)).is_empty()
+	_asked_with = was
+	return right
 
 
 ## A reply, checked: {"ok": fits the schema, "spec", "raw", "schema_problems", "rule_problems",

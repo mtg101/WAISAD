@@ -74,3 +74,31 @@ func test_none_are_kept_where_nothing_is_opened_or_only_read() -> void:
 	await _narrate(backend)
 	assert_int(Lessons.kept.size()).is_equal(0)
 	assert_bool(FileAccess.file_exists(KEPT)).is_false()
+
+
+## When the checks change, a lesson is judged again before it's used: kept if still right, dropped
+## if its first reply passes now (a check changed its mind) or its reply fails now.
+func test_a_lesson_kept_under_other_checks_is_judged_again() -> void:
+	var backend: Node = auto_free(FakeBackend.new())
+	add_child(backend)
+	Lessons.open(KEPT)
+	await _narrate(backend)
+	var service := NarrationService.new(backend)
+	var lesson: Dictionary = Lessons.kept[0]
+	assert_str(lesson["first"]).contains("building_mill").not_contains("bridge_stone")
+	assert_str(lesson["checks"]).is_equal(Lessons.checks_now())
+	# Still right: used, and marked as judged by the checks now.
+	lesson["checks"] = "older checks"
+	assert_int((await Lessons.examples(backend, NARRATION, false, service.still_right)).size()).is_equal(2)
+	assert_str(lesson["checks"]).is_equal(Lessons.checks_now())
+	# Its first reply passes now: the check that caught it has changed, so it goes.
+	var first: String = lesson["first"]
+	lesson["first"] = lesson["reply"]
+	lesson["checks"] = "older checks"
+	assert_array(await Lessons.examples(backend, NARRATION, false, service.still_right)).is_empty()
+	assert_int(Lessons.kept.size()).is_equal(0)
+	# Its reply fails now: it goes too. Without checks to ask (the bench's tools), nothing's judged.
+	Lessons.kept = [lesson.merged({"reply": first, "first": "", "checks": "older checks"}, true)]
+	assert_int((await Lessons.examples(backend, NARRATION, false)).size()).is_equal(2)
+	assert_array(await Lessons.examples(backend, NARRATION, false, service.still_right)).is_empty()
+	assert_int(Lessons.kept.size()).is_equal(0)
