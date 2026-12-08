@@ -18,8 +18,9 @@ const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
 
 ## How alike a kept narration must be to be used. Set on embeddinggemma (6 Dec): narrations alike
 ## (stopping at an inn at dusk, and at a tavern at nightfall) are 0.65 to 0.71, unlike ones 0.37
-## to 0.48.
-const CLOSE := 0.6
+## to 0.48. 0.6 let in two lessons about stopping at an inn (0.63, 0.64), both at dusk, for "we stop
+## at an inn for the night", and the time stayed at dusk, copied from them (bench, 7 Dec).
+const CLOSE := 0.65
 ## So alike it's the same narration: the new lesson replaces the old.
 const SAME := 0.95
 ## The most put before a narration.

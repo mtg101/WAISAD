@@ -191,12 +191,36 @@ static func staying(narration: String, spec: Dictionary, place: Dictionary) -> S
 	for words in LEAVING:
 		if said.contains(" " + words):
 			return ""
+	if elsewhere(narration, place) != "":
+		return ""
 	if kind == "arrive":
 		var stop := SpecRules.stop_in(narration)
 		if not stop.is_empty() and SpecRules.names_place(str(stop["at"])):
 			return ""
 	return ("the traveller is at the %s and this doesn't leave it: going to something there, or something new there, " +
 		"is kind \"visit\" (new true if it isn't one of the place's things), not \"%s\"") % [str(place.get("type", "place")).replace("_", " "), kind]
+
+
+## A whole place other than the one the traveller is at, that the narration names ("we stopped in
+## front of the monastery gate", at a hamlet), or "". Overnight autoplay: at a river crossing, "we
+## guide the carriage through the Wenford town gates" was told it was a visit to the crossing, the
+## model gave in, and the wrong answer was kept as a lesson; a third of the night's lessons were
+## like it, and the traveller never got away.
+static func elsewhere(narration: String, place: Dictionary) -> String:
+	# The place's own words: its type, what the arrival called it ("the monastery gate", built as a
+	# hamlet), and its things.
+	var own := Array(str(place.get("type", "")).split("_", false))
+	own.append_array(Array(RegEx.create_from_string("[a-z]+").search_all(str(place.get("called", "")).to_lower()).map(func(m): return m.get_string())))
+	for thing in place.get("things", []):
+		own.append_array(Array(("%s_%s" % [str(thing.get("id", "")), str(thing.get("asset", ""))]).split("_", false)))
+	if own.has("inn") or own.has("tavern"):
+		own.append_array(["inn", "tavern"])
+	for found in RegEx.create_from_string("[a-z]+").search_all(narration.to_lower()):
+		var word := found.get_string()
+		var one := word if SpecRules.WHOLE_PLACES.has(word) else word.trim_suffix("s")
+		if SpecRules.WHOLE_PLACES.has(one) and not own.has(one):
+			return word
+	return ""
 
 
 ## A journey goes on the way the traveller was going unless the narration names another: a boat,

@@ -464,7 +464,7 @@ func _show_weather(now: Dictionary) -> void:
 
 
 func _start_arrival(spec: Dictionary, text: String) -> void:
-	journey.arrive(spec["place"], store.next_seed(), FallbackSpec.mode_named(text))
+	journey.arrive(spec["place"].merged({"called": str(spec.get("ends", ""))}), store.next_seed(), FallbackSpec.mode_named(text))
 	_arriving = {"spec": spec, "narration": text}
 	here = ""
 	going_back = ""

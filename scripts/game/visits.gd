@@ -14,7 +14,9 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 static func place_now(journey: Node3D) -> Dictionary:
 	if journey.place_state != "arrived" or journey.place.is_empty():
 		return {}
-	return {"type": str(journey.place["plan"]["type"]), "things": journey.on_foot.things_here()}
+	# "called": where the arrival said it ended ("the monastery gate", built as a hamlet).
+	return {"type": str(journey.place["plan"]["type"]), "things": journey.on_foot.things_here(),
+		"called": str(journey.place.get("spec", {}).get("called", ""))}
 
 
 static func go(game: Node, spec: Dictionary) -> String:

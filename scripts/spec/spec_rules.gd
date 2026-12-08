@@ -20,7 +20,14 @@ const WAY_PARTS := ["end", "edge", "top", "foot", "bottom", "middle", "midpoint"
 	"tree", "oak", "yew", "elm", "willow", "pine", "beech", "birch", "boulder", "rock", "stone", "milestone", "signpost"]
 ## Words for places: a stop at one is an arrival.
 const PLACE_WORDS := ["inn", "tavern", "village", "hamlet", "town", "city", "mill", "farm", "port", "harbour", "harbor", "station", "castle", "church",
-	"chapel", "monastery", "abbey", "house", "cottage", "camp", "market", "square", "green", "quay", "wharf", "dock", "gate", "gates", "yard", "smithy", "forge"]
+	"chapel", "monastery", "abbey", "house", "cottage", "camp", "market", "square", "green", "quay", "wharf", "dock", "gate", "gates", "yard", "smithy", "forge",
+	"priory", "fortress", "fort", "lighthouse"]
+
+
+## Words for a whole place, not a part of one: at a hamlet, going to "the monastery" leaves it, but
+## going to "the chapel" doesn't (NarrationService.elsewhere).
+const WHOLE_PLACES := ["inn", "tavern", "village", "hamlet", "town", "city", "port", "harbour", "harbor", "station", "castle",
+	"monastery", "abbey", "priory", "fortress", "fort", "lighthouse"]
 
 
 ## Words of the place types, which name a place too.

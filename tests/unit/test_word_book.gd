@@ -60,12 +60,17 @@ func test_the_book_is_kept_where_it_is_opened() -> void:
 	assert_bool(WordBook.teach("gloop", "colour")).is_false()
 
 
-func test_the_designer_saying_not_a_thing_teaches_the_book() -> void:
+func test_the_designer_saying_not_a_thing_has_the_book_ask() -> void:
 	var backend: Node = auto_free(FakeBackend.new())
 	add_child(backend)
 	MadeShapes.designs = {}
+	FakeBackend.word_kinds = {"mixture": "not_thing"}
 	FakeBackend.scripted = [JSON.stringify({"sketch": "a mix of feelings", "family": "not_a_thing"})]
 	await StandInDesigns.design_one(backend, MadeShapes.designs, "mixture", 1.5, "She eyes us with a mixture of curiosity and caution.")
-	FakeBackend.scripted = []
 	assert_bool(WordBook.is_a("mixture", "not_thing")).is_true()
+	# The designer's "not here" isn't the book's "never": a sword heard being drawn is still a thing.
+	FakeBackend.scripted = [JSON.stringify({"sketch": "a sound", "family": "not_a_thing"})]
+	await StandInDesigns.design_one(backend, MadeShapes.designs, "sword", 1.0, "We hear the sound of a sword being unsheathed.")
+	FakeBackend.scripted = []
+	assert_bool(WordBook.is_a("sword", "thing")).is_true()
 	MadeShapes.designs = {}

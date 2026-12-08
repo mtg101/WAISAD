@@ -9,7 +9,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 The AI should do what the "play, see what's missing, code more" loop does now (the word book is the start: devlog, 6 Dec). Recommended, in this order (each measured by the bench, all in data you can read and undo, none needs a window):
 1. **The word book, grown:** look at what autoplay teaches it (`user://word_book.json`), and move the hand lists' words into it once it agrees with them, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
-2. **Lessons from retries, grown:** watch whether the retries get fewer as lessons build up over autoplays (the bench with `--lessons`), and whether an example ever teaches something wrong (a lesson that passed the checks but was still off). If they help, a first try's own fault could be told with each ("last time this went wrong: ...").
+2. **Lessons from retries, grown:** they help the first try (bench: 12 retries, not 19) but keep what a wrong check made the model say (devlog, 7 Dec). Recommended next: a night's report of what was learned (new words by kind, lessons by the problem they fixed), so it's read and undone in minutes; when a check changes, lessons it made are checked again (each keeps its problems, so this is code); and another night, to see whether retries fall now the staying check is fixed. Then a first try's own fault could be told with each ("last time this went wrong: ...").
 3. **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. *Later:* it needs pictures, so a window, and the VRAM turn-taking.
 4. **Families as data the AI writes:** a kind that keeps failing gets a recipe (parts with numbers) the AI writes and the world keeps, instead of shape code.
 
@@ -27,7 +27,7 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - **Which part:** things sometimes go in the wrong part of the journey (crows over the bridge, not the woods). Look at it in play before changing anything.
 
 **What the game playing itself found** (`python tools/autoplay.py --turns 30`; the reports are in `reports/autoplay/`): three 30-turn runs, and what they found is fixed in code. Next:
-- **A quest to towns and castles never got there:** the third run (a letter from a harbour town to a castle, by way of a market city) spent its 30 turns between a hamlet, a clearing and the woods. Try a longer run, or a quest that starts on the way into a town, to see the new places come up on their own.
+- **A quest to towns and castles never got there:** the third run (a letter from a harbour town to a castle, by way of a market city) spent its 30 turns between a hamlet, a clearing and the woods. Likely the staying check holding the traveller at each place (fixed 7 Dec): the next night's reports will say.
 - **A torch on a hill** was designed as "not a thing", and a figure in a clearing as a creature (the kit's crate stood in): small, but watch for things the designer turns away.
 - **Visiting a person** now designs them (a still figure, an upright creature): look at one in play. People who talk and move are Stage 3.
 - **Saying what's at a place only by seeing it light up** ("a faint glow appears ... a lantern hung from a tree") is an arrival every time; it's fair, but a long run makes a new clearing every few turns. Watch for it.

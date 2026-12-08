@@ -152,9 +152,12 @@ static func design_one(backend: Node, designs: Dictionary, words: String, size_m
 	# Not a thing at all ("a fine supper"): remembered, so it isn't asked about again.
 	if str(design.get("family", "")) == Designer.NOT_A_THING:
 		designs[words] = design
-		# And the word book learns it, if it's one word it doesn't know.
-		if not words.contains(" ") and WordBook.teach(words, "not_thing", "designer"):
-			WordBook.save()
+		# And the word book asks about it, if it's one word it doesn't know: what the designer says is
+		# about this sighting ("the sound of a sword being unsheathed"), not the word, so the book
+		# asks its own question (the night it learned from the designer, swords and candles were
+		# never things again).
+		if not words.contains(" "):
+			await WordBook.learn(backend, narration, [words])
 	if parts.is_empty():
 		return false
 	# Its own room in a place, at its usual size (bigger if the narration says it's giant).

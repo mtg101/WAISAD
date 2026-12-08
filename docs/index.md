@@ -16,6 +16,18 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-07: The first night of the game teaching itself
+
+Autoplay ran overnight, headless: 75 runs of 30 turns (8 hours), alternating its own quests with five set ones (a letter to a castle, a monastery's map, wool to a walled city, a fishing village and lighthouse, a ruined fortress). By morning the word book held 417 words and the lessons were at their limit of 200.
+
+**Retries didn't fall** over the night: about 6.5 a run at the start, 7 by the end. What the reports said instead was that the night's teacher had been taught wrong twice:
+- **155 of the lessons were one rule, and a third of those were the rule being wrong.** At a place, a narration that doesn't say it's leaving is sent back to be a visit. But "we stopped in front of the monastery gate", at a hamlet, or "we guide the carriage through the Wenford town gates", at a river crossing, *are* leaving: they name somewhere else. The model gave in on the retry, the wrong answer passed, and it was kept as a lesson, teaching the next narration the same mistake. It also kept the traveller from ever getting away from a place, which is likely why the quest to towns and castles never got there. Now a narration naming another whole place (a monastery, a tavern, a town; not a chapel or a cottage) leaves, unless it's the place's own words, including what the arrival called it (the monastery is often built as a hamlet). The 13 such lessons still kept were taken out.
+- **The designer taught the word book that swords, candles, mushrooms and seaweed are never things.** It says "not a thing" about one sighting ("the sound of a sword being unsheathed": nothing to build beside the road), which isn't a fact about the word. Now its "not a thing" has the book ask its own question instead. The six wrong words were taken out. (The book's own answers were mostly right; it calls a monastery and a fortress things, not places, so they're in the hand list now.)
+
+Then the bench, with the night's 187 lessons and without. With them the first try was right far more often (11 retries, not 19), but one test got worse: "We stop at an inn for the night" was given two lessons about stopping at an inn, both at dusk, and stayed at dusk. Lessons leak like any example. Only taking lessons at least 0.65 alike (was 0.6) kept the gain (12 retries) with nothing worse (97%, the same as without).
+
+So: lessons help, but a lesson is only as good as the check that passed it, and a wrong check now does twice the harm. Guards next (in the plan): a lesson that only fixed one kind of problem is checked again before it's used, and each night's report says what was learned so it can be read and undone.
+
 ## 2026-12-06: Lessons from retries
 
 The second step towards the game improving itself: when the checks catch a mistake and the retry gets the narration right, the game keeps the narration and the spec that passed, and puts the closest kept ones (by meaning, at least 0.6 alike on the embedder; alike narrations measured 0.65 to 0.71, unlike ones 0.37 to 0.48) before a new narration as worked examples. The game keeps them between sessions, so autoplay teaches it; the bench uses none unless given a file (`--lessons`), never one made from its own narrations.

@@ -131,6 +131,17 @@ func test_travel_that_does_not_leave_the_place_is_asked_again() -> void:
 	assert_str(NarrationService.staying("At last we came to a town on the coast.", arrive, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We leave the hamlet and come to a little sign.", arrive, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We come to a small wooden sign.", arrive, {})).is_empty()
+	# Going to another whole place leaves this one (overnight autoplay), but not to a part of it.
+	assert_str(NarrationService.staying("We stopped in front of the monastery gate, its doors carved.", arrive, PLACE)).is_empty()
+	assert_str(NarrationService.staying("We guide the carriage through the Wenford town gates.", travel, PLACE)).is_empty()
+	assert_str(NarrationService.staying("We tie our horses outside the tavern and step inside.", travel, PLACE)).is_empty()
+	assert_str(NarrationService.staying("We walk past the chapel to the well.", travel, PLACE)).contains("visit")
+	assert_str(NarrationService.staying("We wander between the hamlet's cottages.", travel, PLACE)).contains("visit")
+	assert_str(NarrationService.elsewhere("We ride up to the old fortress.", PLACE)).is_equal("fortress")
+	assert_str(NarrationService.elsewhere("We sit by the inn's fire.", {"type": "inn"})).is_empty()
+	assert_str(NarrationService.elsewhere("The tavern is warm.", {"type": "inn"})).is_empty()
+	# Not the place the arrival named, built as another type.
+	assert_str(NarrationService.elsewhere("We walk towards the monastery's inner hall.", {"type": "hamlet", "called": "at the monastery gate"})).is_empty()
 
 
 
