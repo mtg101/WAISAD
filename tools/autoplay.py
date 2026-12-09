@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--turns", type=int, default=10, help="how many narrations")
     ap.add_argument("--speed", type=float, default=4.0, help="how many times faster the game runs (the model isn't)")
     ap.add_argument("--quest", default="", help="the traveller's quest (else it makes one up)")
+    ap.add_argument("--seed", type=int, default=0, help="the model's seed for the run (else the game's own)")
     ap.add_argument("--report", default="", help="only write the report, from this run log")
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
     ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
@@ -55,6 +56,8 @@ def main():
            f"--autoplay={args.turns}", f"--speed={args.speed}"]
     if args.quest:
         cmd.append(f"--quest={args.quest}")
+    if args.seed:
+        cmd.append(f"--seed={args.seed}")
     print(f"Playing {args.turns} turns at {args.speed:g}x...", flush=True)
     started = time.time()
     done = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8", errors="replace",

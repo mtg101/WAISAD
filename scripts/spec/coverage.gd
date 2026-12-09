@@ -74,6 +74,12 @@ const SCENERY_ASSETS := {
 	"fields": ["tree_oak", "bush", "flowers"], "hills": ["tree_oak", "tree_pine", "rock"], "moor": ["rock", "bush"],
 	"river_bank": ["tree_oak", "bush", "flowers"], "village_edge": ["tree_oak", "bush", "flowers", "building_cottage"],
 }
+## What each kind of place grows round itself (Layout.SCATTER; a test keeps them alike), so "into
+## the trees" at a clearing of thirty-six isn't missing. The second night: 32 retries for trees.
+const PLACE_GROWS := {
+	"inn": ["tree_oak", "bush", "flowers"], "hamlet": ["tree_oak", "bush", "flowers", "rock"],
+	"river_crossing": ["tree_oak", "tree_pine", "bush", "flowers", "rock"], "forest_clearing": ["tree_oak", "tree_pine", "bush", "flowers", "rock"],
+}
 
 
 ## Kit words that are also describing words (_only_describes).
@@ -143,8 +149,18 @@ static func _only_describes(narration: String, word: String) -> bool:
 	return not found.is_empty() and found.all(func(m): return m.get_string(2) != "" and not PHRASE_ENDS.has(m.get_string(2)))
 
 
-## Every asset the spec builds: its features, props, what a journey passes, and what its scenery
-## plants.
+## Whether a kit word is only ever said as part of something else: "the bridge's worn planks",
+## "its planks", "the cart's wheels". The second night: 31 retries asked for planks on a bridge
+## being crossed.
+static func _part_of_another(narration: String, word: String) -> bool:
+	var said := narration.to_lower().replace("’", "'")
+	var every := RegEx.create_from_string("\\b%s(s|es)?\\b" % word).search_all(said)
+	var owned := RegEx.create_from_string("\\b(its|their|[a-z]+'s) ([a-z]+ ){0,2}%s(s|es)?\\b" % word).search_all(said)
+	return not every.is_empty() and owned.size() == every.size()
+
+
+## Every asset the spec builds: its features, props, what a journey passes, what its scenery
+## plants, and what its place grows.
 static func built(spec: Dictionary) -> Dictionary:
 	var out := {}
 	var place = spec.get("place", null)
@@ -153,6 +169,8 @@ static func built(spec: Dictionary) -> Dictionary:
 			out[str(feature.get("asset", ""))] = true
 		for prop in place.get("props", []):
 			out[str(prop.get("asset", ""))] = true
+		for asset in PLACE_GROWS.get(str(place.get("type", "")), []):
+			out[asset] = true
 	var to = spec.get("to", null)
 	if to is Dictionary:
 		out[str(to.get("asset", ""))] = true
@@ -273,7 +291,7 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 	# Riding or visiting, the traveller's own ride isn't missing; arriving, it stands at the place.
 	var owned := own(narration) if str(spec.get("kind", "")) != "arrive" else []
 	for mention in mentioned(narration, catalogue, meanings):
-		if asked.has(mention["word"]) or owned.has(mention["word"]):
+		if asked.has(mention["word"]) or owned.has(mention["word"]) or _part_of_another(narration, mention["word"]):
 			continue
 		var options: Array = mention["assets"]
 		if travelling and not options.any(func(a): return PASSABLE_KINDS.has(kinds.get(a, "")) and not VEHICLES.has(a)):

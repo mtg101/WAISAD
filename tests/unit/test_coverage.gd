@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const Workshop = preload("res://scripts/mesh/workshop.gd")
+const Layout = preload("res://scripts/layout/layout.gd")
 
 var catalogue: Dictionary
 
@@ -156,3 +157,20 @@ func test_green_eyes_are_not_the_green() -> void:
 func test_sounds_and_feelings_are_not_things() -> void:
 	for words in ["faint rustling come", "mixture", "curiosity", "scent"]:
 		assert_str(Workshop.worth(words)).override_failure_message(words).is_empty()
+
+
+## The second night: a place's own trees, and a thing's own parts, aren't missing.
+func test_what_a_place_grows_and_a_things_parts_arent_missing() -> void:
+	var spec := _arrival([_feature("inn", "building_inn"), _feature("bridge", "bridge_stone")])
+	assert_array(Coverage.check("We ride into the trees beyond an inn.", spec, catalogue)["missing"]).is_empty()
+	assert_array(Coverage.check("We cross the stone bridge, its worn planks creaking.", spec, catalogue)["missing"]).is_empty()
+	assert_array(Coverage.check("We cross the bridge's weathered planks to an inn.", spec, catalogue)["missing"]).is_empty()
+	assert_array(Coverage.check("A stack of planks leans by an inn, and the bridge's planks creak.", spec, catalogue)["missing"]).is_equal(["plank"])
+	assert_array(Coverage.check("A great boulder stands by an inn.", spec, catalogue)["missing"]).is_equal(["boulder"])
+	# What a place grows is what the layout scatters there.
+	for type in Layout.SCATTER:
+		var rules: Dictionary = Layout.SCATTER[type]
+		var grows: Array = Coverage.PLACE_GROWS.get(type, [])
+		assert_bool(grows.has("tree_pine")).override_failure_message(type).is_equal(float(rules["pines"]) > 0.0)
+		assert_bool(grows.has("rock")).override_failure_message(type).is_equal(int(rules["rocks"]) > 0)
+		assert_bool(grows.has("tree_oak") and grows.has("bush") and grows.has("flowers")).override_failure_message(type).is_true()

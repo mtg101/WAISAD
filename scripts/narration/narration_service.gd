@@ -39,7 +39,13 @@ const LEAVING := ["leave", "left", "behind", "ride on", "rode on", "riding on", 
 	"on down", "on up", "on through", "on the road", "road again", "travel on", "drive on", "journey on", "carry on", "carried on",
 	"away", "out of", "go on", "went on", "move on", "moved on", "head off", "headed off", "continue on", "continued on", "continue along",
 	"continued along", "press on", "pressed on", "continue down", "continued down", "continue up", "continued up",
-	"continue through", "continued through"]
+	"continue through", "continued through",
+	# The second night (8 Dec): each of these was told it stayed, and kept as a lesson that it did.
+	"cast off", "casting off", "push off", "pushing off", "pushed off", "row out", "rowing out", "rowed out", "out to sea",
+	"open sea", "drift down", "drifting down", "drifted down", "exit", "back to the main road", "back onto the main road",
+	"began to move", "pick up speed", "picks up speed", "picked up speed", "picking up speed"]
+## Setting off by the compass: "we continue east towards Wenford" (the second night).
+const COMPASS := "\\b(continu|head|ride|rode|riding|turn|set|go|went)[a-z]* (on )?(north|south|east|west)"
 
 var backend: Node
 var catalogue: Dictionary
@@ -186,6 +192,8 @@ static func staying(narration: String, spec: Dictionary, place: Dictionary) -> S
 	for words in LEAVING:
 		if said.contains(" " + words):
 			return ""
+	if RegEx.create_from_string(COMPASS).search(said) != null:
+		return ""
 	if elsewhere(narration, place) != "":
 		return ""
 	if kind == "arrive":
@@ -240,6 +248,7 @@ static func kept_way(narration: String, spec: Dictionary, was: String, repairs: 
 ## autoplay).
 static func already_there(state: Dictionary) -> String:
 	var things: Array = state.get("place", {}).get("things", []).map(func(t): return "%s %s" % [str(t["id"]), str(t.get("asset", ""))])
+	things.append_array(Coverage.PLACE_GROWS.get(str(state.get("place", {}).get("type", "")), []))
 	return " ".join(PackedStringArray([str(state.get("where", ""))] + things.map(func(t): return t.replace("_", " "))))
 
 

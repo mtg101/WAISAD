@@ -11,6 +11,8 @@ extends Node
 ##   --autoplay=<turns>     play itself for that many narrations
 ##   --quest=<text>         the traveller's quest (else it makes one up)
 ##   --speed=<times>        everything that many times faster (the model isn't)
+##   --seed=<n>             the model's seed for the run (else the game's own, 1): with seed 1 the
+##                          quest it made up was the same every run, all night
 
 const Traveller = preload("res://scripts/narration/traveller.gd")
 const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
@@ -25,6 +27,7 @@ const PAUSE_SECONDS := 4.0
 var game: Node
 var turns := 0
 var quest := ""
+var model_seed := 0
 var turn := 0
 ## Quit the game when done (tests keep it).
 var quit_when_done := true
@@ -49,7 +52,9 @@ func _ready() -> void:
 			quest = arg.trim_prefix("--quest=")
 		elif arg.begins_with("--speed="):
 			Engine.time_scale = maxf(1.0, float(arg.trim_prefix("--speed=")))
-	RunLog.write("autoplay_start", {"turns": turns, "quest": quest, "speed": Engine.time_scale})
+		elif arg.begins_with("--seed="):
+			model_seed = int(arg.trim_prefix("--seed="))
+	RunLog.write("autoplay_start", {"turns": turns, "quest": quest, "speed": Engine.time_scale, "seed": model_seed})
 
 
 func _process(_delta: float) -> void:
@@ -100,6 +105,8 @@ func _next() -> void:
 			break
 		lingering += 1
 	context["lingering"] = lingering
+	if model_seed != 0 and "options" in game.backend and game.backend.options.get("seed", 0) != model_seed:
+		game.backend.options = game.backend.options.merged({"seed": model_seed}, true)
 	var reply: Dictionary = await game.backend.ask_json(Traveller.messages(quest, context, turn, turns), Traveller.schema())
 	var next := Traveller.parse(str(reply.get("text", ""))) if reply.get("ok", false) else {}
 	_asking = false

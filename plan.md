@@ -9,8 +9,8 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Each step is one sitting of work, none needs a window, and each ends with the tests and, where the AI is involved, the bench.
 
-1. **Run a second night of autoplay** (`python tools/overnight.py`), then read its morning report (`reports/night/`). *What it answers:* do retries per run fall now that the staying check is fixed, and does the quest to towns and castles get there now?
-2. **The word book, grown:** once the morning report shows the book agreeing with the checks' hand lists (the first night it disagreed on six: monastery, fortress, farm, station and wharf it called things, not places), move the lists' words into it, so the lists shrink to a seed. Describing words ("green eyes") aren't in it yet.
+1. **Run a third night of autoplay** (`python tools/overnight.py`), then read its morning report (`reports/night/`). *What it answers:* do retries fall (22.6% of narrations the second night) now that the leaving words, a place's own trees and a thing's own parts no longer send right answers back? If they still don't, the next idea is to mend instead of retry: at a place, a "travel" that doesn't leave becomes a visit in code, as other repairs do, so the model isn't asked again for what code can say.
+2. **The word book, grown:** once the morning report shows the book agreeing with the checks' hand lists, move the lists' words into it, so the lists shrink to a seed. Not yet: the second night it still disagreed on six (forge, lighthouse and port it called things, not places; ridge, slat and willow things, not the way), and it files describing words as things (golden, rusty, weathered; burly as a person). Ask it better first: a word that only describes is "not a thing".
 3. **Your playtest** (the list below), with whatever the nights have taught it.
 
 After that, the bigger steps towards the game improving itself (each measured by the bench, all in data you can read and undo):

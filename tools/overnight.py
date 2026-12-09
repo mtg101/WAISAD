@@ -67,7 +67,7 @@ def main() -> None:
     run = 0
     while time.time() < end:
         quest = QUESTS[run % len(QUESTS)]
-        cmd = [sys.executable, "tools/autoplay.py", "--turns", str(args.turns)] + (["--quest", quest] if quest else [])
+        cmd = [sys.executable, "tools/autoplay.py", "--turns", str(args.turns), "--seed", str(run + 1)] + (["--quest", quest] if quest else [])
         done = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8", errors="replace",
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         out = done.stdout

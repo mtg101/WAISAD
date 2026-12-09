@@ -16,6 +16,19 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-09: The second night: still too strict
+
+The second night ran 78 runs of 30 turns (8 hours) with the first night's fixes and the morning report. **Retries still didn't fall:** 22.6% of narrations against 23.6% the first night, flat through the night (6.7, 6.4, 7.2 and 6.3 a run by quarter). Runs got stuck half as often (6 against 12) and fell back to keywords less (4 against 7), the designer taught the book nothing wrong, and the lessons' re-check dropped 38 of the 147 it judged again. The lessons were at their limit of 200 by the 30th run.
+
+Reading what the retries were for showed the checks still sending back right answers:
+- **Leaving without the words for it.** Over half the night's lessons (132 of 242) were the staying check again, and most were right (crossing the crossing's bridge, walking into the inn). But "we cast off from the pier and row out", "drift downstream", "continue east towards Wenford", "head back to the main road", "exited through the main gate" and "the horses began to move" were all told they stayed. Those are leaving words now, and setting off by the compass.
+- **A place's own trees.** Every place grows trees, bushes and flowers (and rocks, except at an inn), but the coverage check didn't count them, so "into the trees" at a clearing of thirty-six trees was sent back as "nothing builds it" (32 times). Now what a place grows counts as built.
+- **A thing's own parts.** "The bridge's worn planks" asked for a wooden bridge's planks (31 times, often on a stone bridge). Now a kit word only ever said as something's ("its planks", "the cart's wheels") is part of that thing.
+
+Also: with the model's seed fixed at 1, the quest the traveller made up was the same every run ("find the village of Brindlemark"), so half the night went on one quest. Autoplay takes `--seed` now, and the night gives each run its own. Whether quests reach towns can't be answered by arriving alone: there are four kinds of place, so Wenford's city gate is built as an inn with a designed gate, which is how any place is meant to be made.
+
+The lessons judged under the old checks will be judged again as they're used, and dropped where their first reply now passes.
+
 ## 2026-12-08: Lessons judged again when the checks change
 
 A lesson is only as good as the check that passed it, and the first night showed what a wrong check does: it makes lessons that teach its mistake. Now each lesson keeps its first reply, where the traveller was, and a fingerprint of the code that judged it. When that code has changed, a lesson about to be used is judged again first, the same way a narration is: it goes if its first reply now passes (the check that caught it has changed its mind) or its kept reply now fails. Only lessons in use are judged, so it costs a few checks after a change, never a pass over all 200. The night's 187 lessons came from before first replies were kept, so they're judged on their reply alone; on the bench 8 were judged and 1 dropped, and the bench was 97% (543 of 558, the best yet) with 13 retries, against 19 with no lessons. The morning report lists what's dropped.
