@@ -149,6 +149,12 @@ static func _only_describes(narration: String, word: String) -> bool:
 	return not found.is_empty() and found.all(func(m): return m.get_string(2) != "" and not PHRASE_ENDS.has(m.get_string(2)))
 
 
+## Whether a narration says it passes the thing: "after we pass the old mill", "past a chapel".
+## A building passed is on the way, not set off from.
+static func said_passed(narration: String, word: String) -> bool:
+	return RegEx.create_from_string("\\b(pass|passes|passed|passing|past) (the |a |an )?([a-z]+ ){0,2}%s(s|es)?\\b" % word).search(narration.to_lower()) != null
+
+
 ## Whether a kit word is only ever said as part of something else: "the bridge's worn planks",
 ## "its planks", "the cart's wheels". The second night: 31 retries asked for planks on a bridge
 ## being crossed.
@@ -294,7 +300,8 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 		if asked.has(mention["word"]) or owned.has(mention["word"]) or _part_of_another(narration, mention["word"]):
 			continue
 		var options: Array = mention["assets"]
-		if travelling and not options.any(func(a): return PASSABLE_KINDS.has(kinds.get(a, "")) and not VEHICLES.has(a)):
+		var passable := options.any(func(a): return PASSABLE_KINDS.has(kinds.get(a, "")) and not VEHICLES.has(a))
+		if travelling and not passable and not said_passed(narration, mention["word"]):
 			continue
 		if not options.any(func(a): return built_assets.has(a)):
 			result["missing"].append(mention["word"])

@@ -36,6 +36,9 @@ const ATTEMPTS := 2
 ## Words that put the traveller back on the road from a boat or a train (kept_way), as stemmed.
 const ROAD_WORDS := ["ashore", "land", "landed", "disembark", "disembarked", "walk", "walked", "ride", "rode", "horse", "carriage", "coach",
 	"cart", "wagon", "foot", "road", "lane", "track", "alight", "alighted"]
+## Words for going by water, leaving a place (kept_way): with none, leaving goes by road.
+const BOAT_WORDS := ["boat", "barge", "row", "rowed", "rowing", "oar", "oars", "paddle", "punt", "raft", "canoe", "ferry", "jetty", "quay",
+	"wharf", "aboard", "deck", "cast", "drift", "drifted", "drifting", "downstream", "upstream", "sail", "sailed", "ship", "sea", "moored", "moorings"]
 const LEAVING := ["leave", "left", "behind", "ride on", "rode on", "riding on", "set off", "set out", "depart", "onward", "on along",
 	"on down", "on up", "on through", "on the road", "road again", "travel on", "drive on", "journey on", "carry on", "carried on",
 	"away", "out of", "go on", "went on", "move on", "moved on", "head off", "headed off", "continue on", "continued on", "continue along",
@@ -227,9 +230,16 @@ static func elsewhere(narration: String, place: Dictionary) -> String:
 ## A journey goes on the way the traveller was going unless the narration names another: a boat,
 ## a train or a ship (FallbackSpec.mode_named), or for the road, walking, riding or coming ashore
 ## (ROAD_WORDS). Autoplay: "we leave the clearing, following the river's bend" on horseback went
-## by river.
+## by river. Leaving a place, where there's no way yet, it's the road unless it says a boat
+## (BOAT_WORDS).
 static func kept_way(narration: String, spec: Dictionary, was: String, repairs: Array) -> void:
 	var travel = spec.get("travel", null)
+	if was == "" and travel is Dictionary and ["river", "sea"].has(str(travel.get("mode", ""))):
+		# Leaving a place: by road unless it says it goes by water ("we followed the river towards
+		# the hills" from an inn went by boat, on the bench).
+		var all := Coverage.words(narration)
+		if not BOAT_WORDS.any(func(w): return all.has(Coverage.stem(w))):
+			was = "road"
 	if str(spec.get("kind", "")) != "travel" or not travel is Dictionary or was == "" or str(travel.get("mode", "")) == was:
 		return
 	if FallbackSpec.mode_named(narration) != "":

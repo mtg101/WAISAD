@@ -55,7 +55,10 @@ static func stop_in(narration: String) -> Dictionary:
 	var words := Array(RegEx.create_from_string("[a-z]+").search_all(rest)).map(func(m): return str(m.get_string())).slice(0, 6)
 	var way := words.any(func(w): return WAY_PARTS.has(w) or WAY_PARTS.has(w.trim_suffix("s")) or WordBook.is_a(w.trim_suffix("s"), "way"))
 	var place := names_place(" ".join(PackedStringArray(words)))
-	return {"said": found.get_string(), "at": " ".join(PackedStringArray(words)), "on_the_way": (way and not place) or (halt != null and words.is_empty())}
+	# Halting, or stopping by, beside or under something that isn't a place, is a stop on the way
+	# ("we come to a stop by a herd of cows" isn't arriving anywhere).
+	var beside := halt != null or RegEx.create_from_string(" (?:beside|by|under)$").search(found.get_string()) != null
+	return {"said": found.get_string(), "at": " ".join(PackedStringArray(words)), "on_the_way": (way or beside) and not place}
 
 
 ## Whether words name a place (PLACE_WORDS, a place type's: "clearing", "crossing", or the word

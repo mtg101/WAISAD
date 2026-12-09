@@ -16,6 +16,15 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-09: "After we…"
+
+Narrations that start with what's just happened ("after we leave the village the road turns muddy", "after we pass the old mill we come to a stop by a herd of cows") had one bench narration, the bridge crossed before the rain eased, and none at all in two nights of autoplay: the traveller never talks that way. Five more on the bench (leaving a village, the mill and the cows told before and just after the mill, past a ford to an inn, leaving an inn along a river) found three mistakes, all in code, not the model:
+- **"Come to a stop by a herd of cows" was sent back to be an arrival.** A stop only counted as on the way at a part of the road (a bend, a bridge, an oak); anything else was "a place", so the model's journey was asked to arrive, and it built a hamlet round the mill with crates for cows. Halting, or stopping by, beside or under something that isn't a place, is now a stop on the way.
+- **The old mill passed wasn't built.** On a journey a building named isn't expected (it's usually set off from: "we leave the inn"), but "pass the old mill" says it's on the road. A building said to be passed is now expected, so the mend puts it on the road.
+- **"Having left the inn behind us, we followed the river" went by boat,** every time. A journey keeps its way unless the narration names another, but leaving a place there's no way yet; now it's the road, unless the narration says a boat (oars, a jetty, casting off, aboard).
+
+The new five went from 85% of their checks to 92% (every kind and way right); the bench's 108 others are the same, 545 of 558 with 11 retries. Told just past the mill, the model still often arrives at it first (the check sends it back), and once its reply ran on to the 30-second limit twice and fell back to keywords.
+
 ## 2026-12-09: The word book, asked better
 
 The word book had learned about 720 words over two nights, and many were wrong the same way: words that describe or do, filed as things (ancient, golden, rusty, thatched, stood, waited), people (burly, young, us) or the way (away, forward). It was asked what each word is, but never whether it names anything. A small bench for it now (`tools/bench.py --words`: 17 narrations, 126 words, what each one is there) scored the old question at 78% right over six seeds, with 137 of 444 describing words filed wrongly.

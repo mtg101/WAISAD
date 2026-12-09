@@ -72,6 +72,7 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 - "...a stone bridge crossed beside a mill" reads as a journey. Leave it.
 - "As night approached" sometimes stays at dusk.
 - The hovercraft is sometimes a journey, failing the live places test. Give that test a narration that plainly arrives.
+- "After we pass the old mill we come to a stop by a herd of cows", told just past the mill: the model arrives at the mill first two times in three, and on seed 1 both tries run to the 30-second limit (a runaway reply) and fall back to keywords. If runaways show in the nights' fallbacks, cap the reply's length.
 - Matching by meaning looks up some words that aren't things ("ahead", "crossed", "take": the end of a phrase after "a"). Harmless (none comes near), but each costs a lookup. Leave it unless it shows.
 
 **Places (M4)**

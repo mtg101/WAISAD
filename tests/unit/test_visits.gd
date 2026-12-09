@@ -261,3 +261,11 @@ func test_a_journey_keeps_its_way_unless_another_is_named() -> void:
 	var drifting := {"kind": "travel", "travel": {"mode": "road", "segments": []}}
 	NarrationService.kept_way("We drifted past a mill.", drifting, "river", [])
 	assert_str(drifting["travel"]["mode"]).is_equal("river")
+	# Leaving a place (no way yet): the road, unless it says a boat.
+	spec = by_river.call()
+	NarrationService.kept_way("Having left the inn behind us, we followed the river towards the hills.", spec, "", [])
+	assert_str(spec["travel"]["mode"]).is_equal("road")
+	for said in ["We cast off from the jetty.", "We push the punt out and drift away.", "We climb aboard and leave the crossing."]:
+		spec = by_river.call()
+		NarrationService.kept_way(said, spec, "", [])
+		assert_str(spec["travel"]["mode"]).override_failure_message(said).is_equal("river")

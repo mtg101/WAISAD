@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## What code puts right instead of asking again (mends.gd): at a place, a reply that stays made a
 ## visit; on the way, a kit thing named but not built put on the road. Cases from the second night.
 
+const Coverage = preload("res://scripts/spec/coverage.gd")
 const Mends = preload("res://scripts/narration/mends.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
@@ -65,6 +66,14 @@ func test_on_the_way_what_is_named_is_passed() -> void:
 	spec = _travel()
 	assert_array(Mends.passed_on_the_way("We pass a fire.", spec, [], catalogue)).is_empty()
 	assert_array(spec["travel"]["segments"][0]["passing"]).is_empty()
+	# A building said to be passed is on the way ("after we pass the old mill"); one set off from isn't.
+	var mill := "After we pass the old mill we come to a stop by a herd of cows."
+	spec = _travel()
+	missing = Coverage.check(mill, spec, catalogue)["missing"]
+	assert_array(missing).contains(["mill"])
+	Mends.passed_on_the_way(mill, spec, missing, catalogue)
+	assert_array(spec["travel"]["segments"][0]["passing"]).contains(["building_mill"])
+	assert_array(Coverage.check("We leave the mill and ride on.", _travel(), catalogue)["missing"]).not_contains(["mill"])
 
 
 ## Told as the game tells it: mended on the first try, not asked again.

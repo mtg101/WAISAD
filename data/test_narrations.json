@@ -176,6 +176,36 @@
       "expect": {"kind": "travel", "weather": "clear|cloudy", "build": [["bridge_stone", "bridge_wooden"]]}
     },
     {
+      "id": "after_leaving_the_village",
+      "narration": "After we leave the village the road turns muddy.",
+      "state": {"time_of_day": "day", "weather": "cloudy", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "well", "asset": "well"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "chapel", "asset": "building_chapel"}]}},
+      "expect": {"kind": "travel", "mode": "road"}
+    },
+    {
+      "id": "after_the_mill_cows",
+      "narration": "After we pass the old mill we come to a stop by a herd of cows.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road through the fields"},
+      "expect": {"kind": "travel", "mode": "road", "build": [["building_mill"]]}
+    },
+    {
+      "id": "after_the_mill_already_passed",
+      "narration": "After we pass the old mill we come to a stop by a herd of cows.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road, just past an old mill"},
+      "expect": {"kind": "travel", "mode": "road", "not_built": ["building_mill"]}
+    },
+    {
+      "id": "once_past_the_ford_an_inn",
+      "narration": "Once we were past the ford, we pulled up at an inn for the night.",
+      "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road", "where": "on the road beside a river"},
+      "expect": {"kind": "arrive", "place": "inn"}
+    },
+    {
+      "id": "having_left_the_inn",
+      "narration": "Having left the inn behind us, we followed the river towards the hills.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "in the inn yard", "place": {"type": "inn", "things": [{"id": "inn", "asset": "building_inn"}, {"id": "stables", "asset": "building_stable"}, {"id": "yard", "asset": "ground_yard"}]}},
+      "expect": {"kind": "travel", "mode": "road"}
+    },
+    {
       "id": "wharf_and_hovel",
       "narration": "Toward evening the road ended at a wharf on the river, with a ferryman's hovel beside it.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},

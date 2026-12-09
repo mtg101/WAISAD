@@ -53,7 +53,8 @@ func test_a_journey_that_stops_somewhere_is_reported() -> void:
 	for said in ["The carriage comes to a stop, its wheels screeching on the rough planks, at the far end of the bridge.",
 			"The bridge creaks once more as we reach its far end, the carriage wheels rumbling.", "We stopped at the top of the hill to look back.",
 		"We pause at the fork, the horse's ears pricked at the figure.",
-		"She's halted beside a massive ancient yew, its branches twisted and gnarled with age."]:
+		"She's halted beside a massive ancient yew, its branches twisted and gnarled with age.",
+		"After we pass the old mill we come to a stop by a herd of cows.", "The cart drew up beside a field of barley.", "We came to a halt."]:
 		assert_array(SpecRules.narration_problems(said, journey)).override_failure_message(said).is_empty()
 		var arrival: Array = SpecRules.narration_problems(said, {"kind": "arrive"})
 		assert_int(arrival.size()).override_failure_message(said).is_equal(1)
