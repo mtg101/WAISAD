@@ -180,6 +180,8 @@ static func built(spec: Dictionary) -> Dictionary:
 	var to = spec.get("to", null)
 	if to is Dictionary:
 		out[str(to.get("asset", ""))] = true
+	for thing in spec.get("with", []):
+		out[str(thing.get("asset", ""))] = true
 	var travel = spec.get("travel", null)
 	if travel is Dictionary:
 		for segment in travel.get("segments", []):

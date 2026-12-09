@@ -76,6 +76,22 @@ func test_on_the_way_what_is_named_is_passed() -> void:
 	assert_array(Coverage.check("We leave the mill and ride on.", _travel(), catalogue)["missing"]).not_contains(["mill"])
 
 
+func test_a_visit_brings_what_else_it_names() -> void:
+	var said := "We sit on the bench by the chapel, warming our hands at a crackling fire."
+	var visit := {"kind": "visit", "to": {"id": "chapel", "new": false, "asset": "building_chapel", "relations": []}}
+	var missing: Array = Coverage.check(said, visit, catalogue)["missing"]
+	assert_array(missing).contains(["bench", "fire"])
+	var notes := Mends.with_visit(said, visit, missing, catalogue)
+	assert_array(missing).is_empty()
+	assert_int(notes.size()).is_equal(2)
+	assert_array(visit["with"]).contains([{"id": "fire", "new": true, "asset": "campfire", "relations": [{"rel": "near", "target": "chapel"}]}])
+	assert_array(Coverage.check(said, visit, catalogue)["missing"]).is_empty()
+	# Only a visit, only what's missing, and never the traveller's own ride.
+	assert_array(Mends.with_visit(said, _travel(), ["fire"], catalogue)).is_empty()
+	var ride := {"kind": "visit", "to": {"id": "well", "new": false, "asset": "well", "relations": []}}
+	assert_array(Mends.with_visit("We climb down from our carriage by the well.", ride, ["carriage"], catalogue)).is_empty()
+
+
 ## Told as the game tells it: mended on the first try, not asked again.
 func test_a_reply_that_stays_is_mended_not_asked_again() -> void:
 	var backend: Node = auto_free(FakeBackend.new())

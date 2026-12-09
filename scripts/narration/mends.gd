@@ -8,7 +8,9 @@ extends RefCounted
 ## - at a place, a narration that doesn't leave it was "travel" 171 times, and the retry made it a
 ##   visit 144 times (as_visit);
 ## - on the way, a kit thing named but not built (a fire by the road, a stone bridge ahead) was
-##   sent back 177 times, and the retry built it only 44 (passed_on_the_way).
+##   sent back 177 times, and the retry built it only 44 (passed_on_the_way);
+## - on a visit, a kit thing named besides the one gone to ("we sit by the fire on a bench") was
+##   sent back 104 times, and the retry built it only 29: a visit goes to one thing (with_visit).
 
 const Coverage = preload("res://scripts/spec/coverage.gd")
 
@@ -119,5 +121,31 @@ static func passed_on_the_way(narration: String, spec: Dictionary, missing: Arra
 		else:
 			segment.get_or_add("passing", []).append(str(assets[0]))
 			notes.append("passing %s: named but not built" % assets[0])
+		missing.erase(word)
+	return notes
+
+
+## On a visit, the kit things named but not built besides the one gone to (`missing`): they come
+## with it ("we sit on a bench by the fire", visiting the bench: the fire too), in the spec's
+## "with" (code's, not the storyteller's schema), each new, near the thing visited. The game adds
+## them as it adds a visit's new thing (Visits.go). Not ground, and not the traveller's own ride.
+## Takes what's built off `missing`; returns notes.
+static func with_visit(narration: String, spec: Dictionary, missing: Array, catalogue: Dictionary, meanings: Dictionary = {}) -> Array:
+	var to = spec.get("to", null)
+	if str(spec.get("kind", "")) != "visit" or not to is Dictionary or missing.is_empty():
+		return []
+	var kinds := {}
+	for asset in catalogue.get("assets", []):
+		kinds[asset["id"]] = str(asset.get("kind", ""))
+	var own := Coverage.own(narration)
+	var near := str(to.get("id", ""))
+	var notes := []
+	for mention in Coverage.mentioned(narration, catalogue, meanings):
+		var word := str(mention["word"])
+		var assets: Array = (mention["assets"] as Array).filter(func(a): return kinds.get(a, "") != "ground" and not Coverage.VEHICLES.has(a))
+		if not missing.has(word) or assets.is_empty() or own.has(word):
+			continue
+		spec.get_or_add("with", []).append({"id": word, "new": true, "asset": str(assets[0]), "relations": [{"rel": "near", "target": near}]})
+		notes.append("with the visit, a %s by the %s: named but not built" % [word, near])
 		missing.erase(word)
 	return notes

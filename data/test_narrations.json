@@ -206,6 +206,18 @@
       "expect": {"kind": "travel", "mode": "road"}
     },
     {
+      "id": "visit_with_a_bench_and_a_fire",
+      "narration": "We walk over to the stables and sit on a bench beside a small fire.",
+      "state": {"time_of_day": "dusk", "weather": "clear", "travel_mode": "", "where": "in the inn yard", "place": {"type": "inn", "things": [{"id": "inn", "asset": "building_inn"}, {"id": "stables", "asset": "building_stable"}, {"id": "yard", "asset": "ground_yard"}]}},
+      "expect": {"kind": "visit", "visit": {"new": false, "asset": ["building_stable"]}, "build": [["bench"], ["campfire"]]}
+    },
+    {
+      "id": "visit_with_a_cart_and_barrels",
+      "narration": "We stroll across to the well, where a cart is drawn up beside a stack of barrels.",
+      "state": {"time_of_day": "day", "weather": "cloudy", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "well", "asset": "well"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "chapel", "asset": "building_chapel"}]}},
+      "expect": {"kind": "visit", "visit": {"new": false, "asset": ["well"]}, "build": [["cart"], ["barrel"]]}
+    },
+    {
       "id": "wharf_and_hovel",
       "narration": "Toward evening the road ended at a wharf on the river, with a ferryman's hovel beside it.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road"},

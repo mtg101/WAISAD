@@ -22,8 +22,9 @@ var stroll := Stroll.new()
 var been_to: Array = []
 ## What to do once the walker's back at the carriage (leave, or go on to the next place).
 var _after_walk := Callable()
-## A thing added while the traveller walks to it: it rises as they come to it.
-var _to_rise := {}
+## Things added while the traveller walks to them: each rises as they come to it (a visit's
+## thing, and what comes with it).
+var _to_rise: Array = []
 
 
 func _init(the_journey: Node3D) -> void:
@@ -88,7 +89,7 @@ func add_thing(feature: Dictionary) -> Dictionary:
 	node.visible = false
 	(journey.place["node"] as Node3D).add_child(node, true)
 	journey.place["things"].append({"node": node, "placement": added["placement"]})
-	_to_rise = {"node": node, "y": node.position.y, "scale": node.scale, "depth": maxf(Footprint.bounds(node).end.y, 1.0)}
+	_to_rise.append({"node": node, "y": node.position.y, "scale": node.scale, "depth": maxf(Footprint.bounds(node).end.y, 1.0)})
 	RunLog.write("thing_added", {"id": added["placement"]["id"], "asset": added["placement"]["asset"], "at": added["placement"]["at"], "scatter_taken_away": added["removed"].size()})
 	return added
 
@@ -109,11 +110,12 @@ func walk(delta: float) -> void:
 		_after_walk = Callable()
 		then.call()
 	if not _to_rise.is_empty() and stroll.away():
-		var node: Node3D = _to_rise["node"]
-		var near := is_instance_valid(node) and Vector2(stroll.eye().x, stroll.eye().z).distance_to(Vector2(node.global_position.x, node.global_position.z)) < RISE_NEAR
-		if near or stroll.state == "there":
-			journey._rise_later(_to_rise)
-			_to_rise = {}
+		for entry in _to_rise.duplicate():
+			var node: Node3D = entry["node"]
+			var near := is_instance_valid(node) and Vector2(stroll.eye().x, stroll.eye().z).distance_to(Vector2(node.global_position.x, node.global_position.z)) < RISE_NEAR
+			if near or stroll.state == "there":
+				journey._rise_later(entry)
+				_to_rise.erase(entry)
 
 
 ## What's in the way of walking: the place's things (not flat ones), as circles round their middles.

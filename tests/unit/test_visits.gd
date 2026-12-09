@@ -203,9 +203,13 @@ func test_in_the_game_walk_to_the_chapel_ask_for_a_forge_and_ride_on() -> void:
 	game._send_at = INF
 	game._entry.text = ""
 	# Somewhere it has: walked to, and stood at.
-	var result: Dictionary = await game.narrate("Let's go to the chapel.")
+	var result: Dictionary = await game.narrate("Let's go to the chapel and sit on a bench by it.")
 	assert_str(result["spec"]["kind"]).is_equal("visit")
 	assert_str(game._status.text).contains("chapel")
+	# What's named besides comes with it: the bench, added by the chapel and kept in the world.
+	assert_int(result["attempts"]).is_equal(1)
+	assert_array(game.journey.place["things"].map(func(t): return t["placement"]["id"])).contains(["bench"])
+	assert_int(game.store.place(game.here)["spec"]["features"].filter(func(f): return f["id"] == "bench").size()).is_equal(1)
 	await _ride(game, func(): return game.journey.on_foot.stroll.state == "there")
 	assert_str(game.journey.on_foot.stroll.target).is_equal("chapel")
 	assert_str(game.state["where"]).contains("chapel")

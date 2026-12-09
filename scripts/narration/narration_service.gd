@@ -124,7 +124,10 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		if problems.is_empty():
 			# Right on a retry: a lesson kept for narrations like it.
 			if attempt > 0 and not first_problems.is_empty():
-				await Lessons.learn(backend, narration, told, judged["spec"], not at_place.is_empty(), first_problems,
+				# What code added with a visit isn't the storyteller's to copy (its schema has no "with").
+				var taught: Dictionary = judged["spec"].duplicate(true)
+				taught.erase("with")
+				await Lessons.learn(backend, narration, told, taught, not at_place.is_empty(), first_problems,
 					{"first": first_raw, "place": at_place, "where": where})
 			break
 		if attempt + 1 < ATTEMPTS:
@@ -299,6 +302,7 @@ func check(narration: String, raw: String, where: String, place: Dictionary) -> 
 	judged["meanings"] = meanings
 	var unbuilt: Array = judged["missing"].duplicate()
 	judged["repairs"].append_array(Mends.passed_on_the_way(narration, judged["spec"], judged["missing"], catalogue, meanings))
+	judged["repairs"].append_array(Mends.with_visit(narration, judged["spec"], judged["missing"], catalogue, meanings))
 	built_now(judged, unbuilt)
 	if stays != "":
 		# At a place and not leaving it, a stop is going to something there, not arriving: the two

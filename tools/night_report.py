@@ -188,6 +188,82 @@ def by_way(tries: list) -> list:
     return lines
 
 
+# Words for where a quest can be heading: the checks' place words and a few more a quest names.
+GOAL_PLACES = {"inn", "tavern", "village", "hamlet", "town", "city", "mill", "watermill", "windmill", "farm", "port", "harbour", "harbor",
+               "station", "castle", "church", "chapel", "monastery", "abbey", "priory", "cottage", "camp", "market", "quay", "wharf", "smithy",
+               "forge", "fortress", "fort", "lighthouse", "island", "coast", "sea", "shore", "lake", "tower", "ruins", "ruin", "temple", "shrine",
+               "bridge", "crossing", "ford", "clearing", "glade", "valley", "moor", "mountains", "mountain", "pass", "cave", "palace", "manor"}
+
+
+def quest_goal(quest: str) -> list:
+    """The words for where a quest is heading: the place words and names in the part after its
+    last "to the", "find the", "reach (the)" or "visit the", up to a comma ("Carry a letter ... to
+    the Duke's castle, by way of ...": castle; "Find the village of Brindlemark": village,
+    brindlemark). [] if it names none."""
+    found = list(re.finditer(r"\b(?:to the|find the|find|reach the|reach|visit the|ride to|return to) ", quest, re.I))
+    if not found:
+        return []
+    # Up to where it says where the place is ("the fortress on the moor", "the market in the city").
+    part = re.split(r",| and | on the | in the | near the | by the | where | beyond ", quest[found[-1].end():])[0]
+    places, names = [], []
+    for i, w in enumerate(re.findall(r"[A-Za-z']+", part)):
+        bare = w.lower().removesuffix("'s")
+        if bare in GOAL_PLACES:
+            places.append(bare)
+        elif w[0].isupper() and i > 0 and bare not in ("duke", "king", "queen", "lord", "lady", "the"):
+            names.append(bare)
+    # A place with a name is reached by its name ("the village of Brindlemark", not any village).
+    return names or places
+
+
+def quests(by_file: dict) -> list:
+    """Each autoplay run: {"quest", "goal": its words, "turns", "reached": the first turn that arrived
+    at or visited the goal (its words in the reply's "ends"), "said" and "ends": that turn's, "arrivals"}."""
+    out = []
+    for evs in by_file.values():
+        done = [e for e in evs if e.get("event") == "autoplay_done"]
+        if not done:
+            continue
+        quest = str(done[-1].get("quest", ""))
+        goal = quest_goal(quest)
+        run = {"quest": quest, "goal": goal, "turns": int(done[-1].get("turns", 0)), "reached": 0, "said": "", "ends": "", "arrivals": 0}
+        turn = 0
+        for e in evs:
+            if e.get("event") == "autoplay_said":
+                turn = int(e.get("turn", 0))
+            spec = e.get("spec") if isinstance(e.get("spec"), dict) else {}
+            if e.get("event") != "narration" or str(spec.get("kind", "")) not in ("arrive", "visit"):
+                continue
+            run["arrivals"] += 1 if spec.get("kind") == "arrive" else 0
+            # Where the game understood the narration left the traveller ("ends"), not what it
+            # talked of: "trying to locate any sign of Brindlemark" isn't being there.
+            words = set(re.findall(r"[a-z']+", str(spec.get("ends", "")).lower()))
+            words |= {w.removesuffix("'s") for w in words}
+            if goal and not run["reached"] and any(g in words for g in goal):
+                run["reached"], run["said"], run["ends"] = turn, str(e.get("narration", "")), str(spec.get("ends", ""))
+        out.append(run)
+    return out
+
+
+def quest_lines(runs: list) -> list:
+    """Lines for the report: did each run's quest get where it was heading?"""
+    if not runs:
+        return []
+    reached = [r for r in runs if r["reached"]]
+    lines = ["## Did quests get there?", "",
+             "Whether each run arrived at or visited the place its quest heads for, and on which turn: its words in where the "
+             "game understood a narration left the traveller (the reply's \"ends\"), not in what it talked of. Judged by words, "
+             "so read the sentence. A quest with no goal words isn't judged.", "",
+             "- **Reached:** %d of %d runs with a goal; **arrivals a run:** %.1f" % (
+                 len(reached), sum(1 for r in runs if r["goal"]), sum(r["arrivals"] for r in runs) / len(runs)), "",
+             "| Quest | Heading for | Reached | Where it left them | Said |", "|---|---|---|---|---|"]
+    for r in runs:
+        lines.append("| %s | %s | %s | %s | %s |" % (r["quest"][:90], ", ".join(r["goal"]) or "(none found)",
+                                                  "turn %d of %d" % (r["reached"], r["turns"]) if r["reached"] else "no",
+                                                  r["ends"].replace("|", "/"), r["said"][:100].replace("|", "/")))
+    return lines
+
+
 def lessons_help(tries: list) -> tuple:
     """(lines for the report, a warning or ""): first tries right with a lesson and without."""
     lines = ["## Do lessons help?", "",
@@ -341,6 +417,7 @@ def report(start, end, reports: list, user: Path) -> str:
         lines.append("| %s to %s | %d | %.1f | %d | %d |" % (part[0][0].strftime("%H:%M") if part[0][0] else "?", part[-1][0].strftime("%H:%M") if part[-1][0] else "?",
                                                          len(part), sum(r[1] for r in part) / len(part), sum(r[2] for r in part), sum(r[3] for r in part)))
     lines += [""] + help_lines
+    lines += [""] + quest_lines(quests(by_file))
     way_lines = by_way(tries)
     if way_lines:
         lines += [""] + way_lines
