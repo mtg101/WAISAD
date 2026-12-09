@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-09: The word book, asked better
+
+The word book had learned about 720 words over two nights, and many were wrong the same way: words that describe or do, filed as things (ancient, golden, rusty, thatched, stood, waited), people (burly, young, us) or the way (away, forward). It was asked what each word is, but never whether it names anything. A small bench for it now (`tools/bench.py --words`: 17 narrations, 126 words, what each one is there) scored the old question at 78% right over six seeds, with 137 of 444 describing words filed wrongly.
+
+The new question asks first whether the word names anything; a word that doesn't answers "not a noun", kept as not a thing. People come before things in the list ("never a thing"), as the first try called a monk and a stranger things. And the bench found the model sometimes closing its list after one word or none, about one asking in six, which the schema allowed: it now names every word asked, each one required. Together: **92%** right, describing words filed wrongly 41 of 444, and something to build never more often called not a thing (2 of 312 both ways). The narration bench: **98%** (546 of 558), 11 retries, the best yet.
+
+The game's saved book was learned with the old question, and a known word is never asked again, so a book from another question now starts again when opened (the old one kept as `word_book.before.json`), as lessons are judged again when the checks change. The third night fills it afresh. Still wrong on the bench: a hat as a thing, faces, a crowd called a throng as a thing, a ford as a place, and away and forward as the way.
+
 ## 2026-12-09: Do lessons help? Mending instead of asking again
 
 **The morning report now asks whether lessons help:** how often the first try is right for narrations shown a lesson and those not, at a place and on the way, by how alike the lesson was, and by kind of problem. Read back over both nights, the answer was no, not at a place: first tries right 59% with a lesson against 82% without on the first night, 64% against 80% on the second, and the "doesn't leave it" problem twice as common with a lesson. On the way it's about even (83% against 85%, then 84% against 80%). Lessons go to narrations like ones that went wrong before, so some of that is them getting the harder ones, but a gap that size, on both nights, and the second night's lessons making the bench worse, say the place lessons were teaching the staying check's mistakes. The report flags it at the top now.

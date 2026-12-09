@@ -46,6 +46,11 @@ func test_words_are_learned_once_and_the_checks_read_them() -> void:
 	FakeBackend.word_kinds = {"rustling": "thing"}
 	assert_dict(await WordBook.learn(backend, narration, ["rustling"])).is_empty()
 	assert_bool(WordBook.is_a("rustling", "not_thing")).is_true()
+	# A word that names nothing (a describing word) is kept as not a thing.
+	FakeBackend.word_kinds = {"golden": "not_a_noun"}
+	assert_dict(await WordBook.learn(backend, "A golden bell hangs there.", ["golden"])).is_equal({"golden": "not_thing"})
+	# Every word asked must be answered.
+	assert_array(WordBook.schema(["golden", "bell"])["properties"]["words"]["required"]).contains_exactly(["golden", "bell"])
 
 
 func test_the_book_is_kept_where_it_is_opened() -> void:
@@ -56,6 +61,14 @@ func test_the_book_is_kept_where_it_is_opened() -> void:
 	assert_bool(WordBook.is_a("mixture", "not_thing")).is_false()
 	WordBook.open(KEPT)
 	assert_bool(WordBook.is_a("mixture", "not_thing")).is_true()
+	# A book learned with another question starts again, the old one kept beside it.
+	var old := FileAccess.open(KEPT, FileAccess.WRITE)
+	old.store_string(JSON.stringify({"question": "an older one", "words": {"golden": "thing"}}))
+	old.close()
+	WordBook.open(KEPT)
+	assert_bool(WordBook.is_a("golden", "thing")).is_false()
+	assert_bool(FileAccess.file_exists("user://test_word_book.before.json")).is_true()
+	DirAccess.remove_absolute("user://test_word_book.before.json")
 	# A kind it can't be isn't kept.
 	assert_bool(WordBook.teach("gloop", "colour")).is_false()
 

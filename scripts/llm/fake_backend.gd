@@ -62,10 +62,13 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 
 
 ## The word book's answer: each word asked ("Words: a, b" in the last message) as word_kinds says.
-static func book_words(messages: Array) -> Array:
+static func book_words(messages: Array) -> Dictionary:
 	var said := str(messages[-1].get("content", "")) if not messages.is_empty() else ""
 	var asked := said.substr(said.rfind("Words: ") + 7).split(", ", false) if said.contains("Words: ") else PackedStringArray()
-	return Array(asked).map(func(w): return {"word": w, "is": word_kinds.get(w, "thing")})
+	var out := {}
+	for word in asked:
+		out[word] = word_kinds.get(word, "thing")
+	return out
 
 
 ## A thing designed (Designer.design_thing): no family, then three parts, a post with a ball on
