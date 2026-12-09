@@ -27,6 +27,15 @@ func test_the_traveller_is_told_where_it_is_and_what_was_said() -> void:
 	assert_str(stayed).contains("for 4 turns: now set off somewhere new")
 	assert_dict(Traveller.parse("{\"quest\": \"Find the bell.\", \"narration\": \"We rode on.\"}")).is_equal({"quest": "Find the bell.", "narration": "We rode on."})
 	assert_dict(Traveller.parse("{\"quest\": \"x\", \"narration\": \" \"}")).is_empty()
+	# A way of telling it each turn, in turn from those that fit; the places from earlier to look back on.
+	var way := Traveller.way_for(1, 0, false)
+	var told_way: String = Traveller.messages("q", {"way": way, "earlier": ["We came to a mill."]}, 1, 10)[1]["content"]
+	assert_str(told_way).contains("Way: " + str(way["say"])).contains(str(way["like"][0])).contains("Earlier: We came to a mill.")
+	var seen := {}
+	for turn in range(1, 41):
+		seen[Traveller.way_for(turn, 3, false)["id"]] = true
+		assert_str(Traveller.way_for(turn, 3, true)["fits"]).is_not_equal("road")
+	assert_int(seen.size()).is_equal(Traveller.ways().filter(func(w): return w["fits"] != "place").size())
 
 
 func test_the_game_plays_itself_for_its_turns() -> void:

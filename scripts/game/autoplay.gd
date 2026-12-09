@@ -1,7 +1,8 @@
 extends Node
 # gdlint: disable=max-line-length
 ## The game playing itself, for long tests (tools/autoplay.py): the storyteller plays the traveller
-## (traveller.gd), and each thing it says is narrated as if the player had typed it. The next is
+## (traveller.gd), told a different way of telling it each turn (Traveller.way_for), and each thing
+## it says is narrated as if the player had typed it. The next is
 ## asked for once the last has played out (the journey ridden, the place arrived at, the walk
 ## done); one that takes longer than STUCK_SECONDS is logged as stuck, with where it got to, and
 ## the next goes anyway. After the turns it quits. The run log has it all (`autoplay_*` events);
@@ -36,6 +37,8 @@ var _asking := false
 var _sent_clock := 0.0
 var _ready_since := -1.0
 var _said := ""
+## What was said arriving at each place so far, for looking back and going back.
+var _arrivals: Array = []
 
 
 ## Whether the game was asked to play itself.
@@ -73,6 +76,8 @@ func _process(_delta: float) -> void:
 		_ready_since = clock
 		if turn > 0:
 			RunLog.write("autoplay_played", {"turn": turn, "said": _said, "kind": str(last.get("kind", "")), "made": str(last.get("made", "")), "seconds": snappedf(clock - _sent_clock, 0.1)})
+			if str(last.get("kind", "")) in ["arrive", "back"]:
+				_arrivals.append(_said)
 	if clock - _ready_since >= PAUSE_SECONDS:
 		if turn >= turns:
 			RunLog.write("autoplay_done", {"turns": turn, "quest": quest})
@@ -105,6 +110,9 @@ func _next() -> void:
 			break
 		lingering += 1
 	context["lingering"] = lingering
+	# The places arrived at before the last few turns, for looking back and going back.
+	context["earlier"] = _arrivals.filter(func(a): return not context["recent"].has(a)).slice(-3)
+	context["way"] = Traveller.way_for(turn, model_seed, context.has("things"))
 	if model_seed != 0 and "options" in game.backend and game.backend.options.get("seed", 0) != model_seed:
 		game.backend.options = game.backend.options.merged({"seed": model_seed}, true)
 	var reply: Dictionary = await game.backend.ask_json(Traveller.messages(quest, context, turn, turns), Traveller.schema())
@@ -117,5 +125,5 @@ func _next() -> void:
 		quest = next["quest"]
 	_said = next["narration"]
 	_sent_clock = game._clock
-	RunLog.write("autoplay_said", {"turn": turn, "of": turns, "said": _said, "quest": quest, "ms": int(reply.get("ms", 0)), "context": context})
+	RunLog.write("autoplay_said", {"turn": turn, "of": turns, "said": _said, "quest": quest, "way": str(context["way"].get("id", "")), "ms": int(reply.get("ms", 0)), "context": context})
 	game.narrate(_said)

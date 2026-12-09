@@ -142,17 +142,20 @@ def first_tries(by_file: dict) -> list:
     narration's lessons_used and its first reply come before its narration event."""
     out = []
     for evs in by_file.values():
-        lesson, problems = 0.0, None
+        lesson, problems, way = 0.0, None, ""
         for e in evs:
             kind = e.get("event")
-            if kind == "lessons_used":
+            if kind == "autoplay_said":
+                way = str(e.get("way", ""))
+            elif kind == "lessons_used":
                 lesson = max([float(u.get("closeness", 0)) for u in e.get("used", [])] or [0.0])
             elif kind == "reply" and int(e.get("attempt", 0)) == 1:
                 problems = [str(p) for p in e.get("problems", [])]
             elif kind == "narration":
                 if problems is not None and e.get("source") in ("llm", "fallback"):
-                    out.append({"lesson": lesson, "place": bool((e.get("state") or {}).get("place")), "problems": problems})
-                lesson, problems = 0.0, None
+                    out.append({"lesson": lesson, "place": bool((e.get("state") or {}).get("place")), "problems": problems,
+                                "way": way, "fell_back": e.get("source") == "fallback"})
+                lesson, problems, way = 0.0, None, ""
     return out
 
 
@@ -161,6 +164,28 @@ def right_first(tries: list) -> str:
     if not tries:
         return "none"
     return "%d%% of %d" % (round(100 * sum(1 for t in tries if not t["problems"]) / len(tries)), len(tries))
+
+
+def by_way(tries: list) -> list:
+    """Lines for the report: for each way of telling it the traveller was given (data/narration_ways.json),
+    how often the first try was right, and how many fell back to keywords. Worst first."""
+    ways = {}
+    for t in tries:
+        if t.get("way"):
+            ways.setdefault(t["way"], []).append(t)
+    if not ways:
+        return []
+    lines = ["## By way of telling it", "",
+             "The traveller tells each turn a different way (data/narration_ways.json). Worst first: a way that's often wrong "
+             "first time shows what the game doesn't understand yet.", "",
+             "| Way | First try right | Fell back | Commonest problem |", "|---|---|---|---|"]
+    def rate(ts):
+        return sum(1 for t in ts if not t["problems"]) / len(ts)
+    for way, ts in sorted(ways.items(), key=lambda kv: rate(kv[1])):
+        kinds = collections.Counter(problem_kind(p) for t in ts for p in set(t["problems"]))
+        top = kinds.most_common(1)[0][0] if kinds else ""
+        lines.append("| %s | %s | %d | %s |" % (way, right_first(ts), sum(1 for t in ts if t["fell_back"]), top))
+    return lines
 
 
 def lessons_help(tries: list) -> tuple:
@@ -256,7 +281,8 @@ def report(start, end, reports: list, user: Path) -> str:
     rechecked = [e for _, e in all_events if e.get("event") == "lessons_rechecked"]
     dropped = [n for e in rechecked for n in e.get("dropped", [])]
     told = [e for _, e in all_events if e.get("event") == "narration" and e.get("source") in ("llm", "fallback")]
-    help_lines, help_warning = lessons_help(first_tries(by_file))
+    tries = first_tries(by_file)
+    help_lines, help_warning = lessons_help(tries)
 
     warnings = []
     word_warnings = []
@@ -315,6 +341,9 @@ def report(start, end, reports: list, user: Path) -> str:
         lines.append("| %s to %s | %d | %.1f | %d | %d |" % (part[0][0].strftime("%H:%M") if part[0][0] else "?", part[-1][0].strftime("%H:%M") if part[-1][0] else "?",
                                                          len(part), sum(r[1] for r in part) / len(part), sum(r[2] for r in part), sum(r[3] for r in part)))
     lines += [""] + help_lines
+    way_lines = by_way(tries)
+    if way_lines:
+        lines += [""] + way_lines
     lines += ["", "## Lessons, by the problem they fixed", ""]
     for kind, n in problems.most_common():
         lines.append("- **%d**: %s" % (n, kind))

@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-09: Twenty ways to tell it
+
+The overnight traveller only ever said one tidy sentence, past tense, as "we": in 5,047 narrations, not one began "after we...". People don't talk like that ("the castle on the hill reminds me of the one we passed", "we saw the town but didn't stop", "after we slept at the inn..."). So there's a catalogue now, `data/narration_ways.json`: 20 ways people narrate a journey, drawn from how people tell routes and journeys (two people talking each other along a map in the HCRC Map Task, route instructions written for robots, old travel writing and fairy tales, players at tabletop and text games, speech), each with what to do and two examples written fresh. Looking back, passing by, skipping time, "after we...", the present tense, a command, directions, a correction, what's not done, wondering, unsure, "I", a long stretch, several things at once, speech with its "um"s, a feeling, going back, to a companion, and very short. The traveller is told one a turn, in turn from those that fit (on the road or at a place), and given the places from earlier to look back on; the morning report shows each way's first tries.
+
+Two 20-turn runs: the first time it copied an example almost word for word ("okay so we, um, we go down the hill...") and gave a command as a full sentence; told the examples only show the way and never to copy them, it kept to its ways, though once it went "back" to an example's ferryman's hut that was never there. The game read 19 of 20 and then 18 of 20 right first time; the misses were a 60-word turn naming a bench, and a long stretch that fell back to keywords. The night will say which ways the game misreads.
+
 ## 2026-12-09: "After we…"
 
 Narrations that start with what's just happened ("after we leave the village the road turns muddy", "after we pass the old mill we come to a stop by a herd of cows") had one bench narration, the bridge crossed before the rain eased, and none at all in two nights of autoplay: the traveller never talks that way. Five more on the bench (leaving a village, the mill and the cows told before and just after the mill, past a ford to an inn, leaving an inn along a river) found three mistakes, all in code, not the model:
