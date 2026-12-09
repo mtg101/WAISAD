@@ -19,6 +19,7 @@ const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
+const Mends = preload("res://scripts/narration/mends.gd")
 const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
 const WordBook = preload("res://scripts/spec/word_book.gd")
 const Lessons = preload("res://scripts/narration/lessons.gd")
@@ -145,10 +146,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		kept_way(narration, result["spec"], str(state.get("travel_mode", "")), result["repairs"])
 		var unbuilt: Array = result["missing"].duplicate()
 		result["repairs"].append_array(SpecRepair.add_named(narration, result["spec"], result["missing"], catalogue, result.get("meanings", {})))
-		# What's now built isn't a problem left (as with every repair, which come before the checks).
-		for word in unbuilt.filter(func(w): return not result["missing"].has(w)):
-			var about := RegEx.create_from_string("named an? %s[, ]" % word)
-			result["coverage_problems"] = result["coverage_problems"].filter(func(line): return about.search(str(line)) == null)
+		built_now(result, unbuilt)
 		StandIns.add(result["spec"], result["substitutions"])
 		# A word matched by meaning (a wharf: the jetty) isn't a swap.
 		var matched: Dictionary = result.get("meanings", {})
@@ -277,14 +275,35 @@ static func learn_in(folder: String) -> void:
 func check(narration: String, raw: String, where: String, place: Dictionary) -> Dictionary:
 	var meanings := await _meanings(narration, raw)
 	var judged := judge(narration, raw, where, meanings)
-	judged["meanings"] = meanings
 	var stays := staying(narration, judged["spec"], place)
+	if stays != "":
+		# Code knows it's a visit, and often to what: mended, not asked again (Mends).
+		var visit := Mends.as_visit(narration, judged["spec"], place, catalogue, meanings)
+		if not visit.is_empty():
+			var mended := judge(narration, JSON.stringify(visit, "", false), where, meanings)
+			if mended["ok"]:
+				mended["repairs"].push_front("a visit to the %s: at the %s and not leaving it (it said %s)" % [
+					str(visit["to"]["id"]), str(place.get("type", "place")).replace("_", " "), str(judged["spec"].get("kind", ""))])
+				judged = mended
+				stays = ""
+	judged["meanings"] = meanings
+	var unbuilt: Array = judged["missing"].duplicate()
+	judged["repairs"].append_array(Mends.passed_on_the_way(narration, judged["spec"], judged["missing"], catalogue, meanings))
+	built_now(judged, unbuilt)
 	if stays != "":
 		# At a place and not leaving it, a stop is going to something there, not arriving: the two
 		# asked for both at once (autoplay: "until we come to a small wooden sign", at a clearing).
 		judged["rule_problems"] = judged["rule_problems"].filter(func(p): return not str(p).begins_with("the narration stops at a place"))
 		judged["rule_problems"].append(stays)
 	return judged
+
+
+## What's now built isn't a problem left (as with every repair, which come before the checks):
+## the words in `unbuilt` no longer in the result's "missing" lose their coverage problems.
+static func built_now(result: Dictionary, unbuilt: Array) -> void:
+	for word in unbuilt.filter(func(w): return not result["missing"].has(w)):
+		var about := RegEx.create_from_string("named an? %s[, ]" % word)
+		result["coverage_problems"] = result["coverage_problems"].filter(func(line): return about.search(str(line)) == null)
 
 
 static func problems_of(judged: Dictionary) -> Array:

@@ -31,7 +31,7 @@ const MOST := 200
 ## (examples(), with NarrationService.still_right), as a lesson is only as good as the check that
 ## passed it.
 const CHECKS := ["res://scripts/narration/narration_service.gd", "res://scripts/spec/spec_rules.gd", "res://scripts/spec/coverage.gd",
-	"res://scripts/spec/spec_repair.gd", "res://scripts/spec/schema_check.gd"]
+	"res://scripts/spec/spec_repair.gd", "res://scripts/spec/schema_check.gd", "res://scripts/narration/mends.gd"]
 
 ## [{"narration", "told" (the user message), "reply" (the spec, as JSON), "here" (at a place),
 ## "problems" (what the first try got wrong), "first" (its reply), "place" and "where" (where the

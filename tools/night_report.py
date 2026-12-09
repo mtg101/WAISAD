@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """What a night of autoplay taught the game, on one page: words the word book learned (by kind),
-lessons kept (by the problem they fixed), retries over the night, and what looks wrong.
+lessons kept (by the problem they fixed), whether lessons help (first tries right with one and
+without), retries over the night, and what looks wrong.
 
     python tools/night_report.py                                  # the latest night (tools/overnight.py's log)
     python tools/night_report.py --night reports/autoplay/overnight_2026-12-06.log
@@ -19,7 +20,9 @@ What it flags (warnings, at the top):
 - a word the book has as one kind and the checks' own lists as another (the lists win);
 - one kind of problem behind most of the night's lessons (the first night: a check that was wrong);
 - retries not falling from the first quarter of the night to the last;
-- the lessons at their limit, so the oldest went.
+- the lessons at their limit, so the oldest went;
+- lessons not helping: first tries no more often right with a lesson than without, at a place or on
+  the way (the second night's lessons made the bench worse).
 """
 import argparse
 import collections
@@ -47,6 +50,8 @@ KINDS = ["thing", "not_thing", "person", "way", "place"]
 LESSONS_MOST = 200
 # One kind of problem behind more than this share of the night's lessons is worth a look.
 ONE_RULE = 0.4
+# How much more often a first try must be right with a lesson than without, for lessons to be helping.
+LESSONS_BETTER = 0.03
 
 
 def hand_lists() -> dict:
@@ -131,6 +136,68 @@ def problem_kind(problem: str) -> str:
     return kind.split(":")[0].strip()[:110]
 
 
+def first_tries(by_file: dict) -> list:
+    """Each narration the storyteller was asked: {"lesson": the closest lesson shown (0 if none),
+    "place": at a place, "problems": the first reply's}. From the run logs, in order: a
+    narration's lessons_used and its first reply come before its narration event."""
+    out = []
+    for evs in by_file.values():
+        lesson, problems = 0.0, None
+        for e in evs:
+            kind = e.get("event")
+            if kind == "lessons_used":
+                lesson = max([float(u.get("closeness", 0)) for u in e.get("used", [])] or [0.0])
+            elif kind == "reply" and int(e.get("attempt", 0)) == 1:
+                problems = [str(p) for p in e.get("problems", [])]
+            elif kind == "narration":
+                if problems is not None and e.get("source") in ("llm", "fallback"):
+                    out.append({"lesson": lesson, "place": bool((e.get("state") or {}).get("place")), "problems": problems})
+                lesson, problems = 0.0, None
+    return out
+
+
+def right_first(tries: list) -> str:
+    """"61% of 840", or "none"."""
+    if not tries:
+        return "none"
+    return "%d%% of %d" % (round(100 * sum(1 for t in tries if not t["problems"]) / len(tries)), len(tries))
+
+
+def lessons_help(tries: list) -> tuple:
+    """(lines for the report, a warning or ""): first tries right with a lesson and without."""
+    lines = ["## Do lessons help?", "",
+             "How often the first try was right (no problems), for narrations shown a lesson and those not. "
+             "Lessons go to narrations like ones that went wrong before, so they get the harder ones: compare like with like, "
+             "at a place and on the way.", "",
+             "| | With a lesson | Without |", "|---|---|---|"]
+    for name, where in (("At a place", True), ("On the way", False), ("All", None)):
+        part = [t for t in tries if where is None or t["place"] == where]
+        lines.append("| %s | %s | %s |" % (name, right_first([t for t in part if t["lesson"]]), right_first([t for t in part if not t["lesson"]])))
+    lines += ["", "By how alike the closest lesson was:", "", "| Closeness | First try right |", "|---|---|"]
+    for low, high in ((0.65, 0.7), (0.7, 0.8), (0.8, 1.01)):
+        lines.append("| %.2f to %.2f | %s |" % (low, min(high, 1.0), right_first([t for t in tries if low <= t["lesson"] < high])))
+    with_, without = [t for t in tries if t["lesson"]], [t for t in tries if not t["lesson"]]
+    counts = collections.Counter(problem_kind(p) for t in tries for p in t["problems"])
+    if counts:
+        lines += ["", "Each kind of problem, in how many first tries:", "", "| Problem | With a lesson | Without |", "|---|---|---|"]
+        for kind, _ in counts.most_common(8):
+            share = lambda part: "%d%%" % round(100 * sum(1 for t in part if any(problem_kind(p) == kind for p in t["problems"])) / len(part)) if part else "-"
+            lines.append("| %s | %s | %s |" % (kind, share(with_), share(without)))
+    warning = ""
+    # Like with like: at a place and on the way, each with enough of both to say.
+    worse = []
+    for name, where in (("at a place", True), ("on the way", False)):
+        a = [t for t in with_ if t["place"] == where]
+        b = [t for t in without if t["place"] == where]
+        if len(a) >= 50 and len(b) >= 50:
+            rate = lambda part: sum(1 for t in part if not t["problems"]) / len(part)
+            if rate(a) <= rate(b) + LESSONS_BETTER:
+                worse.append("%s %s with, %s without" % (name, right_first(a), right_first(b)))
+    if worse:
+        warning = "**Lessons aren't helping:** first tries right " + "; ".join(worse) + ". See \"Do lessons help?\" below."
+    return lines, warning
+
+
 def backup(path: Path) -> Path:
     copy = path.with_name("%s.before_%s.json" % (path.stem, datetime.now().strftime("%Y-%m-%d_%H-%M-%S")))
     shutil.copy2(path, copy)
@@ -189,6 +256,7 @@ def report(start, end, reports: list, user: Path) -> str:
     rechecked = [e for _, e in all_events if e.get("event") == "lessons_rechecked"]
     dropped = [n for e in rechecked for n in e.get("dropped", [])]
     told = [e for _, e in all_events if e.get("event") == "narration" and e.get("source") in ("llm", "fallback")]
+    help_lines, help_warning = lessons_help(first_tries(by_file))
 
     warnings = []
     word_warnings = []
@@ -220,6 +288,8 @@ def report(start, end, reports: list, user: Path) -> str:
     last = sum(r[1] for r in runs[-quarter:]) / quarter if runs else 0
     if len(runs) >= 8 and last >= first:
         warnings.append("**Retries didn't fall:** %.1f a run in the first quarter of the night, %.1f in the last." % (first, last))
+    if help_warning:
+        warnings.append(help_warning)
     if len(lessons) >= LESSONS_MOST:
         warnings.append("**The lessons are at their limit** (%d): the oldest went as new ones came." % LESSONS_MOST)
     warnings += word_warnings
@@ -244,6 +314,7 @@ def report(start, end, reports: list, user: Path) -> str:
         part = runs[i:i + quarter]
         lines.append("| %s to %s | %d | %.1f | %d | %d |" % (part[0][0].strftime("%H:%M") if part[0][0] else "?", part[-1][0].strftime("%H:%M") if part[-1][0] else "?",
                                                          len(part), sum(r[1] for r in part) / len(part), sum(r[2] for r in part), sum(r[3] for r in part)))
+    lines += [""] + help_lines
     lines += ["", "## Lessons, by the problem they fixed", ""]
     for kind, n in problems.most_common():
         lines.append("- **%d**: %s" % (n, kind))

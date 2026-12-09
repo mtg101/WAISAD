@@ -33,7 +33,9 @@ func _reply(segments: Array) -> String:
 
 func _narrate(backend: Node) -> Dictionary:
 	var service := NarrationService.new(backend)
-	FakeBackend.scripted = [_reply([{"feature": "straight", "side": "either", "scenery": ["meadow"], "passing": ["building_mill"]}]),
+	# A first reply that doesn't fit the schema (no such side): code can't mend that, so it's asked
+	# again. (A bridge named and not built it now mends itself: Mends.)
+	FakeBackend.scripted = [_reply([{"feature": "straight", "side": "nowhere", "scenery": ["meadow"], "passing": ["building_mill"]}]),
 		_reply([{"feature": "bridge", "side": "either", "scenery": ["meadow"], "passing": ["bridge_stone"]},
 			{"feature": "straight", "side": "either", "scenery": ["meadow"], "passing": ["building_mill"]}])]
 	return await service.narrate(NARRATION, STATE)

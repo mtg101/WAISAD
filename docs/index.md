@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-09: Do lessons help? Mending instead of asking again
+
+**The morning report now asks whether lessons help:** how often the first try is right for narrations shown a lesson and those not, at a place and on the way, by how alike the lesson was, and by kind of problem. Read back over both nights, the answer was no, not at a place: first tries right 59% with a lesson against 82% without on the first night, 64% against 80% on the second, and the "doesn't leave it" problem twice as common with a lesson. On the way it's about even (83% against 85%, then 84% against 80%). Lessons go to narrations like ones that went wrong before, so some of that is them getting the harder ones, but a gap that size, on both nights, and the second night's lessons making the bench worse, say the place lessons were teaching the staying check's mistakes. The report flags it at the top now.
+
+**Code now mends what it already knows,** instead of spending a retry on it (`mends.gd`):
+- At a place, a reply that doesn't leave it is made a visit in code: to the place's thing the narration names last, else a new kit thing it names, else a new feature the reply's arrival had. The second night's retries did that 144 times in 171; the rest name nothing to go to ("we stand still, taking in the scene") and are still asked again.
+- On the way, kit things named but not built (a fire beside the road, a stone bridge ahead) are put on the road, as far along as they're said. The retry built them only 44 times in 177.
+
+A mended first try is right first time, so it keeps no lesson, and the place lessons whose first reply is now mended will be dropped when judged again (their check has, in effect, changed its mind). Not mended yet: a visit that names more than its one thing ("we enter the inn, the fire crackling"), which needs a visit that brings several. On the bench, with no lessons: **98%** (545 of 558, the best yet) and 12 retries, against 541 and 19 before; every reply clean (108 of 108).
+
 ## 2026-12-09: The second night: still too strict
 
 The second night ran 78 runs of 30 turns (8 hours) with the first night's fixes and the morning report. **Retries still didn't fall:** 22.6% of narrations against 23.6% the first night, flat through the night (6.7, 6.4, 7.2 and 6.3 a run by quarter). Runs got stuck half as often (6 against 12) and fell back to keywords less (4 against 7), the designer taught the book nothing wrong, and the lessons' re-check dropped 38 of the 147 it judged again. The lessons were at their limit of 200 by the 30th run.
