@@ -44,9 +44,9 @@ func _run() -> void:
 		quit(1)
 		return
 	var service := NarrationService.new(backend)
-	# Lessons from retries to use, not add to (--lessons=<file>): never one made from the bench's narrations.
+	# Lessons from retries to show, not add to (--lessons=<file>; the game keeps them without showing them): never one made from the bench's narrations.
 	if args.has("lessons"):
-		Lessons.open(str(args["lessons"]), false)
+		Lessons.open(str(args["lessons"]), false, true)
 	print("Bench '%s': %d narrations x %d seeds with %s (model loaded in %d ms)" % [label, cases.size(), seeds.size(), backend.describe(), warm["ms"]])
 	if args.has("lessons"):
 		print("Using %d lessons from %s" % [Lessons.kept.size(), args["lessons"]])

@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 # gdlint: disable=max-line-length
 ## Lessons from retries: a narration the retry got right is kept, and put before a narration like
-## it as a worked example; none are kept or used where nothing's opened (tests, the bench).
+## it as a worked example when shown (the bench's --lessons; the game keeps them without showing
+## them, since the third night); none are kept or used where nothing's opened (tests, the bench).
 
 const Lessons = preload("res://scripts/narration/lessons.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
@@ -51,9 +52,12 @@ func test_a_retry_got_right_is_kept_and_used_for_one_like_it() -> void:
 	assert_array(Lessons.kept[0]["problems"]).is_not_empty()
 	assert_str(Lessons.kept[0]["told"]).contains(NARRATION)
 	assert_str(Lessons.kept[0]["reply"]).contains("bridge_stone")
-	# Kept in the file, and found for a narration like it, before it in the chat.
+	# Kept in the file, but as the game opens it, not shown.
 	Lessons.open(KEPT)
 	assert_int(Lessons.kept.size()).is_equal(1)
+	assert_array(await Lessons.examples(backend, "We take the road over the old stone bridge and past the mill.", false)).is_empty()
+	# Shown, it's found for a narration like it, before it in the chat.
+	Lessons.open(KEPT, true, true)
 	var examples: Array = await Lessons.examples(backend, "We take the road over the old stone bridge and past the mill.", false)
 	assert_int(examples.size()).is_equal(2)
 	assert_str(examples[1]["content"]).contains("bridge_stone")
@@ -83,7 +87,7 @@ func test_none_are_kept_where_nothing_is_opened_or_only_read() -> void:
 func test_a_lesson_kept_under_other_checks_is_judged_again() -> void:
 	var backend: Node = auto_free(FakeBackend.new())
 	add_child(backend)
-	Lessons.open(KEPT)
+	Lessons.open(KEPT, true, true)
 	await _narrate(backend)
 	var service := NarrationService.new(backend)
 	var lesson: Dictionary = Lessons.kept[0]

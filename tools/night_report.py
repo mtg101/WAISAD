@@ -271,6 +271,11 @@ def lessons_help(tries: list) -> tuple:
              "Lessons go to narrations like ones that went wrong before, so they get the harder ones: compare like with like, "
              "at a place and on the way.", "",
              "| | With a lesson | Without |", "|---|---|---|"]
+    if tries and not any(t["lesson"] for t in tries):
+        return ["## Do lessons help?", "",
+                "None were shown: the game keeps lessons but doesn't show them (Lessons.SHOWN, off since the third night, 10 Dec). "
+                "To measure them, the bench: `python tools/bench.py --lessons <the game's lessons.json>`. "
+                "First tries right: %s." % right_first(tries)], ""
     for name, where in (("At a place", True), ("On the way", False), ("All", None)):
         part = [t for t in tries if where is None or t["place"] == where]
         lines.append("| %s | %s | %s |" % (name, right_first([t for t in part if t["lesson"]]), right_first([t for t in part if not t["lesson"]])))

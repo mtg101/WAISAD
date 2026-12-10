@@ -6,6 +6,10 @@ extends RefCounted
 ## (by meaning, the embedder) has the closest kept ones put before it in the chat, as worked
 ## examples: the player's own kind of story, told right, with no code.
 ##
+## Kept but not shown since the third night (10 Dec): first tries were less often right with a
+## lesson than without (SHOWN). They're still kept, for the morning report and the bench (which
+## can still show a file of them, to measure).
+##
 ## The game keeps them between sessions (open(path), user://lessons.json); with no path (tests,
 ## the bench) none are kept or used. The bench can be given a file to use without adding to it
 ## (--lessons=<file>), to measure what they do: never one made from the bench's own narrations.
@@ -23,6 +27,11 @@ const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
 const CLOSE := 0.65
 ## So alike it's the same narration: the new lesson replaces the old.
 const SAME := 0.95
+## Whether the game shows lessons. Off since the third night (10 Dec, 2,457 narrations): first tries
+## right at a place 87% with a lesson, 95% without; on the way 89% and 90%; and the closer the
+## lesson the worse (57% above 0.80 alike), as if the model copies the old answer instead of reading
+## the new narration. The code's mends had taken the common mistakes; what's left, lessons mislead on.
+const SHOWN := false
 ## The most put before a narration.
 const TAKE := 2
 ## The most kept: the oldest go.
@@ -40,13 +49,16 @@ static var kept: Array = []
 static var path := ""
 ## Whether new lessons are kept (false for a file the bench only reads).
 static var adding := false
+## Whether they're put before a narration (SHOWN for the game; the bench's --lessons shows them).
+static var showing := false
 static var _checks_now := ""
 
 
-## Uses the lessons kept at `at` ("" for none), adding new ones if `add`.
-static func open(at: String, add := true) -> void:
+## Uses the lessons kept at `at` ("" for none), adding new ones if `add`, showing them if `show`.
+static func open(at: String, add := true, show := SHOWN) -> void:
 	path = at
 	adding = add and at != ""
+	showing = show and at != ""
 	kept = []
 	if at == "" or not FileAccess.file_exists(at):
 		return
@@ -81,8 +93,10 @@ static func checks_now() -> String:
 ## The kept lessons most like `narration` (at most TAKE, at least CLOSE alike, from the same kind of
 ## chat: at a place or not), as chat messages: the narration as told, then the spec that passed.
 ## `still_right` (NarrationService.still_right): a lesson kept under other checks is judged again
-## first, and dropped if it's no longer right.
+## first, and dropped if it's no longer right. None when they aren't shown (showing).
 static func examples(backend: Node, narration: String, here: bool, still_right := Callable()) -> Array:
+	if not showing:
+		return []
 	var same_kind := kept.filter(func(l): return bool(l.get("here", false)) == here)
 	if same_kind.is_empty() or backend == null:
 		return []
