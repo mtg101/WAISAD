@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-10: The third night
+
+82 runs of 30 turns, 18:01 to 02:02, with the traveller telling each turn one of the 20 ways and the word book starting again with its new question. The morning report (`reports/night/2026-12-09.md`) answered the plan's questions:
+
+- **Retries more than halved:** 9.5% of narrations (234 of 2,457), from 22.6% the second night. The mends in code (staying replies, things named on the way, the things a visit brings) did what the lessons couldn't. "Named, but nothing builds it" is now 2% of first tries, and no one kind of problem is behind most lessons any more.
+- **Lessons still don't help.** First tries right at a place: 87% with a lesson, 95% without; on the way 89% and 90%. And the closer the lesson, the worse: 91% right at 0.65 to 0.70 alike, 86% at 0.70 to 0.80, 57% (of 21) above 0.80. A close lesson seems to pull the model into copying the old narration's answer. 69 kept lessons were judged again under the changed checks and dropped.
+- **Quests got there less:** 7 of 62 runs with a goal, from 19 of 78; the monastery and fortress, often reached the second night, almost never; the Duke's castle and the island lighthouse still never. Stuck went from 6 to 18 and fallbacks from 4 to 9. A guess not yet checked: the new ways of telling it (looking back, wondering, not doing, going back) move on less, 3.0 arrivals a run. One "reached" is wrong: the wool quest's walled city counted as reached at a village market.
+- **The way the game misreads most is a long stretch** (68% right first time, mostly a thing named and not built); then passing by, going back, very short and not doing (86 to 87%). Every other way is 88% or better, and unsure, wondering and looking back are 97%.
+- **The word book isn't ready to take over the lists.** It learned 700 words, but disagrees with the lists on ten (castle, fortress, lighthouse, farm, camp and gate as things, not places; ridge a place; yew a thing; half and slat not things), and some answers are plainly wrong: "it", "with", "saw" and the herb moonpetal as people; collection, storage and procession as the way; "that", "those", conversation and presence as things.
+
 ## 2026-12-09: Visits that bring things, and did quests get there?
 
 **A visit brings what else it names.** "We sit on a bench by the stables, beside a small fire": a visit goes to one thing, so the fire and the bench were "named but not built" and sent back, 104 times the second night, and the retry built them only 29. Now code adds them (`Mends.with_visit`): each kit thing named besides the one gone to comes with the visit, new, near it, and the game adds them as it adds a visit's new thing and keeps them in the world. A new thing used to wait alone to rise as you walked up; now several can. Two new bench narrations (a bench and a fire by the stables, a cart and barrels by the well) were right first time on every seed, all by the mend.
