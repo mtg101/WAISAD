@@ -12,6 +12,15 @@ const WordBook = preload("res://scripts/spec/word_book.gd")
 const STOPS_AT := "\\b(?:(?:stop(?:s|ped|ping)?|paus(?:e|es|ed|ing)|halt(?:s|ed|ing)?|pull(?:s|ed|ing)?(?: up)?|dr[ae]ws? up|c[oa]mes?|arriv(?:e|es|ed|ing)) (?:at|in|into|to)|(?:stop(?:s|ped|ping)?|paus(?:e|es|ed|ing)|halt(?:s|ed|ing)?|pull(?:s|ed|ing)? up|dr[ae]ws? up) (?:beside|by|under)|reach(?:es|ed)?)\\b"
 
 
+## Before a stop, words that make it no stop: not done ("we don't stop to", "not stopping at",
+## "without stopping"), only meant ("in a hurry to reach the city by dark"), or done before ("the
+## inn we stopped at yesterday", "where we stopped"). The third night: "we don't stop to light a
+## fire; we keep riding" and the like were told they arrived, 1 in 8 of not_doing's first tries.
+const NOT_A_STOP_BEFORE := "(?:\\b(?:not|never|don't|do not|didn't|did not|won't|without|no time to|rather than|instead of)(?: \\w+){0,2} $|\\b(?:hurry|hoping|hope|hopes|trying|try|want|wants|wanting|need|needs|eager|keen|planning|plan|plans|meaning|mean|intend|intending|aiming|determined|anxious) to $|\\b(?:where|that|which|we'd|we had|had|we've|we have) (?:we )?$)"
+## After one, words that say it was before now ("we stopped at for dinner yesterday").
+const BEFORE_NOW := "\\b(?:yesterday|earlier|ago|last night|this morning|the other day|the (?:night|day|evening|morning) before|once before)\\b"
+
+
 ## Parts of the way, and of a place on it, that a stop can be at without arriving anywhere ("at the
 ## far end of the bridge", "on the crest of the hill"), and what stands by it ("halted beside a
 ## massive ancient yew" was arriving, then going back to a clearing: autoplay).
@@ -36,10 +45,15 @@ const TYPE_WORDS := ["clearing", "glade", "crossing", "ferry", "landing"]
 
 ## Where a narration stops: {"said": the stop's words, "at": what it's at, "on_the_way": whether
 ## that's part of the way rather than a place}; {} if it doesn't stop. "comes to a stop ... at the
-## far end of the bridge" is on the way.
+## far end of the bridge" is on the way. Stops not done, only meant or done before (NOT_A_STOP_BEFORE,
+## BEFORE_NOW) and things coming into view aren't stops.
 static func stop_in(narration: String) -> Dictionary:
 	var lower := narration.to_lower()
-	var found := RegEx.create_from_string(STOPS_AT).search(lower)
+	var found: RegExMatch = null
+	for each in RegEx.create_from_string(STOPS_AT).search_all(lower):
+		if _real_stop(lower, each):
+			found = each
+			break
 	if found == null:
 		return {}
 	var rest := lower.substr(found.get_end())
@@ -59,6 +73,22 @@ static func stop_in(narration: String) -> Dictionary:
 	# ("we come to a stop by a herd of cows" isn't arriving anywhere).
 	var beside := halt != null or RegEx.create_from_string(" (?:beside|by|under)$").search(found.get_string()) != null
 	return {"said": found.get_string(), "at": " ".join(PackedStringArray(words)), "on_the_way": (way or beside) and not place}
+
+
+## Whether a stop phrase is a stop now: not "we don't stop to", "to reach", "comes into view", or
+## "the inn we stopped at yesterday".
+static func _real_stop(lower: String, found: RegExMatch) -> bool:
+	var before := lower.left(found.get_start())
+	var clause := before.substr(maxi(before.rfind(","), before.rfind(";")) + 1)
+	if RegEx.create_from_string(NOT_A_STOP_BEFORE).search(clause.right(40)) != null:
+		return false
+	var after := lower.substr(found.get_end())
+	if RegEx.create_from_string("^\\s+(?:view|sight)\\b").search(after) != null:
+		return false
+	# Done before now: said in the past, with when, before the clause ends.
+	var past := RegEx.create_from_string("^(?:stopped|paused|halted|pulled|drew|came|arrived|reached)").search(found.get_string()) != null
+	var rest_of_clause := after.get_slice(",", 0).get_slice(".", 0).get_slice(";", 0)
+	return not (past and RegEx.create_from_string(BEFORE_NOW).search(rest_of_clause) != null)
 
 
 ## Whether words name a place (PLACE_WORDS, a place type's: "clearing", "crossing", or the word

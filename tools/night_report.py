@@ -195,16 +195,9 @@ GOAL_PLACES = {"inn", "tavern", "village", "hamlet", "town", "city", "mill", "wa
                "bridge", "crossing", "ford", "clearing", "glade", "valley", "moor", "mountains", "mountain", "pass", "cave", "palace", "manor"}
 
 
-def quest_goal(quest: str) -> list:
-    """The words for where a quest is heading: the place words and names in the part after its
-    last "to the", "find the", "reach (the)" or "visit the", up to a comma ("Carry a letter ... to
-    the Duke's castle, by way of ...": castle; "Find the village of Brindlemark": village,
-    brindlemark). [] if it names none."""
-    found = list(re.finditer(r"\b(?:to the|find the|find|reach the|reach|visit the|ride to|return to) ", quest, re.I))
-    if not found:
-        return []
-    # Up to where it says where the place is ("the fortress on the moor", "the market in the city").
-    part = re.split(r",| and | on the | in the | near the | by the | where | beyond ", quest[found[-1].end():])[0]
+def _place_words(part: str) -> list:
+    """The place words and names in a part of a quest; a place with a name is reached by its name
+    ("the village of Brindlemark", not any village)."""
     places, names = [], []
     for i, w in enumerate(re.findall(r"[A-Za-z']+", part)):
         bare = w.lower().removesuffix("'s")
@@ -212,8 +205,23 @@ def quest_goal(quest: str) -> list:
             places.append(bare)
         elif w[0].isupper() and i > 0 and bare not in ("duke", "king", "queen", "lord", "lady", "the"):
             names.append(bare)
-    # A place with a name is reached by its name ("the village of Brindlemark", not any village).
     return names or places
+
+
+def quest_goal(quest: str) -> tuple:
+    """(the words for where a quest is heading, the words for the place it's in): the place words
+    and names in the part after its last "to the", "find the", "reach (the)" or "visit the", up to
+    a comma ("Carry a letter ... to the Duke's castle, by way of ...": castle; "Find the village of
+    Brindlemark": village, brindlemark). A goal "in the" somewhere ("the great market in the walled
+    city") is only reached there: a village's market isn't the city's. ([], []) if it names none."""
+    found = list(re.finditer(r"\b(?:to the|find the|find|reach the|reach|visit the|ride to|return to) ", quest, re.I))
+    if not found:
+        return [], []
+    rest = quest[found[-1].end():]
+    # Up to where it says where the place is ("the fortress on the moor", "the market in the city").
+    parts = re.split(r"(,| and | on the | in the | near the | by the | where | beyond )", rest)
+    within = _place_words(re.split(r",| and | where ", parts[2])[0]) if len(parts) > 2 and parts[1] == " in the " else []
+    return _place_words(parts[0]), within
 
 
 def quests(by_file: dict) -> list:
@@ -225,8 +233,8 @@ def quests(by_file: dict) -> list:
         if not done:
             continue
         quest = str(done[-1].get("quest", ""))
-        goal = quest_goal(quest)
-        run = {"quest": quest, "goal": goal, "turns": int(done[-1].get("turns", 0)), "reached": 0, "said": "", "ends": "", "arrivals": 0}
+        goal, within = quest_goal(quest)
+        run = {"quest": quest, "goal": goal, "within": within, "turns": int(done[-1].get("turns", 0)), "reached": 0, "said": "", "ends": "", "arrivals": 0}
         turn = 0
         for e in evs:
             if e.get("event") == "autoplay_said":
@@ -239,7 +247,7 @@ def quests(by_file: dict) -> list:
             # talked of: "trying to locate any sign of Brindlemark" isn't being there.
             words = set(re.findall(r"[a-z']+", str(spec.get("ends", "")).lower()))
             words |= {w.removesuffix("'s") for w in words}
-            if goal and not run["reached"] and any(g in words for g in goal):
+            if goal and not run["reached"] and any(g in words for g in goal) and (not within or any(w in words for w in within)):
                 run["reached"], run["said"], run["ends"] = turn, str(e.get("narration", "")), str(spec.get("ends", ""))
         out.append(run)
     return out
@@ -258,7 +266,7 @@ def quest_lines(runs: list) -> list:
                  len(reached), sum(1 for r in runs if r["goal"]), sum(r["arrivals"] for r in runs) / len(runs)), "",
              "| Quest | Heading for | Reached | Where it left them | Said |", "|---|---|---|---|---|"]
     for r in runs:
-        lines.append("| %s | %s | %s | %s | %s |" % (r["quest"][:90], ", ".join(r["goal"]) or "(none found)",
+        lines.append("| %s | %s | %s | %s | %s |" % (r["quest"][:90], (", ".join(r["goal"]) + (" (in the %s)" % ", ".join(r["within"]) if r.get("within") else "")) or "(none found)",
                                                   "turn %d of %d" % (r["reached"], r["turns"]) if r["reached"] else "no",
                                                   r["ends"].replace("|", "/"), r["said"][:100].replace("|", "/")))
     return lines

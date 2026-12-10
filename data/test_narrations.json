@@ -258,6 +258,42 @@
       "narration": "We leave the hamlet behind and ride on along the lane between the fields.",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "mill", "asset": "building_mill"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "well", "asset": "well"}]}},
       "expect": {"kind": "travel"}
+    },
+    {
+      "id": "not_doing_the_tavern",
+      "narration": "We don't stop at the tavern by the crossroads; we keep the horses going towards the hills.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road"},
+      "expect": {"kind": "travel"}
+    },
+    {
+      "id": "passing_by_a_windmill",
+      "narration": "A windmill comes into view on a low hill, but we're keen to reach the coast and ride on past it.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road"},
+      "expect": {"kind": "travel"}
+    },
+    {
+      "id": "long_stretch_market_town",
+      "narration": "Three days on the road, through a sleepy market town and past a ruined chapel, until we came to an inn at a crossroads.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road"},
+      "expect": {"kind": "arrive", "place": "inn"}
+    },
+    {
+      "id": "going_back_past_yesterdays_inn",
+      "narration": "We ride back the way we came, past the inn we stopped at yesterday, and on towards the hills.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road"},
+      "expect": {"kind": "travel"}
+    },
+    {
+      "id": "very_short_into_the_woods",
+      "narration": "into the woods",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "on the hamlet green", "place": {"type": "hamlet", "things": [{"id": "green", "asset": "ground_square"}, {"id": "mill", "asset": "building_mill"}, {"id": "cottages", "asset": "building_cottage"}, {"id": "well", "asset": "well"}]}},
+      "expect": {"kind": "travel"}
+    },
+    {
+      "id": "very_short_down_the_hill",
+      "narration": "down the hill, quick",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "in the inn yard", "place": {"type": "inn", "things": [{"id": "inn", "asset": "building_inn"}, {"id": "stables", "asset": "building_stable"}, {"id": "yard", "asset": "ground_yard"}]}},
+      "expect": {"kind": "travel"}
     }
   ]
 }

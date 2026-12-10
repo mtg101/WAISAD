@@ -34,6 +34,12 @@
 		{"id": "crossroads_lane", "narration": "We turn off at the crossroads onto a muddy lane that skirts a millpond, towards the harbour of Dunmere.",
 			"words": {"crossroads": "way", "muddy": "not_thing", "lane": "way", "skirts": "not_thing", "millpond": "thing", "harbour": "place", "dunmere": "place"}},
 		{"id": "sword_rack", "narration": "On the wall of the guardhouse hangs a polished sword, and below it a scattered pile of shields and a dovecote.",
-			"words": {"guardhouse": "thing", "polished": "not_thing", "sword": "thing", "scattered": "not_thing", "pile": "not_thing", "shields": "thing", "dovecote": "thing"}}
+			"words": {"guardhouse": "thing", "polished": "not_thing", "sword": "thing", "scattered": "not_thing", "pile": "not_thing", "shields": "thing", "dovecote": "thing"}},
+		{"id": "pilgrims_passing", "narration": "We saw them before the bridge: a procession of pilgrims, and those barrels piled on that cart.",
+			"words": {"saw": "not_thing", "them": "not_thing", "procession": "person", "pilgrims": "person", "those": "not_thing", "barrels": "thing", "that": "not_thing"}},
+		{"id": "supper_talk", "narration": "Over supper our talk turns to Silverleaf, a herb the healer picks at dawn, and her calm presence by the hearth.",
+			"words": {"talk": "not_thing", "silverleaf": "thing", "herb": "thing", "healer": "person", "presence": "not_thing"}},
+		{"id": "ridge_road", "narration": "The road runs along a narrow ridge past a storage barn with a collection of old ploughs.",
+			"words": {"ridge": "way", "storage": "not_thing", "barn": "thing", "collection": "not_thing", "ploughs": "thing"}}
 	]
 }

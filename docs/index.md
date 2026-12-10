@@ -16,6 +16,22 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-10: Why the third night got stuck, and what it misread
+
+**Stuck turns were runaways.** All 18 were the storyteller never finishing a reply: Ollama's own log shows a sightings question generating 3,500 tokens at 130 a second, running off the end of its context, cut at the 30 s timeout, then the retry doing the same. Replaying the same question gave a normal answer in half a second, so it's chance, not the question. 99% of the 99,000 replies in Ollama's logs need under 500 tokens, so replies are now capped at 2,048: a runaway ends in about 16 s, its text is logged, and the retry gets another seed.
+
+**Quests got there less because the traveller lingered.** Turns at a place rose from 945 to 1,275 while arrivals fell. After three turns at one place it's told to set off somewhere new; the second night it did 62% of the time, the third only 28%, as the turn's way of telling it ("unsure", "wondering", "very short") won over a nudge a few lines above it. Now the nudge comes last, beside the way, and the way is one that suits the road. The game itself read most staying turns right: of 1,009 visits, only a handful were really leaving. And the quest judge was fooled once: the wool for "the great market in the walled city" counted as there at a village market; a goal in a place now needs that place too.
+
+**The ways the game misread most were code being too blunt:**
+- "We don't stop to light a fire; we keep riding", "a mill comes into view, but we keep moving", "we're in a hurry to reach the city by dark", "back to the inn we stopped at yesterday": the stop check read each as arriving. A stop that's not made now isn't one.
+- "Into the woodlands", "down the hill", "up the stream", very short at a place, were told they stayed. Going into, over or along the land beyond leaves; "down to the river" still doesn't.
+- "Through a bustling market town" asked for a market. A market town isn't one, as green eyes aren't the green.
+- "'road' is related to itself": dropped by code instead of a retry.
+
+Six bench narrations for these, written fresh: all right on every seed (a windmill coming into view kept travelling, though a windmill isn't a kit word and is only designed once seen), nothing else worse (97%, 709 of 728).
+
+**The word book's wrong answers:** "it", "with", "saw" as people, "that" and "those" as things: little words aren't asked about any more (code answers them). The question's examples widened (a plant by any name; a column of soldiers). The word bench, with three new narrations of the night's wrong answers: 92%, from 91%. What it calls a castle or a lighthouse, a thing or a place, is a question for you: a building's either, by the sentence, and the book keeps one answer a word.
+
 ## 2026-12-10: The third night
 
 82 runs of 30 turns, 18:01 to 02:02, with the traveller telling each turn one of the 20 ways and the word book starting again with its new question. The morning report (`reports/night/2026-12-09.md`) answered the plan's questions:

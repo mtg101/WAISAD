@@ -149,6 +149,13 @@ static func _place_targets(place: Dictionary) -> Array:
 			return "road"
 		return "river" if RIVER_NAMES.has(lower) else ""
 	var notes := []
+	# A feature by itself ("the road" on "road": the third night's long stretches) is by nothing.
+	for feature in place.get("features", []):
+		var own := str(feature.get("id", ""))
+		var others: Array = feature.get("relations", []).filter(func(r): return not r is Dictionary or str(r.get("target", "")) != own)
+		if others.size() != (feature.get("relations", []) as Array).size():
+			notes.append("'%s' was related to itself: dropped" % own)
+			feature["relations"] = others
 	for feature in place.get("features", []):
 		for relation in feature.get("relations", []):
 			var to: String = meant.call(str(relation.get("target", "")))

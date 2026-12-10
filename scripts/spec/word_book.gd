@@ -22,14 +22,20 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const KINDS := ["thing", "not_thing", "person", "way", "place"]
 ## The answer for a word that names nothing: kept as not_thing.
 const NOT_A_NOUN := "not_a_noun"
+## Words that stand for something said, or say where or which: never asked about (learn() answers them itself) (the third night's
+## word book called "it", "with" and "saw" people, "that" and "those" things, "here" and "there"
+## places).
+const LITTLE_WORDS := ["it", "its", "they", "them", "their", "he", "him", "his", "she", "her", "we", "us", "our", "you", "your", "i", "me", "my",
+	"this", "that", "these", "those", "which", "who", "whom", "what", "whoever", "whatever", "with", "without", "saw", "see", "seen", "here",
+	"there", "then", "than", "one", "ones", "some", "any", "all", "each", "both", "something", "someone", "anything", "anyone", "nothing"]
 ## The most words asked about at once.
 const MOST := 8
 const RULES := """You sort words from a traveller's story for a game that builds, from simple shapes, the things the story names. For each word, as it is used in the narration, say what it is.
 First: does the word, there, name something (a noun)? If it only describes something (mossy, crooked, painted, tiled, bearded, cloaked, tall, broken), says what something does or did (leaning, sits, ride, trotting, waving, hung, burnt), or is a little word (we, onward, behind, beyond, here, along), it is:
 - not_a_noun: it names nothing. A describing word before a noun is not_a_noun even when the noun is a thing (in "a painted wagon", painted is not_a_noun and wagon is a thing).
 If it does name something, it is one of:
-- person: anyone other than the traveller, one or many, however described, whatever they do or wear: never a thing (a ferryman, a traveller met on the road, a figure, a crowd, a band of pilgrims).
-- thing: something solid you could see standing there, that could be built: an object, a building, a structure, an animal, a vehicle, a plant (a gallows, a fountain, a torch, a tortoise, a statue, a cart, a beehive).
+- person: anyone other than the traveller, one or many, however described, whatever they do or wear: never a thing (a ferryman, a traveller met on the road, a figure, a crowd, a band of pilgrims, a column of soldiers on the march).
+- thing: something solid you could see standing there, that could be built: an object, a building, a structure, an animal, a vehicle, a plant or crop by any name (a gallows, a fountain, a torch, a tortoise, a statue, a cart, a beehive, a fern, Moonpetal).
 - not_thing: nothing solid and separate to build: a sound, a smell, a light, a shadow, a feeling, a mood, a quality, the weather, a time, an amount or an arrangement, a part of a body or of clothing, writing, or a part of a plant (a rustling, a scent, a mixture, a glint, a sleeve, a twig).
 - way: a part of the road, track or river the traveller is on (a ford, a fork, a verge, a bend, a lay-by, a junction).
 - place: a kind of place the traveller could arrive at, or the name of one (a priory, a hermitage, a quay, a hamlet, Ashby).
@@ -95,17 +101,20 @@ static func teach(word: String, kind: String, from := "asked") -> bool:
 
 
 ## Asks the storyteller what the words it doesn't know are (at most MOST), and keeps the answers
-## for words that were asked and are in the narration. Returns {word: kind} learned now.
+## for words that were asked and are in the narration. Little words (LITTLE_WORDS) aren't asked:
+## they're not things, and aren't kept. Returns {word: kind} learned now.
 static func learn(backend: Node, narration: String, asked: Array) -> Dictionary:
-	var ask := unknown_to(asked).slice(0, MOST)
+	var out := {}
+	for word in unknown_to(asked).filter(func(w): return LITTLE_WORDS.has(w)):
+		out[word] = "not_thing"
+	var ask := unknown_to(asked).filter(func(w): return not LITTLE_WORDS.has(w)).slice(0, MOST)
 	if ask.is_empty() or backend == null:
-		return {}
+		return out
 	var messages := [{"role": "system", "content": RULES},
 		{"role": "user", "content": "Narration: %s\nWords: %s" % [narration, ", ".join(PackedStringArray(ask))]}]
 	var reply: Dictionary = await backend.ask_json(messages, schema(ask))
 	var parsed = JSON.parse_string(str(reply.get("text", ""))) if reply.get("ok", false) else null
 	var lower := narration.to_lower()
-	var out := {}
 	var said = parsed.get("words", {}) if parsed is Dictionary else {}
 	if said is Dictionary:
 		for each in said:

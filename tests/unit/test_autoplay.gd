@@ -24,7 +24,7 @@ func test_the_traveller_is_told_where_it_is_and_what_was_said() -> void:
 	assert_str(told).contains("make one up").contains("Turn 2 of 10").contains("dusk, rain").contains("chapel, well").contains("We came to a hamlet.")
 	assert_str(told).not_contains("set off somewhere new")
 	var stayed: String = Traveller.messages("q", {"lingering": 4}, 9, 10)[1]["content"]
-	assert_str(stayed).contains("for 4 turns: now set off somewhere new")
+	assert_str(stayed).contains("for 4 turns: this turn, leave it and set off somewhere new")
 	assert_dict(Traveller.parse("{\"quest\": \"Find the bell.\", \"narration\": \"We rode on.\"}")).is_equal({"quest": "Find the bell.", "narration": "We rode on."})
 	assert_dict(Traveller.parse("{\"quest\": \"x\", \"narration\": \" \"}")).is_empty()
 	# A way of telling it each turn, in turn from those that fit; the places from earlier to look back on.

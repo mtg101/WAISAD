@@ -112,7 +112,8 @@ func _next() -> void:
 	context["lingering"] = lingering
 	# The places arrived at before the last few turns, for looking back and going back.
 	context["earlier"] = _arrivals.filter(func(a): return not context["recent"].has(a)).slice(-3)
-	context["way"] = Traveller.way_for(turn, model_seed, context.has("things"))
+	# Time to leave (Traveller.LINGER): a way that suits the road, as if already setting off.
+	context["way"] = Traveller.way_for(turn, model_seed, context.has("things") and lingering < Traveller.LINGER)
 	if model_seed != 0 and "options" in game.backend and game.backend.options.get("seed", 0) != model_seed:
 		game.backend.options = game.backend.options.merged({"seed": model_seed}, true)
 	var reply: Dictionary = await game.backend.ask_json(Traveller.messages(quest, context, turn, turns), Traveller.schema())

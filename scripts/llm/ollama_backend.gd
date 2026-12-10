@@ -2,6 +2,8 @@ extends "res://scripts/llm/llm_backend.gd"
 ## The local LLM, through Ollama's HTTP API: /api/chat for specs (with the schema as `format`,
 ## which constrains the reply to it) and /api/embed for embeddings.
 
+const RunLog = preload("res://scripts/util/run_log.gd")
+
 ## What some embedding models want before each text, by kind: embeddinggemma's from Google's model
 ## card, nomic-embed-text's its own (both tried in KTBT).
 const EMBED_PREFIXES := {
@@ -21,7 +23,14 @@ const EMBED_PREFIXES := {
 @export var embed_seconds := 20.0
 ## Passed to the model. A fixed seed makes replies repeatable for the same prompt.
 @export var options := {"temperature": 0.7, "seed": 1}
-
+## The most a reply may run to. Replies need about 40 tokens (half of them), 500 (99%), 1,050 (99.9%;
+## 99,000 replies in Ollama's logs to 10 Dec). The third night, a runaway (JSON that never closed)
+## ran 3,500 tokens at 130 a second until the 30 s timeout, and its retry did the same: 18 turns
+## stuck a minute. Cut at this, a runaway's over in about 16 s, and its text comes back to log.
+@export var reply_tokens := 2048
+## After a runaway or a timeout, the next ask (its retry) is seeded differently: the night's stuck
+## sightings ran away on both tries, asked the same thing with the same seed.
+var _reseed := false
 
 
 func describe() -> String:
@@ -36,16 +45,23 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		"format": schema,
 		"stream": false,
 		"keep_alive": keep_alive,
-		"options": options,
+		"options": options.merged({"num_predict": reply_tokens, "seed": int(options.get("seed", 1)) + (7919 if _reseed else 0)}, true),
 	}
+	_reseed = false
 	var reply := await _post("/api/chat", body, chat_seconds)
 	var ms := Time.get_ticks_msec() - started
 	if not reply["ok"]:
+		_reseed = true
 		return {"ok": false, "text": "", "error": reply["error"], "ms": ms}
 	var data = reply["data"]
 	if not (data is Dictionary) or not (data.get("message", null) is Dictionary):
 		return {"ok": false, "text": "", "error": "Ollama sent back something unexpected.", "ms": ms}
-	return {"ok": true, "text": str(data["message"].get("content", "")), "error": "", "ms": ms}
+	var text := str(data["message"].get("content", ""))
+	if str(data.get("done_reason", "")) == "length":
+		_reseed = true
+		RunLog.write("runaway", {"tokens": reply_tokens, "ms": ms, "start": text.left(200), "end": text.right(200)})
+		return {"ok": false, "text": text, "error": "The reply ran on past %d tokens." % reply_tokens, "ms": ms}
+	return {"ok": true, "text": text, "error": "", "ms": ms}
 
 
 func embed(texts: Array, kind: String = "") -> Array:

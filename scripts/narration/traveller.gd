@@ -14,7 +14,9 @@ extends RefCounted
 ## Longer than this, and only its first sentence is said.
 const MOST_WORDS := 40
 ## After this many turns at one place, the traveller's told to move on (it stayed watching a
-## music box for nine).
+## music box for nine), with a way of telling it that suits the road (autoplay.gd): the third night,
+## told "unsure" or "wondering" with the nudge a few lines above, it left only 28% of the time
+## (62% the second night, with no ways), and quests got there far less.
 const LINGER := 3
 const WAYS := "res://data/narration_ways.json"
 const RULES := """You are playing a traveller in a game that builds whatever is said: a rustic countryside of roads, rivers, villages and inns, with the odd early railway, where strange and wonderful things can turn up. You narrate the journey, turn by turn, to test how the game copes.
@@ -58,12 +60,13 @@ static func messages(quest: String, context: Dictionary, turn: int, turns: int) 
 		lines.append("Place: %s." % context["place"])
 	if not context.get("things", []).is_empty():
 		lines.append("Things here: %s." % ", ".join(PackedStringArray(context["things"])))
-	if int(context.get("lingering", 0)) >= LINGER:
-		lines.append("You've been at this place for %d turns: now set off somewhere new." % int(context["lingering"]))
 	if not context.get("earlier", []).is_empty():
 		lines.append("Earlier: " + " | ".join(PackedStringArray(context["earlier"])))
 	if not context.get("recent", []).is_empty():
 		lines.append("Said before: " + " | ".join(PackedStringArray(context["recent"])))
+	# Last, beside the way, so the way doesn't keep the traveller here.
+	if int(context.get("lingering", 0)) >= LINGER:
+		lines.append("You've been at this place for %d turns: this turn, leave it and set off somewhere new, towards the quest, told the way given." % int(context["lingering"]))
 	var way: Dictionary = context.get("way", {})
 	if not way.is_empty():
 		lines.append("Way: %s Like: %s" % [way["say"], " / ".join(PackedStringArray((way.get("like", []) as Array).map(func(l): return "\"%s\"" % l)))])

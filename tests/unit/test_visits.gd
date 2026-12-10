@@ -146,6 +146,11 @@ func test_travel_that_does_not_leave_the_place_is_asked_again() -> void:
 	assert_str(NarrationService.staying("With a gentle nudge, the horses began to move.", travel, PLACE)).is_empty()
 	assert_str(NarrationService.staying("We look downstream from the bridge.", travel, PLACE)).contains("visit")
 	assert_str(NarrationService.staying("We walk to the east side of the green.", travel, PLACE)).contains("visit")
+	# Into, over or along the land beyond leaves (the third night's very short turns); down to the river doesn't.
+	for said in ["into the forest", "Over the hills.", "up the brook", "towards the moor", "on to the coast", "through the woods, quickly"]:
+		assert_str(NarrationService.staying(said, travel, PLACE)).override_failure_message(said).is_empty()
+	for said in ["down to the river", "We walk to the river.", "into the trees"]:
+		assert_str(NarrationService.staying(said, travel, PLACE)).override_failure_message(said).contains("visit")
 	assert_str(NarrationService.elsewhere("We ride up to the old fortress.", PLACE)).is_equal("fortress")
 	assert_str(NarrationService.elsewhere("We sit by the inn's fire.", {"type": "inn"})).is_empty()
 	assert_str(NarrationService.elsewhere("The tavern is warm.", {"type": "inn"})).is_empty()

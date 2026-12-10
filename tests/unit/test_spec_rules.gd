@@ -64,3 +64,18 @@ func test_a_journey_that_stops_somewhere_is_reported() -> void:
 	# Coming by somewhere is passing it, not stopping; pulling up by an inn is arriving.
 	assert_dict(SpecRules.stop_in("We came by the old mill and rode on.")).is_empty()
 	assert_bool(SpecRules.stop_in("We pulled up by the inn under the oak.")["on_the_way"]).is_false()
+
+
+## A stop not done, only meant, seen, or done before isn't a stop (the third night's ways of
+## telling it: not doing, passing by, going back), but a real one after it still is.
+func test_a_stop_not_made_now_is_no_stop() -> void:
+	for said in ["We don't stop at the tavern; we keep the horses at a trot.", "Not stopping to rest, we press on over the heath.",
+			"We rode through the hamlet without stopping at the forge.", "We never even paused at the well.",
+			"A windmill comes into view on the ridge, but we keep going.", "There's an abbey off to the right, but we're eager to reach the coast tonight.",
+			"We head back towards the ford we came to yesterday.", "Back to the barn where we stopped for shelter.",
+			"We rode on, hoping to reach a town before the rain."]:
+		assert_dict(SpecRules.stop_in(said)).override_failure_message(said).is_empty()
+	for said in ["We don't stop at the tavern, but we do pull up at the smithy.", "We rode on to reach the village at dusk.",
+			"We pulled into the village before dark.", "Without a word we stopped at the mill."]:
+		assert_dict(SpecRules.stop_in(said)).override_failure_message(said).is_not_empty()
+	assert_str(SpecRules.stop_in("We don't stop at the tavern, but we do pull up at the smithy.")["at"]).is_equal("the smithy")

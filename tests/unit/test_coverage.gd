@@ -150,6 +150,9 @@ func test_green_eyes_are_not_the_green() -> void:
 	assert_array(said.call("A square tower stood over green fields.")).not_contains(["green", "square"])
 	assert_array(said.call("A chapel and a well on the green, and an old woman.")).contains(["green"])
 	assert_array(said.call("We came into the market square.")).contains(["square"])
+	# A market town isn't a market (the third night's long stretches); a market in the town is.
+	assert_array(said.call("Days on, we passed a busy market town.")).not_contains(["market"])
+	assert_array(said.call("We sold the wool at the market in the town.")).contains(["market"])
 
 
 ## Sounds and feelings aren't things (autoplay: "a faint rustling comes" and "a mixture of

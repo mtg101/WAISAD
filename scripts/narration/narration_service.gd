@@ -39,6 +39,13 @@ const ROAD_WORDS := ["ashore", "land", "landed", "disembark", "disembarked", "wa
 ## Words for going by water, leaving a place (kept_way): with none, leaving goes by road.
 const BOAT_WORDS := ["boat", "barge", "row", "rowed", "rowing", "oar", "oars", "paddle", "punt", "raft", "canoe", "ferry", "jetty", "quay",
 	"wharf", "aboard", "deck", "cast", "drift", "drifted", "drifting", "downstream", "upstream", "sail", "sailed", "ship", "sea", "moored", "moorings"]
+## Going into, over or along the land beyond a place leaves it ("into the woodlands", "down the
+## hill", "up the stream", "to the coast"): the third night, very short turns at a place like these
+## were told they stayed, 1 in 7 of very_short's first tries. "Down to the river" doesn't: a
+## hamlet's river is its own.
+const INTO_THE_LAND := ("\\b(?:into|through|across|over|onto|up|down|along|towards?|to) the "
+	+ "(?:woods?|woodlands?|forest|hills?|valley|moors?|moorland|heath|coast|sea|shore|mountains?|countryside|fields|downs|wilds|stream|river|brook)\\b"
+	+ "(?<!down to the river)(?<!to the river)(?<!to the stream)(?<!to the brook)")
 const LEAVING := ["leave", "left", "behind", "ride on", "rode on", "riding on", "set off", "set out", "depart", "onward", "on along",
 	"on down", "on up", "on through", "on the road", "road again", "travel on", "drive on", "journey on", "carry on", "carried on",
 	"away", "out of", "go on", "went on", "move on", "moved on", "head off", "headed off", "continue on", "continued on", "continue along",
@@ -196,7 +203,7 @@ static func staying(narration: String, spec: Dictionary, place: Dictionary) -> S
 	for words in LEAVING:
 		if said.contains(" " + words):
 			return ""
-	if RegEx.create_from_string(COMPASS).search(said) != null:
+	if RegEx.create_from_string(COMPASS).search(said) != null or RegEx.create_from_string(INTO_THE_LAND).search(said) != null:
 		return ""
 	if elsewhere(narration, place) != "":
 		return ""

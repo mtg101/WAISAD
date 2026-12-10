@@ -82,8 +82,9 @@ const PLACE_GROWS := {
 }
 
 
-## Kit words that are also describing words (_only_describes).
-const DESCRIBING := ["green", "square"]
+## Kit words that are also describing words (_only_describes): "a market town" isn't a market (the
+## third night's long stretches, "passed through a bustling market town": 5 retries).
+const DESCRIBING := ["green", "square", "market"]
 ## Words that are the same one or many: "gallows" isn't a "gallow".
 const SAME_PLURAL := ["gallows", "bellows", "barracks", "stocks", "scissors", "ferris", "canvas", "atlas", "lens", "chaos"]
 
@@ -333,7 +334,7 @@ static func unknown(narration: String, spec: Dictionary, catalogue: Dictionary) 
 			place_words[w] = true
 	var out := []
 	for w in candidates:
-		if out.has(w) or index.has(w) or place_words.has(w) or not_thing_word(w) or PART_WORDS.has(w) or _landmark(w) or is_person(w):
+		if out.has(w) or index.has(w) or place_words.has(w) or not_thing_word(w) or PART_WORDS.has(w) or _landmark(w) or is_person(w) or WordBook.LITTLE_WORDS.has(w):
 			continue
 		out.append(w)
 	return out

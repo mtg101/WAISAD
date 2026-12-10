@@ -35,6 +35,17 @@ func test_people_and_parts_are_taken_out_and_what_pointed_at_them_moves() -> voi
 	assert_int(notes.size()).is_greater_equal(2)
 
 
+## A feature by itself is by nothing: the relation's dropped, not sent back (the third night's long
+## stretches: "'road' is related to itself").
+func test_a_feature_by_itself_loses_that_relation() -> void:
+	var spec := _arrival([_feature("inn", "building_inn", "inn"), _feature("stables", "building_stable", "inn")])
+	var notes := SpecRepair.repair(INN, spec, catalogue)
+	assert_array(spec["place"]["features"][0]["relations"]).is_empty()
+	assert_str(spec["place"]["features"][1]["relations"][0]["target"]).is_equal("inn")
+	assert_str(" ".join(PackedStringArray(notes))).contains("'inn' was related to itself")
+	assert_array(SpecRules.problems(spec).filter(func(p): return str(p).contains("itself"))).is_empty()
+
+
 func test_the_first_unnamed_feature_is_marked_implied() -> void:
 	var spec := _arrival([_feature("inn", "building_inn"), _feature("carriage", "carriage"), _feature("stables", "building_stable"), _feature("yard", "ground_yard")])
 	spec["place"]["props"] = []
