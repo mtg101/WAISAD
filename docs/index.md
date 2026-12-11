@@ -16,6 +16,18 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: The fourth night
+
+77 runs of 30 turns, 18:27 to 02:29, with the third night's fixes (`reports/night/2026-12-10.md`):
+
+- **Nothing stuck** (18 the third night): capping replies at 2,048 tokens ended the runaways. 3 fell back to keywords (9).
+- **Retries down again:** 7.1% of narrations (163 of 2,308), from 9.5%; first tries right 94%.
+- **The traveller moves on.** After three turns at a place it now leaves 55% of the time (139 of 253), from 28%, and lingers half as much. Quests got there a little more: 10 of 57 runs (7 of 62 the third night, 19 of 78 the second), the wool at last reaching the walled city's market on turn 22.
+- **Long stretches are still the worst told** (80% right first time), and still mostly a stop read as arriving; passing by is now 100%.
+- **The word book** no longer calls "it", "with" or "saw" people (code answers little words). Still wrong: commotion, lunch, visit, school, secret and emerge as people; nestled, central and space as places; smoke, humming and an interior not things, though each was built that night.
+
+**"Retries didn't fall"** (1.7 a run in the night's first quarter, 2.4 in the last) is mostly chance. Counted from the run logs, the first three quarters were 2.1, 2.1 and 2.0 a run, the last 2.4: about seven more retries over 17 runs. Neither night trends through the night (the third: 3.3, 2.6, 2.6, 2.7), and with lessons not shown, nothing learned overnight should change the first tries much. The last quarter's extra were kit mix-ups that happen all night, which a retry mends: a fire built from a lantern, a market from the square, a harbour from a yard. What does rise is retries late in a run: 6.1% of turns 1 to 10, 7.8% of turns 21 to 30 (the third night 7.7% to 10.6%), mostly things named that nothing builds (18 in turns 21 to 30, 6 in turns 1 to 10): boats, ferries, a watermill, a carriage, as a run nears its quest.
+
 ## 2026-12-10: Why the third night got stuck, and what it misread
 
 **Stuck turns were runaways.** All 18 were the storyteller never finishing a reply: Ollama's own log shows a sightings question generating 3,500 tokens at 130 a second, running off the end of its context, cut at the 30 s timeout, then the retry doing the same. Replaying the same question gave a normal answer in half a second, so it's chance, not the question. 99% of the 99,000 replies in Ollama's logs need under 500 tokens, so replies are now capped at 2,048: a runaway ends in about 16 s, its text is logged, and the retry gets another seed.
