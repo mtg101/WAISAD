@@ -1,6 +1,12 @@
 # WAISAD: Claude Code
 
-Claude Code loads this file at the start of every session. What the game is: [concept.md](concept.md). What's being built and in what order: [plan.md](plan.md). Progress: the devlog, [docs/index.md](docs/index.md).
+Claude Code loads this file at the start of every session. What the game is: [concept.md](concept.md). What everything is checked against: [golden-rules.md](golden-rules.md). What's being built and in what order: [plan.md](plan.md). Progress: the devlog, [docs/index.md](docs/index.md).
+
+## Golden rules
+
+- **Check every plan, design and change against [golden-rules.md](golden-rules.md)** before proposing or making it. Say which rule it serves; if it breaks one, say so and don't do it that way.
+- **The tell-tale breaks:** a word list, a menu or an enum of content in game code; a rule in code that corrects the model; a fix for one case (one word, one area) instead of a way to build; the player made to wait or to steer.
+- **When the AI gets something wrong,** the fix is the asking, the model or its training, measured before and after, never a rule in code.
 
 ## On the PC
 
@@ -20,7 +26,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 - **When git says no** (a refused push, a pull that isn't a fast-forward): stop, say what it said, and ask.
 - **Dependabot's pull requests are the only pull requests: update and move on, trusting the tests.** Security fixes (CVEs) can make them frequent. When one's open and its lint and tests pass: squash-merge it and delete its branch (`gh pr merge <n> --squash --delete-branch`), `git pull --ff-only`, and check the tests pass on `main` after the merge. No need to tell the user about updates that pass: they only want to hear when one fails. If its tests fail (on the pull request, or on `main` after the merge), don't merge (or stop there): tell the user what failed.
 - Nothing else on GitHub that changes anything (branches, issues, comments) without the user asking, except `asset-wanted` issues from `tools/file_asset_requests` once it exists. Reading GitHub is fine.
-- **Before committing:** the docs are up to date (plan, devlog, README, architecture, llm-tuning, tests, toolchain); nothing machine-specific or personal in what's committed.
+- **Before committing:** the change keeps the [golden rules](golden-rules.md); the docs are up to date (plan, devlog, README, architecture, llm-tuning, tests, toolchain); nothing machine-specific or personal in what's committed.
 
 ## Habits (from KTBT)
 

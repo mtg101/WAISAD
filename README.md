@@ -28,6 +28,7 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 
 | Area | Choice |
 |---|---|
+| Golden rules | [golden-rules.md](golden-rules.md): whatever is narrated happens; the model decides, code only builds |
 | Setting | Rustic pastoral with a light early-railway edge: villages, inns, rivers, carriages, the odd steam train |
 | Engine | Godot 4.7, GDScript |
 | LLM | Local via [Ollama](https://ollama.com) (`qwen3.5:9b`); NobodyWho (llama.cpp in Godot) later |

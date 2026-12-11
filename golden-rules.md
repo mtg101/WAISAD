@@ -1,0 +1,12 @@
+# WAISAD: Golden rules
+
+What every plan, design and change is checked against. If something breaks one, it's wrong, however well it scores.
+
+1. **Whatever the player narrates happens.** Anything they describe, the world shows. Nothing quietly becomes the nearest thing on a list: concrete isn't a moor, a hairpin isn't a gentle bend.
+2. **Rough and right beats polished and wrong.** An AI-made, low-res version of what was asked for is always better than a generic thing.
+3. **Build ways to build, not lists of things.** Code owns primitives: shapes and parts, surfaces, scattering, paths through space, particles, light and sky, the traveller's path. The model owns content: what concrete looks like, how tall a wall is, which things fly. No word lists, menus or content rules in code; code keeps only safety limits (it fits, it can be built, the road doesn't run over itself), never taste.
+4. **The model understands; code doesn't second-guess it.** When the model gets something wrong, fix the asking, the model, or its training, never with a rule in code.
+5. **Never make the player wait.** Hide the work: journeys, corners, tunnels and fog cover what's being made. Things appear at once, rough, and get better in front of the player, so they can watch the world they describe being made.
+6. **Everything is narrated.** The player moves only by saying so; the right stick only looks round.
+7. **Measure, don't guess.** Every change to what the AI does is measured before and after, on tests that ask what was meant.
+8. **Claude pushes it further.** Suggest ideas towards these rules, not just what's asked.
