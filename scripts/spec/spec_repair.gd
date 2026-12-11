@@ -43,7 +43,7 @@ const WEATHER_SAID := ["rain", "raining", "rained", "storm", "drizzle", "shower"
 	"brightened", "clears", "clearing", "darken", "darkens", "darkened", "gloomy", "sunlit", "cloudless"]
 
 
-static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, where := "") -> Array:
+static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, where := "", meanings: Dictionary = {}) -> Array:
 	var notes := _unsaid_changes(narration, spec)
 	notes.append_array(_already_there(narration, spec, catalogue, where))
 	notes.append_array(_unsaid_passing(narration, spec, catalogue))
@@ -54,7 +54,8 @@ static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, w
 	if str(spec.get("kind", "")) != "arrive" or not (place is Dictionary) or not (place.get("features", null) is Array):
 		return notes
 	var features: Array = place["features"]
-	notes.append_array(_place_targets(place))
+	notes.append_array(_kit_piece(place, catalogue, meanings))
+	notes.append_array(_place_targets(place, catalogue, meanings))
 	notes.append_array(_settlement(narration, place))
 	var removed := {}
 	for feature in features.duplicate():
@@ -131,10 +132,39 @@ static func _settlement(narration: String, place: Dictionary) -> Array:
 	return ["added %d cottages: a %s has more than %d buildings" % [want - have, said.filter(func(w): return SETTLEMENT.has(w))[0], have]]
 
 
+## A feature built from the wrong piece of the kit when its name has only one ("fire" built from a
+## lantern: a fire is a campfire) is built from that one, as the retry would be told to (Coverage's
+## "is built from ..., but a ... is ..."). The fourth night spent 27 first tries on these: a harbour
+## from a yard, a ferry from a hut, a waterwheel from a fence. A word with more than one piece, or a
+## name with two of the kit's words, still goes back to the model. Words matched by meaning count
+## (`meanings`: KitMeaning's, the ones it's sure of), as they do in the check.
+static func _kit_piece(place: Dictionary, catalogue: Dictionary, meanings: Dictionary) -> Array:
+	var index := Coverage.word_index(catalogue, meanings)
+	var notes := []
+	for feature in place.get("features", []):
+		var id := str(feature.get("id", ""))
+		var asset := str(feature.get("asset", ""))
+		if Coverage.not_a_thing(id) != "":
+			continue
+		var all_words: Array = Coverage._thing_words(id.replace("_", " "))
+		if all_words.any(func(w): return index.has(w) and (index[w] as Array).has(asset)):
+			continue
+		var kit_words: Array = all_words.filter(func(w): return index.has(w) and not SpecSchema.LANDMARKS.has(w))
+		if kit_words.size() != 1 or (index[kit_words[0]] as Array).size() != 1:
+			continue
+		feature["asset"] = str(index[kit_words[0]][0])
+		notes.append("feature '%s' was built from %s: a %s is %s" % [id, asset, kit_words[0], feature["asset"]])
+	return notes
+
+
 ## Things put by the place itself ("near the clearing" in a forest clearing), which isn't one of
 ## its features, are put by the road, which runs through its middle (the rules turned it down and
-## a retry rarely mended it: the bench's woodcutter's clearing, 0 to 2 of 3).
-static func _place_targets(place: Dictionary) -> Array:
+## a retry rarely mended it: the bench's woodcutter's clearing, 0 to 2 of 3). Things put by a
+## feature called by its piece or a word for it ("building_inn", "the green" for the square) are
+## put by that feature, and by anything else the place hasn't got (the hillside, the sea, the
+## eaves, a wall) by the road: the fourth night spent 20 first tries on these, the third 25.
+static func _place_targets(place: Dictionary, catalogue: Dictionary, meanings: Dictionary) -> Array:
+	var index := Coverage.word_index(catalogue, meanings)
 	var ids := {}
 	for feature in place.get("features", []):
 		ids[str(feature.get("id", ""))] = true
@@ -147,7 +177,13 @@ static func _place_targets(place: Dictionary) -> Array:
 			return ""
 		if names.has(lower) or ROAD_NAMES.has(lower):
 			return "road"
-		return "river" if RIVER_NAMES.has(lower) else ""
+		if RIVER_NAMES.has(lower):
+			return "river"
+		for feature in place.get("features", []):
+			var asset := str(feature.get("asset", ""))
+			if asset == lower or Coverage.words(lower.replace("_", " ")).any(func(w): return index.has(w) and (index[w] as Array).has(asset)):
+				return str(feature.get("id", ""))
+		return "road"
 	var notes := []
 	# A feature by itself ("the road" on "road": the third night's long stretches) is by nothing.
 	for feature in place.get("features", []):

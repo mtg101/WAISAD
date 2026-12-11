@@ -27,6 +27,8 @@ const ARRIVE_WORDS := ["arrive", "arrived", "reach", "reached", "into", "came", 
 const TRAVEL_WORDS := ["set", "off", "road", "travel", "travelled", "ride", "rode", "sail", "sailed", "row",
 	"rowed", "wind", "winding", "past", "pass", "passed", "through", "along", "onward", "journey", "leave", "left"]
 const MODE_WORDS := {"river": ["boat", "barge", "row", "rowed", "downstream", "upstream"], "rail": ["train", "rail", "railway", "station", "locomotive"], "sea": ["ship", "sea", "sail", "sailed", "ocean"]}
+## Words for seeing: a way of travelling named just after one is only seen (mode_named).
+const SEEING := ["see", "saw", "seeing", "sight", "glimpse", "glimpsed", "spot", "spotted", "view", "watch", "watching", "smell", "hear", "overlook", "overlooking"]
 const TIME_WORDS := {"night": ["night", "midnight", "dark", "darkness"], "dusk": ["dusk", "evening", "sunset", "twilight"], "day": ["morning", "noon", "midday", "day", "dawn", "afternoon", "sunrise"]}
 const WEATHER_WORDS := {"storm": ["storm", "stormy", "thunder", "lightning", "gale", "tempest"], "rain": ["rain", "drizzle", "shower", "downpour"], "fog": ["fog", "mist", "haze", "misty", "foggy"],
 	"cloudy": ["cloudy", "overcast", "grey", "gray", "gloomy"], "clear": ["clear", "sunny", "sunshine", "cleared", "bright", "cloudless", "blue"]}
@@ -90,11 +92,17 @@ static func _kind(said: Array) -> String:
 
 ## The way of travelling the narration names ("the train pulled in": rail), or "" if none.
 ## The last one named wins: it's the one you end up on ("after the boat, we got on a train": rail).
+## One just seen ("we see the sea") isn't a way of travelling.
 static func mode_named(narration: String) -> String:
 	var out := ""
-	for word in Coverage.words(narration):
+	var said := Coverage.words(narration)
+	for i in said.size():
+		# Only seen, not gone by: "we crest the downs and see the sea glittering ahead" (the fourth
+		# night's long stretches, on the bench: the model said road, and this made it sea).
+		if said.slice(maxi(0, i - 3), i).any(func(w): return SEEING.has(w)):
+			continue
 		for mode in MODE_WORDS:
-			if (MODE_WORDS[mode] as Array).has(word):
+			if (MODE_WORDS[mode] as Array).has(said[i]):
 				out = mode
 	return out
 

@@ -90,6 +90,13 @@ func test_a_visit_brings_what_else_it_names() -> void:
 	assert_array(Mends.with_visit(said, _travel(), ["fire"], catalogue)).is_empty()
 	var ride := {"kind": "visit", "to": {"id": "well", "new": false, "asset": "well", "relations": []}}
 	assert_array(Mends.with_visit("We climb down from our carriage by the well.", ride, ["carriage"], catalogue)).is_empty()
+	# Someone else's boat comes with the visit (the fourth night: asked for again, at the water).
+	var boat := {"kind": "visit", "to": {"id": "well", "new": false, "asset": "well", "relations": []}}
+	var by_well := "By the well a child is playing with a small wooden boat."
+	var unbuilt: Array = Coverage.check(by_well, boat, catalogue)["missing"]
+	assert_array(unbuilt).contains(["boat"])
+	Mends.with_visit(by_well, boat, unbuilt, catalogue)
+	assert_str(str(boat["with"][0]["asset"])).is_equal("rowing_boat")
 
 
 ## Told as the game tells it: mended on the first try, not asked again.

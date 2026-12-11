@@ -27,6 +27,12 @@ const GENERIC_WORDS := ["main", "front", "back", "rear", "side", "left", "right"
 const PASSABLE_KINDS := ["structure", "prop", "foliage"]
 ## What a journey travels in: on the move it's the mode, not something passed.
 const VEHICLES := ["carriage", "rowing_boat"]
+## Before a thing, words that say it isn't here now (not_here): left, not gone to, wished or asked about.
+const NOT_HERE_BEFORE := ("\\b(?:left|leaving|since|don't|do not|didn't|did not|never|won't|without|hoping for|hope for|hopes for"
+	+ "|asking about|ask about|asks about|asked about|talk of|talking about|told us about|tells us about|wondering about"
+	+ "|in search of|looking for|dreaming of|thinking of)(?: (?!and |but |then )[\\w']+){0,5} $")
+## After it, in its clause: before now ("the inn where we stopped earlier", "a fire the night before").
+const NOT_HERE_AFTER := "\\b(?:yesterday|earlier|ago|last night|this morning|the (?:night|day|evening|morning) before|we passed|we left|we'd|we had)\\b"
 ## Words for people: a feature named for one is a person built as a thing (no "innkeeper" inns).
 const PEOPLE_WORDS := ["person", "people", "man", "woman", "men", "women", "child", "children", "boy", "girl",
 	"wife", "husband", "driver", "traveller", "traveler", "guest", "stranger", "contact", "guard", "soldier",
@@ -166,6 +172,26 @@ static func _part_of_another(narration: String, word: String) -> bool:
 	return not every.is_empty() and owned.size() == every.size()
 
 
+## Whether a kit word is only ever said of what isn't here now: left ("since we left the mill"),
+## not gone to ("we don't approach the village inn"), only wished or asked about ("hoping for a
+## warm fire", "asking about the last working watermill"), or before now ("the inn where we stopped
+## earlier", "a warm fire the night before"). The fourth night: 12 first tries asked to build them.
+static func not_here(narration: String, word: String) -> bool:
+	var said := narration.to_lower().replace("’", "'")
+	var every := RegEx.create_from_string("\\b%s(s|es)?\\b" % word).search_all(said)
+	if every.is_empty():
+		return false
+	var away := RegEx.create_from_string(NOT_HERE_BEFORE)
+	var when := RegEx.create_from_string(NOT_HERE_AFTER)
+	for each in every:
+		var before := said.left(each.get_start())
+		before = before.substr(maxi(maxi(before.rfind(","), before.rfind(";")), before.rfind(".")) + 1).right(50)
+		var after := said.substr(each.get_end()).get_slice(".", 0).get_slice(";", 0).get_slice(",", 0)
+		if away.search(before) == null and when.search(after) == null:
+			return false
+	return true
+
+
 ## Every asset the spec builds: its features, props, what a journey passes, what its scenery
 ## plants, and what its place grows.
 static func built(spec: Dictionary) -> Dictionary:
@@ -254,8 +280,10 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 		for feature in place.get("features", []):
 			var id := str(feature.get("id", ""))
 			var asset := str(feature.get("asset", ""))
-			var id_words := _thing_words(id.replace("_", " ")).filter(func(w): return not _landmark(w))
-			if id_words.is_empty() or id_words.any(func(w): return index.has(w) and (index[w] as Array).has(asset)):
+			var all_words := _thing_words(id.replace("_", " "))
+			var id_words := all_words.filter(func(w): return not _landmark(w))
+			# A setting word can still be the piece: a market square built as the square.
+			if id_words.is_empty() or all_words.any(func(w): return index.has(w) and (index[w] as Array).has(asset)):
 				continue
 			if id_words.any(func(w): return is_person(w)):
 				result["mismatched"].append("feature '%s' is a person: people go in people_hints, not features" % id)
@@ -300,7 +328,7 @@ static func check(narration: String, spec: Dictionary, catalogue: Dictionary, me
 	# Riding or visiting, the traveller's own ride isn't missing; arriving, it stands at the place.
 	var owned := own(narration) if str(spec.get("kind", "")) != "arrive" else []
 	for mention in mentioned(narration, catalogue, meanings):
-		if asked.has(mention["word"]) or owned.has(mention["word"]) or _part_of_another(narration, mention["word"]):
+		if asked.has(mention["word"]) or owned.has(mention["word"]) or _part_of_another(narration, mention["word"]) or not_here(narration, mention["word"]):
 			continue
 		var options: Array = mention["assets"]
 		var passable := options.any(func(a): return PASSABLE_KINDS.has(kinds.get(a, "")) and not VEHICLES.has(a))

@@ -79,7 +79,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 ## Roadmap
 
 - **Proof of concept (done, 5 Dec 2026):** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
-- **Then, in three stages:** (1) voice narration (push to talk is built; always on is next); (2) a richer world with no people yet: what you name gets made without a list for everything (matched by meaning, variations, recipes of parts, generated shapes), walking and interiors, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
+- **Then, in three stages:** (1) voice narration (push to talk is built; always on is next); (2) a richer world with no people yet: what you name gets made without a list for everything (matched by meaning, variations, recipes of parts, generated shapes), going inside buildings, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
 
 ## Licence
 

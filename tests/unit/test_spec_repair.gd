@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
+const Coverage = preload("res://scripts/spec/coverage.gd")
 const Layout = preload("res://scripts/layout/layout.gd")
 
 const INN := "As night approached the carriage pulled into an inn, just as the rain started to fall."
@@ -44,6 +45,22 @@ func test_a_feature_by_itself_loses_that_relation() -> void:
 	assert_str(spec["place"]["features"][1]["relations"][0]["target"]).is_equal("inn")
 	assert_str(" ".join(PackedStringArray(notes))).contains("'inn' was related to itself")
 	assert_array(SpecRules.problems(spec).filter(func(p): return str(p).contains("itself"))).is_empty()
+
+
+## A feature built from the wrong piece, when its name has only one, is built from that one, not
+## sent back (the fourth night: a fire from a lantern, a dock or a harbour, matched by meaning,
+## from a yard). A word with two pieces (a bridge, stone or wooden) is left for the model, as is a
+## name that fits its piece, even by a setting word (a market square as the square).
+func test_the_wrong_piece_for_a_name_with_one_is_swapped() -> void:
+	var spec := _arrival([_feature("inn", "building_inn"), _feature("fire", "lantern"), _feature("dock", "ground_yard"), _feature("harbour", "ground_yard"), _feature("bridge", "building_hut"), _feature("market_square", "ground_square")])
+	var meanings := {"harbour": {"asset": "jetty", "closeness": 0.9, "sure": true}}
+	var notes := SpecRepair.repair(INN, spec, catalogue, "", meanings)
+	var assets: Array = spec["place"]["features"].map(func(f): return f["asset"])
+	assert_array(assets).is_equal(["building_inn", "campfire", "jetty", "jetty", "building_hut", "ground_square"])
+	assert_str(" ".join(PackedStringArray(notes))).contains("'fire' was built from lantern: a fire is campfire")
+	var mismatched: Array = Coverage.check(INN, spec, catalogue, meanings)["mismatched"]
+	assert_array(mismatched).has_size(1)
+	assert_str(str(mismatched[0])).contains("'bridge'")
 
 
 func test_the_first_unnamed_feature_is_marked_implied() -> void:
@@ -185,6 +202,16 @@ func test_things_put_by_the_place_itself_go_by_the_road() -> void:
 	SpecRepair.repair("A small wooden hut built into the riverbank's slope.", hut, catalogue)
 	assert_str(hut["place"]["features"][0]["relations"][0]["target"]).is_equal("river")
 	assert_array(SpecRules.problems(spec)).is_empty()
+	# The nights: a feature called by its piece or a word for it is that feature ("building_inn",
+	# "green" for the square); anything else the place hasn't got (the hillside, the eaves) is the road.
+	var hamlet := _arrival([_feature("inn", "building_inn"), _feature("square", "ground_square"), _feature("stables", "building_stable", "building_inn"),
+			_feature("well", "well", "green"), _feature("cart", "cart", "hillside")])
+	hamlet["place"]["props"] = [{"asset": "lantern", "count": 2, "near": "eaves"}]
+	SpecRepair.repair("We roll into a hamlet with an inn, its stables and a well on the green, a cart up on the hillside.", hamlet, catalogue)
+	var targets: Array = hamlet["place"]["features"].slice(2).map(func(f): return f["relations"][0]["target"])
+	assert_array(targets).is_equal(["inn", "square", "road"])
+	assert_str(hamlet["place"]["props"][0]["near"]).is_equal("road")
+	assert_array(SpecRules.problems(hamlet).filter(func(p): return str(p).contains("isn't a feature"))).is_empty()
 
 
 func test_kit_things_named_but_left_out_of_an_arrival_are_added() -> void:

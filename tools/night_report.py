@@ -19,7 +19,8 @@ What it flags (warnings, at the top):
 - a word taught by the designer (it answers for one sighting, not the word);
 - a word the book has as one kind and the checks' own lists as another (the lists win);
 - one kind of problem behind most of the night's lessons (the first night: a check that was wrong);
-- retries not falling from the first quarter of the night to the last;
+- retries rising from the first quarter of the night to the last, by more than chance;
+- the traveller lingering: told to move on, it left a place less than half the time;
 - the lessons at their limit, so the oldest went;
 - lessons not helping: first tries no more often right with a lesson than without, at a place or on
   the way (the second night's lessons made the bench worse).
@@ -27,6 +28,7 @@ What it flags (warnings, at the top):
 import argparse
 import collections
 import json
+import math
 import os
 import re
 import shutil
@@ -52,6 +54,10 @@ LESSONS_MOST = 200
 ONE_RULE = 0.4
 # How much more often a first try must be right with a lesson than without, for lessons to be helping.
 LESSONS_BETTER = 0.03
+# Autoplay tells the traveller to move on after this many turns at one place (Traveller.LINGER) ...
+LINGER = 3
+# ... and it should leave at least this share of the times it's told (the fourth night: 55%).
+LEFT_MOST = 0.5
 
 
 def hand_lists() -> dict:
@@ -138,15 +144,15 @@ def problem_kind(problem: str) -> str:
 
 def first_tries(by_file: dict) -> list:
     """Each narration the storyteller was asked: {"lesson": the closest lesson shown (0 if none),
-    "place": at a place, "problems": the first reply's}. From the run logs, in order: a
+    "place": at a place, "problems": the first reply's, "way" and "turn": autoplay's}. From the run logs, in order: a
     narration's lessons_used and its first reply come before its narration event."""
     out = []
     for evs in by_file.values():
-        lesson, problems, way = 0.0, None, ""
+        lesson, problems, way, turn = 0.0, None, "", 0
         for e in evs:
             kind = e.get("event")
             if kind == "autoplay_said":
-                way = str(e.get("way", ""))
+                way, turn = str(e.get("way", "")), int(e.get("turn", 0))
             elif kind == "lessons_used":
                 lesson = max([float(u.get("closeness", 0)) for u in e.get("used", [])] or [0.0])
             elif kind == "reply" and int(e.get("attempt", 0)) == 1:
@@ -154,7 +160,7 @@ def first_tries(by_file: dict) -> list:
             elif kind == "narration":
                 if problems is not None and e.get("source") in ("llm", "fallback"):
                     out.append({"lesson": lesson, "place": bool((e.get("state") or {}).get("place")), "problems": problems,
-                                "way": way, "fell_back": e.get("source") == "fallback"})
+                                "way": way, "turn": turn, "fell_back": e.get("source") == "fallback"})
                 lesson, problems, way = 0.0, None, ""
     return out
 
@@ -188,6 +194,46 @@ def by_way(tries: list) -> list:
     return lines
 
 
+def by_turn(tries: list) -> list:
+    """Lines for the report: first tries right by turn of the run, in tens. A run's later turns have
+    had more retries (the fourth night: 94% right in turns 1 to 10, 92% in 21 to 30)."""
+    tens = collections.defaultdict(list)
+    for t in tries:
+        if t.get("turn"):
+            tens[(t["turn"] - 1) // 10].append(t)
+    if not tens:
+        return []
+    lines = ["## By turn of the run", "", "| Turns | First try right | Commonest problem |", "|---|---|---|"]
+    for ten, ts in sorted(tens.items()):
+        kinds = collections.Counter(problem_kind(p) for t in ts for p in set(t["problems"]))
+        lines.append("| %d to %d | %s | %s |" % (ten * 10 + 1, ten * 10 + 10, right_first(ts), kinds.most_common(1)[0][0] if kinds else ""))
+    return lines
+
+
+def lingering(by_file: dict) -> tuple:
+    """(turns the traveller was told to move on, after LINGER turns at one place; how many of them
+    left it: arrived somewhere, went back or travelled, rather than another visit)."""
+    told, left = 0, 0
+    for evs in by_file.values():
+        nudged = set()
+        for e in evs:
+            if e.get("event") == "autoplay_said" and int((e.get("context") or {}).get("lingering", 0)) >= LINGER:
+                nudged.add(int(e.get("turn", 0)))
+            elif e.get("event") == "autoplay_played" and int(e.get("turn", 0)) in nudged:
+                told += 1
+                left += 1 if e.get("kind") != "visit" else 0
+    return told, left
+
+
+def rose(runs: list, quarter: int) -> tuple:
+    """(retries a run in the night's first quarter, in its last, whether the rise is more than
+    chance: over twice the spread counts of retries have by chance, as Poisson counts do)."""
+    first, last = runs[:quarter], runs[-quarter:]
+    a = sum(r[1] for r in first) / len(first)
+    b = sum(r[1] for r in last) / len(last)
+    return a, b, b - a > 2 * math.sqrt(a / len(first) + b / len(last))
+
+
 # Words for where a quest can be heading: the checks' place words and a few more a quest names.
 GOAL_PLACES = {"inn", "tavern", "village", "hamlet", "town", "city", "mill", "watermill", "windmill", "farm", "port", "harbour", "harbor",
                "station", "castle", "church", "chapel", "monastery", "abbey", "priory", "cottage", "camp", "market", "quay", "wharf", "smithy",
@@ -195,15 +241,21 @@ GOAL_PLACES = {"inn", "tavern", "village", "hamlet", "town", "city", "mill", "wa
                "bridge", "crossing", "ford", "clearing", "glade", "valley", "moor", "mountains", "mountain", "pass", "cave", "palace", "manor"}
 
 
+# Words for the land a name can be of ("the Brindlemark Hills", "the Elwynn river"): a name before
+# one isn't the place of that name.
+NAMED_LAND = {"hills", "hill", "forest", "woods", "wood", "river", "mountains", "mountain", "moor", "moors", "valley", "vale",
+              "road", "lake", "downs", "fells", "marshes", "marsh", "heath", "ridge", "pass", "falls"}
+
+
 def _place_words(part: str) -> list:
     """The place words and names in a part of a quest; a place with a name is reached by its name
-    ("the village of Brindlemark", not any village)."""
+    ("the village of Brindlemark", not any village; "the River Elwynn", not any river)."""
     places, names = [], []
     for i, w in enumerate(re.findall(r"[A-Za-z']+", part)):
         bare = w.lower().removesuffix("'s")
         if bare in GOAL_PLACES:
             places.append(bare)
-        elif w[0].isupper() and i > 0 and bare not in ("duke", "king", "queen", "lord", "lady", "the"):
+        elif w[0].isupper() and i > 0 and bare not in ("duke", "king", "queen", "lord", "lady", "the") and bare not in NAMED_LAND:
             names.append(bare)
     return names or places
 
@@ -213,7 +265,8 @@ def quest_goal(quest: str) -> tuple:
     and names in the part after its last "to the", "find the", "reach (the)" or "visit the", up to
     a comma ("Carry a letter ... to the Duke's castle, by way of ...": castle; "Find the village of
     Brindlemark": village, brindlemark). A goal "in the" somewhere ("the great market in the walled
-    city") is only reached there: a village's market isn't the city's. ([], []) if it names none."""
+    city") is only reached there: a village's market isn't the city's; a goal with no place words of
+    its own ("the hermit who lives in the mountains") is that place. ([], []) if it names none."""
     found = list(re.finditer(r"\b(?:to the|find the|find|reach the|reach|visit the|ride to|return to) ", quest, re.I))
     if not found:
         return [], []
@@ -221,7 +274,9 @@ def quest_goal(quest: str) -> tuple:
     # Up to where it says where the place is ("the fortress on the moor", "the market in the city").
     parts = re.split(r"(,| and | on the | in the | near the | by the | where | beyond )", rest)
     within = _place_words(re.split(r",| and | where ", parts[2])[0]) if len(parts) > 2 and parts[1] == " in the " else []
-    return _place_words(parts[0]), within
+    goal = _place_words(parts[0])
+    # A goal named only by where it is ("the hermit who lives in the mountains"): that place.
+    return (goal, within) if goal else (within, [])
 
 
 def quests(by_file: dict) -> list:
@@ -245,8 +300,12 @@ def quests(by_file: dict) -> list:
             run["arrivals"] += 1 if spec.get("kind") == "arrive" else 0
             # Where the game understood the narration left the traveller ("ends"), not what it
             # talked of: "trying to locate any sign of Brindlemark" isn't being there.
-            words = set(re.findall(r"[a-z']+", str(spec.get("ends", "")).lower()))
-            words |= {w.removesuffix("'s") for w in words}
+            said = [w.removesuffix("'s") for w in re.findall(r"[a-z']+", str(spec.get("ends", "")).lower())]
+            # A name before a word for the land is the land's ("the foot of the Brindlemark Hills"
+            # isn't the village of Brindlemark: the fourth night).
+            # (Unless the quest names that land too: "the source of the River Elwynn".)
+            words = {w for i, w in enumerate(said) if w in GOAL_PLACES or i + 1 >= len(said) or said[i + 1] not in NAMED_LAND
+                     or said[i + 1] in quest.lower()}
             if goal and not run["reached"] and any(g in words for g in goal) and (not within or any(w in words for w in within)):
                 run["reached"], run["said"], run["ends"] = turn, str(e.get("narration", "")), str(spec.get("ends", ""))
         out.append(run)
@@ -399,10 +458,13 @@ def report(start, end, reports: list, user: Path) -> str:
             warnings.append("**%d of the %d lessons kept** fixed one kind of problem: \"%s\". A check behind most lessons may be wrong: "
                             "read its examples below." % (n, len(kept), top))
     quarter = max(1, -(-len(runs) // 4))
-    first = sum(r[1] for r in runs[:quarter]) / quarter if runs else 0
-    last = sum(r[1] for r in runs[-quarter:]) / quarter if runs else 0
-    if len(runs) >= 8 and last >= first:
-        warnings.append("**Retries didn't fall:** %.1f a run in the first quarter of the night, %.1f in the last." % (first, last))
+    if len(runs) >= 8:
+        first, last, more = rose(runs, quarter)
+        if more:
+            warnings.append("**Retries rose through the night,** more than by chance: %.1f a run in the first quarter, %.1f in the last." % (first, last))
+    told_on, left = lingering(by_file)
+    if told_on and left < LEFT_MOST * told_on:
+        warnings.append("**The traveller lingers:** told to move on after %d turns at a place, it left %d of %d times." % (LINGER, left, told_on))
     if help_warning:
         warnings.append(help_warning)
     if len(lessons) >= LESSONS_MOST:
@@ -421,6 +483,8 @@ def report(start, end, reports: list, user: Path) -> str:
         "- **Lessons:** %d kept, %d narrations had some; %d in the file now (at most %d)" % (len(kept), len(used), len(lessons), LESSONS_MOST),
         "- **Judged again** (kept under checks since changed): %d, of which %d no longer right and dropped" % (
             sum(int(e.get("checked", 0)) for e in rechecked), len(dropped)),
+        "- **Moving on:** told to leave after %d turns at a place %d times, it left %d (%s)" % (
+            LINGER, told_on, left, "%d%%" % round(100 * left / told_on) if told_on else "-"),
         ""]
     lines += ["## Look at these first", ""]
     lines += ["- " + w for w in warnings] if warnings else ["Nothing looks wrong."]
@@ -431,6 +495,9 @@ def report(start, end, reports: list, user: Path) -> str:
                                                          len(part), sum(r[1] for r in part) / len(part), sum(r[2] for r in part), sum(r[3] for r in part)))
     lines += [""] + help_lines
     lines += [""] + quest_lines(quests(by_file))
+    turn_lines = by_turn(tries)
+    if turn_lines:
+        lines += [""] + turn_lines
     way_lines = by_way(tries)
     if way_lines:
         lines += [""] + way_lines

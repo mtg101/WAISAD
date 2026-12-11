@@ -16,6 +16,27 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: A change of direction: no more lists
+
+Asking what the game would make of a few narrations showed how little of it is open. "The ground either side of the road is paved with concrete, not a sign of green in sight" gets a moor: the storyteller picks one of eight sceneries, all plants on grass. "A helicopter follows us for a while" is designed, then parked by the road: nothing keeps pace, and it only goes up with a flying word. "A hairpin bend" is a gentle one: the road never turns more than 85° from where it set out. Each is a menu the model picks from, and the narration that's off the menu quietly becomes the nearest item.
+
+And four nights of autoplay mostly taught us words for lists: about 80 of them, where code reads the narration itself (what's a stop, a leaving, a place, a part of the way), each added when the 8B model got something wrong, each knowing only the words it was given. That's the opposite of the golden rules: ways to build whatever the player asks for, not a set list of things we know how to do.
+
+So the nights stop, and the fifth isn't run. The rule now: code owns primitives (shapes and parts, surfaces, scattering, paths through space, particles, light), the model owns content, written in one small language that one builder builds, so nothing in the code knows what concrete, a helicopter or a hairpin is. Free movement is ruled out too: everything the traveller does is narrated, and the right stick only looks round. First, on paper and headless: can the storyteller write the narrations the engine can't do today in such a language? The fourth night's fixes are kept for now, as the bench to beat. The [plan](https://github.com/mtg101/WAISAD/blob/main/plan.md) has the steps.
+
+## 2026-12-11: What the fourth night left, mended in code
+
+- **The wrong kit piece, swapped:** a fire built from a lantern is a campfire, a ferry from a hut a rowing boat, a harbour (matched by meaning) from a yard a jetty, when the name has only one piece. The night spent 27 first tries on these. A "market square" built as the square was told it was wrong, too: it isn't now.
+- **Long stretches:** "until we reached a high mountain pass" or "a steep incline" is reaching the land, not a place; "green pastures" aren't the village green; and "After two days of travel, a brief stop at a tavern and ..., I emerge from the copse" is a stop already over.
+- **Asked to build what isn't here:** "since we left the mill", "we don't approach the village inn", "hoping for a warm fire", "asking about the last working watermill" and "the inn where we stopped earlier" asked for a mill, an inn, a fire and a watermill: 12 first tries. And a visit now brings someone else's boat ("a child playing with a small wooden boat"), as it brought a bench and a fire.
+- **The morning report** counts the traveller moving on and first tries by turn of the run itself, says retries rose only when it's more than chance, and judges a quest whose goal is only "in the mountains" by the mountains.
+
+- **Relations to nothing:** "the well by the green", "the stables by building_inn", "a cart on the hillside" pointed at things the place hadn't got, 20 first tries; now by the feature built from that piece, or else the road.
+- **The quest judge** was fooled by names: "the foot of the Brindlemark Hills" isn't the village of Brindlemark, and any river isn't the River Elwynn's source. The fourth night: 10 of 60 reached.
+- **The word book's wrong answers** (people that were a visit, a commotion, a child playing) were mostly right on the word bench in fresh sentences, so its question stays as it is (changing it would start the book again).
+
+Two new long stretches on the bench, written fresh, found one more: "we crest the downs and see the sea glittering ahead" went by sea every time. The model had said road; the code that follows the way a narration names took the sea it only saw. Not now. The bench: 98% (711 of 723), 14 retried (18), nothing worse.
+
 ## 2026-12-11: The fourth night
 
 77 runs of 30 turns, 18:27 to 02:29, with the third night's fixes (`reports/night/2026-12-10.md`):

@@ -68,6 +68,24 @@ func test_a_journey_that_stops_somewhere_is_reported() -> void:
 
 ## A stop not done, only meant, seen, or done before isn't a stop (the third night's ways of
 ## telling it: not doing, passing by, going back), but a real one after it still is.
+## The fourth night's long stretches: the land reached is on the way ("a high mountain pass"), a
+## describing word isn't a place ("green pastures"), and a stop told in an "After ..." before the
+## sentence's own doer is already over.
+func test_a_long_stretch_reaches_the_land_not_a_place() -> void:
+	for said in ["We rode for days until we reached a high mountain pass, the river tumbling below.",
+			"Three days on, we reached the rolling hills and green pastures of the uplands.",
+			"After a week on the road we finally reach a steep incline on a narrower lane."]:
+		var stop := SpecRules.stop_in(said)
+		assert_bool(stop.get("on_the_way", false)).override_failure_message(said).is_true()
+	for said in ["We reached the village green at dusk.", "We stop at the market square.", "After two days we reach the hamlet, tired and cold."]:
+		var stop := SpecRules.stop_in(said)
+		assert_bool(stop.is_empty() or stop["on_the_way"]).override_failure_message(said).is_false()
+	for said in ["After a fortnight of hard riding, a short halt at a wayside inn and a look round an old chapel, we climb onto the moor.",
+			"After we stopped at the smithy, we rode on into the hills."]:
+		assert_dict(SpecRules.stop_in(said)).override_failure_message(said).is_empty()
+	assert_dict(SpecRules.stop_in("After a long ride, the carriage stops at the inn.")).is_not_empty()
+
+
 func test_a_stop_not_made_now_is_no_stop() -> void:
 	for said in ["We don't stop at the tavern; we keep the horses at a trot.", "Not stopping to rest, we press on over the heath.",
 			"We rode through the hamlet without stopping at the forge.", "We never even paused at the well.",

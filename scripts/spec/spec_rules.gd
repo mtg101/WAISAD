@@ -23,10 +23,13 @@ const BEFORE_NOW := "\\b(?:yesterday|earlier|ago|last night|this morning|the oth
 
 ## Parts of the way, and of a place on it, that a stop can be at without arriving anywhere ("at the
 ## far end of the bridge", "on the crest of the hill"), and what stands by it ("halted beside a
-## massive ancient yew" was arriving, then going back to a clearing: autoplay).
+## massive ancient yew" was arriving, then going back to a clearing: autoplay), and the land a long
+## stretch reaches ("until we reached a high mountain pass": the fourth night's long stretches).
 const WAY_PARTS := ["end", "edge", "top", "foot", "bottom", "middle", "midpoint", "side", "half", "bridge", "road", "lane", "track", "path",
 	"crossroads", "crossroad", "fork", "junction", "turning", "bend", "corner", "ford", "hill", "ridge", "crest", "summit", "verge", "way", "plank", "slat", "rail", "railing", "parapet",
-	"tree", "oak", "yew", "elm", "willow", "pine", "beech", "birch", "boulder", "rock", "stone", "milestone", "signpost"]
+	"tree", "oak", "yew", "elm", "willow", "pine", "beech", "birch", "boulder", "rock", "stone", "milestone", "signpost",
+	"pass", "incline", "slope", "escarpment", "valley", "plain", "pasture", "field", "meadow", "moor", "heath", "heathland",
+	"countryside", "hillside", "cliff", "gorge", "ravine", "base"]
 ## Words for places: a stop at one is an arrival.
 const PLACE_WORDS := ["inn", "tavern", "village", "hamlet", "town", "city", "mill", "farm", "port", "harbour", "harbor", "station", "castle", "church",
 	"chapel", "monastery", "abbey", "house", "cottage", "camp", "market", "square", "green", "quay", "wharf", "dock", "gate", "gates", "yard", "smithy", "forge",
@@ -41,6 +44,9 @@ const WHOLE_PLACES := ["inn", "tavern", "village", "hamlet", "town", "city", "po
 
 ## Words of the place types, which name a place too.
 const TYPE_WORDS := ["clearing", "glade", "crossing", "ferry", "landing"]
+## Place words that also describe ("green pastures", "a square tower", "a market town"): a place
+## only at the end of what's said, not before another word.
+const DESCRIBING := ["green", "square", "market"]
 
 
 ## Where a narration stops: {"said": the stop's words, "at": what it's at, "on_the_way": whether
@@ -88,13 +94,32 @@ static func _real_stop(lower: String, found: RegExMatch) -> bool:
 	# Done before now: said in the past, with when, before the clause ends.
 	var past := RegEx.create_from_string("^(?:stopped|paused|halted|pulled|drew|came|arrived|reached)").search(found.get_string()) != null
 	var rest_of_clause := after.get_slice(",", 0).get_slice(".", 0).get_slice(";", 0)
-	return not (past and RegEx.create_from_string(BEFORE_NOW).search(rest_of_clause) != null)
+	if past and RegEx.create_from_string(BEFORE_NOW).search(rest_of_clause) != null:
+		return false
+	# Done before what the sentence tells: "After two days of travel, a brief stop at a tavern and a
+	# look at the waterwheel, I emerge from the copse" (the fourth night's long stretches).
+	# The stop has no one doing it but the "after"'s own ("After we stopped at the inn, we ..."), and
+	# the sentence goes on to someone who does ("..., I emerge").
+	var sentence_start := maxi(maxi(before.rfind("."), before.rfind("!")), before.rfind("?")) + 1
+	var opening := RegEx.create_from_string("^after (?:(?:i|we|they) )?").search(before.substr(sentence_start).strip_edges() + " ")
+	if opening == null:
+		return true
+	var doer := RegEx.create_from_string("\\b(?:i|we|they|you)\\b").search(before.substr(sentence_start).strip_edges().substr(opening.get_end()))
+	var main := RegEx.create_from_string(", (?:i|we|they) ").search(after.get_slice(".", 0))
+	return doer != null or main == null
 
 
 ## Whether words name a place (PLACE_WORDS, a place type's: "clearing", "crossing", or the word
-## book's: "priory").
+## book's: "priory"), but not a describing word before another ("green pastures").
 static func names_place(words: String) -> bool:
-	return Array(words.to_lower().split(" ", false)).any(func(w): return PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")) or TYPE_WORDS.has(w) or WordBook.is_a(w.trim_suffix("s"), "place"))
+	var said := Array(words.to_lower().split(" ", false))
+	for i in said.size():
+		var w: String = said[i]
+		if DESCRIBING.has(w) and i + 1 < said.size() and not ["and", "or", "of", "where", "with"].has(said[i + 1]):
+			continue
+		if PLACE_WORDS.has(w) or PLACE_WORDS.has(w.trim_suffix("s")) or TYPE_WORDS.has(w) or WordBook.is_a(w.trim_suffix("s"), "place"):
+			return true
+	return false
 
 
 ## A journey whose narration says it stops at a place: the model sometimes calls stopping at a

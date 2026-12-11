@@ -47,6 +47,10 @@ func test_a_journey_by_boat_is_on_the_river() -> void:
 	assert_str(spec["travel"]["mode"]).is_equal("river")
 	assert_str(spec["weather"]["to"]).is_equal("fog")
 	assert_array(spec["travel"]["segments"][0]["passing"]).contains(["shrine"])
+	# A way only seen isn't the way travelled (the bench: "see the sea glittering ahead" made it sea).
+	assert_str(FallbackSpec.mode_named("Over the downs we ride, and see the sea far off.")).is_equal("")
+	assert_str(FallbackSpec.mode_named("We watched the train go by, then took a boat downstream.")).is_equal("river")
+	assert_str(FallbackSpec.mode_named("We set sail on the open sea.")).is_equal("sea")
 
 
 func test_the_same_narration_gives_the_same_twist() -> void:

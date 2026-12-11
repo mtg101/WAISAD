@@ -128,7 +128,8 @@ static func passed_on_the_way(narration: String, spec: Dictionary, missing: Arra
 ## On a visit, the kit things named but not built besides the one gone to (`missing`): they come
 ## with it ("we sit on a bench by the fire", visiting the bench: the fire too), in the spec's
 ## "with" (code's, not the storyteller's schema), each new, near the thing visited. The game adds
-## them as it adds a visit's new thing (Visits.go). Not ground, and not the traveller's own ride.
+## them as it adds a visit's new thing (Visits.go). Not ground, and not the traveller's own ride
+## (a vehicle named with "a" is someone else's).
 ## Takes what's built off `missing`; returns notes.
 static func with_visit(narration: String, spec: Dictionary, missing: Array, catalogue: Dictionary, meanings: Dictionary = {}) -> Array:
 	var to = spec.get("to", null)
@@ -142,7 +143,9 @@ static func with_visit(narration: String, spec: Dictionary, missing: Array, cata
 	var notes := []
 	for mention in Coverage.mentioned(narration, catalogue, meanings):
 		var word := str(mention["word"])
-		var assets: Array = (mention["assets"] as Array).filter(func(a): return kinds.get(a, "") != "ground" and not Coverage.VEHICLES.has(a))
+		# A vehicle that isn't the traveller's ("a small boat" by the jetty, not "the carriage": Coverage.own)
+		# comes too (the fourth night: boats and a ferry at the water, asked for again).
+		var assets: Array = (mention["assets"] as Array).filter(func(a): return kinds.get(a, "") != "ground")
 		if not missing.has(word) or assets.is_empty() or own.has(word):
 			continue
 		spec.get_or_add("with", []).append({"id": word, "new": true, "asset": str(assets[0]), "relations": [{"rel": "near", "target": near}]})

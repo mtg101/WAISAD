@@ -162,7 +162,9 @@ func test_sounds_and_feelings_are_not_things() -> void:
 		assert_str(Workshop.worth(words)).override_failure_message(words).is_empty()
 
 
-## The second night: a place's own trees, and a thing's own parts, aren't missing.
+## The second night: a place's own trees, and a thing's own parts, aren't missing. The fourth: nor
+## what isn't here now (left, not gone to, wished or asked about, or before now: 12 first tries
+## asked to build them), unless it's said here as well.
 func test_what_a_place_grows_and_a_things_parts_arent_missing() -> void:
 	var spec := _arrival([_feature("inn", "building_inn"), _feature("bridge", "bridge_stone")])
 	assert_array(Coverage.check("We ride into the trees beyond an inn.", spec, catalogue)["missing"]).is_empty()
@@ -177,3 +179,10 @@ func test_what_a_place_grows_and_a_things_parts_arent_missing() -> void:
 		assert_bool(grows.has("tree_pine")).override_failure_message(type).is_equal(float(rules["pines"]) > 0.0)
 		assert_bool(grows.has("rock")).override_failure_message(type).is_equal(int(rules["rocks"]) > 0)
 		assert_bool(grows.has("tree_oak") and grows.has("bush") and grows.has("flowers")).override_failure_message(type).is_true()
+	var arrival := {"kind": "arrive", "place": {"type": "hamlet", "features": [{"id": "cottage", "asset": "building_cottage"}], "props": []}}
+	for said in ["Three days since we left the mill, we come to a hamlet of cottages.", "We don't go near the tavern; we knock at a cottage door instead.",
+			"We reach a cottage, hoping for a warm fire and a dry bed.", "At the cottage we ask about the old watermill on the river.",
+			"We reach the cottages, tired after the inn we stayed at the night before."]:
+		assert_array(Coverage.check(said, arrival, catalogue)["missing"]).override_failure_message(said).is_empty()
+	for said in ["Since dawn we've ridden hard, and now we pull up at a cottage beside a mill.", "We reach a cottage with a fire burning in the yard."]:
+		assert_array(Coverage.check(said, arrival, catalogue)["missing"]).override_failure_message(said).is_not_empty()

@@ -40,6 +40,12 @@
 		{"id": "supper_talk", "narration": "Over supper our talk turns to Silverleaf, a herb the healer picks at dawn, and her calm presence by the hearth.",
 			"words": {"talk": "not_thing", "silverleaf": "thing", "herb": "thing", "healer": "person", "presence": "not_thing"}},
 		{"id": "ridge_road", "narration": "The road runs along a narrow ridge past a storage barn with a collection of old ploughs.",
-			"words": {"ridge": "way", "storage": "not_thing", "barn": "thing", "collection": "not_thing", "ploughs": "thing"}}
+			"words": {"ridge": "way", "storage": "not_thing", "barn": "thing", "collection": "not_thing", "ploughs": "thing"}},
+		{"id": "quay_bustle", "narration": "On the quay a skiff is being loaded with nets while a boy, playing with a hoop, darts between the barrels and a boatwright emerges from his shed.",
+			"words": {"skiff": "thing", "loaded": "not_thing", "nets": "thing", "boy": "person", "playing": "not_thing", "hoop": "thing", "boatwright": "person", "emerges": "not_thing"}},
+		{"id": "chapel_visit", "narration": "After a short visit to the chapel we find a quiet space behind the central green, where a cottage sits nestled among apple trees and a commotion of hens greets us.",
+			"words": {"visit": "not_thing", "chapel": "thing", "space": "not_thing", "central": "not_thing", "cottage": "thing", "nestled": "not_thing", "commotion": "not_thing", "hens": "thing"}},
+		{"id": "minnows_below", "narration": "From the footbridge we watch a school of minnows dart below, and the reeds rustle as if keeping a secret.",
+			"words": {"footbridge": "thing", "school": "thing", "minnows": "thing", "dart": "not_thing", "reeds": "thing", "rustle": "not_thing", "secret": "not_thing"}}
 	]
 }

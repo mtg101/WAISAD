@@ -23,7 +23,8 @@ Everything the player says fits into three things: **arrive, travel, let time pa
 ### Places
 Where you stop: a village, an inn, a station, an island, a harbour. They persist once made.
 - First version: the camera turns slowly on the spot to show the street or square, like a scene opening in a film. There's no walking yet.
-- Later: normal controller movement, going inside buildings, and people living there.
+- Later: going inside buildings, and people living there.
+- All movement is narrated: the player never walks around on their own. They can still look around with the right stick.
 
 ### Journeys
 The links between places. The way of travelling is chosen by what the player says, and the scenery keeps streaming until they narrate an arrival.

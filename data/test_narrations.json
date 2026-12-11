@@ -294,6 +294,18 @@
       "narration": "down the hill, quick",
       "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "", "where": "in the inn yard", "place": {"type": "inn", "things": [{"id": "inn", "asset": "building_inn"}, {"id": "stables", "asset": "building_stable"}, {"id": "yard", "asset": "ground_yard"}]}},
       "expect": {"kind": "travel"}
+    },
+    {
+      "id": "long_stretch_to_the_pass",
+      "narration": "For the best part of a week we rode north through sheep country and two market towns, until at last we reached a windswept pass between the peaks.",
+      "state": {"time_of_day": "day", "weather": "cloudy", "travel_mode": "road", "where": "on the road"},
+      "expect": {"kind": "travel", "mode": "road"}
+    },
+    {
+      "id": "long_stretch_after_a_halt",
+      "narration": "After four days on the drovers' road, a short halt at a ford and a night under the stars, we crest the downs and see the sea glittering ahead.",
+      "state": {"time_of_day": "day", "weather": "clear", "travel_mode": "road", "where": "on the road"},
+      "expect": {"kind": "travel", "mode": "road"}
     }
   ]
 }

@@ -368,7 +368,7 @@ func judge(narration: String, raw: String, where := "", meanings: Dictionary = {
 	# The checks read the narration as the model says it was meant (misheard or mistyped words put
 	# right), unless that's more a rewrite than a correction.
 	var heard := meant(narration, parsed)
-	out["repairs"] = SpecRepair.repair(heard, parsed, catalogue, where)
+	out["repairs"] = SpecRepair.repair(heard, parsed, catalogue, where, meanings)
 	out["rule_problems"] = SpecRules.problems(parsed) + SpecRules.narration_problems(heard, parsed)
 	var found := Coverage.check(heard, parsed, catalogue, meanings)
 	var there := Coverage.words(where)
