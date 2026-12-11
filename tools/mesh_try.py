@@ -4,7 +4,7 @@ each, watches the graphics card's memory, and keeps every shape as an OBJ. Then 
 the game's painted look (scenes/sketch/shapes.tscn, through shot.py: a window flashes up).
 
     python tools/mesh_try.py                         # the usual things, twice each, storyteller unloaded
-    python tools/mesh_try.py --alongside             # with the storyteller (llama3.1:8b) loaded too
+    python tools/mesh_try.py --alongside             # with the storyteller (qwen3.5:9b) loaded too
     python tools/mesh_try.py --things "a windmill" "a cart" --runs 3
     python tools/mesh_try.py --no-sheet               # no picture
 
@@ -29,7 +29,7 @@ import card  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = "http://127.0.0.1:11434"
 MODEL = "hf.co/bartowski/LLaMA-Mesh-GGUF:Q4_K_M"
-STORYTELLER = "llama3.1:8b"
+STORYTELLER = "qwen3.5:9b"
 # Things the kit hasn't got (the substitution log's and the plan's), and two it has, to compare.
 # Llama 3.1's chat format, written out: Ollama takes the community copy's template for Llama
 # Guard's (a safety checker), so every request came back "Unsafe. S2, S11, S12". Sent raw instead.

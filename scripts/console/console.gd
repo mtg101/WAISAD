@@ -25,7 +25,7 @@ const FIXTURES := "res://data/canned"
 
 const START_STATE := {"time_of_day": "dusk", "weather": "clear", "travel_mode": "road"}
 const START_TEXT := "As night approached the carriage pulled into an inn, just as the rain started to fall. The innkeeper was a jolly old man, and his wife cooked the meals. A few other travellers were in the inn, and kept to themselves."
-const BACKENDS := ["Ollama (llama3.1:8b)", "Fake AI (canned)"]
+const BACKENDS := ["Ollama (qwen3.5:9b)", "Fake AI (canned)"]
 ## Seconds the view takes to change to a new time of day or weather.
 const CHANGE_SECONDS := 4.0
 

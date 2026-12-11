@@ -31,7 +31,7 @@ player and never included here.
 
 | Model | Used for | Licence |
 |---|---|---|
-| `llama3.1:8b` (Meta Llama 3.1) | turning narration into a world spec | Llama 3.1 Community License |
+| `qwen3.5:9b` (Alibaba Qwen) | turning narration into a world spec | Apache License 2.0 |
 | `embeddinggemma` (Google) | embeddings: finding the nearest asset and, later, memories | Gemma Terms of Use |
 
 ## 3D assets (`assets/kit/`)

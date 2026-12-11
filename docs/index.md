@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: A new storyteller: qwen3.5:9b
+
+If code stops reading the narration for the model, the model has to understand it. So, before anything else: can it? `tools/understanding_try.py` asks a model plainly what each of the bench's 47 narrations makes happen (arriving, leaving, staying or travelling on; what's here; what's only mentioned), with no examples and no rules. A fresh Claude subagent, shown only the narrations, set the ceiling: 96%, and its two misses were labels from our own categories ("at last we reached a windswept pass" is arriving, in plain English). llama3.1:8b got 35%: it said "leaving" to almost anything, and the reading it was asked for first only copied the narration out. The bench's 98% was the rules and lists, not understanding.
+
+Two newer models that fit the card did far better. Where the traveller ends up (at a place or on the way), the thing the engine needs: Qwen3.5 9B 89%, Gemma 4 12B 88%, llama3.1:8b 73%. Qwen's better on the finer question (75% against 67%), takes 5.6 GB against Gemma's 8 (it fits beside whisper and the embedder), answers in about 1.4 s, and reads pictures. Thinking wasn't worth it: 3 points for Gemma at six times the wait, and Qwen's thought 3,800 tokens on one narration without answering. So the storyteller is now `qwen3.5:9b`, thinking off. KTBT stays on llama3.1:8b: it asks the model to write, not to judge, which a small older model does well.
+
+Next, the specialised AIs: training our own storyteller on narrations labelled by the blind reader, the storyteller as the eye, shapes from pictures, and surfaces from an image model.
+
 ## 2026-12-11: A change of direction: no more lists
 
 Asking what the game would make of a few narrations showed how little of it is open. "The ground either side of the road is paved with concrete, not a sign of green in sight" gets a moor: the storyteller picks one of eight sceneries, all plants on grass. "A helicopter follows us for a while" is designed, then parked by the road: nothing keeps pace, and it only goes up with a flying word. "A hairpin bend" is a gentle one: the road never turns more than 85° from where it set out. Each is a menu the model picks from, and the narration that's off the menu quietly becomes the nearest item.

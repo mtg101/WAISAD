@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 # gdlint: disable=max-line-length
 # (gdUnit4 reads do_skip and skip_reason by name, so they keep those names)
 # gdlint: disable=unused-argument
-## Against the real local models (llama3.1:8b and embeddinggemma through Ollama). Skipped unless
+## Against the real local models (qwen3.5:9b and embeddinggemma through Ollama). Skipped unless
 ## WAISAD_LLM=1 (tools/run_tests.py --llm sets it), so they never run on GitHub.
 
 const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")

@@ -3,7 +3,7 @@ else on it that would make their timings wrong, or crowd their models into ordin
 game's own check is scripts/llm/models.gd.
 
     import card
-    why = card.busy(own=["llama3.1:8b", "embeddinggemma"])   # None if it's quiet enough
+    why = card.busy(own=["qwen3.5:9b", "embeddinggemma"])   # None if it's quiet enough
 """
 import json
 import subprocess

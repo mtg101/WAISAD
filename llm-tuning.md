@@ -1,6 +1,6 @@
 # WAISAD: LLM tuning notes
 
-What we've noticed about the model's replies (`llama3.1:8b` through Ollama), why, and what we did about it. Open issues are waiting for a fix; fixed ones stay as a record of what works with a small local model.
+What we've noticed about the model's replies (`qwen3.5:9b` through Ollama since 11 Dec; `llama3.1:8b` before, and everything below that date was measured on it), why, and what we did about it. Open issues are waiting for a fix; fixed ones stay as a record of what works with a small local model.
 
 Every prompt or schema change is measured on the **bench** (`python tools/bench.py --label <name>`: 20 test narrations, 3 seeds each, scored; see [tests.md](tests.md#the-bench)), not judged from a couple of tries.
 
@@ -10,6 +10,21 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 - **Examples leak.** The model copies them, answers and all.
 
 ## Where it stands
+
+**The storyteller is now `qwen3.5:9b`** (11 Dec), chosen by `tools/understanding_try.py`: the 47 bench narrations that say what they mean, asked plainly what each makes happen (arriving, leaving, staying or travelling on; what's here; what's only mentioned), no examples, no rules, 3 seeds each (`reports/understanding_try/`):
+
+| Reader | Movement (4 ways) | Ends at a place or on the way | Seconds |
+|---|---|---|---|
+| Blind Claude subagent (one reading) | 96% | 96% | |
+| `qwen3.5:9b`, thinking off | 75% | 89% | 1.4 |
+| `gemma4:12b`, thinking off | 67% | 88% | 0.9 |
+| `gemma4:12b`, thinking on | 71% | 89% | 5.4 |
+| `llama3.1:8b` | 35% | 73% | 0.4 |
+
+- **llama3.1:8b can't read a narration asked plainly:** it says "leaving" for almost anything, and its own-words reading just copied the narration. The bench's 98% was the rules, examples, checks and lists standing in for understanding it hasn't got.
+- **The new models' misses are mostly our categories:** leaving against travelling on, staying against arriving (walking to the watermill on a green "arrives"), which end in the same state. The blind reader's two misses were labels from the engine's categories too (a pass "reached at last" isn't a place to the engine; "take a train to get there").
+- **Thinking isn't worth it:** Gemma's gained 3 points for six times the wait; Qwen's ran to 3,800 tokens without answering on one narration (it thinks by default, so the game turns it off).
+- **The old bench numbers below don't carry over:** the prompts, examples and checks were tuned to llama3.1:8b.
 
 Bench `night4-relations` (11 Dec, 153 runs, 51 narrations with the two long stretches, after relations to what a place hasn't got were pointed at the road or the feature by code): **98%** (735 of 747), 15 retried, none fell back; nothing worse or better.
 

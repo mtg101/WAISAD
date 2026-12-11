@@ -14,7 +14,7 @@ const EMBED_PREFIXES := {
 ## 127.0.0.1 rather than "localhost": on Windows localhost can resolve to IPv6 first, and Ollama
 ## only listens on IPv4 by default (found in KTBT).
 @export var server := "http://127.0.0.1:11434"
-@export var model := "llama3.1:8b"
+@export var model := "qwen3.5:9b"
 @export var embed_model := "embeddinggemma"
 ## How long Ollama keeps a model loaded after a request: the slow first load happens once a session.
 @export var keep_alive := "30m"
@@ -44,6 +44,7 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		"messages": messages,
 		"format": schema,
 		"stream": false,
+		"think": false,  # Qwen3.5 thinks by default: up to minutes a reply, for little gain (llm-tuning.md)
 		"keep_alive": keep_alive,
 		"options": options.merged({"num_predict": reply_tokens, "seed": int(options.get("seed", 1)) + (7919 if _reseed else 0)}, true),
 	}

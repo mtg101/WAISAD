@@ -25,7 +25,7 @@
             "problemMatcher": []
         },
         {
-            // The same plus the live tests against local Ollama (llama3.1:8b, embeddinggemma).
+            // The same plus the live tests against local Ollama (qwen3.5:9b, embeddinggemma).
             "label": "Run tests with the live LLM",
             "type": "process",
             "command": "python",

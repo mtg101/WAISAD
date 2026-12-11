@@ -113,7 +113,7 @@ def main():
         # The live tests time the real models: on a busy card they'd be slow or crowded out.
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import card
-        why = card.busy(own=["llama3.1:8b", "embeddinggemma"])
+        why = card.busy(own=["qwen3.5:9b", "embeddinggemma"])
         if why:
             print(f"The graphics card isn't quiet: {why}. The live tests' timings would be off.")
             if not args.anyway:

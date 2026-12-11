@@ -8,7 +8,7 @@ extends Node
 ##   var vectors := await backend.embed(["a tent"], "query")  # [PackedFloat32Array] or []
 
 
-## A short name for logs and the console ("ollama llama3.1:8b", "fake").
+## A short name for logs and the console ("ollama qwen3.5:9b", "fake").
 func describe() -> String:
 	return "none"
 

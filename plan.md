@@ -3,22 +3,39 @@
 What's left to build for [When All Is Said and Done](concept.md).
 - **Only what's still to do goes here.** When something's built it comes out: what happened into the [devlog](docs/index.md), how it works into [architecture.md](architecture.md); a part-built item keeps only what's left.
 - Elsewhere: the model's quirks in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md), what exists now in the [README](README.md#status).
-- **What to do next is the first section.** Then opening the engine, what needs a playtest, the later work, the golden rules, the issues as they matter, and [the three stages](#after-the-poc-three-stages).
+- **What to do next is the first section.** Then the specialised AIs to try, opening the engine, what needs a playtest, the later work, the golden rules, the issues as they matter, and [the three stages](#after-the-poc-three-stages).
 
 ## Do next, in order
 
 Each step is one sitting of work, none needs a window, and each ends with the tests and, where the AI is involved, the bench.
 
-1. **One way to describe anything.** Not a fix per area (ground, movement, the road, weather each opened on its own would be a set list of areas, the same problem a level up), but one small language the storyteller writes everything in, and one builder that builds whatever's written in it. Its words are primitives only: a shape and its parts, a surface (colour, roughness, a pattern and its scale), scattering (what, how thick, over where), a path through space (and what follows it, how fast, how high), particles (rain, snow, smoke, sparks), light, and the traveller's own path. The ground is a surface with things scattered on it; a helicopter that follows us is a shape on a path that keeps pace; a hairpin is the traveller's path; snow is particles and a white surface. Nothing in the builder knows what concrete, a helicopter or a hairpin is. Try it first on paper and headless, on narrations the engine can't do today, written fresh: what the model writes for each, and whether one builder could build all of them.
+1. **One way to describe anything.** Not a fix per area (ground, movement, the road, weather each opened on its own would be a set list of areas, the same problem a level up), but one small language the storyteller writes everything in, and one builder that builds whatever's written in it. Its words are primitives only: a shape and its parts, a surface (colour, roughness, a pattern and its scale), scattering (what, how thick, over where), a path through space (and what follows it, how fast, how high), particles (rain, snow, smoke, sparks), light, and the traveller's own path. The ground is a surface with things scattered on it; a helicopter that follows us is a shape on a path that keeps pace; a hairpin is the traveller's path; snow is particles and a white surface. Nothing in the builder knows what concrete, a helicopter or a hairpin is. The model reads the whole narration at once, as language models do, and writes what it makes happen: the traveller's movement, what's there and where ("on the hill"), all in the language. Whatever is narrated happens.
+
+   Try it first on paper and headless, with `qwen3.5:9b`: narrations the engine can't do today, written fresh (concrete ground, a helicopter that follows us, a hairpin bend, snow, a walled city). What it writes for each, beside what the blind Claude reader writes, and could one builder build all of it? With and without its own-words reading first, weighing the time.
 2. **The audit: what goes.** Every menu, word list and rule (about 80 lists and a dozen enums), against the language: which are primitives it needs, and which are content the model now writes. The content ones are what the move to the language takes out.
 3. **Your playtest** (the list below), once the engine is open enough to be worth looking at.
 
 After that, the bigger steps towards the game improving itself (each measured by the bench, all in data you can read and undo):
-- **An eye that looks.** A small vision model (about 5 GB, taking turns with the storyteller within the 10 GB) looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason, as the code checks' problems do. Needs pictures, so a window, and the VRAM turn-taking.
 - **Families as data the AI writes:** a kind that keeps failing gets a recipe (parts with numbers) the AI writes and the world keeps, instead of shape code.
 - **A lesson told with its fault:** lessons are kept but not shown since the third night (they didn't help). Shown again only told with what the first try got wrong ("last time this was read as arriving, but it was only a stop"), and only if the bench (`--lessons`) says that helps.
 
 The aim: autoplay overnight is the teacher. It plays, the game learns, and the morning report says what it learned and what it couldn't, which is all that's left for us. No more nights until the engine is open: four nights' fixes were mostly new words in lists, which is the problem, not the cure. Guards: only keep what passed every check (or two askings agree), and the bench before and after.
+
+## Specialised AIs to try
+
+Each measured against what we have, as `tools/understanding_try.py` measured the storyteller.
+- **Our own storyteller, trained:** the blind Claude reader labels thousands of narrations (the nights' 5,000 and fresh ones: what each makes happen, what's here, what's only mentioned), and `qwen3.5:9b` is fine-tuned on them (LoRA, on this PC). The gap to close: 89% against 96% on where the traveller ends up. Same size and speed, nothing in code. Not yet. Later, retrained overnight: a bigger local model, given the whole card (or the RAM, slowly), labels the day's narrations, `qwen3.5:9b` is retrained on them, and kept only if it does better on a fixed exam labelled by Claude and never trained on.
+- **The storyteller as the eye:** `qwen3.5:9b` reads images, so the eye needs no second model. It looks at what was built and says whether it shows what was said; a "no" goes back to the designer with its reason. Needs pictures, so a window (or one off screen, with your OK).
+- **Shapes from pictures:** image-to-3D is far ahead of text-to-3D (LLaMA-Mesh: about 2 good in 17). TripoSR (small, fast, rough, which suits the look) and TRELLIS.2 (better; whether it fits in the 10 GB needs checking); Hunyuan3D's licence excludes the UK. Five steps:
+  1. The storyteller writes the picture's prompt from the narration and the scene ("a weathered stone windmill with four canvas sails, side view, plain background, painterly").
+  2. A local image model paints it (through ComfyUI, as KTBT's faces are made).
+  3. The storyteller looks at the picture: does it show what was said, whole, from a usable angle? If not, it says why and it's painted again. Cheap here; the 3D step is the costly one.
+  4. Image-to-3D makes the mesh.
+  5. The storyteller looks at it built, in the scene, as the eye: does it read as what was said, its size and place right? A "no" goes back with its reason.
+
+  The image and 3D models take turns with the storyteller in quiet moments, as the shape-maker does now. Nobody waits: the stand-in or the designer's shape appears at once, and the made shape takes its place when it's ready.
+- **The world built in front of you:** when a made shape takes a stand-in's place, the change is shown, not hidden: the rough version becomes the real one as you watch, so the world the player describes is visibly being made. How it looks (rising, filling in like paint, drawn in strokes) to be tried in pictures.
+- **Surfaces from an image model:** a surface in the language can be a tile painted once ("concrete slabs, cracked") by a local image model, as KTBT's faces are made, and repeated.
 
 ## Opening the engine: the model decides, code only builds
 
@@ -28,14 +45,14 @@ The golden rules say the player can narrate anything. The engine mostly doesn't 
 
 **The rule from now on:** code owns primitives, the model owns content. Primitives are what any world needs and no narration names: shapes and parts, a surface (colour, roughness, a pattern and its scale), scattering (what, how thick, where), a path through space (still, circling, along a line, keeping pace, spinning; height and speed), how sharply the road turns and climbs, light and sky. Content is everything else, and the model gives it as numbers and words for those primitives: what concrete looks like, how tall a wall is, which things fly, whether "we stop at the lighthouse" arrives. Code keeps only safety limits (it fits, it can be built, it doesn't loop the road onto itself), never taste. A menu stays only as examples in the prompt.
 
-**Moving onto the language** (each step benched before and after, nothing worse): the journey and the places are rewritten as things written in it, so today's road pieces, sceneries, place types, weathers and families become examples the prompt shows, not code. Readers go the same way: whether a narration stops, leaves or arrives is the model's answer about the sentence (small focused questions, two askings agreeing where it matters), and the word lists become bench expectations, not game code. A larger or newer model that fits the 10 GB is benched before the readers go, since all of this leans harder on the model's judgement.
+**Moving onto the language** (each step benched before and after, nothing worse): the journey and the places are rewritten as things written in it, so today's road pieces, sceneries, place types, weathers and families become examples the prompt shows, not code. Readers go the same way: whether a narration stops, leaves or arrives is the model's answer about the sentence (small focused questions, two askings agreeing where it matters), and the word lists become bench expectations, not game code.
 
 *Costs, accepted under the golden rules:* more asks a narration (hidden by the journey, as now), and a while where the bench may dip before the questions are tuned. Tests stay repeatable: the fake AI answers the new questions as it answers the old.
 
 ## Your playtest: what to look at in the window
 
 Everything below has only been checked headless. It needs you (or a window, with your OK), with the live model. Anything that looks wrong becomes a step above.
-- **Things the kit lacks, designed and built,** at places and on journeys; and the wait for each new design (about 4 to 15 s on the 8B model).
+- **Things the kit lacks, designed and built,** at places and on journeys; and the wait for each new design (4 to 15 s on llama3.1:8b; again on qwen3.5:9b).
 - **Things passed on the way:** a graveyard, a flock and deer. Do they go in the right part of the journey (crows were over the bridge, not the woods)? Do the graveyard's headstones read as headstones (they came out as stone crags, and the dead yew green)? Their live run waits for a quiet card (KTBT's autoplay had it).
 - **New kinds of place:** the castle, the harbour town, the monastery, the city square and the stilt village (`tools/play_try.gd` has all five).
 - **Many things named at once:** up to 5 stand-ins a narration are designed now. If the wait drags, design the first few before the place is laid out and the rest while you ride in.
@@ -115,7 +132,7 @@ The storyteller designs whatever the kit hasn't got, and code builds it (the gol
 | Risk | Mitigation |
 |---|---|
 | LLM too slow to hide behind a corner | The journey goes on until the place is built; keyword fallback. |
-| 8B model misreads or makes weak twists | Small focused questions, two askings agreeing where it matters, one retry, a bigger model if the bench says so; the bench measures every change. |
+| The model misreads or makes weak twists | Small focused questions, two askings agreeing where it matters, one retry, a bigger model if the bench says so; the bench measures every change. |
 | Kit looks cheap or mismatched | One kit family, one shader pass. |
 | What's narrated comes out wrong | The storyteller designs it from primitives; code checks only that it can be built; the eye looks at the result. |
 | Layout looks random or cramped | Constraint scoring; places kept small. |

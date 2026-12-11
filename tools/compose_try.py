@@ -11,7 +11,7 @@ shot.py takes a picture of each (a window opens off the screen).
     python tools/compose_try.py --no-shots               # designs only
 
 Everything goes to reports/compose_try/: <id>.json (the scene, each thing's design, timings) and
-<id>.png. Ollama must be running with llama3.1:8b.
+<id>.png. Ollama must be running with qwen3.5:9b.
 """
 import argparse
 import json
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = "http://127.0.0.1:11434"
-MODEL = "llama3.1:8b"
+MODEL = "qwen3.5:9b"
 OUT = ROOT / "reports" / "compose_try"  # a folder in it for each round (--round)
 
 TESTS = json.loads((ROOT / "data" / "make_tests.json").read_text(encoding="utf-8"))["tests"]
@@ -114,7 +114,7 @@ THING_RULES = """You design one thing for a game world out of simple shapes: box
 
 
 def ask(system, user, schema, seed=1):
-    body = {"model": MODEL, "stream": False, "format": schema, "options": {"temperature": 0.4, "seed": seed, "num_ctx": 4096},
+    body = {"model": MODEL, "stream": False, "think": False, "format": schema, "options": {"temperature": 0.4, "seed": seed, "num_ctx": 4096},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "keep_alive": "30m"}
     start = time.time()
     request = urllib.request.Request(SERVER + "/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})

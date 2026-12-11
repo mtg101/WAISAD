@@ -57,7 +57,7 @@ var models: Models
 var warms := 0
 var said := []
 ## What warming loads: {"name", "mb", "card_mb"} ({} for nothing).
-var loads := {"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}
+var loads := {"name": "qwen3.5:9b", "mb": 5035, "card_mb": 5035}
 
 
 func before_test() -> void:
@@ -70,7 +70,7 @@ func before_test() -> void:
 	models.waiting.connect(func(text): said.append(text))
 	warms = 0
 	said = []
-	loads = {"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}
+	loads = {"name": "qwen3.5:9b", "mb": 5035, "card_mb": 5035}
 
 
 func _warm() -> Dictionary:
@@ -86,7 +86,7 @@ func test_a_model_that_fits_is_loaded_and_counted_as_ours() -> void:
 	var result: Dictionary = await models.ready_for("storyteller", _warm)
 	assert_bool(result["ok"]).is_true()
 	assert_int(warms).is_equal(1)
-	assert_bool(models.ours.has("llama3.1:8b")).is_true()
+	assert_bool(models.ours.has("qwen3.5:9b")).is_true()
 	assert_int(models.size_of("storyteller")).is_equal(5035)
 
 
@@ -99,7 +99,7 @@ func test_one_that_doesnt_fit_waits_and_says_so_then_loads_when_theres_room() ->
 	var result: Dictionary = await models.ready_for("storyteller", _warm)
 	assert_bool(result["ok"]).is_true()
 	assert_int(warms).is_equal(1)
-	assert_str(said[0]).contains("Waiting for the graphics card").contains("the storyteller needs 5.7 GB")
+	assert_str(said[0]).contains("Waiting for the graphics card").contains("the storyteller needs 6.0 GB")
 	assert_str(said[-1]).is_equal("")
 	assert_int(result["waited_ms"]).is_greater_equal(150)
 
@@ -115,28 +115,28 @@ func test_work_in_the_background_doesnt_wait_or_say_so() -> void:
 
 func test_one_already_loaded_by_anyone_isnt_loaded_again() -> void:
 	card.used_mb = 11000  # full, but it's already there
-	card.models = [{"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}]
+	card.models = [{"name": "qwen3.5:9b", "mb": 5035, "card_mb": 5035}]
 	var result: Dictionary = await models.ready_for("storyteller", _warm)
 	assert_bool(result["ok"]).is_true()
 	assert_int(warms).is_equal(0)
-	assert_bool(models.ours.has("llama3.1:8b")).is_false()
+	assert_bool(models.ours.has("qwen3.5:9b")).is_false()
 
 
 func test_one_that_spills_is_let_go_and_waited_for() -> void:
-	loads = {"name": "llama3.1:8b", "mb": 5035, "card_mb": 4000}  # a gigabyte in ordinary memory
+	loads = {"name": "qwen3.5:9b", "mb": 5035, "card_mb": 4000}  # a gigabyte in ordinary memory
 	var fix := func() -> void:
 		await get_tree().create_timer(0.1).timeout
-		loads = {"name": "llama3.1:8b", "mb": 5035, "card_mb": 5035}
+		loads = {"name": "qwen3.5:9b", "mb": 5035, "card_mb": 5035}
 	fix.call()
 	var result: Dictionary = await models.ready_for("storyteller", _warm)
 	assert_bool(result["ok"]).is_true()
-	assert_array(card.unloaded).contains(["llama3.1:8b"])
+	assert_array(card.unloaded).contains(["qwen3.5:9b"])
 	assert_int(warms).is_greater_equal(2)
 	assert_bool(said.any(func(t): return str(t).contains("didn't fit"))).is_true()
 
 
 func test_another_programs_model_is_never_let_go() -> void:
-	card.models = [{"name": "llama3.1:8b", "mb": 5035, "card_mb": 4000}]  # KTBT's, already spilled
+	card.models = [{"name": "qwen3.5:9b", "mb": 5035, "card_mb": 4000}]  # KTBT's, already spilled
 	loads = {}
 	var result: Dictionary = await models.ready_for("storyteller", _warm)
 	assert_bool(result["ok"]).is_true()
@@ -148,13 +148,13 @@ func test_another_programs_model_is_never_let_go() -> void:
 func test_release_lets_go_of_ours() -> void:
 	await models.ready_for("storyteller", _warm)
 	await models.release("storyteller")
-	assert_array(card.unloaded).is_equal(["llama3.1:8b"])
-	assert_bool(models.ours.has("llama3.1:8b")).is_false()
+	assert_array(card.unloaded).is_equal(["qwen3.5:9b"])
+	assert_bool(models.ours.has("qwen3.5:9b")).is_false()
 	# On quitting, every one of ours goes, there and then; not another program's.
 	card.models.append({"name": "qwen3:8b", "mb": 5000, "card_mb": 5000})
 	await models.ready_for("storyteller", _warm)
 	models.let_go_all()
-	assert_array(card.unloaded).is_equal(["llama3.1:8b", "llama3.1:8b"])
+	assert_array(card.unloaded).is_equal(["qwen3.5:9b", "qwen3.5:9b"])
 	assert_dict(models.ours).is_empty()
 
 
@@ -179,7 +179,7 @@ func test_one_that_wont_go_stays_ours_to_try_again() -> void:
 	card.slow_to_go = -1
 	await models.ready_for("storyteller", _warm)
 	await models.release("storyteller")
-	assert_bool(models.ours.has("llama3.1:8b")).is_true()
+	assert_bool(models.ours.has("qwen3.5:9b")).is_true()
 	card.slow_to_go = 0
 	card._going.clear()
 	await models.release("storyteller")

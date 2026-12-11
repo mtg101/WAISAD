@@ -91,7 +91,7 @@ The kit sets the limit. If the player asks for a hovercraft or a tent:
 ## Technology
 
 - **Engine:** Godot 4.7, GDScript.
-- **LLM:** local, through Ollama (llama3.1:8b to start). Later option: embed it with NobodyWho (llama.cpp inside Godot) as a second backend.
+- **LLM:** local, through Ollama (qwen3.5:9b; llama3.1:8b to start). Later option: embed it with NobodyWho (llama.cpp inside Godot) as a second backend.
 - **Assets:** CC0 / free kit packs first; Blender for fixes and scripted generation.
 - **Voice (later):** Whisper (whisper.cpp) for speech to text, Piper for NPC voices, all running locally.
 - **Habits carried over from KTBT:** tests with a fake AI and seeded randomness, an offline canned mode, logging everything so the logs can confirm what was built where, docs kept up to date.

@@ -24,7 +24,7 @@ from run_tests import ROOT, godot_binary  # noqa: E402
 import card  # noqa: E402
 
 # The game's own models: the only ones that may be loaded while the bench runs.
-OWN = ["llama3.1:8b", "embeddinggemma"]
+OWN = ["qwen3.5:9b", "embeddinggemma"]
 
 
 def main():

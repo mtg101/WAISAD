@@ -30,7 +30,7 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 |---|---|
 | Setting | Rustic pastoral with a light early-railway edge: villages, inns, rivers, carriages, the odd steam train |
 | Engine | Godot 4.7, GDScript |
-| LLM | Local via [Ollama](https://ollama.com) (`llama3.1:8b` to start); NobodyWho (llama.cpp in Godot) later |
+| LLM | Local via [Ollama](https://ollama.com) (`qwen3.5:9b`); NobodyWho (llama.cpp in Godot) later |
 | Embeddings | `embeddinggemma` via Ollama, for matching places you've already made (M6) and NPC memory later |
 | Assets | [Quaternius](https://quaternius.com) (CC0): the free Medieval Village, Fantasy Props and Stylized Nature MegaKits, plus recipes that build houses and other things from their parts |
 | Look | Painterly: three shared shaders (buildings and props, plants, glass) with soft banded light, plus Godot's fog, colour grade and bloom |
@@ -43,7 +43,7 @@ Everything runs locally. A **fake AI mode** with canned specs and seeded randomn
 1. Install [Godot 4.7](https://godotengine.org) (standard build, not .NET) and put the full path of its `.exe` in `tools/godot_path.txt` (one line; not in git).
 2. Install [Ollama](https://ollama.com) and pull the models:
    ```sh
-   ollama pull llama3.1:8b
+   ollama pull qwen3.5:9b
    ollama pull embeddinggemma
    ```
 3. For narrating out loud: install whisper.cpp and its `large-v3-turbo` model (see [toolchain.md](toolchain.md#setting-up)); the game starts it when it needs it. Without it, you type.
