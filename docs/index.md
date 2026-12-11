@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-11: The dead lists gone
+
+The audit ([audit.md](../audit.md)) went through every `.gd` file for code that does the model's thinking for it: reading the narration's words, correcting its answers, giving it menus. About 4,400 lines, a quarter of `scripts/`. Most of it goes as the language replaces it, but some was dead already, and that's gone now. The lessons from retries had been kept but not shown since the third night, when they turned out to make first tries worse. The word book asked the model what words were, to fill the checks' lists. The word-book bench went too, with the night report's and the overnight runner's word and lesson parts and the hand-built inn from the third milestone. The console now opens on an empty sky until a narration builds a place, and `tools/shot.py` defaults to the place sketch. One list moved rather than went: the word book's little words ("the", "away") now live in `coverage.gd`, on the audit's last row with the rest of coverage.
+
+Then a check that keeps it so: `tools/list_check.py` finds every word list in `scripts/`: constants of words, regular expressions made of words, and words written in place. It holds them to a register, `tools/list_register.json`, which may only shrink. Today that's 209 lists and 2,937 words, the biggest being `coverage.gd`'s `NOT_THINGS` (185) and the families' `PARAMS` (126). A new list fails, an old one grown by a word fails, and one deleted fails until it's taken off the register. It runs with the lint, here and on GitHub. Tried both ways: a new list of shrubs and an extra settlement word each failed.
+
 ## 2026-12-11: A new storyteller: qwen3.5:9b
 
 If code stops reading the narration for the model, the model has to understand it. So, before anything else: can it? `tools/understanding_try.py` asks a model plainly what each of the bench's 47 narrations makes happen (arriving, leaving, staying or travelling on; what's here; what's only mentioned), with no examples and no rules. A fresh Claude subagent, shown only the narrations, set the ceiling: 96%, and its two misses were labels from our own categories ("at last we reached a windswept pass" is arriving, in plain English). llama3.1:8b got 35%: it said "leaving" to almost anything, and the reading it was asked for first only copied the narration out. The bench's 98% was the rules and lists, not understanding.

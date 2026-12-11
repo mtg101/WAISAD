@@ -10,7 +10,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 
 ## On the PC
 
-- **Tests:** `python tools/run_tests.py` (lint, asset import, then every gdUnit4 test headless with the fake AI). `--llm` adds the live tests against local Ollama; test file names run just those. Run the full tests before saying anything's done. Results in `reports/`, the run log in `logs/`.
+- **Tests:** `python tools/run_tests.py` (lint and the list check, asset import, then every gdUnit4 test headless with the fake AI). `--llm` adds the live tests against local Ollama; test file names run just those. Run the full tests before saying anything's done. Results in `reports/`, the run log in `logs/`.
 - **Prompt changes:** run `python tools/bench.py --label <name>` (live model, a few minutes: in the background) and compare its `reports/bench/` summary with the last one; record results in `llm-tuning.md`. Prompt examples must never paraphrase a test narration in `data/test_narrations.json`.
 - **Assets are imported automatically** before tests and play (`run_tests.py`, `tools/import.bat`, the VS Code tasks and F5). Never ask the user to open Godot to import.
 - **Godot** is at the path in `tools/godot_path.txt` (this PC's own, not in git). Nothing with a window unless the user asks.
@@ -33,5 +33,6 @@ Claude Code loads this file at the start of every session. What the game is: [co
 - The fake AI and seeded randomness keep every test repeatable; the live LLM is tested separately, opt-in.
 - Log everything (`scripts/util/run_log.gd`): a log alone should show what the AI said and what was built.
 - Planning lives in Markdown in this repo, not GitHub Issues.
+- **The whole plan keeps up, not just its top.** Whenever the plan changes (a step done, a decision, a new direction), re-read every section, down to the three stages and the open questions, and change or remove anything the change makes stale.
 - **plan.md holds only what's left.** When something's built: what happened and what was learned go in the devlog (`docs/index.md`), how it works in `architecture.md`, the model's quirks in `llm-tuning.md`, testing in `tests.md`, setup in `toolchain.md`; a part-built item keeps only what's still to do.
 - When a job stops for the user's choices: write each question into the plan with a recommendation and a one-line reason, and say the same in the message.

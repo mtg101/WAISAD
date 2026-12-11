@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Autoplay overnight: 30-turn runs for hours, headless, so the game teaches itself (the word book
-and lessons from retries fill up), then the morning report (tools/night_report.py).
+"""Autoplay overnight: 30-turn runs for hours, headless, then the morning report
+(tools/night_report.py).
 
     python tools/overnight.py              # 8 hours
     python tools/overnight.py --hours 2
 
 Runs alternate a quest autoplay makes up with five set ones. One line a run goes to
-reports/autoplay/overnight_<date>.log (its retries, stuck, fallbacks, how many narrations had
-lessons, and the lessons and words kept so far); the report goes to reports/night/<date>.md.
-A run that fails waits 5 minutes and goes on. Uses the game's own word book and lessons
-(user://), as playing does.
+reports/autoplay/overnight_<date>.log (its retries, stuck and fallbacks); the report goes to
+reports/night/<date>.md. A run that fails waits 5 minutes and goes on.
 """
 import argparse
-import json
-import os
 import re
 import subprocess
 import sys
@@ -22,7 +18,6 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-USER = Path(os.path.expandvars("%APPDATA%")) / "Godot" / "app_userdata" / "WAISAD"
 QUESTS = [
     "",
     "Carry a sealed letter from the harbour town of Saltmere to the Duke's castle, by way of the market city of Wenford.",
@@ -35,19 +30,6 @@ QUESTS = [
     "",
     "Ride to the ruined fortress on the moor where a lost knight is said to be waiting.",
 ]
-
-
-def counts() -> tuple:
-    lessons = words = 0
-    try:
-        lessons = len(json.loads((USER / "lessons.json").read_text(encoding="utf-8"))["lessons"])
-    except (OSError, ValueError, KeyError):
-        pass
-    try:
-        words = len(json.loads((USER / "word_book.json").read_text(encoding="utf-8"))["words"])
-    except (OSError, ValueError, KeyError):
-        pass
-    return lessons, words
 
 
 def main() -> None:
@@ -63,7 +45,7 @@ def main() -> None:
             f.write(line + "\n")
 
     end = time.time() + args.hours * 3600
-    write(f"Overnight autoplay from {datetime.now():%H:%M}, {args.hours} hours; lessons, words at the start: {counts()}")
+    write(f"Overnight autoplay from {datetime.now():%H:%M}, {args.hours} hours")
     run = 0
     while time.time() < end:
         quest = QUESTS[run % len(QUESTS)]
@@ -81,12 +63,8 @@ def main() -> None:
         text = (ROOT / report.group(1)).read_text(encoding="utf-8")
         figures = [re.search(p, text) for p in (r"\*\*retried:\*\* (\d+)", r"\*\*Stuck:\*\* (\d+)", r"\*\*fell back to keywords:\*\* (\d+)")]
         retried, stuck, fell = [f.group(1) if f else "?" for f in figures]
-        run_log = re.search(r"log (logs\S+\.jsonl)", out)
-        used = (ROOT / run_log.group(1)).read_text(encoding="utf-8").count('"event":"lessons_used"') if run_log else 0
-        lessons, words = counts()
-        write(f"{datetime.now():%H:%M} run {run}: retried {retried}, stuck {stuck}, fell back {fell}, lessons used {used}; "
-              f"lessons kept {lessons}, words {words}; {report.group(1)}; quest: {quest or '(its own)'}")
-    write(f"Done at {datetime.now():%H:%M}: {run} runs; lessons, words: {counts()}")
+        write(f"{datetime.now():%H:%M} run {run}: retried {retried}, stuck {stuck}, fell back {fell}; {report.group(1)}; quest: {quest or '(its own)'}")
+    write(f"Done at {datetime.now():%H:%M}: {run} runs")
     subprocess.run([sys.executable, "tools/night_report.py", "--night", str(log)], cwd=ROOT)
 
 

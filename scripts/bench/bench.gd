@@ -14,7 +14,6 @@ const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
-const Lessons = preload("res://scripts/narration/lessons.gd")
 
 const NARRATIONS := "res://data/test_narrations.json"
 
@@ -44,12 +43,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var service := NarrationService.new(backend)
-	# Lessons from retries to show, not add to (--lessons=<file>; the game keeps them without showing them): never one made from the bench's narrations.
-	if args.has("lessons"):
-		Lessons.open(str(args["lessons"]), false, true)
 	print("Bench '%s': %d narrations x %d seeds with %s (model loaded in %d ms)" % [label, cases.size(), seeds.size(), backend.describe(), warm["ms"]])
-	if args.has("lessons"):
-		print("Using %d lessons from %s" % [Lessons.kept.size(), args["lessons"]])
 
 	var runs := []
 	for case in cases:

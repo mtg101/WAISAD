@@ -21,8 +21,6 @@ const SpecRules = preload("res://scripts/spec/spec_rules.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const Mends = preload("res://scripts/narration/mends.gd")
 const KitMeaning = preload("res://scripts/spec/kit_meaning.gd")
-const WordBook = preload("res://scripts/spec/word_book.gd")
-const Lessons = preload("res://scripts/narration/lessons.gd")
 const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const SubstitutionLog = preload("res://scripts/spec/substitution_log.gd")
 const StandIns = preload("res://scripts/spec/stand_ins.gd")
@@ -97,11 +95,6 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		return result
 	var chat := Prompts.messages(narration, state, catalogue)
 	var at_place: Dictionary = state.get("place", {})
-	# Narrations like this one the storyteller got right on a retry before, as worked examples.
-	chat = Lessons.before(chat, await Lessons.examples(backend, narration, not at_place.is_empty(), still_right))
-	var told := str(chat[-1]["content"])
-	var first_problems := []
-	var first_raw := ""
 	_asked_with = schema_here if not at_place.is_empty() else schema
 	var where := already_there(state)
 	var best := {}
@@ -125,17 +118,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 			best = judged
 		var problems := problems_of(judged)
 		RunLog.write("reply", {"attempt": attempt + 1, "ms": int(reply.get("ms", 0)), "ok": true, "problems": problems, "repairs": judged["repairs"]})
-		if attempt == 0:
-			first_problems = problems
-			first_raw = str(reply.get("text", ""))
 		if problems.is_empty():
-			# Right on a retry: a lesson kept for narrations like it.
-			if attempt > 0 and not first_problems.is_empty():
-				# What code added with a visit isn't the storyteller's to copy (its schema has no "with").
-				var taught: Dictionary = judged["spec"].duplicate(true)
-				taught.erase("with")
-				await Lessons.learn(backend, narration, told, taught, not at_place.is_empty(), first_problems,
-					{"first": first_raw, "place": at_place, "where": where})
 			break
 		if attempt + 1 < ATTEMPTS:
 			chat = _with_feedback(chat, judged["raw"], problems)
@@ -284,12 +267,6 @@ static func mend_visit(spec: Dictionary, place: Dictionary, repairs: Array) -> v
 		repairs.append("visit: the %s is %s" % [str(to.get("id", "")), "already there" if there else "new"])
 
 
-## Keeps what the game learns in `folder` ("user://"): the word book and the lessons from retries.
-static func learn_in(folder: String) -> void:
-	WordBook.open(folder.path_join("word_book.json"))
-	Lessons.open(folder.path_join("lessons.json"))
-
-
 ## A reply checked as a narration's are: judge(), with words matched by meaning ("meanings") and,
 ## at a place, staying().
 func check(narration: String, raw: String, where: String, place: Dictionary) -> Dictionary:
@@ -331,24 +308,6 @@ static func problems_of(judged: Dictionary) -> Array:
 	return judged["schema_problems"] + judged["rule_problems"] + judged["coverage_problems"]
 
 
-## Whether a lesson is still right by the checks as they are now (Lessons.examples asks, when the
-## checks have changed since it was kept): the reply it keeps still passes, and its first reply
-## still doesn't. A first reply that passes now was caught by a check that's since changed its mind,
-## so the lesson teaches what that check used to say (the first night: 141 lessons from a wrong
-## staying check). Lessons kept before the first reply was (7 Dec) are judged on their reply alone.
-func still_right(lesson: Dictionary) -> bool:
-	var place: Dictionary = lesson.get("place", {})
-	var where := str(lesson.get("where", ""))
-	var narration := str(lesson.get("narration", ""))
-	var was := _asked_with
-	_asked_with = schema_here if bool(lesson.get("here", false)) else schema
-	var right := problems_of(await check(narration, str(lesson.get("reply", "")), where, place)).is_empty()
-	if right and str(lesson.get("first", "")) != "":
-		right = not problems_of(await check(narration, str(lesson["first"]), where, place)).is_empty()
-	_asked_with = was
-	return right
-
-
 ## A reply, checked: {"ok": fits the schema, "spec", "raw", "schema_problems", "rule_problems",
 ## "coverage_problems", "substitutions", "missing"}. `where`: where the traveller already is; a
 ## thing named there isn't missing ("after we crossed the bridge", told just over the bridge).
@@ -380,17 +339,12 @@ func judge(narration: String, raw: String, where := "", meanings: Dictionary = {
 
 
 ## The words in a reply and its narration that the word lists don't know, matched by meaning ({}
-## if there are none, or the reply isn't a spec). Those the word book doesn't know either are asked
-## about first (WordBook.learn), and those it says aren't things aren't matched.
+## if there are none, or the reply isn't a spec).
 func _meanings(narration: String, raw: String) -> Dictionary:
 	var parsed = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
 		return {}
-	var heard := meant(narration, parsed)
-	var unknown := Coverage.unknown(heard, parsed, catalogue)
-	if not WordBook.unknown_to(unknown).is_empty():
-		await WordBook.learn(backend, heard, unknown)
-		unknown = Coverage.unknown(heard, parsed, catalogue)
+	var unknown := Coverage.unknown(meant(narration, parsed), parsed, catalogue)
 	if unknown.is_empty():
 		return {}
 	return await meaning.meanings(unknown)

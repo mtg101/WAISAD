@@ -3,9 +3,9 @@
 moment, saves the picture(s) and quits. The sketch scenes read what follows  --  (see
 scripts/sketch/sketch.gd).
 
-    python tools/shot.py                                   # the inn, at dusk
-    python tools/shot.py --time=night --weather=rain       # the inn in that look
-    python tools/shot.py --looks                           # the inn in all 9 looks, and a sheet of them
+    python tools/shot.py                                   # a place from the first fixture, at dusk
+    python tools/shot.py --time=night --weather=rain       # it in that look
+    python tools/shot.py --looks                           # it in all 9 looks, and a sheet of them
     python tools/shot.py res://scenes/sketch/catalogue_grid.tscn --view=small --looks
     python tools/shot.py res://scenes/game.tscn --shots --every=2 --until=60 --fake "--say=..."
                                                            # the game: a picture every 2 s, in reports/shots/game/
@@ -35,7 +35,7 @@ def godot():
 
 def main():
     ap = argparse.ArgumentParser(description="Screenshot a sketch scene.")
-    ap.add_argument("scene", nargs="?", default="res://scenes/sketch/inn.tscn")
+    ap.add_argument("scene", nargs="?", default="res://scenes/sketch/place.tscn")
     ap.add_argument("--out", default=None, help="where to save the PNG (default reports/shots/<scene>.png)")
     ap.add_argument("--looks", action="store_true", help="all 9 looks (time x weather) and a sheet, in reports/shots/looks/")
     ap.add_argument("--shots", action="store_true", help="a picture every so often while the scene runs (it says when), in reports/shots/<scene>/")

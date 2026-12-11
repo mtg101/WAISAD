@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## does what it says (rain rains, fog thickens), changes are smooth, and lamps follow the time.
 
 const Atmosphere = preload("res://scripts/look/atmosphere.gd")
-const InnPlace = preload("res://scripts/sketch/inn_place.gd")
+const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 
 
 func test_every_look_has_every_setting() -> void:
@@ -89,10 +89,8 @@ func test_an_unknown_name_keeps_the_look() -> void:
 
 
 func test_lamps_follow_the_time_of_day() -> void:
-	var place: Node3D = auto_free(InnPlace.build())
-	add_child(place)
-	var lamps := place.find_children("*", "OmniLight3D", true, false).filter(func(l): return l.is_in_group("lamps"))
-	assert_int(lamps.size()).is_equal(4)
+	var lamps: Array[OmniLight3D] = [auto_free(PlaceBuilder.lamp(Vector3.ZERO, Color(1.0, 0.65, 0.35), 3.0, 7.0))]
+	add_child(lamps[0])
 	var atmosphere: Atmosphere = auto_free(Atmosphere.new())
 	atmosphere.time_of_day = "day"
 	add_child(atmosphere)

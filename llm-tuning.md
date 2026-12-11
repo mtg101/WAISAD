@@ -26,6 +26,19 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 - **Thinking isn't worth it:** Gemma's gained 3 points for six times the wait; Qwen's ran to 3,800 tokens without answering on one narration (it thinks by default, so the game turns it off).
 - **The old bench numbers below don't carry over:** the prompts, examples and checks were tuned to llama3.1:8b.
 
+**The language, on paper** (11 Dec, `tools/language_try.py`: 16 narrations the engine can't do today, written fresh in `data/language_narrations.json`, each with loose checks; the first draft of the language, no examples; 2 seeds; `reports/language_try/compare.md`):
+
+| Reader | Checks passed | Leaving the "ends" check aside | Median s |
+|---|---|---|---|
+| Blind Claude subagent | 16 of 16 | 16 of 16 | |
+| `qwen3.5:9b`, own-words reading first | 7 of 32 | 20 of 32 | 21.9 |
+| `qwen3.5:9b`, no reading | 6 of 32 | 16 of 32 | 19.5 |
+
+- **"Ends at a place" is the draft's fault:** the language never says what it means, and Qwen says "at a place" for nearly everything (a road through concrete, snowfall on the road). The next draft defines it.
+- **The reading helps:** four more answers right for 2.4 s more. Without it the hairpin lost its turn both times and the windmill its sails' turning.
+- **Too long:** about 3,000 characters an answer, 20 s, and 6 of 64 ran past the 4,096-token context without finishing. The next draft is shorter: surfaces by name, defaults left out.
+- **The real misses:** something that flies built on the ground (the floating island both times, the low helicopter once), a hoped-for village built though it's only mentioned, geese not flying in a line, a town wall as a line, not a ring.
+
 Bench `night4-relations` (11 Dec, 153 runs, 51 narrations with the two long stretches, after relations to what a place hasn't got were pointed at the road or the feature by code): **98%** (735 of 747), 15 retried, none fell back; nothing worse or better.
 
 Word book bench (11 Dec, 23 narrations: three new ones with the fourth night's wrong answers, written fresh: a quay where a skiff is being loaded and a boy is playing, a visit to a chapel with a central green and a commotion of hens, a school of minnows and reeds keeping a secret). The question as it is, `words-night4-cases`: **91%** (453 of 498), describing words called things 28 of 279. The night's wrong words were mostly right in fresh sentences: loaded, playing, emerges, nestled, central, commotion, school and secret every time; wrong once in three a visit (a person), a space (a place) and hens (people). Too little to change the question for, which would start the game's book again. (The book asks at most 8 words at a time: a case with more leaves the rest unasked.) A footbridge is a thing every time, fairly: bridges are the kit's.

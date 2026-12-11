@@ -16,7 +16,10 @@ extends RefCounted
 ## nearest entry.
 
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
-const WordBook = preload("res://scripts/spec/word_book.gd")
+## Little words that are never things (pronouns, "this", "with", "saw", "here"...).
+const LITTLE_WORDS := ["it", "its", "they", "them", "their", "he", "him", "his", "she", "her", "we", "us", "our", "you", "your", "i", "me", "my",
+	"this", "that", "these", "those", "which", "who", "whom", "what", "whoever", "whatever", "with", "without", "saw", "see", "seen", "here",
+	"there", "then", "than", "one", "ones", "some", "any", "all", "each", "both", "something", "someone", "anything", "anyone", "nothing"]
 
 ## Feature-id words that say where or which, not what.
 const GENERIC_WORDS := ["main", "front", "back", "rear", "side", "left", "right", "north", "south", "east",
@@ -246,13 +249,12 @@ static func not_a_thing(id: String) -> String:
 
 
 static func is_person(word: String) -> bool:
-	return PEOPLE_WORDS.has(word) or word.ends_with("keeper") or word.ends_with("man") or word.ends_with("woman") or WordBook.is_a(word, "person")
+	return PEOPLE_WORDS.has(word) or word.ends_with("keeper") or word.ends_with("man") or word.ends_with("woman")
 
 
-## A word that isn't a thing to build: the hand list's (NOT_THINGS), or the word book's (not a
-## thing, or part of the way).
+## A word that isn't a thing to build (NOT_THINGS).
 static func not_thing_word(word: String) -> bool:
-	return NOT_THINGS.has(word) or WordBook.is_a(word, "not_thing") or WordBook.is_a(word, "way")
+	return NOT_THINGS.has(word)
 
 
 ## Everything the checks find: {"missing": [words], "mismatched": [problem lines],
@@ -362,7 +364,7 @@ static func unknown(narration: String, spec: Dictionary, catalogue: Dictionary) 
 			place_words[w] = true
 	var out := []
 	for w in candidates:
-		if out.has(w) or index.has(w) or place_words.has(w) or not_thing_word(w) or PART_WORDS.has(w) or _landmark(w) or is_person(w) or WordBook.LITTLE_WORDS.has(w):
+		if out.has(w) or index.has(w) or place_words.has(w) or not_thing_word(w) or PART_WORDS.has(w) or _landmark(w) or is_person(w) or LITTLE_WORDS.has(w):
 			continue
 		out.append(w)
 	return out

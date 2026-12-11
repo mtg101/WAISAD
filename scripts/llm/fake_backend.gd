@@ -19,8 +19,6 @@ const STOP_WORDS := ["a", "an", "the", "and", "or", "of", "to", "in", "on", "at"
 static var think_seconds := 0.0
 ## Replies to give instead of the fixtures, first in first out (tests: bad JSON, retries).
 static var scripted: Array = []
-## What the fake word book says words are ({word: kind}); anything else is a thing.
-static var word_kinds: Dictionary = {}
 ## What's seen on a journey, when asked (sightings.gd): none unless a test says.
 static var sighted: Array = []
 
@@ -42,8 +40,6 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var title := str(schema.get("title", ""))
 	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
-	if title == "word_book":
-		text = JSON.stringify({"words": book_words(messages)})
 	if title == "traveller":
 		text = JSON.stringify({"quest": "Carry a letter to the sea.", "narration": suggestions()["journey"]})
 	if text == "" and not scripted.is_empty():
@@ -59,16 +55,6 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	if fixture.is_empty():
 		return {"ok": false, "text": "", "error": "The fake AI has no canned reply for that.", "ms": 0}
 	return {"ok": true, "text": JSON.stringify(fixture["spec"], "", false), "error": "", "ms": 0}
-
-
-## The word book's answer: each word asked ("Words: a, b" in the last message) as word_kinds says.
-static func book_words(messages: Array) -> Dictionary:
-	var said := str(messages[-1].get("content", "")) if not messages.is_empty() else ""
-	var asked := said.substr(said.rfind("Words: ") + 7).split(", ", false) if said.contains("Words: ") else PackedStringArray()
-	var out := {}
-	for word in asked:
-		out[word] = word_kinds.get(word, "thing")
-	return out
 
 
 ## A thing designed (Designer.design_thing): no family, then three parts, a post with a ball on

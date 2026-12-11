@@ -27,6 +27,7 @@ jobs:
           cache-dependency-path: tools/requirements.txt
       - run: pip install -r tools/requirements.txt
       - run: gdlint scripts tests
+      - run: python tools/list_check.py  # the lists only shrink (golden rule 3)
 
   tests:
     runs-on: ubuntu-latest

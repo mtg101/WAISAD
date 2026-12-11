@@ -2,7 +2,7 @@
 """Runs WAISAD's checks the way GitHub does: lint (gdlint), Godot's asset import, then the gdUnit4 tests headless with the
 fake AI. Prints one pass or fail with the failures, and adds a line to reports/test_runs.log.
 
-    python tools/run_tests.py                 # lint + every test (live LLM tests skipped)
+    python tools/run_tests.py                 # lint, the list check + every test (live LLM tests skipped)
     python tools/run_tests.py --llm           # also the live tests against local Ollama (not on a busy graphics card)
     python tools/run_tests.py --llm --anyway  # even on a busy one
     python tools/run_tests.py test_prompts    # just these test files (no lint)
@@ -48,7 +48,11 @@ def gdlint_binary():
 
 
 def lint():
-    """True if lint passed (or couldn't run: then it says so)."""
+    """True if lint and the list check passed (lint that couldn't run says so)."""
+    listed = subprocess.run([sys.executable, str(ROOT / "tools" / "list_check.py")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    print((listed.stdout + listed.stderr).strip())
+    if listed.returncode != 0:
+        return False
     gdlint = gdlint_binary()
     if not gdlint:
         print("LINT SKIPPED: no gdlint (python -m venv .venv, then .venv's pip install -r tools/requirements.txt)")

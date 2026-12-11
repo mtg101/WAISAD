@@ -62,17 +62,6 @@
             "preLaunchTask": "Import assets"
         },
         {
-            "name": "Look: the inn",
-            "type": "godot",
-            "request": "launch",
-            "project": "${workspaceFolder}",
-            "address": "127.0.0.1",
-            "port": 6010,
-            "scene": "res://scenes/sketch/inn.tscn",
-            "additional_options": "",
-            "preLaunchTask": "Import assets"
-        },
-        {
             "name": "Look: the catalogue (buildings)",
             "type": "godot",
             "request": "launch",

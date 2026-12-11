@@ -16,8 +16,6 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Atmosphere = preload("res://scripts/look/atmosphere.gd")
-const Painterly = preload("res://scripts/look/painterly.gd")
-const InnPlace = preload("res://scripts/sketch/inn_place.gd")
 const PlaceBuilder = preload("res://scripts/build/place_builder.gd")
 const CameraRig = preload("res://scripts/look/camera_rig.gd")
 
@@ -337,13 +335,13 @@ func _build_ui() -> void:
 	column.add_child(_output)
 
 
-## The 3D view: the inn in the painterly look, its time of day and weather following the world's.
+## The 3D view: the place told of, in the painterly look, its time of day and weather following the world's.
 func _build_view(split: HSplitContainer) -> void:
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(side)
 	_view_title = Label.new()
-	_view_title.text = "Narrate an arrival and the place is built here. For now: the inn, built by hand.  Tab hides the console."
+	_view_title.text = "Narrate an arrival and the place is built here.  Tab hides the console."
 	_view_title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	side.add_child(_view_title)
 	var holder := SubViewportContainer.new()
@@ -360,13 +358,10 @@ func _build_view(split: HSplitContainer) -> void:
 	atmosphere.time_of_day = state["time_of_day"]
 	atmosphere.weather = state["weather"]
 	_world.add_child(atmosphere)
-	_place = InnPlace.build()
-	_world.add_child(_place)
-	Painterly.paint(_place)
 	_rig = CameraRig.new()
 	_rig.fov = 60
 	_world.add_child(_rig)
-	_rig.aim(InnPlace.EYE, InnPlace.LOOK_AT, 0.0)
+	_rig.aim(Vector3(0, 1.7, 10), Vector3(0, 1.7, 0), 0.0)
 
 
 func _on_input_key(event: InputEvent) -> void:

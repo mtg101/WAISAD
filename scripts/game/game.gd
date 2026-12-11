@@ -285,7 +285,6 @@ func _start_workshop(fake: bool) -> void:
 	add_child(maker)
 	if not fake:
 		models.names["shape_maker"] = maker.model
-		NarrationService.learn_in("user://")
 	workshop = Workshop.new()
 	add_child(workshop)
 	workshop.maker = maker
