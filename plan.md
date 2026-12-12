@@ -14,14 +14,12 @@ What's left to build for [When All Is Said and Done](concept.md).
 Each step: one sitting, no window, ends with the tests and a measure of the model.
 
 1. **The game onto the language, a piece at a time**
-   - **Start from:** draft 11 (`tools/language_drafts/d11.py`), in the game now: 81% on Qwen, and 163 of its 184 answers leave a builder nothing to guess.
+   - **Start from:** draft 14 (`tools/language_drafts/d14.py`; the game has draft 11 until it's moved in).
    - **Order:** a stretch of journey first, then a place.
    - **First, the asking and stops** (the language decides stops, kept 12 Dec at 128 of 141 on the bench against the old readers' 140):
-     - **Draft 14**, from draft 13 (kept: weather and what's seen no longer stop the traveller, the ride is no longer a thing, Qwen 80%):
-       - A stop by the way asked as a yes or no, not as an empty place (both models always describe the spot): somewhere new to build, or a halt by the way?
-       - Descriptions that can't be mistaken for answers (Gemma copied one).
-       - Measured on paper (4 seeds, Qwen and Gemma), then put in the game (`language.gd`), with the ride carried from one narration to the next, and measured on the bench.
-     - **A stop on the road:** the language says stopped with no place, so the journey halts where it is and nothing new is built. The bench expects that for stops on the way, not travel.
+     - **Draft 14 into the game** (`language.gd`, with its test against the paper prompt): on Qwen, 81%, and `somewhere_new` right 45 of 48 times. The ride is carried from one narration to the next in the world's state.
+     - **Measured on the bench** before and after, as the language-first change was.
+     - **A stop on the road:** stopped, and not `somewhere_new`, so the journey halts where it is and nothing new is built. The bench expects that for stops on the way, not travel.
    - **The journey's pieces** (audit.md's J rows), each read from the language's answer, which is already asked first on the road:
      1. **The way:** route pieces from each stretch's length, turn, climb, width and hiding. The old kinds of piece, sides and bends go.
      2. **The ground:** its colour and what's scattered on it. The sceneries and carpet kinds go.

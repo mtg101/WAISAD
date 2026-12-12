@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller.",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there).",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -104,7 +104,8 @@
      "sea",
      "boat",
      "quay"
-    ]
+    ],
+    "new_place": true
    },
    "set": "dev"
   },
@@ -120,7 +121,8 @@
      "wall",
      "gate"
     ],
-    "ring": "wall"
+    "ring": "wall",
+    "new_place": true
    },
    "set": "dev"
   },
@@ -153,7 +155,8 @@
      "island",
      "tree"
     ],
-    "airborne": "island"
+    "airborne": "island",
+    "new_place": true
    },
    "set": "dev"
   },
@@ -199,7 +202,8 @@
      "inn",
      "lantern",
      "smoke"
-    ]
+    ],
+    "new_place": true
    },
    "set": "dev"
   },
@@ -376,7 +380,8 @@
     "ends": "at a place",
     "has": [
      "lake"
-    ]
+    ],
+    "new_place": true
    }
   },
   {
@@ -452,7 +457,8 @@
     "ends": "at a place",
     "has": [
      "fire"
-    ]
+    ],
+    "no_place": true
    }
   },
   {
@@ -479,7 +485,8 @@
     "has": [
      "flagstone",
      "fountain"
-    ]
+    ],
+    "new_place": true
    }
   },
   {
@@ -576,7 +583,8 @@
     "has": [
      "wall"
     ],
-    "ring": "wall"
+    "ring": "wall",
+    "new_place": true
    }
   },
   {
@@ -607,7 +615,8 @@
     "has": [
      "lighthouse"
     ],
-    "spins": "lighthouse"
+    "spins": "lighthouse",
+    "new_place": true
    }
   },
   {
@@ -699,7 +708,8 @@
     "has": [
      "stall",
      "cross"
-    ]
+    ],
+    "new_place": true
    }
   },
   {

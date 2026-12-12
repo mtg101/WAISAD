@@ -153,7 +153,12 @@ def check(item: dict, ans: dict) -> list:
     if exp.get("hazy") and float((ans.get("light") or {}).get("haze", 0) or 0) < 0.5 and not any(
             w in _words(ans, "things", "particles", "ground") for w in ["fog", "mist"]):
         problems.append("not hazy, no fog or mist")
-    if exp.get("no_place") and str(ans.get("place", "")).strip():
+    if "somewhere_new" in ans:
+        if exp.get("no_place") and ans["somewhere_new"]:
+            problems.append("somewhere new, for a halt by the way or where it already was")
+        if exp.get("new_place") and not ans["somewhere_new"]:
+            problems.append("not somewhere new, though it arrives")
+    elif exp.get("no_place") and str(ans.get("place", "")).strip():
         problems.append("a place (%s) for a stop by the way" % ans.get("place"))
     ride = re.findall(r"[a-z]+", str(ans.get("riding", "")).lower())
     twice = [t for t in ans.get("things", []) if ride and _moves(t.get("path", {})) == "follow" and ride[-1] in str(t.get("what", "")).lower()]
