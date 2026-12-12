@@ -7,17 +7,22 @@ whole), never about content: what a thing is stays the model's to say (golden ru
 It also counts what the builder must be able to do: the paths, arrangements, surfaces and
 particles it meets, and how many different things it would have to design.
 
-    python tools/builder_check.py                       # Qwen's d6 runs
-    python tools/builder_check.py LABEL_FILE.json ...   # any runs, by file name in reports/language_try/
+    python tools/builder_check.py                                  # Qwen's d6 runs
+    python tools/builder_check.py --draft d9 FILE.json ...         # any runs, by file name in reports/language_try/
+
+The draft says what its words mean: from d9, -1 is where the traveller is at the end, stopped
+or not (the draft's AT_END_WHILE_TRAVELLING), and surfaces say whether they're water and
+things which way they face, so those are checked when the draft has them.
 
 Writes reports/language_try/builder_check.md.
 """
 
+import argparse
 import collections
+import importlib.util
 import json
 import pathlib
 import re
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "language_try"
@@ -29,7 +34,7 @@ def num(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
-def check(ans: dict) -> list:
+def check(ans: dict, at_end: bool = False, newer: bool = False) -> list:
     """(primitive, problem) for everything a builder couldn't build without guessing."""
     out = []
     stretches = ans.get("stretches") or []
@@ -39,7 +44,7 @@ def check(ans: dict) -> list:
     def stretch_ref(prim, i):
         if not isinstance(i, int):
             out.append((prim, "stretch isn't a number"))
-        elif i == -1 and not staying:
+        elif i == -1 and not staying and not at_end:
             out.append((prim, "at the place (-1), but the traveller doesn't stop anywhere"))
         elif i < -1 or i >= max(n, 1) and not (i == 0 and n == 0):
             out.append((prim, "stretch %d, but there are %d stretches" % (i, n)))
@@ -57,6 +62,8 @@ def check(ans: dict) -> list:
             out.append(("stretches", "no width"))
         if not HEX.match(str((s.get("way") or {}).get("colour", ""))):
             out.append(("surface", "way colour not #rrggbb"))
+        if newer and not isinstance((s.get("way") or {}).get("water"), bool):
+            out.append(("surface", "way doesn't say whether it's water"))
 
     for g in ans.get("ground") or []:
         stretch_ref("ground", g.get("stretch"))
@@ -102,6 +109,8 @@ def check(ans: dict) -> list:
             out.append(("at", "below the ground"))
         if not HEX.match(str(t.get("colour", ""))):
             out.append(("things", "colour not #rrggbb"))
+        if newer and not num(t.get("facing_deg")):
+            out.append(("things", "no facing"))
         path = t.get("path") or {}
         kind = path.get("kind")
         if kind != "still" and not (num(path.get("speed_m_s")) and path["speed_m_s"] > 0) and kind != "spinning in place":
@@ -177,7 +186,17 @@ class Tally(collections.Counter):
 
 
 def main() -> None:
-    files = sys.argv[1:] or DEFAULT
+    p = argparse.ArgumentParser()
+    p.add_argument("--draft", default="d6")
+    p.add_argument("--out", default="builder_check.md")
+    p.add_argument("files", nargs="*")
+    args = p.parse_args()
+    spec = importlib.util.spec_from_file_location("draft", ROOT / "tools" / "language_drafts" / ("%s.py" % args.draft))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    at_end = getattr(module, "AT_END_WHILE_TRAVELLING", False)
+    newer = "facing_deg" in json.dumps(module.schema(True))
+    files = args.files or DEFAULT
     problems, by_narration, tally = collections.Counter(), collections.defaultdict(list), Tally()
     answers = 0
     for name in files:
@@ -188,12 +207,12 @@ def main() -> None:
                     continue
                 answers += 1
                 census(ans, tally)
-                for prim, what in check(ans):
+                for prim, what in check(ans, at_end, newer):
                     problems[(prim, re.sub(r"[-\d.]+", "N", what) if prim in ("stretches", "scatter", "at", "light", "size") else what)] += 1
                     by_narration[nid].append("%s: %s" % (prim, what))
     with_problems = sum(1 for name in files for nid, tries in json.loads((OUT / name).read_text(encoding="utf-8"))["answers"].items()
-                        for ans in tries if "error" not in ans and check(ans))
-    lines = ["# The builder check", "", "Runs: " + ", ".join(files), "",
+                        for ans in tries if "error" not in ans and check(ans, at_end, newer))
+    lines = ["# The builder check", "", "Draft %s. Runs: %s" % (args.draft, ", ".join(files)), "",
              "**%d answers; %d buildable without guessing, %d with something a builder would have to guess.**" % (
                  answers, answers - with_problems, with_problems), "",
              "## What a builder would have to guess", "", "| Primitive | Problem | Times |", "|---|---|---|"]
@@ -208,7 +227,7 @@ def main() -> None:
               "", "## By narration", ""]
     for nid, found in sorted(by_narration.items()):
         lines.append("- **%s:** %s" % (nid, "; ".join(sorted(set(found)))))
-    (OUT / "builder_check.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:40]))
 
 

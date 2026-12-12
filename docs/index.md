@@ -22,6 +22,7 @@ What changed, what was learned, what's next.
 - **The builder check:** a new tool reads every answer as a builder would. 72 of Qwen's 184 answers could be built without guessing.
 - **Nothing needs a new kind of builder:** a way, ground and scattering, a designer that makes anything from its words (278 different things in 184 answers), five layouts, five movements, parts, particles and light.
 - **The guesses are gaps in the asking:** where things are when the traveller goes on, how far a row or ring spreads, how long a stretch is, and four things the language can't say yet: water, facing, parts' positions, one way to spin.
+- **Draft 9 closed them, and the score went up too:** Qwen 82% (from 77%), with 127 of 184 answers buildable without guessing (from 72). Gemma 90%. What's left is mostly one unclear question: both models give "along" in metres, not 0 to 1.
 
 ## 2026-12-12: The language, eight drafts in a night
 

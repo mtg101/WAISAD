@@ -38,6 +38,7 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 | **d6** | **read literally; the journey goes on unless it says it stops; "following"** | **142 of 184 (77%), 4 seeds** | **163 of 184 (89%), 4 seeds** | 5.9 s, 1,181 |
 | d7 | short names for moving again (still, circling, crossing, following, spinning) | 66 of 92 | 79 of 92 | 5.7 s, 1,204 |
 | d8 | where the traveller ends asked after their way | 61 of 92 | 78 of 92 | 6.3 s, 1,290 |
+| **d9** | **d6 with the builder's gaps closed:** -1 is wherever the traveller ends; spreads and lengths always given; particles only what's in the air; water, facing, parts on wholes, one entry per kind | **150 of 184 (82%), 4 seeds** | **166 of 184 (90%), 4 seeds** | 5.9 s, 1,145 |
 
 The blind Claude reader: 46 of 46 on d2.
 
@@ -57,6 +58,7 @@ The blind Claude reader: 46 of 46 on d2.
   - A stretch with no length (25): the narration didn't say how far.
   - Particles with no source (23), and particles for what isn't in the air: 84 kinds, among them "air molecules", "sunlight", "wind", bats and crows.
   - Missing from the language altogether: whether a surface is water (a lake comes as ground one time and as a 100 by 500 m thing the next); which way a thing faces (a quay wall, a gate across the road); where a part is against its whole (the parts repeat the whole's position); one way to say a part spins (a waterwheel came as a circling part, not as spinning). A town came as one thing, "a cluster of houses and a square": one entry per kind, with a count, is what a designer can make.
+- **Draft 9 closed most of the builder's gaps without costing the score** (it went up: Qwen 77% to 82%, Gemma 89% to 90%). Buildable without guessing: Qwen 72 to 127 of 184. Gemma went from 105 to 88, but 140 of its problems are one thing: it gives "along" in metres (25, 50) rather than 0 to 1, and Qwen does too 21 times; the question makes metres the natural answer. Still left on Qwen: stretches with no length (24) and particles with no source (13).
 - **What one builder needs, from the same answers:** the way (length, turn, climb, width, hiding what follows); ground beside it with things scattered by density; a designer that makes any thing from its words (278 different things and 308 different surfaces in 184 answers: no kit could list them); five layouts (one, line, cluster, scattered, ring) and five movements (still 186, circling 30, passing 21, spinning 7, following 2); parts on wholes; particles from everywhere or from a thing; and the light.
 
 Bench `night4-relations` (11 Dec, 153 runs, 51 narrations with the two long stretches, after relations to what a place hasn't got were pointed at the road or the feature by code): **98%** (735 of 747), 15 retried, none fell back; nothing worse or better.

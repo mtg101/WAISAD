@@ -15,14 +15,11 @@ Each step: one sitting, no window, ends with the tests and a measure of the mode
 
 1. **The language, on paper** (nearly done)
    - **What it is:** one small language of primitives that the storyteller writes everything in, and one builder that builds anything written in it.
-   - **So far:** eight drafts. The best, d6, passes 77% on Qwen and 89% on Gemma. Blind Claude passes all.
-   - **Builder check done:** one builder could build it all, but 112 of 184 answers leave it guessing (llm-tuning.md).
-   - **Left: draft 9**, changing only the asking:
-     - Things by the traveller when they go on, not only at a place.
-     - How far a row, cluster or ring spreads, and how long a stretch is when the narration doesn't say.
-     - Particles only for what's in the air, from everywhere or a thing.
-     - New: whether a surface is water; which way a thing faces; a part's position on its whole; one way to say a part spins; one entry per kind of thing, with a count.
-   - **Done when:** d9 keeps d6's score (4 seeds, Qwen, Gemma as the yardstick) and the builder check's guesses fall well down.
+   - **So far:** the best, draft 9, passes 82% on Qwen and 90% on Gemma. One builder could build it all, and 127 of Qwen's 184 answers leave it nothing to guess (llm-tuning.md).
+   - **Left: draft 10**, a last small one:
+     - "along" asked in metres, as both models already answer.
+     - A stretch's length and a particle's source, which Qwen still leaves out (24 and 13 times).
+   - **Done when:** d10 keeps the score and the builder check's guesses fall again. Then step 1 is done.
 2. **The game onto the language, a piece at a time**
    - **Order:** a stretch of journey first, then a place.
    - **What changes:**
