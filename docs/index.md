@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: The language, settled
+
+- **Draft 11 is the language to build on.** Qwen 81%, Gemma 89%, and 163 of Qwen's 184 answers leave a builder nothing to guess.
+- **How it got there:** draft 9 closed the builder's gaps and lifted the score. Draft 10 asked for three more things at once and Qwen fell to 73%. Draft 11 kept only the one that mattered, "along" in metres.
+- **The lesson:** a model asked to fill in what the narration doesn't say gets worse at what it does say. A blank length or source is the builder's to fill, not the model's.
+- **Next:** the game onto the language, a stretch of journey first.
+
 ## 2026-12-12: Could one builder build it?
 
 - **Qwen stays the storyteller.** Gemma writes the language better, but leaves no room on the 12 GB card for the game, speech and the meaning-matcher. The card's mark is now 11 GB, near spilling, not a strict 10.

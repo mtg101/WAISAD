@@ -13,14 +13,10 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 Each step: one sitting, no window, ends with the tests and a measure of the model.
 
-1. **The language, on paper** (nearly done)
-   - **What it is:** one small language of primitives that the storyteller writes everything in, and one builder that builds anything written in it.
-   - **So far:** the best, draft 9, passes 82% on Qwen and 90% on Gemma. One builder could build it all, and 127 of Qwen's 184 answers leave it nothing to guess (llm-tuning.md).
-   - **Draft 10** (all three of d9's leftovers at once) made the answers more buildable, but Qwen's score fell to 73%.
-   - **Left: draft 11** = d9 plus only "along" in metres, the change that matters most to the builder (Gemma's 140 guesses). A blank length or source is left to the builder: as long as the journey needs, and everywhere.
-   - **Done when:** d11 keeps d9's 82% on Qwen and the builder's guesses fall. Then step 1 is done.
-2. **The game onto the language, a piece at a time**
+1. **The game onto the language, a piece at a time**
+   - **Start from:** draft 11 (`tools/language_drafts/d11.py`): 81% on Qwen, and 163 of its 184 answers leave a builder nothing to guess.
    - **Order:** a stretch of journey first, then a place.
+   - **The builder needs** (llm-tuning.md): the way; ground with things scattered on it; a designer for any thing from its words; five layouts and five movements; parts on wholes; particles; light. A blank stretch length goes as far as the journey needs; particles from nowhere fall everywhere.
    - **What changes:**
      - Today's road pieces, sceneries, places, weathers and families become examples in the prompt, not code.
      - Stopping, leaving and arriving become the model's answer.
@@ -31,7 +27,7 @@ Each step: one sitting, no window, ends with the tests and a measure of the mode
    - **Done when:** audit.md and the register are both empty.
    - **Accepted on the way:** more questions to the model per narration (the journey hides them), and scores that may dip for a while.
    - **Tests stay repeatable:** the fake AI answers the new questions too.
-3. **Your playtest** (the list below), once there's enough to look at.
+2. **Your playtest** (the list below), once there's enough to look at.
 
 ## Specialised AIs to try
 
@@ -51,7 +47,7 @@ Each measured against what we have, as `tools/understanding_try.py` measured the
 
 ## What the language must manage
 
-Narrations for the paper try and, later, the bench, each written fresh. Each one is something the engine can't do today, and none should need code of its own.
+Narrations for the language's try (`data/language_narrations.json`) and, later, the bench, each written fresh. Each one is something the engine can't do today, and none should need code of its own.
 - **Ground:** "the ground either side of the road is paved with concrete, not a sign of green in sight"; cobbled streets; a flagstone square; sand, mud, snow, ash.
 - **Movement:** "a helicopter follows us for a while"; "we pass under a low flying helicopter"; geese crossing the sky; a hawk circling high above.
 - **The road:** a hairpin bend up a hillside; a switchback; a long straight.
@@ -77,8 +73,8 @@ The aim: autoplay overnight is the teacher. It plays, and by morning the game is
 
 | Risk | Mitigation |
 |---|---|
-| The 9B model can't write the language well enough | It gets 77% on paper (Gemma 4 12B 89%, blind Claude all): better asking first, then our own trained storyteller, or a bigger model taking turns on the card. |
-| The model misreads | Its own-words reading first, if the paper try shows it's worth the time; measured before and after every change; better asking or training, never a rule in code. |
+| The 9B model can't write the language well enough | It gets 81% on paper (Gemma 4 12B 89%, blind Claude all): better asking first, then our own trained storyteller, or a bigger model taking turns on the card. |
+| The model misreads | Its own-words reading first (on paper it's worth it for Qwen: 68 against 59 of 92); measured before and after every change; better asking or training, never a rule in code. |
 | What's narrated comes out wrong | Rough first, then better: designed, then made from a picture; the eye looks at the result; code checks only that it can be built. |
 | Too slow to hide | The journey goes on until the place is built; things appear as stand-ins at once and are made better in view. |
 | Too long a reply for the context | The language kept short, and its guide in the prompt: about 1,200 characters an answer since, none running out. |

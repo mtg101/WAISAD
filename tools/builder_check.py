@@ -12,7 +12,8 @@ particles it meets, and how many different things it would have to design.
 
 The draft says what its words mean: from d9, -1 is where the traveller is at the end, stopped
 or not (the draft's AT_END_WHILE_TRAVELLING), and surfaces say whether they're water and
-things which way they face, so those are checked when the draft has them.
+things which way they face, so those are checked when the draft has them. From d11, a blank
+stretch length or particle source is the builder's to fill (BLANKS_ARE_THE_BUILDERS).
 
 Writes reports/language_try/builder_check.md.
 """
@@ -34,7 +35,7 @@ def num(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
-def check(ans: dict, at_end: bool = False, newer: bool = False) -> list:
+def check(ans: dict, at_end: bool = False, newer: bool = False, blanks_ok: bool = False) -> list:
     """(primitive, problem) for everything a builder couldn't build without guessing."""
     out = []
     stretches = ans.get("stretches") or []
@@ -55,7 +56,8 @@ def check(ans: dict, at_end: bool = False, newer: bool = False) -> list:
         out.append(("place", "stops after travelling, but no place named"))
     for s in stretches:
         if not num(s.get("length_m")) or s["length_m"] <= 0:
-            out.append(("stretches", "no length"))
+            if not blanks_ok:
+                out.append(("stretches", "no length"))
         elif num(s.get("climb_m")) and abs(s["climb_m"]) > s["length_m"]:
             out.append(("stretches", "climbs more than its length (%s in %s m)" % (s["climb_m"], s["length_m"])))
         if not num(s.get("way_width_m")) or s["way_width_m"] <= 0:
@@ -132,7 +134,7 @@ def check(ans: dict, at_end: bool = False, newer: bool = False) -> list:
 
     for p in ans.get("particles") or []:
         where = p.get("where") or ""
-        if where not in ("everywhere",) and where not in ids:
+        if where not in ("everywhere",) and where not in ids and not (blanks_ok and where == ""):
             out.append(("particles", "come from '%s', which isn't there" % where))
         if not num(p.get("per_m3")) or p["per_m3"] <= 0:
             out.append(("particles", "no density"))
@@ -202,6 +204,7 @@ def main() -> None:
     spec.loader.exec_module(module)
     at_end = getattr(module, "AT_END_WHILE_TRAVELLING", False)
     newer = "facing_deg" in json.dumps(module.schema(True))
+    blanks_ok = getattr(module, "BLANKS_ARE_THE_BUILDERS", False)
     files = args.files or DEFAULT
     problems, by_narration, tally = collections.Counter(), collections.defaultdict(list), Tally()
     answers = 0
@@ -213,11 +216,11 @@ def main() -> None:
                     continue
                 answers += 1
                 census(ans, tally)
-                for prim, what in check(ans, at_end, newer):
+                for prim, what in check(ans, at_end, newer, blanks_ok):
                     problems[(prim, re.sub(r"[-\d.]+", "N", what) if prim in ("stretches", "scatter", "at", "light", "size") else what)] += 1
                     by_narration[nid].append("%s: %s" % (prim, what))
     with_problems = sum(1 for name in files for nid, tries in json.loads((OUT / name).read_text(encoding="utf-8"))["answers"].items()
-                        for ans in tries if "error" not in ans and check(ans, at_end, newer))
+                        for ans in tries if "error" not in ans and check(ans, at_end, newer, blanks_ok))
     lines = ["# The builder check", "", "Draft %s. Runs: %s" % (args.draft, ", ".join(files)), "",
              "**%d answers; %d buildable without guessing, %d with something a builder would have to guess.**" % (
                  answers, answers - with_problems, with_problems), "",
