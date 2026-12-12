@@ -50,6 +50,8 @@ def check(ans: dict, at_end: bool = False, newer: bool = False, blanks_ok: bool 
         elif i < -1 or i >= max(n, 1) and not (i == 0 and n == 0):
             out.append((prim, "stretch %d, but there are %d stretches" % (i, n)))
 
+    if "riding" in ans and not str(ans.get("riding", "")).strip():
+        out.append(("riding", "nothing ridden"))
     if ans.get("ends") == "still travelling" and n == 0:
         out.append(("stretches", "still travelling, but no stretch to travel"))
     if staying and not ans.get("place") and n > 0:

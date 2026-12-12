@@ -7,6 +7,7 @@ extends "res://scripts/llm/llm_backend.gd"
 ## deterministic, and texts sharing words come out similar, which is enough to test with.
 
 const Prompts = preload("res://scripts/narration/prompts.gd")
+const Language = preload("res://scripts/narration/language.gd")
 const FakeVisit = preload("res://scripts/llm/fake_visit.gd")
 const Suggestions = preload("res://scripts/narration/suggestions.gd")
 
@@ -21,6 +22,10 @@ static var think_seconds := 0.0
 static var scripted: Array = []
 ## What's seen on a journey, when asked (sightings.gd): none unless a test says.
 static var sighted: Array = []
+## Where the language's answer leaves the traveller (Language.STILL_TRAVELLING or STOPPED), if a
+## test says; otherwise as the reply that follows it will: the next scripted one's kind, or the
+## matching fixture's.
+static var language_ends := ""
 
 var fixtures: Array = []
 ## How many sets of suggestions it's given (each set starts further along the fixtures).
@@ -40,6 +45,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var title := str(schema.get("title", ""))
 	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
+	if title == Language.TITLE:
+		text = JSON.stringify(language(messages), "", false)
 	if title == "traveller":
 		text = JSON.stringify({"quest": "Carry a letter to the sea.", "narration": suggestions()["journey"]})
 	if text == "" and not scripted.is_empty():
@@ -55,6 +62,23 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	if fixture.is_empty():
 		return {"ok": false, "text": "", "error": "The fake AI has no canned reply for that.", "ms": 0}
 	return {"ok": true, "text": JSON.stringify(fixture["spec"], "", false), "error": "", "ms": 0}
+
+
+## The language's answer to a narration: where the traveller ends, as the spec that follows says
+## (an arrival stops), and nothing built yet.
+func language(messages: Array) -> Dictionary:
+	var narration := Language.narration_in(messages)
+	var ends := language_ends
+	if ends == "":
+		var next: Dictionary = best_fixture(narration).get("spec", {})
+		for reply in scripted:
+			var parsed = JSON.parse_string(str(reply))
+			if parsed is Dictionary and parsed.has("kind"):
+				next = parsed
+				break
+		ends = Language.STOPPED if str(next.get("kind", "")) == "arrive" else Language.STILL_TRAVELLING
+	return {"reading": narration, "ends": ends, "place": "", "stretches": [], "ground": [], "things": [], "particles": [],
+		"light": {"sun_height_deg": 40, "sky_colour": "#87ceeb", "cloud": 0.2, "haze": 0.1}, "only_mentioned": []}
 
 
 ## A thing designed (Designer.design_thing): no family, then three parts, a post with a ball on

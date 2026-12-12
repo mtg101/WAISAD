@@ -1,6 +1,9 @@
 extends RefCounted
-## Narration in, spec out: builds the prompt, asks the backend, and checks the reply: the schema,
-## then the rules (SpecRules), then that the world matches the words (Coverage). A reply with
+## Narration in, spec out. On the road, the storyteller first writes the narration in the language
+## (Language): its answer says whether the traveller stops, so the spec is asked for as an arrival
+## or as a journey, not chosen by code reading the words (plan: the game onto the language). Then it
+## builds the prompt, asks the backend, and checks the reply: the schema, then the rules
+## (SpecRules), then that the world matches the words (Coverage). A reply with
 ## problems gets one retry with them listed, and the better of the two is kept. If neither
 ## attempt gives a spec that fits the schema, the spec is built from the narration's keywords
 ## (FallbackSpec), so the world never stalls. Words the catalogue's lists don't know are matched
@@ -26,6 +29,7 @@ const SubstitutionLog = preload("res://scripts/spec/substitution_log.gd")
 const StandIns = preload("res://scripts/spec/stand_ins.gd")
 const FallbackSpec = preload("res://scripts/narration/fallback_spec.gd")
 const Prompts = preload("res://scripts/narration/prompts.gd")
+const Language = preload("res://scripts/narration/language.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## Tries in all: the first, and one retry with the problems listed.
@@ -85,17 +89,25 @@ func _init(with_backend: Node, with_catalogue: Dictionary = {}) -> void:
 ##   "substitutions": [{"asked", "used", "how": "declared"|"detected"}],
 ##   "missing": [words the player named that aren't built],
 ##   "repairs": [what SpecRepair mended in the kept spec],
-##   "attempts", "ms" (all attempts), "backend" }.
+##   "attempts", "ms" (all attempts), "backend",
+##   "language": the language's answer ({} at a place, or if it failed), "language_ms" }.
 func narrate(narration: String, state: Dictionary) -> Dictionary:
 	var result := {"ok": false, "source": "llm", "spec": {}, "raw": "", "error": "", "schema_problems": [],
 		"rule_problems": [], "coverage_problems": [], "substitutions": [], "missing": [],
-		"repairs": [], "attempts": 0, "ms": 0, "backend": backend.describe()}
+		"repairs": [], "attempts": 0, "ms": 0, "backend": backend.describe(), "language": {}, "language_ms": 0}
 	if narration.strip_edges() == "":
 		result["error"] = "Nothing was narrated."
 		return result
 	var chat := Prompts.messages(narration, state, catalogue)
 	var at_place: Dictionary = state.get("place", {})
 	_asked_with = schema_here if not at_place.is_empty() else schema
+	if at_place.is_empty():
+		var read := await read_language(narration, state)
+		result["language"] = read["answer"]
+		result["language_ms"] = read["ms"]
+		if not read["answer"].is_empty():
+			# Whether the traveller stops is the language's answer: the spec is asked for as that.
+			_asked_with = SpecSchema.branch(schema, "arrive" if Language.stops(read["answer"]) else "travel")
 	var where := already_there(state)
 	var best := {}
 	var why := ""
@@ -132,6 +144,7 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		stage.emit("keywords", str(result["error"]))
 		RunLog.write("keywords", {"error": result["error"]})
 		var fallback := JSON.stringify(FallbackSpec.build(narration, state, catalogue), "", false)
+		_asked_with = schema_here if not at_place.is_empty() else schema
 		result.merge(judge(narration, fallback, "", await _meanings(narration, fallback)), true)
 		result["source"] = "fallback"
 	else:
@@ -167,15 +180,35 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 		"substitutions": result["substitutions"],
 		"missing": result["missing"],
 		"repairs": result["repairs"],
+		"language": result["language"],
 	})
 	return result
+
+
+## The narration written in the language: {"answer": the answer, or {} if the model failed or it
+## doesn't fit the schema, "ms"}. Logged as "language".
+func read_language(narration: String, state: Dictionary) -> Dictionary:
+	stage.emit("reading", "")
+	var reply: Dictionary = await backend.ask_json(Language.messages(narration, state), Language.schema())
+	var answer := {}
+	var problems := []
+	if reply.get("ok", false):
+		var parsed = JSON.parse_string(str(reply.get("text", "")))
+		problems = SchemaCheck.problems(parsed, Language.schema()) if parsed is Dictionary else ["the reply must be a single JSON object"]
+		if problems.is_empty():
+			answer = parsed
+	else:
+		problems = [str(reply.get("error", "the backend failed"))]
+	RunLog.write("language", {"ms": int(reply.get("ms", 0)), "ok": not answer.is_empty(), "problems": problems.slice(0, 5),
+		"ends": str(answer.get("ends", "")), "place": str(answer.get("place", "")), "answer": answer})
+	return {"answer": answer, "ms": int(reply.get("ms", 0))}
 
 
 ## At a place, a narration that doesn't leave it isn't "travel": it goes to something there, or
 ## something new there (the model called the walk to a tollhouse "on the far bank" travel: M10
 ## bench). The problem it's told, to try again, or "".
 ##
-## Nor is it an arrival, unless it stops at something that names a place ("we came to the town"):
+## Nor is it an arrival, unless it names another whole place (elsewhere: "we came to the town"):
 ## autoplay walked up a clearing's path "until we come to a small wooden sign", and a sign lit up
 ## where they stood, and each became a new clearing, built afresh.
 static func staying(narration: String, spec: Dictionary, place: Dictionary) -> String:
@@ -190,10 +223,6 @@ static func staying(narration: String, spec: Dictionary, place: Dictionary) -> S
 		return ""
 	if elsewhere(narration, place) != "":
 		return ""
-	if kind == "arrive":
-		var stop := SpecRules.stop_in(narration)
-		if not stop.is_empty() and SpecRules.names_place(str(stop["at"])):
-			return ""
 	return ("the traveller is at the %s and this doesn't leave it: going to something there, or something new there, " +
 		"is kind \"visit\" (new true if it isn't one of the place's things), not \"%s\"") % [str(place.get("type", "place")).replace("_", " "), kind]
 
@@ -289,9 +318,6 @@ func check(narration: String, raw: String, where: String, place: Dictionary) -> 
 	judged["repairs"].append_array(Mends.with_visit(narration, judged["spec"], judged["missing"], catalogue, meanings))
 	built_now(judged, unbuilt)
 	if stays != "":
-		# At a place and not leaving it, a stop is going to something there, not arriving: the two
-		# asked for both at once (autoplay: "until we come to a small wooden sign", at a clearing).
-		judged["rule_problems"] = judged["rule_problems"].filter(func(p): return not str(p).begins_with("the narration stops at a place"))
 		judged["rule_problems"].append(stays)
 	return judged
 
@@ -328,7 +354,7 @@ func judge(narration: String, raw: String, where := "", meanings: Dictionary = {
 	# right), unless that's more a rewrite than a correction.
 	var heard := meant(narration, parsed)
 	out["repairs"] = SpecRepair.repair(heard, parsed, catalogue, where, meanings)
-	out["rule_problems"] = SpecRules.problems(parsed) + SpecRules.narration_problems(heard, parsed)
+	out["rule_problems"] = SpecRules.problems(parsed)
 	var found := Coverage.check(heard, parsed, catalogue, meanings)
 	var there := Coverage.words(where)
 	found["missing"] = found["missing"].filter(func(w): return not there.has(w))

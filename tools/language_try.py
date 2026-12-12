@@ -41,6 +41,11 @@ def draft(name: str):
     return module
 
 
+def _asked(item: dict) -> dict:
+    """A narration's fields for the prompt: what the traveller rides, a horse-drawn carriage if not said."""
+    return {"riding": "in a horse-drawn carriage", **item}
+
+
 def narrations() -> list:
     return json.loads((ROOT / "data" / "language_narrations.json").read_text(encoding="utf-8"))["narrations"]
 
@@ -148,6 +153,8 @@ def check(item: dict, ans: dict) -> list:
     if exp.get("hazy") and float((ans.get("light") or {}).get("haze", 0) or 0) < 0.5 and not any(
             w in _words(ans, "things", "particles", "ground") for w in ["fog", "mist"]):
         problems.append("not hazy, no fog or mist")
+    if "riding" in exp and not any(re.search(r"(?<![a-z])" + w, str(ans.get("riding", "")).lower()) for w in exp["riding"]):
+        problems.append("riding %s, not %s" % (ans.get("riding", "nothing"), " or ".join(exp["riding"])))
     stretches = ans.get("stretches", [])
     if exp.get("sharp_turn") and not any(abs(float(s.get("turn_deg", 0))) >= 120 for s in stretches):
         problems.append("no turn of 120 degrees or more")
@@ -233,7 +240,7 @@ def main() -> None:
     lang = draft(a.draft)
     reading = not a.no_reading
     if a.prompts:
-        qs = [{"id": it["id"], "prompt": lang.INSTRUCTIONS.format(**it)} for it in items]
+        qs = [{"id": it["id"], "prompt": lang.INSTRUCTIONS.format(**_asked(it))} for it in items]
         path = OUT / ("prompts_%s.json" % a.draft)
         path.write_text(json.dumps({"schema": lang.schema(True), "questions": qs}, indent=1), encoding="utf-8")
         print("%d questions and the schema in %s" % (len(qs), path))
@@ -250,7 +257,7 @@ def main() -> None:
         label = a.label or "%s %s%s%s" % (a.model, a.draft, "" if reading else " no-reading", " think" if a.think else "")
         for it in items:
             for seed in range(a.first_seed, a.first_seed + a.seeds):
-                ans, secs = ask(a.model, lang.INSTRUCTIONS.format(**it), lang.schema(reading), seed, a.think)
+                ans, secs = ask(a.model, lang.INSTRUCTIONS.format(**_asked(it)), lang.schema(reading), seed, a.think)
                 times.append(secs)
                 answers.setdefault(it["id"], []).append(ans)
             print(it["id"], "%.1fs" % times[-1], flush=True)

@@ -14,12 +14,25 @@ What's left to build for [When All Is Said and Done](concept.md).
 Each step: one sitting, no window, ends with the tests and a measure of the model.
 
 1. **The game onto the language, a piece at a time**
-   - **Start from:** draft 11 (`tools/language_drafts/d11.py`): 81% on Qwen, and 163 of its 184 answers leave a builder nothing to guess.
+   - **Start from:** draft 11 (`tools/language_drafts/d11.py`), in the game now: 81% on Qwen, and 163 of its 184 answers leave a builder nothing to guess.
    - **Order:** a stretch of journey first, then a place.
+   - **First, the asking and stops** (the language decides stops, kept 12 Dec at 128 of 141 on the bench against the old readers' 140):
+     - **Draft 13**, from draft 12 (`riding` kept: the ride right 37 of 40 times on Qwen, the score within noise), the asking only:
+       - Weather, and seeing something ahead, don't stop the traveller.
+       - `place` is empty for a stop on the road by something that isn't a place (a herd of cows, a tree).
+       - The traveller's own ride is `riding`, not a thing following them.
+       - Measured on paper (4 seeds, Qwen and Gemma), then put in the game (`language.gd`), with the ride carried from one narration to the next, and measured on the bench.
+     - **A stop on the road:** the language says stopped with no place, so the journey halts where it is and nothing new is built. The bench expects that for stops on the way, not travel.
+   - **The journey's pieces** (audit.md's J rows), each read from the language's answer, which is already asked first on the road:
+     1. **The way:** route pieces from each stretch's length, turn, climb, width and hiding. The old kinds of piece, sides and bends go.
+     2. **The ground:** its colour and what's scattered on it. The sceneries and carpet kinds go.
+     3. **Things on the way:** placed by `at`, moving by `path`, designed from their words. The sightings ask and code's choice of what flies go.
+     4. **Light and particles:** the sky from the numbers. The lists of weathers and times go.
+     5. **The old journey asking gone:** its schema, repairs and word readers.
    - **The builder needs** (llm-tuning.md): the way; ground with things scattered on it; a designer for any thing from its words; five layouts and five movements; parts on wholes; particles; light. A blank stretch length goes as far as the journey needs; particles from nowhere fall everywhere.
    - **What changes:**
      - Today's road pieces, sceneries, places, weathers and families become examples in the prompt, not code.
-     - Stopping, leaving and arriving become the model's answer.
+     - Leaving a place becomes the model's answer, as stopping on the road already is.
    - **Each piece:**
      - Measured before and after.
      - The old code it replaces deleted in the same change: files, lists, tests and docs.

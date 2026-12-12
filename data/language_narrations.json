@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored).",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have.",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -701,6 +701,165 @@
      "cross"
     ]
    }
+  },
+  {
+   "id": "ferry_crossing",
+   "where": "on the road at a river's edge",
+   "riding": "in a horse-drawn carriage",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We lead the horses onto a flat ferry and it hauls us across the river on its rope.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "ferry",
+     "raft",
+     "carriage"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "little_train",
+   "where": "on the platform of a country halt",
+   "riding": "on foot",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We climb aboard the little train and it puffs away into the hills.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "train",
+     "carriage",
+     "railway"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "rowing_downstream",
+   "where": "on the bank of a slow river",
+   "riding": "on foot",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We push the rowing boat off and drift downstream past the willows.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "boat"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "on_foot",
+   "where": "on the road through woods",
+   "riding": "in a horse-drawn cart",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We leave the cart at the farm and go on along the path on foot.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "foot",
+     "feet",
+     "walk"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "bareback",
+   "where": "on the road over a moor",
+   "riding": "in a pony and trap",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We unhitch the pony and ride on bareback across the moor.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "pony",
+     "horse"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "lane_dips",
+   "where": "on the road through farmland",
+   "riding": "in a horse-drawn cart",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The lane dips between high hedges.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "cart"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "canal_barge",
+   "where": "on the towpath of a canal",
+   "riding": "on foot",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We step down onto a painted barge and glide slowly along the canal.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "barge",
+     "boat"
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "camels",
+   "where": "at the edge of a desert",
+   "riding": "in a horse-drawn wagon",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We swap the horses for camels and set out across the dunes.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "camel"
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "sleigh",
+   "where": "in a snowy village street",
+   "riding": "on foot",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We climb into a sleigh and the horses pull us out over the snow.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "sleigh",
+     "sledge"
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "rounding_headland",
+   "where": "aboard a fishing boat in a bay",
+   "riding": "in a fishing boat",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The wind freshens and we round the headland.",
+   "expect": {
+    "ends": "on the way",
+    "riding": [
+     "boat"
+    ]
+   },
+   "set": "held"
   }
  ]
 }

@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: The language in the game, and what the traveller rides
+
+- **On the road, the storyteller writes each narration in the language first,** and its answer says whether the traveller stops. Code no longer reads the words for stops: `STOPS_AT`, `WAY_PARTS` and their kin are gone (the register down from 209 lists to 193).
+- **The bench, before and after:** the kind right 128 of 141 times against the old readers' 140. Half the misses are the language being right about a stop by a herd of cows, which the old game can only show as arriving somewhere; the rest are weather read as stopping. Kept, and the asking is next.
+- **Draft 12 adds `riding`:** what the traveller travels in or on, in their own words. Right 37 of 40 times on Qwen across a ferry, a little train, a rowing boat, camels and a sleigh, with the score within noise.
+
 ## 2026-12-12: The language, settled
 
 - **Draft 11 is the language to build on.** Qwen 81%, Gemma 89%, and 163 of Qwen's 184 answers leave a builder nothing to guess.

@@ -19,7 +19,6 @@ Every piece of old list-style code, against the [golden rules](golden-rules.md) 
 | `atmosphere.gd` `TIMES_OF_DAY`, `WEATHERS`, `TIME_LOOKS`, `WEATHER_LOOKS`, `MOOD_LOOKS` | MENU | ~60 | `light` numbers and `particles`; the rendering stays |
 | `sky_sights.gd` (`SIGHTS`, `MOODS`, `named`, `mood_in`, `after`) | READER | 77 | the model's light, particles and things |
 | `narration_service.gd` `LEAVING`, `INTO_THE_LAND`, `COMPASS`, `staying`, `elsewhere`, `ROAD_WORDS`, `BOAT_WORDS`, `kept_way` | READER | ~110 | the model's `ends`, `place`, the stretch's way |
-| `spec_rules.gd` `STOPS_AT`, `NOT_A_STOP_BEFORE`, `WAY_PARTS`, `stop_in` | READER | ~90 | the model's `ends` |
 | `spec_repair.gd` `_unsaid_changes`, `_unsaid_passing`, `_said_sides`, `_named_way`, `_own_ride`, `_already_there`, `TIME_SAID`, `WEATHER_SAID`, `FOG_SAID` | CORRECTION | ~170 | the model's answer |
 | `mends.gd` `passed_on_the_way` | CORRECTION | ~70 | the model's answer |
 | `coverage.gd` journey parts: `said_passed`, `own`, `RIDE_WORDS`, `VEHICLES`, `SCENERY_ASSETS` | READER | ~120 | bench expectations |
@@ -43,7 +42,7 @@ Every piece of old list-style code, against the [golden rules](golden-rules.md) 
 | `part_builder.gd` `MATERIAL_COLOURS`, `SHINY`; the narration count check in `problems` | MENU, CORRECTION | ~13 | the model's colour and roughness; a bench expectation |
 | `recall.gd` `RETURN_WORDS`, `RETURN_PHRASES`, `NOT_NAMING`, `wants_return`, `naming_words` | READER | ~60 | the model names a known place, given the list |
 | `mends.gd` visits; `narration_service.gd` `already_there`, `mend_visit`, `check`, `judge`, `built_now`, `_in_brief` | CORRECTION | ~230 | the model's answer, checked by schema only |
-| `spec_rules.gd` the rest (`PLACE_WORDS`, `WHOLE_PLACES`, `TYPE_WORDS`, `DESCRIBING`, `names_place`, arrival rules) | READER, CORRECTION | ~100 | the model's `ends`; schema `required` |
+| `spec_rules.gd` the rest (`WHOLE_PLACES`, arrival rules) | READER, CORRECTION | ~40 | the model's `ends`; schema `required` |
 | `spec_repair.gd` the rest (`RIVER_NAMES`, `ROAD_NAMES`, `SETTLEMENT`, people and parts taken out, implied features) | CORRECTION | ~170 | the model's answer |
 | `suggestions.gd` `PLACE_WORDS`, `CHANGE_WORDS`, `STOP_WORDS`, `problems`, `same`; `bench/suggest_bench.gd` | READER, CORRECTION | ~200 | bench expectations |
 | `made_scene.gd` `GROUNDS` | MENU | 3 | the surface |
@@ -59,6 +58,6 @@ Every piece of old list-style code, against the [golden rules](golden-rules.md) 
 
 ## The register
 
-`tools/list_check.py` holds every word list in `scripts/` to `tools/list_register.json` (209 lists, 2,937 words on 11 Dec), which may only shrink: it fails on a new list or a grown one. When a row here goes, `python tools/list_check.py --shrink` takes its lists out of the register. Its regular expressions are caught too (`INTO_THE_LAND`, `COMPASS`, `SHAPED_LIKE`, `MADE_OF`, `ON_STILTS`); the fake AI, the prompts and whisper's tag cleaning are exempt. The night report's quest words (`GOAL_PLACES`, `NAMED_LAND`) are in Python, outside it.
+`tools/list_check.py` holds every word list in `scripts/` to `tools/list_register.json` (209 lists, 2,937 words on 11 Dec; 193 and 2,674 on 12 Dec), which may only shrink: it fails on a new list or a grown one. When a row here goes, `python tools/list_check.py --shrink` takes its lists out of the register. Its regular expressions are caught too (`INTO_THE_LAND`, `COMPASS`, `SHAPED_LIKE`, `MADE_OF`, `ON_STILTS`); the fake AI, the prompts and whisper's tag cleaning are exempt. The night report's quest words (`GOAL_PLACES`, `NAMED_LAND`) are in Python, outside it.
 
-**In all:** about 3,800 lines (4,400 before the dead ones went, 11 Dec) of list-style game code, a quarter of `scripts/`, most of it in ten files: coverage, spec_rules, spec_repair, fallback_spec, narration_service, stand_ins, designer, scenery, route, atmosphere.
+**In all:** about 3,600 lines (4,400 before the dead ones went on 11 Dec; the stop readers went on 12 Dec) of list-style game code, a quarter of `scripts/`, most of it in ten files: coverage, spec_rules, spec_repair, fallback_spec, narration_service, stand_ins, designer, scenery, route, atmosphere.
