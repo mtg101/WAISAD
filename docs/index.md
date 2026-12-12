@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: Could one builder build it?
+
+- **Qwen stays the storyteller.** Gemma writes the language better, but leaves no room on the 12 GB card for the game, speech and the meaning-matcher. The card's mark is now 11 GB, near spilling, not a strict 10.
+- **The builder check:** a new tool reads every answer as a builder would. 72 of Qwen's 184 answers could be built without guessing.
+- **Nothing needs a new kind of builder:** a way, ground and scattering, a designer that makes anything from its words (278 different things in 184 answers), five layouts, five movements, parts, particles and light.
+- **The guesses are gaps in the asking:** where things are when the traveller goes on, how far a row or ring spreads, how long a stretch is, and four things the language can't say yet: water, facing, parts' positions, one way to spin.
+
 ## 2026-12-12: The language, eight drafts in a night
 
 Can the storyteller write a narration in building blocks: the traveller's way, the ground, things with where they are and how they move, particles, light? The first draft said yes on 7 of 32 tries, 20 s an answer, and some answers ran out of room. Overnight, eight drafts, each run on Qwen, read and rewritten, against 46 narrations written fresh: 31 to write the drafts against, 15 held back and only scored. The best, draft 6, gets 77% right on Qwen and 89% on Gemma 4 12B, in about 5 s. The blind Claude reader gets them all.
