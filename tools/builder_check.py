@@ -100,11 +100,17 @@ def check(ans: dict, at_end: bool = False, newer: bool = False) -> list:
         at = t.get("at") or {}
         if not parent:
             stretch_ref("at", at.get("stretch"))
-        for k in ("along", "bearing_deg", "distance_m", "height_m"):
+        metres = "along_m" in at  # from d10, along is in metres
+        for k in ("along_m" if metres else "along", "bearing_deg", "distance_m", "height_m"):
             if not num(at.get(k)):
                 out.append(("at", "no %s" % k))
-        if num(at.get("along")) and not 0 <= at["along"] <= 1:
+        if not metres and num(at.get("along")) and not 0 <= at["along"] <= 1:
             out.append(("at", "along %s" % at["along"]))
+        if metres and num(at.get("along_m")):
+            i = at.get("stretch")
+            whole = stretches[i].get("length_m") if isinstance(i, int) and 0 <= i < n else None
+            if at["along_m"] < 0 or num(whole) and whole > 0 and at["along_m"] > whole:
+                out.append(("at", "along_m %s of a stretch %s m long" % (at["along_m"], whole)))
         if num(at.get("height_m")) and at["height_m"] < 0:
             out.append(("at", "below the ground"))
         if not HEX.match(str(t.get("colour", ""))):

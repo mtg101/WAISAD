@@ -16,10 +16,9 @@ Each step: one sitting, no window, ends with the tests and a measure of the mode
 1. **The language, on paper** (nearly done)
    - **What it is:** one small language of primitives that the storyteller writes everything in, and one builder that builds anything written in it.
    - **So far:** the best, draft 9, passes 82% on Qwen and 90% on Gemma. One builder could build it all, and 127 of Qwen's 184 answers leave it nothing to guess (llm-tuning.md).
-   - **Left: draft 10**, a last small one:
-     - "along" asked in metres, as both models already answer.
-     - A stretch's length and a particle's source, which Qwen still leaves out (24 and 13 times).
-   - **Done when:** d10 keeps the score and the builder check's guesses fall again. Then step 1 is done.
+   - **Draft 10** (all three of d9's leftovers at once) made the answers more buildable, but Qwen's score fell to 73%.
+   - **Left: draft 11** = d9 plus only "along" in metres, the change that matters most to the builder (Gemma's 140 guesses). A blank length or source is left to the builder: as long as the journey needs, and everywhere.
+   - **Done when:** d11 keeps d9's 82% on Qwen and the builder's guesses fall. Then step 1 is done.
 2. **The game onto the language, a piece at a time**
    - **Order:** a stretch of journey first, then a place.
    - **What changes:**
