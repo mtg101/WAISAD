@@ -127,11 +127,11 @@ static func _card(session: RefCounted) -> Dictionary:
 	if session.card.is_empty():
 		return {"what": "Graphics card", "state": "not read (the fake AI, or not yet)", "level": "off"}
 	var last: Dictionary = session.card[-1]
-	var over := int(last["used_mb"]) > 10240
+	var over := int(last["used_mb"]) > 11264  # the dashboard's 11 GB mark, near spilling
 	var parts: Dictionary = last.get("parts", {})
 	var split := " (models %.1f, whisper %.1f, drawing %.1f)" % [parts.get("models", 0) / 1024.0, parts.get("whisper", 0) / 1024.0, parts.get("drawing", 0) / 1024.0] if not parts.is_empty() else ""
 	return {"what": "Graphics card", "state": "%.1f of %.0f GB used · the game's %.1f GB%s · everything else %.1f GB%s" % [last["used_mb"] / 1024.0, last["total_mb"] / 1024.0, last["ours_mb"] / 1024.0, split,
-			(int(last["used_mb"]) - int(last["ours_mb"])) / 1024.0, "  · over the 10 GB budget" if over else ""], "level": "warning" if over else "good",
+			(int(last["used_mb"]) - int(last["ours_mb"])) / 1024.0, "  · over 11 GB, near spilling" if over else ""], "level": "warning" if over else "good",
 		"fill": float(last["used_mb"]) / float(last["total_mb"]), "ours": float(last["ours_mb"]) / float(last["total_mb"])}
 
 

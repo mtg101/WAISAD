@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-12: The language, eight drafts in a night
+
+Can the storyteller write a narration in building blocks: the traveller's way, the ground, things with where they are and how they move, particles, light? The first draft said yes on 7 of 32 tries, 20 s an answer, and some answers ran out of room. Overnight, eight drafts, each run on Qwen, read and rewritten, against 46 narrations written fresh: 31 to write the drafts against, 15 held back and only scored. The best, draft 6, gets 77% right on Qwen and 89% on Gemma 4 12B, in about 5 s. The blind Claude reader gets them all.
+
+The big find was that the model never sees the schema's descriptions. Ollama uses the schema to shape the reply, nothing more, so every definition I'd written into it ("at a place means...") reached the blind reader and not Qwen. Putting a guide to every field into the prompt doubled the score and halved the time. After that, smaller things helped: choices named by what they look like ("spinning in place" rather than "spin"), "take the narration literally" (the floating island stopped sitting in the water), and "the journey goes on unless it says it stops".
+
+Gemma does the language better than Qwen, and faster, but it takes 8.8 GB of the card and the budget is 10 for everything, so that's a choice in the plan. The misses left are shared: a traveller who isn't said to move taken as stopped, a town's wall as lines rather than a ring, things that follow us read as crossing.
+
 ## 2026-12-11: The dead lists gone
 
 The audit ([audit.md](../audit.md)) went through every `.gd` file for code that does the model's thinking for it: reading the narration's words, correcting its answers, giving it menus. About 4,400 lines, a quarter of `scripts/`. Most of it goes as the language replaces it, but some was dead already, and that's gone now. The lessons from retries had been kept but not shown since the third night, when they turned out to make first tries worse. The word book asked the model what words were, to fill the checks' lists. The word-book bench went too, with the night report's and the overnight runner's word and lesson parts and the hand-built inn from the third milestone. The console now opens on an empty sky until a narration builds a place, and `tools/shot.py` defaults to the place sketch. One list moved rather than went: the word book's little words ("the", "away") now live in `coverage.gd`, on the audit's last row with the rest of coverage.

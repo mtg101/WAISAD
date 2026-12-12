@@ -3,7 +3,7 @@
 What's left to build for [When All Is Said and Done](concept.md).
 - **Only what's still to do goes here.** When something's built it comes out: what happened into the [devlog](docs/index.md), how it works into [architecture.md](architecture.md); a part-built item keeps only what's left.
 - Elsewhere: the model's quirks in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md), what exists now in the [README](README.md#status).
-- **The order:** the golden rules, what to do next, the specialised AIs, what the language must manage, the playtest, the game teaching itself, the risks, and [the three stages](#after-the-poc-three-stages).
+- **The order:** the golden rules, what to do next, the specialised AIs, what the language must manage, the playtest, the game teaching itself, the risks, [the three stages](#after-the-poc-three-stages) and the open questions.
 
 ## Golden rules
 
@@ -11,17 +11,31 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 ## Do next, in order
 
-Each step is one sitting of work, none needs a window, and each ends with the tests and, where the AI is involved, a measure of the model.
+Each step: one sitting, no window, ends with the tests and a measure of the model.
 
-1. **One way to describe anything: on paper.** One small language the storyteller writes everything in, in primitives only (golden rule 3), and one builder that builds whatever's written in it. The ground is a surface with things scattered on it; a helicopter that follows us is a shape on a path that keeps pace; a hairpin is the traveller's path; snow is particles and a white surface. The storyteller reads the whole narration at once and writes what it makes happen: the traveller's movement, what's there and where. Tried headless with `qwen3.5:9b` on narrations the engine can't do today, written fresh (the list in [what the language must manage](#what-the-language-must-manage)): what it writes for each, beside what a blind Claude reader writes, and could one builder build all of it? The first draft is tried (llm-tuning.md): Blind Claude passes every check; Qwen passes 20 of 32 with its own-words reading first and 16 without, ignoring the "ends" check that the draft never defined. Next: a second draft that defines "at a place" and "on the way", is short enough to stay under the context (surfaces by name, defaults left out) and keeps the reading. Then the real misses get looked at again: things that fly built on the ground, the only-mentioned built, the formation and ring arrangements. Then could one builder build all of it?
-2. **Onto the language, a piece at a time:** a stretch of journey first, then a place. Today's road pieces, sceneries, place types, weathers and families become examples the prompt shows, not code; the readers (whether a narration stops, leaves or arrives) become the model's answer about the sentence, and their word lists bench expectations. Each piece measured before and after, and the old code it replaces deleted in the same change (files, functions, lists, their tests and their docs), never left beside the new. Each deletion takes its rows out of [audit.md](audit.md) and its lists out of the register (`python tools/list_check.py --shrink`); done when both are empty. Accepted, under the golden rules: more asks a narration (hidden by the journey), and a while where the scores may dip. Tests stay repeatable: the fake AI answers the new questions as it did the old.
-3. **Your playtest** (the list below), once the engine is open enough to be worth looking at.
+1. **The language, on paper** (nearly done)
+   - **What it is:** one small language of primitives that the storyteller writes everything in, and one builder that builds anything written in it.
+   - **So far:** eight drafts. The best, d6, passes 77% on Qwen and 89% on Gemma. Blind Claude passes all.
+   - **Left:** read d6's best answers as a builder would. Could one builder build them all? Note what each primitive needs.
+2. **The game onto the language, a piece at a time**
+   - **Order:** a stretch of journey first, then a place.
+   - **What changes:**
+     - Today's road pieces, sceneries, places, weathers and families become examples in the prompt, not code.
+     - Stopping, leaving and arriving become the model's answer.
+   - **Each piece:**
+     - Measured before and after.
+     - The old code it replaces deleted in the same change: files, lists, tests and docs.
+     - Its rows taken out of [audit.md](audit.md), and its lists out of the register (`python tools/list_check.py --shrink`).
+   - **Done when:** audit.md and the register are both empty.
+   - **Accepted on the way:** more questions to the model per narration (the journey hides them), and scores that may dip for a while.
+   - **Tests stay repeatable:** the fake AI answers the new questions too.
+3. **Your playtest** (the list below), once there's enough to look at.
 
 ## Specialised AIs to try
 
 Each measured against what we have, as `tools/understanding_try.py` measured the storyteller.
 - **The storyteller as the eye:** `qwen3.5:9b` reads images, so the eye needs no second model. It looks at what was built and says whether it shows what was said; a "no" goes back with its reason. Needs pictures, so a window (or one off screen, with your OK).
-- **Shapes from pictures:** image-to-3D is far ahead of text-to-3D (LLaMA-Mesh: about 2 good in 17). TripoSR (small, fast, rough, which suits the look) and TRELLIS.2 (better; whether it fits in the 10 GB needs checking); Hunyuan3D's licence excludes the UK. Five steps:
+- **Shapes from pictures:** image-to-3D is far ahead of text-to-3D (LLaMA-Mesh: about 2 good in 17). TripoSR (small, fast, rough, which suits the look) and TRELLIS.2 (better; whether it fits on the 12 GB card, taking turns with the storyteller, needs checking); Hunyuan3D's licence excludes the UK. Five steps:
   1. The storyteller writes the picture's prompt from the narration and the scene ("a weathered stone windmill with four canvas sails, side view, plain background, painterly").
   2. A local image model paints it (through ComfyUI, as KTBT's faces are made).
   3. The storyteller looks at the picture: does it show what was said, whole, from a usable angle? If not, it says why and it's painted again. Cheap here; the 3D step is the costly one.
@@ -61,11 +75,11 @@ The aim: autoplay overnight is the teacher. It plays, and by morning the game is
 
 | Risk | Mitigation |
 |---|---|
-| The 9B model can't write the language well | The paper try finds out first; then our own trained storyteller, or a bigger model taking turns on the card. |
+| The 9B model can't write the language well enough | It gets 77% on paper (Gemma 4 12B 89%, blind Claude all): better asking first, then our own trained storyteller, or a bigger model taking turns on the card. |
 | The model misreads | Its own-words reading first, if the paper try shows it's worth the time; measured before and after every change; better asking or training, never a rule in code. |
 | What's narrated comes out wrong | Rough first, then better: designed, then made from a picture; the eye looks at the result; code checks only that it can be built. |
 | Too slow to hide | The journey goes on until the place is built; things appear as stand-ins at once and are made better in view. |
-| Too long a reply for the context | The language kept short: surfaces by name, defaults left out (the paper try's runaways hit 4,096 tokens). |
+| Too long a reply for the context | The language kept short, and its guide in the prompt: about 1,200 characters an answer since, none running out. |
 
 ## After the PoC: three stages
 

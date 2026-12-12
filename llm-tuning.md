@@ -26,18 +26,31 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 - **Thinking isn't worth it:** Gemma's gained 3 points for six times the wait; Qwen's ran to 3,800 tokens without answering on one narration (it thinks by default, so the game turns it off).
 - **The old bench numbers below don't carry over:** the prompts, examples and checks were tuned to llama3.1:8b.
 
-**The language, on paper** (11 Dec, `tools/language_try.py`: 16 narrations the engine can't do today, written fresh in `data/language_narrations.json`, each with loose checks; the first draft of the language, no examples; 2 seeds; `reports/language_try/compare.md`):
+**The language, on paper** (11 and 12 Dec, `tools/language_try.py`; each draft a file in `tools/language_drafts/`): narrations the engine can't do today, written fresh in `data/language_narrations.json`, each with loose checks of what a right reading has. 31 are "dev", which the drafts were written against, and 15 are "held", written at the same time and only ever scored. 2 seeds a run unless said; `reports/language_try/` keeps every answer.
 
-| Reader | Checks passed | Leaving the "ends" check aside | Median s |
-|---|---|---|---|
-| Blind Claude subagent | 16 of 16 | 16 of 16 | |
-| `qwen3.5:9b`, own-words reading first | 7 of 32 | 20 of 32 | 21.9 |
-| `qwen3.5:9b`, no reading | 6 of 32 | 16 of 32 | 19.5 |
+| Draft | What changed | Qwen 3.5 9B | Gemma 4 12B | Qwen s, characters |
+|---|---|---|---|---|
+| d1 | the first try: every surface in full, nothing defined | 7 of 32 (16 narrations) | | 21.9 s, 2,984 |
+| d2 | shorter: surfaces as words and a colour; "ends", heights and only-mentioned defined | 26 of 92 | | 14.8 s, 2,001 |
+| d3 | choices that name themselves ("still travelling", "turning on the spot") | 10 of 62 (dev) | | 14.8 s, 1,947 |
+| d4 | **the guide in the prompt** | 42 of 62 (dev) | | 6.3 s, 1,270 |
+| d5 | ways of moving named by what they look like; the turn as the whole change of direction; a ring as one thing | 68 of 92 | 79 of 92 | 6.2 s, 1,253 |
+| **d6** | **read literally; the journey goes on unless it says it stops; "following"** | **142 of 184 (77%), 4 seeds** | **163 of 184 (89%), 4 seeds** | 5.9 s, 1,181 |
+| d7 | short names for moving again (still, circling, crossing, following, spinning) | 66 of 92 | 79 of 92 | 5.7 s, 1,204 |
+| d8 | where the traveller ends asked after their way | 61 of 92 | 78 of 92 | 6.3 s, 1,290 |
 
-- **"Ends at a place" is the draft's fault:** the language never says what it means, and Qwen says "at a place" for nearly everything (a road through concrete, snowfall on the road). The next draft defines it.
-- **The reading helps:** four more answers right for 2.4 s more. Without it the hairpin lost its turn both times and the windmill its sails' turning.
-- **Too long:** about 3,000 characters an answer, 20 s, and 6 of 64 ran past the 4,096-token context without finishing. The next draft is shorter: surfaces by name, defaults left out.
-- **The real misses:** something that flies built on the ground (the floating island both times, the low helicopter once), a hoped-for village built though it's only mentioned, geese not flying in a line, a town wall as a line, not a ring.
+The blind Claude reader: 46 of 46 on d2.
+
+- **The model never sees the schema's descriptions.** Ollama uses the schema only to shape the reply. Drafts 2 and 3's definitions reached the blind reader, which read the schema, and not Qwen, which kept saying "at a place" (d2) or "stopped or staying" (d3) for nearly everything. With a guide to every field in the prompt, written from the schema's own descriptions (d4), the score doubled, and replies halved in length and time: no runaways since. The game's own prompts were never written this way, so it only cost the paper try.
+- **Ask where the traveller ends first.** Asked after the way (d8), both models got it wrong more often. It matches the old bench's lesson: what the model writes first steers the rest.
+- **Names that say what they mean help more than definitions:** "flying or going round in circles" and "spinning in place" (d5) stopped turning sails being called circling. Short names (d7) were no better once explained.
+- **Take it literally.** Both models explained the floating island away ("an island sits in the water") until told to take the narration literally (d6): now it floats.
+- **Decided (12 Dec): the storyteller stays `qwen3.5:9b`.** Gemma doesn't leave room on the 12 GB card for Godot, speech and the meaning-matcher; even with the last two on the CPU it would be at the card's edge. Gemma stays the yardstick each draft is also run on.
+- **Thinking doesn't pay here either:** Qwen thinking on d6 passed 74 of 92 (80%, dev 49 of 62, held 25 of 30), against 69 and 73 without, but took 58 s a narration against 5.9. Its misses were the same kinds as without.
+- **The reading:** Qwen needs it (68 of 92 with, 59 without, on d5, for 0.8 s); Gemma doesn't (83 of 92 either way on d6).
+- **Gemma 4 12B is better at the language** (89% against 77%, and faster, 4.4 s against 5.9), but takes 8.8 GB of the card against Qwen's 6.5 (measured: `ollama ps` says 1.2 GB for Gemma, wrongly). With about 2.3 GB already used by Windows, Gemma brings the card to 11 of its 12 GB. Godot, the ears and the meaning-matcher (about 2.9 between them) don't fit beside it without running on the CPU. Qwen's whole set fits at about 11.7.
+- **What's left, on d6:** where the traveller ends (Qwen 18 of 184, Gemma 10): a traveller who isn't said to move, while bats or a train go by, taken as stopped; riding in through a town's gate as still travelling. A wall round a town or a courtyard as lines or pieces, not a ring. Things that follow the traveller (the dog, the helicopter) as crossing (Qwen). A hairpin as a 90° turn.
+- **Two seeds can mislead:** Qwen's d6 went from 69 of 92 on seeds 1 and 2 to 73 on seeds 3 and 4. Differences of 3 or 4 between drafts are noise; decide on 4 seeds.
 
 Bench `night4-relations` (11 Dec, 153 runs, 51 narrations with the two long stretches, after relations to what a place hasn't got were pointed at the road or the feature by code): **98%** (735 of 747), 15 retried, none fell back; nothing worse or better.
 

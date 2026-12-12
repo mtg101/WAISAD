@@ -28,7 +28,7 @@ const Models = preload("res://scripts/llm/models.gd")
 
 const SAMPLE_SECONDS := 2.0
 const NOW_SECONDS := 0.25
-const BUDGET_MB := 10240
+const BUDGET_MB := 11264  # near the 12 GB card's spilling point
 const UNDERSTANDING := ["hearing", "waiting", "asking", "checking"]
 const ARRIVING := ["building", "riding to it", "revealing"]
 const LEVELS := {"good": "#0aac23", "busy": "#338ced", "warning": "#fbb315", "off": "#6b6b6b"}
@@ -220,7 +220,7 @@ func _build() -> void:
 	_shape_tries.title = "Shape tries"
 	_memory = LineChart.new()
 	_memory.title = "Graphics card memory"
-	_memory.references = [{"value": BUDGET_MB / 1024.0, "label": "10 GB budget"}]
+	_memory.references = [{"value": BUDGET_MB / 1024.0, "label": "11 GB: near spilling"}]
 	_frames = LineChart.new()
 	_frames.title = "Frame rate"
 	_frames.references = [{"value": 60.0, "label": "60"}]
@@ -304,7 +304,7 @@ func _show_tiles() -> void:
 		_set_tile("card", "Graphics card", "-", "not read" if card == null else "reading…")
 	else:
 		var last: Dictionary = session.card[-1]
-		_set_tile("card", "Graphics card", "%.1f / %.0f GB" % [last["used_mb"] / 1024.0, last["total_mb"] / 1024.0], "game's %.1f GB%s" % [last["ours_mb"] / 1024.0, " · ▲ over budget" if int(last["used_mb"]) > BUDGET_MB else ""])
+		_set_tile("card", "Graphics card", "%.1f / %.0f GB" % [last["used_mb"] / 1024.0, last["total_mb"] / 1024.0], "game's %.1f GB%s" % [last["ours_mb"] / 1024.0, " · ▲ near spilling" if int(last["used_mb"]) > BUDGET_MB else ""])
 	if session.frames.is_empty():
 		_set_tile("frames", "Frame rate", "-", "")
 	else:

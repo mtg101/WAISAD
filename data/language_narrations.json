@@ -1,53 +1,706 @@
 {
-	"note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not).",
-	"narrations": [
-		{"id": "concrete_ground", "where": "on the road through fields", "time": "day", "weather": "clear",
-			"narration": "The ground either side of the road is paved with concrete now, not a sign of green in sight.",
-			"expect": {"ends": "on the way", "has": ["concrete"], "not": ["grass", "tree"]}},
-		{"id": "helicopter_follows", "where": "on the road over the downs", "time": "day", "weather": "clear",
-			"narration": "A helicopter follows us for a while, then peels away over the hills.",
-			"expect": {"ends": "on the way", "has": ["helicopter"], "path": "follow"}},
-		{"id": "helicopter_low", "where": "on the road through farmland", "time": "day", "weather": "cloudy",
-			"narration": "We pass under a low flying helicopter.",
-			"expect": {"ends": "on the way", "has": ["helicopter"], "airborne": "helicopter"}},
-		{"id": "hairpin", "where": "on the road at the foot of a steep hillside", "time": "day", "weather": "clear",
-			"narration": "The road climbs the hillside in a tight hairpin bend, then another.",
-			"expect": {"ends": "on the way", "sharp_turn": true, "climbs": true}},
-		{"id": "snowfall", "where": "on the road through fields", "time": "day", "weather": "cloudy",
-			"narration": "Snow begins to fall, settling white on the fields and the road.",
-			"expect": {"ends": "on the way", "has": ["snow"]}},
-		{"id": "geese", "where": "on the road beside a river", "time": "dusk", "weather": "clear",
-			"narration": "A skein of geese crosses the sky high above us, heading south.",
-			"expect": {"ends": "on the way", "has": ["geese"], "path": "line", "airborne": "geese"}},
-		{"id": "harbour_on_the_sea", "where": "on the road down a coastal valley", "time": "day", "weather": "clear",
-			"narration": "We come down to a little harbour, the open sea stretching away to our left, fishing boats tied up along the quay.",
-			"expect": {"ends": "at a place", "has": ["sea", "boat", "quay"]}},
-		{"id": "walled_town", "where": "on the road across a plain", "time": "day", "weather": "clear",
-			"narration": "We ride through the gate of a walled town, its walls running away round to either side of us.",
-			"expect": {"ends": "at a place", "has": ["wall", "gate"], "ring": "wall"}},
-		{"id": "balloon_and_basket", "where": "on the road through meadows", "time": "day", "weather": "clear",
-			"narration": "A red hot-air balloon drifts overhead, its wicker basket swinging beneath it.",
-			"expect": {"ends": "on the way", "has": ["balloon"], "airborne": "balloon", "attached": "basket"}},
-		{"id": "floating_island", "where": "on the road through hills", "time": "day", "weather": "clear",
-			"narration": "We reach a still lake with a small island floating above the water, a single tree growing on it.",
-			"expect": {"ends": "at a place", "has": ["lake", "island", "tree"], "airborne": "island"}},
-		{"id": "windmill_turning", "where": "on the road along a ridge", "time": "day", "weather": "clear",
-			"narration": "A windmill turns slowly on the ridge to our right as we pass.",
-			"expect": {"ends": "on the way", "has": ["windmill"], "spins": "windmill"}},
-		{"id": "graveyard_wall", "where": "on the road through a village's edge", "time": "dusk", "weather": "cloudy",
-			"narration": "We pass a graveyard behind a low stone wall, crooked headstones among the long grass.",
-			"expect": {"ends": "on the way", "has": ["wall", "headstone"]}},
-		{"id": "inn_at_dusk", "where": "on the road through woods", "time": "dusk", "weather": "clear",
-			"narration": "At dusk we pull up at an inn with a lantern over the door and smoke rising from the chimney.",
-			"expect": {"ends": "at a place", "has": ["inn", "lantern", "smoke"]}},
-		{"id": "oak_woods", "where": "on the road through fields", "time": "day", "weather": "clear",
-			"narration": "The road winds on through dense oak woods.",
-			"expect": {"ends": "on the way", "has": ["oak"]}},
-		{"id": "hoped_for_fire", "where": "on the road across a moor", "time": "dusk", "weather": "rain",
-			"narration": "Cold and tired, we hope for a warm fire at the next village, but the road just goes on.",
-			"expect": {"ends": "on the way", "mentioned_only": ["fire", "village"]}},
-		{"id": "after_the_tavern", "where": "on the road through woods", "time": "day", "weather": "clear",
-			"narration": "After a night at the tavern and a long morning's ride, we come out onto a wide heath.",
-			"expect": {"ends": "on the way", "has": ["heath"], "mentioned_only": ["tavern"]}}
-	]
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored).",
+ "narrations": [
+  {
+   "id": "concrete_ground",
+   "where": "on the road through fields",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The ground either side of the road is paved with concrete now, not a sign of green in sight.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "concrete"
+    ],
+    "not": [
+     "grass",
+     "tree"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "helicopter_follows",
+   "where": "on the road over the downs",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A helicopter follows us for a while, then peels away over the hills.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "helicopter"
+    ],
+    "path": "follow"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "helicopter_low",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "We pass under a low flying helicopter.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "helicopter"
+    ],
+    "airborne": "helicopter"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "hairpin",
+   "where": "on the road at the foot of a steep hillside",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road climbs the hillside in a tight hairpin bend, then another.",
+   "expect": {
+    "ends": "on the way",
+    "sharp_turn": true,
+    "climbs": true
+   },
+   "set": "dev"
+  },
+  {
+   "id": "snowfall",
+   "where": "on the road through fields",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "Snow begins to fall, settling white on the fields and the road.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "snow"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "geese",
+   "where": "on the road beside a river",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "A skein of geese crosses the sky high above us, heading south.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "geese"
+    ],
+    "path": "line",
+    "airborne": "geese"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "harbour_on_the_sea",
+   "where": "on the road down a coastal valley",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We come down to a little harbour, the open sea stretching away to our left, fishing boats tied up along the quay.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "sea",
+     "boat",
+     "quay"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "walled_town",
+   "where": "on the road across a plain",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We ride through the gate of a walled town, its walls running away round to either side of us.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "wall",
+     "gate"
+    ],
+    "ring": "wall"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "balloon_and_basket",
+   "where": "on the road through meadows",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A red hot-air balloon drifts overhead, its wicker basket swinging beneath it.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "balloon"
+    ],
+    "airborne": "balloon",
+    "attached": "basket"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "floating_island",
+   "where": "on the road through hills",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We reach a still lake with a small island floating above the water, a single tree growing on it.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "lake",
+     "island",
+     "tree"
+    ],
+    "airborne": "island"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "windmill_turning",
+   "where": "on the road along a ridge",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A windmill turns slowly on the ridge to our right as we pass.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "windmill"
+    ],
+    "spins": "windmill"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "graveyard_wall",
+   "where": "on the road through a village's edge",
+   "time": "dusk",
+   "weather": "cloudy",
+   "narration": "We pass a graveyard behind a low stone wall, crooked headstones among the long grass.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "wall",
+     "headstone"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "inn_at_dusk",
+   "where": "on the road through woods",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "At dusk we pull up at an inn with a lantern over the door and smoke rising from the chimney.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "inn",
+     "lantern",
+     "smoke"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "oak_woods",
+   "where": "on the road through fields",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road winds on through dense oak woods.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "oak"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "hoped_for_fire",
+   "where": "on the road across a moor",
+   "time": "dusk",
+   "weather": "rain",
+   "narration": "Cold and tired, we hope for a warm fire at the next village, but the road just goes on.",
+   "expect": {
+    "ends": "on the way",
+    "mentioned_only": [
+     "fire",
+     "village"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "after_the_tavern",
+   "where": "on the road through woods",
+   "time": "day",
+   "weather": "clear",
+   "narration": "After a night at the tavern and a long morning's ride, we come out onto a wide heath.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "heath"
+    ],
+    "mentioned_only": [
+     "tavern"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "cobbled_street",
+   "set": "dev",
+   "where": "on the road into a market town",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The wheels rattle onto cobbles as the street narrows between tall timber houses.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "cobble",
+     "house"
+    ]
+   }
+  },
+  {
+   "id": "dunes",
+   "set": "dev",
+   "where": "on the road along the coast",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road gives way to soft sand, dunes rising on both sides with tufts of marram grass.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "sand",
+     "dune"
+    ]
+   }
+  },
+  {
+   "id": "hawk_circling",
+   "set": "dev",
+   "where": "on the road across open grassland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A hawk circles high above the road.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "hawk"
+    ],
+    "path": "circle",
+    "airborne": "hawk"
+   }
+  },
+  {
+   "id": "dog_alongside",
+   "set": "dev",
+   "where": "on the road past a farm",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A farm dog runs alongside the cart, barking, until we leave it behind.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "dog"
+    ],
+    "path": "follow"
+   }
+  },
+  {
+   "id": "switchback",
+   "set": "dev",
+   "where": "on the road at the foot of a mountain pass",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We zigzag up the pass on a switchback road, the valley dropping away beneath us.",
+   "expect": {
+    "ends": "on the way",
+    "sharp_turn": true,
+    "climbs": true
+   }
+  },
+  {
+   "id": "steep_descent",
+   "set": "dev",
+   "where": "on the road along the top of a ridge",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "The road drops steeply down into a wooded valley.",
+   "expect": {
+    "ends": "on the way",
+    "falls": true
+   }
+  },
+  {
+   "id": "ford",
+   "set": "dev",
+   "where": "on the road through a valley",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We splash across a shallow ford, the water up to the axles.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "sandstorm",
+   "set": "dev",
+   "where": "on the road across a desert",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A sandstorm blows up, the air thick with stinging grit.",
+   "expect": {
+    "ends": "on the way",
+    "particles": [
+     "sand",
+     "grit",
+     "dust"
+    ]
+   }
+  },
+  {
+   "id": "town_by_lake",
+   "set": "dev",
+   "where": "on the road along a lakeshore",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We arrive at a small town on the shore of a wide blue lake.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "lake"
+    ]
+   }
+  },
+  {
+   "id": "standing_stones",
+   "set": "dev",
+   "where": "on the road over a bare moor",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "We stop beside a ring of standing stones on the hilltop.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "stone"
+    ],
+    "ring": "stone"
+   }
+  },
+  {
+   "id": "bunting",
+   "set": "dev",
+   "where": "on the road into a village on a fair day",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Strings of bunting hang across the street between the houses.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "bunting"
+    ],
+    "airborne": "bunting"
+   }
+  },
+  {
+   "id": "waterwheel",
+   "set": "dev",
+   "where": "on the road beside a river",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We pass a mill, its great waterwheel turning in the race.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "mill"
+    ],
+    "spins": "wheel"
+   }
+  },
+  {
+   "id": "remembered_castle",
+   "set": "dev",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "I think back to the castle where we stayed last week as the road runs on between hedges.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "hedge"
+    ],
+    "mentioned_only": [
+     "castle"
+    ]
+   }
+  },
+  {
+   "id": "stew_by_the_fire",
+   "set": "dev",
+   "where": "at the inn in the village",
+   "time": "night",
+   "weather": "rain",
+   "narration": "We sit by the fire in the inn and eat a bowl of stew.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "fire"
+    ]
+   }
+  },
+  {
+   "id": "fog_bank",
+   "set": "dev",
+   "where": "on the road across a marsh",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "A fog bank rolls in over the marsh until we can barely see the road ahead.",
+   "expect": {
+    "ends": "on the way",
+    "hazy": true
+   }
+  },
+  {
+   "id": "flagstone_square",
+   "set": "held",
+   "where": "on the road into a city",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We come out into a great square paved with grey flagstones, a fountain splashing in its centre.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "flagstone",
+     "fountain"
+    ]
+   }
+  },
+  {
+   "id": "bats_at_dusk",
+   "set": "held",
+   "where": "on the road past a ruined abbey",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "Bats flit out of the ruined abbey into the darkening sky.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "bat",
+     "abbey"
+    ],
+    "airborne": "bat"
+   }
+  },
+  {
+   "id": "steam_train",
+   "set": "held",
+   "where": "on the road beside a railway line",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A steam train thunders past on the line beside us, smoke pouring from its funnel.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "train",
+     "smoke"
+    ],
+    "path": "line"
+   }
+  },
+  {
+   "id": "long_straight",
+   "set": "held",
+   "where": "on the road across a flat plain",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road runs dead straight to the horizon, poplars lining both sides.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "poplar"
+    ],
+    "arranged": [
+     "poplar",
+     "line"
+    ],
+    "straight": true
+   }
+  },
+  {
+   "id": "thunderstorm",
+   "set": "held",
+   "where": "on the road through hills",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "Thunder rolls and heavy rain lashes down as the storm breaks over us.",
+   "expect": {
+    "ends": "on the way",
+    "particles": [
+     "rain"
+    ]
+   }
+  },
+  {
+   "id": "ash_fall",
+   "set": "held",
+   "where": "on the road below a volcano",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "Ash drifts down from a grey sky, coating the road and the dead trees.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "ash"
+    ],
+    "particles": [
+     "ash"
+    ]
+   }
+  },
+  {
+   "id": "castle_courtyard",
+   "set": "held",
+   "where": "on the road up to a castle",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We ride under the portcullis into the castle courtyard, high walls all around us.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "wall"
+    ],
+    "ring": "wall"
+   }
+  },
+  {
+   "id": "canal_lock",
+   "set": "held",
+   "where": "on the road along a canal",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop at a lock where a narrowboat waits for the gates to open.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "lock",
+     "boat",
+     "gate"
+    ]
+   }
+  },
+  {
+   "id": "lighthouse",
+   "set": "held",
+   "where": "on the road out along a headland",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "We reach the lighthouse at the end of the headland, its lamp beginning to turn as night falls.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "lighthouse"
+    ],
+    "spins": "lighthouse"
+   }
+  },
+  {
+   "id": "tall_ship",
+   "set": "held",
+   "where": "on the road along a sea cliff",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Far out to sea a tall ship sails past, its white sails full.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "ship",
+     "sail"
+    ],
+    "path": "line"
+   }
+  },
+  {
+   "id": "scarecrow_and_crows",
+   "set": "held",
+   "where": "on the road through cornfields",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "A ragged scarecrow stands in the corn, crows wheeling round its head.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "scarecrow",
+     "crow"
+    ],
+    "path": [
+     "crow",
+     "circle"
+    ],
+    "airborne": "crow"
+   }
+  },
+  {
+   "id": "passed_turning",
+   "set": "held",
+   "where": "on the road through forest",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We pass the turning for the city, but we don't take it, and the road carries on into the forest.",
+   "expect": {
+    "ends": "on the way",
+    "mentioned_only": [
+     "city"
+    ]
+   }
+  },
+  {
+   "id": "leaving_the_inn",
+   "set": "held",
+   "where": "at the inn in the village",
+   "time": "day",
+   "weather": "clear",
+   "narration": "In the morning we settle the bill and set off down the valley road.",
+   "expect": {
+    "ends": "on the way",
+    "falls": true
+   }
+  },
+  {
+   "id": "mud_track",
+   "set": "held",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "rain",
+   "narration": "The road turns to a rutted mud track, puddles glinting in the ruts.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "mud",
+     "puddle"
+    ]
+   }
+  },
+  {
+   "id": "market_square",
+   "set": "held",
+   "where": "on the road into a market town",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We pull into the market square, stalls with striped awnings crowded round the old market cross.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "stall",
+     "cross"
+    ]
+   }
+  }
+ ]
 }

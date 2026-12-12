@@ -1,7 +1,7 @@
 extends Control
 # gdlint: disable=max-line-length
 ## Lines over time (the graphics card's memory, the frame rate), for the dashboard: 2 px lines on
-## one axis, a recessive grid, reference lines (the 10 GB budget), a legend and the last value
+## one axis, a recessive grid, reference lines (the 11 GB mark), a legend and the last value
 ## labelled for two or more series, and a crosshair with every series' value under the mouse.
 ##
 ##   chart.set_data({"used": [[at_ms, value], ...]}, {"used": colour}, func(v): return "%.1f GB" % v)
