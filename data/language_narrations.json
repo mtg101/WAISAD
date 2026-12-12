@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have.",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller.",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -858,6 +858,77 @@
     "riding": [
      "boat"
     ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "mist_lifts",
+   "where": "on the road through a valley",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The mist lifts and the sun comes out over the valley.",
+   "expect": {
+    "ends": "on the way"
+   },
+   "set": "dev"
+  },
+  {
+   "id": "spires_far_off",
+   "where": "on the road across a plain",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Topping the rise, we catch sight of the city's spires far off across the plain.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "spire"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "halt_by_a_spring",
+   "where": "on the road through hills",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We halt by a spring at the roadside to let the horses drink.",
+   "expect": {
+    "ends": "at a place",
+    "no_place": true
+   },
+   "set": "dev"
+  },
+  {
+   "id": "wind_gets_up",
+   "where": "on the road over a heath",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The wind gets up, tugging at our cloaks and bending the grass flat.",
+   "expect": {
+    "ends": "on the way"
+   },
+   "set": "held"
+  },
+  {
+   "id": "lake_below",
+   "where": "on the road up to a mountain pass",
+   "time": "day",
+   "weather": "clear",
+   "narration": "From the pass we look down on a long blue lake far below.",
+   "expect": {
+    "ends": "on the way"
+   },
+   "set": "held"
+  },
+  {
+   "id": "milestone_stop",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop by a milestone to read how far there is still to go.",
+   "expect": {
+    "ends": "at a place",
+    "no_place": true
    },
    "set": "held"
   }

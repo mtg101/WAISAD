@@ -153,6 +153,12 @@ def check(item: dict, ans: dict) -> list:
     if exp.get("hazy") and float((ans.get("light") or {}).get("haze", 0) or 0) < 0.5 and not any(
             w in _words(ans, "things", "particles", "ground") for w in ["fog", "mist"]):
         problems.append("not hazy, no fog or mist")
+    if exp.get("no_place") and str(ans.get("place", "")).strip():
+        problems.append("a place (%s) for a stop by the way" % ans.get("place"))
+    ride = re.findall(r"[a-z]+", str(ans.get("riding", "")).lower())
+    twice = [t for t in ans.get("things", []) if ride and _moves(t.get("path", {})) == "follow" and ride[-1] in str(t.get("what", "")).lower()]
+    if twice and "path" not in exp:
+        problems.append("the ride (%s) is a thing too" % ans.get("riding"))
     if "riding" in exp and not any(re.search(r"(?<![a-z])" + w, str(ans.get("riding", "")).lower()) for w in exp["riding"]):
         problems.append("riding %s, not %s" % (ans.get("riding", "nothing"), " or ".join(exp["riding"])))
     stretches = ans.get("stretches", [])

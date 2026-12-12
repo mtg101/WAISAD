@@ -17,10 +17,9 @@ Each step: one sitting, no window, ends with the tests and a measure of the mode
    - **Start from:** draft 11 (`tools/language_drafts/d11.py`), in the game now: 81% on Qwen, and 163 of its 184 answers leave a builder nothing to guess.
    - **Order:** a stretch of journey first, then a place.
    - **First, the asking and stops** (the language decides stops, kept 12 Dec at 128 of 141 on the bench against the old readers' 140):
-     - **Draft 13**, from draft 12 (`riding` kept: the ride right 37 of 40 times on Qwen, the score within noise), the asking only:
-       - Weather, and seeing something ahead, don't stop the traveller.
-       - `place` is empty for a stop on the road by something that isn't a place (a herd of cows, a tree).
-       - The traveller's own ride is `riding`, not a thing following them.
+     - **Draft 14**, from draft 13 (kept: weather and what's seen no longer stop the traveller, the ride is no longer a thing, Qwen 80%):
+       - A stop by the way asked as a yes or no, not as an empty place (both models always describe the spot): somewhere new to build, or a halt by the way?
+       - Descriptions that can't be mistaken for answers (Gemma copied one).
        - Measured on paper (4 seeds, Qwen and Gemma), then put in the game (`language.gd`), with the ride carried from one narration to the next, and measured on the bench.
      - **A stop on the road:** the language says stopped with no place, so the journey halts where it is and nothing new is built. The bench expects that for stops on the way, not travel.
    - **The journey's pieces** (audit.md's J rows), each read from the language's answer, which is already asked first on the road:
