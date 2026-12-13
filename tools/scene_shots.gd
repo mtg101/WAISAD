@@ -31,8 +31,8 @@ func _run(worker: Node) -> void:
 		var scene := SceneDrawer.draw(data.get("answer", {}), data.get("designs", {}), 1)
 		worker.add_child(scene)
 		var camera := Camera3D.new()
-		camera.fov = 60
-		camera.far = 3000
+		camera.fov = SceneDrawer.FOV
+		camera.far = 8000
 		scene.add_child(camera)
 		camera.look_at_from_position(scene.get_meta("camera_at"), scene.get_meta("look_at"))
 		camera.make_current()

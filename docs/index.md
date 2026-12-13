@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-13: An eye that can see, and better pictures
+
+- **Qwen couldn't judge pictures.** A fairer checklist eye (what the words should show, from the words alone, then each item marked yes, partly or no) gave the first three rounds 3.6, 3.5 and 3.5, though round 2's colours and view were plainly better. It said "no grey ground" under grey ground and "no boat" over a boat on water.
+- **Three eyes tried** on one question: can it tell round 2 is better than round 1? Gemma 4 with the checklist barely (3.0 to 3.4, 44 of 62 unchanged); Gemma comparing the two pictures mostly picks whichever comes first; **Claude, judging the pairs blind, clearly**: round 2 better in 41, round 1 in 12. So Claude is the eye now (`tools/scene_blind.py`).
+- **Round 4:** things stand on their lowest part (the AI often gave a part's middle, not its bottom, so hedges and towers floated); colours kept true (grey concrete had come out white); the land goes on to the horizon; low-sun scenes brightened as eyes get used to the dark, so dusk and night can be made out. Claude, blind: **round 4 better than round 2 in 34, worse in 12**; marks 2.5 to 3.0 out of 10. The golden-rules reviewer then found night lit as brightly as midday (rule 1: a narrated night must look like night), so night went back to darker and bluer; judged again: **better in 29, worse in 15**, marks 2.8 to 3.1. The two judgements of nearly the same pictures differ by about 5 either way: the judge's own noise.
+- **Still wrong, mostly in what the AI says:** no ship, camels or pony in the answer at all; a doorway placed inside the inn; a windmill "on a ridge" given as 45 m up in the air. And designs vary run to run: a sleigh one time, a cube the next.
+
 ## 2026-12-13: The first pictures from the language
 
 - **A new scene drawer** (`scripts/scene/scene_drawer.gd`) knows only shapes, numbers and colours. It draws the language's answer as it stands: the way from its stretches, the ground by side, scattered things by density, things by where, how many, how big and how laid out, particles and light. It never reads a word: the AI designs each thing out of simple shapes, and the words are only the key to its design.

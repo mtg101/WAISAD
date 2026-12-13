@@ -29,6 +29,8 @@ const MOST_SCATTER := 220
 const MOST_PARTICLES := 2500
 ## Ground nobody described: a plain grey, so a gap shows as a gap, not as some colour code chose.
 const UNSAID := Color(0.5, 0.5, 0.5)
+## The field of view, in degrees (tools/scene_shots.gd uses it too).
+const FOV := 60.0
 
 
 ## The schema the AI designs one thing with: simple shapes, each with a size, a place on the thing
@@ -63,7 +65,12 @@ static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> No
 	var things := _dicts(answer.get("things", []))
 	var way := way_points(stretches)
 	var rng := SeededRng.make(world_seed, "scene")
-	root.add_child(_light(_dict(answer.get("light", {}))))
+	# Beyond the drawn ground the land goes on to the horizon, as it is where the traveller ends.
+	var points: Array = way["points"]
+	var end_h := deg_to_rad(float(way["headings"][-1]))
+	var beyond: Vector3 = points[-1] + Vector3(cos(end_h), 0.0, sin(end_h)) * STEP * 3.0
+	var far := _dict(ground_at(beyond, grounds, way).get("surface", {}))
+	root.add_child(_light(_dict(answer.get("light", {})), _colour(far.get("colour", ""), UNSAID)))
 	root.add_child(_ground(grounds, way))
 	if way["points"].size() > 1:
 		root.add_child(_way(stretches, way))
@@ -156,6 +163,11 @@ static func build_design(design: Dictionary, colour := UNSAID) -> Node3D:
 		inst.material_override = _paint(colour)
 		inst.position = Vector3(0.0, 0.5, 0.0)
 		node.add_child(inst)
+	# A design is a shape; where it stands is the answer's (at.height_m). So it stands on its lowest part.
+	# (A part meant below ground, a hull or a well, is lifted with the rest: rough and right.)
+	var lowest := extent_of(node).position.y
+	for child in node.get_children():
+		(child as Node3D).position.y -= lowest
 	return node
 
 
@@ -278,6 +290,7 @@ static func _ground(grounds: Array, way: Dictionary) -> MeshInstance3D:
 	inst.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true  # the answer's colours are as seen (#rrggbb), not linear
 	mat.roughness = 0.95
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	inst.material_override = mat
@@ -342,6 +355,7 @@ static func _way(stretches: Array, way: Dictionary) -> MeshInstance3D:
 	inst.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true  # the answer's colours are as seen (#rrggbb), not linear
 	mat.roughness = 0.9
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	inst.material_override = mat
@@ -428,7 +442,7 @@ static func _particles(p: Dictionary, things: Array, placed: Array, way: Diction
 
 
 ## The light: the sun at its height, the sky's colour, cloud dimming it, haze as fog.
-static func _light(light: Dictionary) -> Node3D:
+static func _light(light: Dictionary, land := UNSAID) -> Node3D:
 	var node := Node3D.new()
 	node.name = "Light"
 	var sun_height := _num(light.get("sun_height_deg", 40.0))
@@ -438,7 +452,8 @@ static func _light(light: Dictionary) -> Node3D:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-maxf(sun_height, 2.0), -60.0, 0.0)
 	var up := clampf(sin(deg_to_rad(sun_height)), 0.0, 1.0)
-	sun.light_energy = (0.15 + 1.1 * up) * (1.0 - 0.6 * cloud)
+	# Night stays darker and coloured by its sky, but can be made out (as eyes get used to the dark).
+	sun.light_energy = (0.2 + 0.7 * up) * (1.0 - 0.5 * cloud)
 	sun.shadow_enabled = true
 	node.add_child(sun)
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -446,16 +461,22 @@ static func _light(light: Dictionary) -> Node3D:
 	var top := sky_colour.lerp(grey, cloud * 0.7)
 	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = top.lerp(Color.WHITE, 0.35 * up)
-	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	sky_mat.ground_bottom_color = top.darkened(0.5)
+	# The land far off is lit as the near ground is: darker as the sun goes down.
+	var far_land := land.darkened(0.55 * (1.0 - up))
+	sky_mat.ground_horizon_color = far_land.lerp(sky_mat.sky_horizon_color, 0.3)
+	sky_mat.ground_bottom_color = far_land
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.4 + 0.6 * up
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# The air's light: the sky's colour, but never so dark nothing shows.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = top.lerp(Color(0.8, 0.82, 0.88), 0.3 + 0.4 * up)
+	env.ambient_light_energy = 0.45 + 0.25 * up
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	# Eyes get used to the dark: the lower the sun, the more the picture is brightened.
+	env.tonemap_exposure = 1.0 + 0.6 * (1.0 - up)
 	if haze > 0.02:
 		env.fog_enabled = true
 		env.fog_light_color = sky_mat.sky_horizon_color
@@ -470,36 +491,41 @@ static func _light(light: Dictionary) -> Node3D:
 ## a little above eye height, looking at it. Set as the root's "camera_at" and "look_at".
 static func _frame(root: Node3D, way: Dictionary, placed: Array) -> void:
 	var points: Array = way["points"]
-	var target: Vector3 = points[-1]
-	# How big what's to be seen is: the largest thing or spread, so the view is close enough to see it.
-	var reach := 0.0
-	if not placed.is_empty():
-		var sum := Vector3.ZERO
-		var n := 0
-		for g in placed:
-			var c: Vector3 = g.get_meta("centre")
-			if c.distance_to(points[0]) < 1500.0:
-				sum += c
-				n += 1
-				reach = maxf(reach, g.get_meta("reach"))
-		if n > 0:
-			target = sum / n
-	var near := _nearest(target, points)
-	var h := deg_to_rad(float(way["headings"][near]))
-	var eye: Vector3
-	if reach <= 0.0:
-		# Nothing there: the view back along the way, as the traveller has come.
-		eye = points[maxi(0, near - int(45.0 / STEP))]
-		if eye.distance_to(target) < 12.0:
-			eye = target - Vector3(cos(h), 0.0, sin(h)) * 40.0
-		eye.y = points[near].y + 3.0
-	else:
-		# Stand back from the things by a few times their size, a little to one side and above.
-		var away := clampf(reach * 2.2 + 5.0, 7.0, 160.0)
-		eye = target - Vector3(cos(h - 0.35), 0.0, sin(h - 0.35)) * away
-		eye.y = points[near].y + clampf(reach * 0.5, 1.7, 40.0)
+	# Everything there (within reach of the way) and the ground under it: the view takes it all in.
+	var box := AABB()
+	var any := false
+	for g in placed:
+		for one in (g as Node3D).get_children():
+			var b: AABB = (one as Node3D).transform * extent_of(one)
+			if b.get_center().distance_to(points[0]) > 1500.0 and b.get_center().distance_to(points[-1]) > 1500.0:
+				continue
+			box = b if not any else box.merge(b)
+			any = true
+	if not any:
+		# Nothing there: the view along the way, as the traveller has come.
+		var back := maxi(0, points.size() - 1 - int(45.0 / STEP))
+		var from: Vector3 = points[back]
+		var ahead := Vector3(cos(deg_to_rad(float(way["headings"][back]))), 0.0, sin(deg_to_rad(float(way["headings"][back]))))
+		if from.distance_to(points[-1]) < 12.0:
+			from = points[-1] - ahead * 30.0
+			from.y = points[-1].y
+		root.set_meta("camera_at", from + Vector3.UP * 3.0)
+		root.set_meta("look_at", from + ahead * 60.0 + Vector3.UP * 1.0)
+		return
+	var centre := box.get_center()
+	var near := _nearest(centre, points)
+	var floor_y: float = points[near].y
+	box = box.expand(Vector3(centre.x, floor_y, centre.z))
+	centre = box.get_center()
+	var radius := maxf(box.size.length() * 0.5, 2.0)
+	# From behind the traveller's heading there, a little to the left and above, far enough to fit it all.
+	var h := deg_to_rad(float(way["headings"][near])) - 0.4
+	var away := radius / sin(deg_to_rad(FOV * 0.5)) * 0.9
+	var lift := deg_to_rad(18.0)
+	var eye := centre - Vector3(cos(h), 0.0, sin(h)) * away * cos(lift) + Vector3.UP * away * sin(lift)
+	eye.y = maxf(eye.y, floor_y + 1.7)
 	root.set_meta("camera_at", eye)
-	root.set_meta("look_at", target + Vector3(0.0, minf(reach * 0.3, 10.0), 0.0))
+	root.set_meta("look_at", centre)
 
 
 static func _shape(shape: String, size: Vector3) -> Mesh:

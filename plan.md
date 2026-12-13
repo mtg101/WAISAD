@@ -13,13 +13,13 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only draws shapes.
 
-**How each step is judged:** pictures of the 62 test sentences, scored by an AI eye ("does this show what was said?", 0 to 10). A separate Claude checks each change against the golden rules.
+**How each step is judged:** pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10). A separate Claude checks each change against the golden rules.
 
-1. **Better pictures** (now 1.5 out of 10)
-   - **Brighter, clearer colours:** most pictures are washed-out white and pale blue.
-   - **Look at the right place:** several show empty sky or a speck.
-   - **Things that look like themselves:** the AI's shapes end up hidden inside each other, so most things are one block.
+1. **Better pictures** (now about 3 out of 10)
+   - **Things that look like themselves:** shapes still end up inside each other, and a design is a sleigh one time and a cube the next. Try: a few designs per thing, the best kept.
+   - **What the answer leaves out or misplaces:** no ship, camels or pony; a doorway inside the inn; "on a ridge" as 45 m in the air. The fix is in the asking.
    - **Busy scenes full:** a town or a market shows one or two shapes.
+   - **Small far things:** a hawk or geese far off are specks.
    - Keep going while the score climbs; stop when most pictures clearly show their sentence.
 2. **Into the game:** the game draws scenes this way; the old hand-written code goes.
 3. **Your playtest** (the list below).
@@ -31,7 +31,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 ## Specialised AIs to try
 
 Each measured against what we have, as `tools/understanding_try.py` measured the storyteller.
-- **The storyteller as the eye:** `qwen3.5:9b` reads images, so the eye needs no second model. It looks at what was built and says whether it shows what was said; a "no" goes back with its reason. Needs pictures, so a window (or one off screen, with your OK).
+- **An eye in the game:** something that looks at what was built and says whether it shows what was said, a "no" going back with its reason. Qwen and Gemma 4 can't yet tell a better picture from a worse (13 Dec; Claude can, but isn't local); a stronger local eye, or Qwen trained on Claude's verdicts, would do.
 - **Shapes from pictures:** image-to-3D is far ahead of text-to-3D (LLaMA-Mesh: about 2 good in 17). TripoSR (small, fast, rough, which suits the look) and TRELLIS.2 (better; whether it fits on the 12 GB card, taking turns with the storyteller, needs checking); Hunyuan3D's licence excludes the UK. Five steps:
   1. The storyteller writes the picture's prompt from the narration and the scene ("a weathered stone windmill with four canvas sails, side view, plain background, painterly").
   2. A local image model paints it (through ComfyUI, as KTBT's faces are made).

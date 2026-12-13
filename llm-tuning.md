@@ -164,8 +164,18 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 |---|---|---|
 | s1 | the first drawer, draft 15's answers (seed 1) | 1.5 |
 
-- **The eye looks first, then reads:** asked what it sees before it's given the words, so it can't see what it's told. Its verdicts matched mine on s1. It is the same model that designs, so its score is checked against a look of my own each round.
-- **The designs:** Qwen gives 2 to 12 parts, but often puts parts inside the body (a helicopter's rotor inside its cabin), so many things show as one block.
+**The eye (13 Dec):** Qwen's single score, then a fairer checklist (from the words alone what a still picture should show, up to 6; each marked yes 1, partly 0.5, no 0), gave s1 3.6, s2 3.5, s3 3.5, though s2 is plainly better: it misses what's there (grey ground, a boat on water). The test of an eye: does it see s2 beat s1? Gemma 4 12B with the checklist: 3.0 to 3.4 (12 up, 6 down, 44 the same). Gemma comparing the two pictures (asked both ways round): s2 better 5, s1 1, no clear answer 56 (it mostly picks the first shown). **Claude, blind** (two agents, 31 pairs each, the rounds hidden as A and B in a random order): s2 better 41, s1 12, too close 9; marks 2.3 and 3.1. So rounds are now judged by Claude, blind (`tools/scene_blind.py`, results in `reports/scenes/blind.jsonl`).
+
+| Round | What changed | Claude, blind, against the round before |
+|---|---|---|
+| s2 | colours as said (sRGB), the view takes everything in | better 41, worse 12 (marks 3.1 to 2.3) |
+| s3 | the design asking: no part hidden inside another | hidden parts 174 to 138 of 718; not judged alone |
+| s4 | s3's designs; things stand on their lowest part; AgX tone; land to the horizon; low sun brightened, night still darker and bluer | against s2: better 29, worse 15 (marks 3.1 to 2.8); with night as bright as day, 34 and 12 |
+
+The same pictures judged twice differ by about 5 pairs either way, so a round needs to win clearly to count.
+
+- **The designs:** Qwen gives 2 to 12 parts, but often puts parts inside the body (a helicopter's rotor inside its cabin), so many things show as one block; asking for every part to be seen from outside only brought hidden parts from 174 to 138 of 718. It often gives a part's middle as its base, so the drawer stands each design on its lowest part. Designs vary a lot run to run (a sleigh one time, a cube the next): a few tries per thing, judged, may help.
+- **The answers:** much of what's missing is missing from the answer itself (no ship, camels or pony; a doorway inside the inn; "on a ridge" given as 45 m up).
 
 ## Open
 
