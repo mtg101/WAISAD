@@ -28,6 +28,7 @@ func before_test() -> void:
 func after_test() -> void:
 	FakeBackend.language_answer = {}
 	FakeBackend.language_ends = ""
+	FakeBackend.think_seconds = 0.0
 	if FileAccess.file_exists(RunLog.path()):
 		DirAccess.remove_absolute(RunLog.path())
 	RunLog.folder = ""
@@ -108,3 +109,33 @@ func test_a_side_nothing_is_said_of_keeps_its_ground() -> void:
 	assert_int(kept.size()).is_equal(4)
 	assert_str(kept[-2]["where"]).is_equal("ahead")
 	assert_str(kept[-1]["where"]).is_equal("around the place")
+
+
+func test_what_is_said_does_not_wait_for_a_design() -> void:
+	var game := await _game()
+	for i in 100:
+		if not game.designing and game._to_design.is_empty():
+			break
+		await get_tree().process_frame
+	FakeBackend.think_seconds = 3.0
+	game._to_design.append("a barrel")
+	for i in 30:
+		if game.designing:
+			break
+		await get_tree().process_frame
+	assert_bool(game.designing).is_true()
+	FakeBackend.think_seconds = 0.0  # the design in flight keeps its 3 s; the narration's read is quick
+	var started := Time.get_ticks_msec()
+	game.narrate("We pass a barrel by the lane.")
+	for i in 400:
+		if not game.reading:
+			break
+		await get_tree().process_frame
+	assert_bool(game.reading).is_false()
+	assert_int(Time.get_ticks_msec() - started).is_less(1500)  # read without waiting out the design's 3 s
+	assert_int(game.designer._stops).is_equal(1)  # the design in flight was stopped
+	for i in 400:
+		if game.designs.has("a barrel"):
+			break
+		await get_tree().process_frame
+	assert_bool(game.designs.has("a barrel")).is_true()  # stopped, then asked again

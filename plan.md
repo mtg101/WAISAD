@@ -3,7 +3,7 @@
 What's left to build for [When All Is Said and Done](concept.md).
 - **Only what's still to do goes here.** When something's built it comes out: what happened into the [devlog](docs/index.md), how it works into [architecture.md](architecture.md); a part-built item keeps only what's left.
 - Elsewhere: the model's quirks in [llm-tuning.md](llm-tuning.md), testing in [tests.md](tests.md), setup in [toolchain.md](toolchain.md), what exists now in the [README](README.md#status).
-- **The order:** the golden rules, what to do next, the specialised AIs, what the language must manage, the playtest, the game teaching itself, the risks, [the three stages](#after-the-poc-three-stages) and the open questions.
+- **The order:** the golden rules, what to do next, the specialised AIs, what the language must manage, your basic test, the game teaching itself, the risks, [the three stages](#after-the-poc-three-stages) and the open questions.
 
 ## Golden rules
 
@@ -13,22 +13,20 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only draws shapes.
 
-**How each step is judged:** pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10). A separate Claude checks each change against the golden rules.
-
-1. **Better pictures** (now about 3 out of 10)
-   - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next. Try: a few designs per thing, the best kept.
-   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air. Draft 16's ground line (every ground or water in view its own entry) gave better pictures but read a hamlet as passed through; showing the thing's own description (draft 17) made no difference. Next: the ground line's gain without its cost to arrivals, checked on the bench before the game takes it.
+1. **Into the game:** a first version plays (F5 "Play: scenes from the language (new)").
+   - **Hitches:** drawing a scene again as a design comes makes a small hitch. Scattered things (sheep, boulders) show nothing until designed: something rough at once, not a grey block each.
+   - **Tell the storyteller the ground so far,** so it says when the land changes, rather than code carrying it on.
+2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, and say what looks wrong. What you find comes before better pictures.
+3. **Better pictures** (now about 3 out of 10). Judged by pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10).
+   - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next, and an oak came out lying on its side. Try: a few designs per thing, the best kept.
+   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air, a windmill said to be on the right is put on the left. Draft 16's ground line (every ground or water in view its own entry) gave better pictures but read a hamlet as passed through; showing the thing's own description (draft 17) made no difference. Next: the ground line's gain without its cost to arrivals, checked on the bench before the game takes it.
    - **Busy scenes full:** a town or a market shows one or two shapes.
    - **Small far things:** a hawk or geese far off are specks.
    - **What the traveller rides** (camels, a pony, a barge): drawn, it spoilt most pictures (a lump beside everything); try again once designs look like themselves.
    - Keep going while the score climbs; stop when most pictures clearly show their sentence.
-2. **Into the game:** a first version plays (F5 "Play: scenes from the language (new)").
-   - **Your first go:** narrate a few things and say what looks wrong.
-   - **Still to bring over:** looking round, voice, suggestions and the dashboard; then the old game's code goes and the new one is the main scene.
-   - **The wait:** a narration waits for a design being made (up to about 9 s): drop that design and ask again later. Drawing a scene again as a design comes makes a small hitch. Scattered things (sheep, boulders) show nothing until designed: something rough at once, not a grey block each.
-   - **Fix in the asking:** an oak designed lying on its side; a windmill said to be on the right put on the left (the answer's bearing).
-   - **Tell the storyteller the ground so far,** so it says when the land changes, rather than code carrying it on.
-3. **Your playtest** (the list below).
+4. **The rest of the game brought over:** looking round, voice, suggestions and the dashboard; then the old game's code goes and the new one is the main scene.
+
+A separate Claude checks each change against the golden rules.
 
 **Small things left over:**
 - The ride carried to the next sentence reads oddly ("travelling horse-drawn carriage").
@@ -60,13 +58,14 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
 - **Places:** a harbour on the sea, the shore along one side; a town by a lake; a walled town, and a castle you arrive inside; a floating island on a lake; paths and fences.
 - **Things:** a balloon with its basket hanging under it (not designed as two things, the basket aloft on its own); sails and rotors that turn; a graveyard with a wall round it; a river lock.
 
-## Your playtest: what to look at in the window
+## Your basic test: what to look at
 
-Once the engine is open. It needs you (or a window, with your OK), with the live model. Anything that looks wrong becomes a step above.
-- **What the language must manage** (the list above), narrated and ridden through: does each look like what was said?
-- **The wait:** how long from saying it to seeing it, at a place and on the road. Does the journey hide it?
-- **The world built in front of you:** stand-ins becoming made shapes as you watch. Does it read as the world being made, or as things popping?
-- **Looking round:** riding and at a place, with the right stick.
+In the new game (F5 "Play: scenes from the language (new)"), with the live model. Anything that looks wrong becomes a step above.
+- **Does it show what you said?** Things, ground, the way, the light and weather, each narration in turn.
+- **The wait:** how long from saying it to seeing it. Does the riding hide it?
+- **Blocks becoming shapes:** does it read as the world being made, or as things popping?
+- **The ride:** the way going on when you say nothing, scenes joining up, a stop halting where you said.
+- **What the language must manage** (the list above), when you want to push it.
 
 ## The game teaching itself
 

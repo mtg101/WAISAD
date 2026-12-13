@@ -8,6 +8,16 @@ extends Node
 ##   var vectors := await backend.embed(["a tent"], "query")  # [PackedFloat32Array] or []
 
 
+## The error of an ask that stop() cut short.
+const STOPPED := "stopped"
+
+
+## Stops what this backend's asking now: each ask in flight comes back at once, not ok, its error
+## STOPPED. For work in the background that something more urgent wants out of the way.
+func stop() -> void:
+	pass
+
+
 ## A short name for logs and the console ("ollama qwen3.5:9b", "fake").
 func describe() -> String:
 	return "none"

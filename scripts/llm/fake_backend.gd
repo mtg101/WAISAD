@@ -32,6 +32,8 @@ static var language_answer := {}
 var fixtures: Array = []
 ## How many sets of suggestions it's given (each set starts further along the fixtures).
 var _suggested := 0
+## How many times stop() has been called: an ask that sees it change while thinking is stopped.
+var _stops := 0
 
 
 func _init(folder: String = FOLDER) -> void:
@@ -43,7 +45,8 @@ func describe() -> String:
 
 
 func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
-	await _think()
+	if not await _think():
+		return {"ok": false, "text": "", "error": STOPPED, "ms": 0}
 	var title := str(schema.get("title", ""))
 	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
@@ -207,8 +210,15 @@ static func hashed_vector(text: String) -> PackedFloat32Array:
 	return v
 
 
-func _think() -> void:
-	if think_seconds > 0.0:
-		await get_tree().create_timer(think_seconds).timeout
-	else:
+func stop() -> void:
+	_stops += 1
+
+
+## Waits think_seconds (at least a frame): false if stopped meanwhile.
+func _think() -> bool:
+	var was := _stops
+	var until := Time.get_ticks_msec() + int(think_seconds * 1000.0)
+	await get_tree().process_frame
+	while Time.get_ticks_msec() < until and _stops == was:
 		await get_tree().process_frame
+	return _stops == was

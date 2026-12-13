@@ -27,6 +27,8 @@ const SAY_EVERY := 25.0
 @export var start_fake := false
 
 var backend: Node
+## Designs are asked on a backend of their own, so a narration can stop one in flight.
+var designer: Node
 var service: NarrationService
 var ride: SceneRide
 ## {words: design}: every design made, shared with the ride.
@@ -36,6 +38,8 @@ var designs := {}
 var state := {}
 var reading := false
 var designing := false
+## The design in flight was stopped for a narration: it's asked again.
+var _design_stopped := false
 
 var _waiting: Array = []
 var _to_design: Array = []
@@ -85,6 +89,11 @@ func _ready() -> void:
 		backend = FakeBackend.new()
 		add_child(backend)
 		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it." % str(warm.get("error", ""))
+	if backend is FakeBackend:
+		designer = FakeBackend.new()
+	else:
+		designer = OllamaBackend.new()
+	add_child(designer)
 	service = NarrationService.new(backend)
 	await narrate(OPENING)
 	_entry.editable = true
@@ -106,8 +115,9 @@ func narrate(text: String) -> Dictionary:
 	reading = true
 	_heard.text = text
 	_status.text = "The storyteller is reading it..."
-	while designing:
-		await get_tree().process_frame  # a design being asked finishes first: a few seconds at most
+	if designing:
+		_design_stopped = true
+		designer.stop()  # what's said comes first: that design's asked again once this is read
 	var read: Dictionary = await service.read_language(text, state)
 	reading = false
 	var answer: Dictionary = read["answer"]
@@ -170,10 +180,13 @@ func _process(delta: float) -> void:
 ## The next design, asked while the storyteller's free; the scenes that want it drawn again.
 func _design_next() -> void:
 	designing = true
+	_design_stopped = false
 	var words: String = _to_design.pop_front()
-	var design: Dictionary = await SceneDesigns.ask(backend, words, str(_about.get(words, "")), str(_narration_of.get(words, "")))
+	var design: Dictionary = await SceneDesigns.ask(designer, words, str(_about.get(words, "")), str(_narration_of.get(words, "")))
 	designing = false
 	if design.is_empty():
+		if _design_stopped:
+			_to_design.push_front(words)  # stopped for a narration: asked again after it
 		return
 	designs[words] = design
 	for node in ride.wanting(words):

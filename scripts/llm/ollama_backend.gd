@@ -31,6 +31,8 @@ const EMBED_PREFIXES := {
 ## After a runaway or a timeout, the next ask (its retry) is seeded differently: the night's stuck
 ## sightings ran away on both tries, asked the same thing with the same seed.
 var _reseed := false
+## The requests in flight, for stop().
+var _flying: Array = []
 
 
 func describe() -> String:
@@ -52,7 +54,7 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var reply := await _post("/api/chat", body, chat_seconds)
 	var ms := Time.get_ticks_msec() - started
 	if not reply["ok"]:
-		_reseed = true
+		_reseed = reply["error"] != STOPPED
 		return {"ok": false, "text": "", "error": reply["error"], "ms": ms}
 	var data = reply["data"]
 	if not (data is Dictionary) or not (data.get("message", null) is Dictionary):
@@ -96,6 +98,15 @@ static func embeddings_of(data: Variant) -> Array:
 	return out
 
 
+## Each request in flight dropped (Ollama stops a reply when its asker hangs up) and answered at
+## once as STOPPED.
+func stop() -> void:
+	for http in _flying.duplicate():
+		http.set_meta(STOPPED, true)
+		http.cancel_request()
+		http.request_completed.emit(HTTPRequest.RESULT_REQUEST_FAILED, 0, PackedStringArray(), PackedByteArray())
+
+
 ## A POST to Ollama: {"ok", "data" (the parsed reply), "error"}.
 func _post(path: String, body: Dictionary, seconds: float) -> Dictionary:
 	var http := HTTPRequest.new()
@@ -105,8 +116,12 @@ func _post(path: String, body: Dictionary, seconds: float) -> Dictionary:
 	if err != OK:
 		http.queue_free()
 		return {"ok": false, "data": null, "error": "Couldn't start the request (Godot error %d)." % err}
+	_flying.append(http)
 	var result: Array = await http.request_completed
+	_flying.erase(http)
 	http.queue_free()
+	if http.has_meta(STOPPED):
+		return {"ok": false, "data": null, "error": STOPPED}
 	var text := (result[3] as PackedByteArray).get_string_from_utf8()
 	var data = null
 	if text != "":
