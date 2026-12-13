@@ -17,7 +17,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 1. **Better pictures** (now about 3 out of 10)
    - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next. Try: a few designs per thing, the best kept.
-   - **What the answer leaves out or misplaces:** no ship, camels or pony; a doorway inside the inn; "on a ridge" as 45 m in the air. The fix is in the asking.
+   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air. Next: a draft that shows the model the thing's own description (one entry per kind, with a count; somewhere big as its parts), which has never reached it; and draft 16's gains (the sea in view, as many as there would be) without its cost to arrivals (a hamlet read as passed through), checked on the bench before the game takes it.
    - **Busy scenes full:** a town or a market shows one or two shapes.
    - **Small far things:** a hawk or geese far off are specks.
    - **What the traveller rides** (camels, a pony, a barge): drawn, it spoilt most pictures (a lump beside everything); try again once designs look like themselves.

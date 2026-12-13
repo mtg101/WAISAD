@@ -45,6 +45,7 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 | d13 | d12, with weather, light and what's seen not stopping the traveller; a stop by the way with no place; the ride not a thing | 199 of 248 (80%), 4 seeds, 62 narrations; the old 46: 146 of 184 (d12 139, with the ride-twice check) | 201 of 248 (81%); the old 46: 154 of 184 (d12 131) | 5.5 s, 1,197 |
 | **d14** | **d13, with a halt by the way asked as a question: `somewhere_new`, has the traveller reached a place of its own to build round them?** | **201 of 248 (81%), 4 seeds** | 209 of 248 (84%) | 6.3 s, 1,231 |
 | **d15** (in the game) | **d14, with `riding` as the words after "travelling"** | **197 of 248 (79%), the ride 40 of 40**; only 33 rides start "in" or "on" | 204 of 248 (82%) | |
+| d16 (paper only) | d15, with what a picture needs said whole: every ground or water in view its own entry, however far off; of each thing as many as there would really be, a ring all the way round | 94 of 124 (76%), 2 seeds; leaving "ends" aside 102 of 124 (82%, d15 82%), so the loss is in `ends`. Pictured (s7) and judged blind against s6: better 35, worse 24; a control of d15's second answers against s6: 27 and 31. In the game (bench `d16-game`, twice): 94% met as before, but `place` 25 to 21 of 33, all from hamlet_green read as still travelling 3 of 3; asked 6 times, d15 calls it an arrival 3 times, d16 once. Seeing every ground "however far off" seems to read as passing through. Not taken into the game | | 6.1 s, 1,221 |
 
 The blind Claude reader: 46 of 46 on d2.
 
@@ -174,9 +175,13 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 | s5 | s4, with what the traveller rides (`riding`) designed and drawn at the way's end | against s4: better 19, **worse 28** (marks 2.7 to 3.0): "the cart fills the view". Raising the camera or looking from the traveller's seat didn't help: things stand a few metres from it, and its design is a big lump. Set aside until designs look like themselves. |
 | s6 | s4's drawer; designs asked for "looks" first (the thing part by part in words, as seen from outside), then a named shape for each | against s4: **better 26, worse 11** (marks 3.1 to 2.7). Hidden parts 138 of 718 to 36 of 559. A lighthouse with its lamp room, an engine with funnel and dome, a ring of standing stones, a mill with sails. Now the drawer's design schema. |
 
+| s7 | s6, with draft 16's answers | against s6: better 35, worse 24 (marks 3.1 to 2.9): the tall ship gets its sea, bunting its houses, a walled town its gate. But every answer is new, so many verdicts are the run's luck |
+| s8 (control) | s6, with draft 15's second answers (seed 2) | against s6: better 27, worse 31 (marks 3.2 to 3.4): new answers alone don't win, so draft 16's lead is its own |
+
 The same pictures judged twice differ by about 5 pairs either way, so a round needs to win clearly to count.
 
 - **The designs:** Qwen gives 2 to 12 parts, but often puts parts inside the body (a helicopter's rotor inside its cabin), so many things show as one block; asking for every part to be seen from outside only brought hidden parts from 174 to 138 of 718. Asking for how it `looks`, part by part in words, first (s6, now the design schema) brought them to 36 of 559. It often gives a part's middle as its base, so the drawer stands each design on its lowest part. Designs vary a lot run to run (a sleigh one time, a cube the next): a few tries per thing, judged, may help.
+- **The thing's own description never reached the model** (since d9): the guide shows a list's own description, not its items', so "one entry for each kind of thing, with a count; somewhere big is its parts" was never asked. Worth a draft of its own.
 - **The answers:** much of what's missing is missing from the answer itself (no ship, camels or pony; a doorway inside the inn; "on a ridge" given as 45 m up).
 
 ## Open
