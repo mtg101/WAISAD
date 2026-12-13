@@ -26,6 +26,8 @@ static var sighted: Array = []
 ## test says; otherwise as the reply that follows it will: the next scripted one's kind, or the
 ## matching fixture's.
 static var language_ends := ""
+## A test's own language answer (the scene game's), in place of the empty one; "ends" as above.
+static var language_answer := {}
 
 var fixtures: Array = []
 ## How many sets of suggestions it's given (each set starts further along the fixtures).
@@ -47,6 +49,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
 	if title == Language.TITLE:
 		text = JSON.stringify(language(messages), "", false)
+	if title == "design":
+		text = JSON.stringify(scene_design(), "", false)
 	if title == "traveller":
 		text = JSON.stringify({"quest": "Carry a letter to the sea.", "narration": suggestions()["journey"]})
 	if text == "" and not scripted.is_empty():
@@ -77,9 +81,22 @@ func language(messages: Array) -> Dictionary:
 				next = parsed
 				break
 		ends = Language.STOPPED if str(next.get("kind", "")) == "arrive" else Language.STILL_TRAVELLING
+	if not language_answer.is_empty():
+		var given := language_answer.duplicate(true)
+		given["reading"] = narration
+		if language_ends != "" or not given.has("ends"):
+			given["ends"] = ends
+		return given
 	return {"reading": narration, "ends": ends, "somewhere_new": ends == Language.STOPPED, "place": "", "riding": Language.FIRST_RIDE,
 		"stretches": [], "ground": [], "things": [], "particles": [],
 		"light": {"sun_height_deg": 40, "sky_colour": "#87ceeb", "cloud": 0.2, "haze": 0.1}, "only_mentioned": []}
+
+
+## A scene's thing designed (SceneDesigns.ask): a post with a ball on top.
+static func scene_design() -> Dictionary:
+	return {"looks": "a post with a ball on top", "parts": [
+		{"part": "post", "shape": "cylinder", "size_m": [0.3, 2.0, 0.3], "at_m": [0, 0, 0], "turn_deg": [0, 0, 0], "colour": "#806040"},
+		{"part": "ball", "shape": "sphere", "size_m": [0.6, 0.6, 0.6], "at_m": [0, 2.0, 0], "turn_deg": [0, 0, 0], "colour": "#c0a060"}]}
 
 
 ## A thing designed (Designer.design_thing): no family, then three parts, a post with a ball on

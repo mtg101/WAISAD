@@ -46,6 +46,7 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 | **d14** | **d13, with a halt by the way asked as a question: `somewhere_new`, has the traveller reached a place of its own to build round them?** | **201 of 248 (81%), 4 seeds** | 209 of 248 (84%) | 6.3 s, 1,231 |
 | **d15** (in the game) | **d14, with `riding` as the words after "travelling"** | **197 of 248 (79%), the ride 40 of 40**; only 33 rides start "in" or "on" | 204 of 248 (82%) | |
 | d16 (paper only) | d15, with what a picture needs said whole: every ground or water in view its own entry, however far off; of each thing as many as there would really be, a ring all the way round | 94 of 124 (76%), 2 seeds; leaving "ends" aside 102 of 124 (82%, d15 82%), so the loss is in `ends`. Pictured (s7) and judged blind against s6: better 35, worse 24; a control of d15's second answers against s6: 27 and 31. In the game (bench `d16-game`, twice): 94% met as before, but `place` 25 to 21 of 33, all from hamlet_green read as still travelling 3 of 3; asked 6 times, d15 calls it an arrival 3 times, d16 once. Seeing every ground "however far off" seems to read as passing through. Not taken into the game | | 6.1 s, 1,221 |
+| d17 (paper only) | d15, with the thing's own description (one entry per kind, with a count; somewhere big as its parts) shown in the things line, and "as many as there would really be" | 96 of 124 (77%), 2 seeds. Pictured (s9) and judged blind against s6: better 25, worse 31, too close 6 (marks 2.8 to 3.2): no gain. Asked 6 times, the hamlet is an arrival twice (d15 3, d16 once). Draft 16's lead came from its ground line, which is also what costs arrivals | | |
 
 The blind Claude reader: 46 of 46 on d2.
 
@@ -174,9 +175,9 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 | s4 | s3's designs; things stand on their lowest part; AgX tone; land to the horizon; low sun brightened, night still darker and bluer | against s2: better 29, worse 15 (marks 3.1 to 2.8); with night as bright as day, 34 and 12 |
 | s5 | s4, with what the traveller rides (`riding`) designed and drawn at the way's end | against s4: better 19, **worse 28** (marks 2.7 to 3.0): "the cart fills the view". Raising the camera or looking from the traveller's seat didn't help: things stand a few metres from it, and its design is a big lump. Set aside until designs look like themselves. |
 | s6 | s4's drawer; designs asked for "looks" first (the thing part by part in words, as seen from outside), then a named shape for each | against s4: **better 26, worse 11** (marks 3.1 to 2.7). Hidden parts 138 of 718 to 36 of 559. A lighthouse with its lamp room, an engine with funnel and dome, a ring of standing stones, a mill with sails. Now the drawer's design schema. |
-
 | s7 | s6, with draft 16's answers | against s6: better 35, worse 24 (marks 3.1 to 2.9): the tall ship gets its sea, bunting its houses, a walled town its gate. But every answer is new, so many verdicts are the run's luck |
 | s8 (control) | s6, with draft 15's second answers (seed 2) | against s6: better 27, worse 31 (marks 3.2 to 3.4): new answers alone don't win, so draft 16's lead is its own |
+| s9 | s6, with draft 17's answers | against s6: better 25, **worse 31**, too close 6 (marks 2.8 to 3.2): showing the thing's description and "as many as there would really be" doesn't help the pictures |
 
 The same pictures judged twice differ by about 5 pairs either way, so a round needs to win clearly to count.
 

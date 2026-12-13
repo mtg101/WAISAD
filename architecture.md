@@ -272,6 +272,7 @@ assets/
   kit/quaternius/        # the 3D kit (Git LFS)
   recipes/               # how to build things the kit hasn't got whole: houses and parts
 scenes/game.tscn         # the game: ride, narrate, arrive (the main scene)
+scenes/scene_game.tscn   # the new game: scenes drawn from the language, ridden through
 scenes/console.tscn      # the narration console and its 3D view, for seeing what the AI makes of a narration
 scenes/sketch/           # scenes for looking at things: a place, the inn, the catalogue grid
 shaders/                 # the painterly look: buildings and props, plants, glass, the sky, water
@@ -292,6 +293,7 @@ scripts/
   build/                 # builder.gd (a catalogue entry's 3D thing), house.gd (houses from recipes), place_builder.gd (a place from its plan)
   layout/                # terrain.gd (ground, road, river), footprint.gd (sizes), layout.gd (where everything goes)
   look/                  # painterly.gd (materials into the look), atmosphere.gd (time of day, weather), camera_rig.gd
+  scene/                 # scenes from the language: scene_drawer.gd, scene_designs.gd, scene_ride.gd, scene_game.gd (the new game)
   sketch/                # the sketch scenes' scripts, sketch.gd (what they share)
   util/                  # seeded RNG, run log, vectors
 data/
@@ -305,14 +307,17 @@ docs/                    # the devlog, published by GitHub Pages; media/ for its
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
 
-## Scenes from the language (not in the game yet)
+## Scenes from the language (the new game)
 
 `scripts/scene/scene_drawer.gd` draws a language answer knowing only shapes, numbers and colours: `SceneDrawer.draw(answer, designs, seed)` gives a Node3D, with where to look from as its `camera_at` and `look_at`.
 - **The way:** points every 2 m along the stretches, each turning and climbing evenly; a strip as wide as each stretch says, in its colour. No stretches: the traveller stands at the origin.
-- **The ground:** a grid round the way, each corner at the height of the nearest point of the way, coloured by the ground on that side (left, right, ahead past the end, around the place, everywhere). Water is flat, below the way's lowest.
+- **The ground:** three strips (`Ground/Along`, `Ahead`, `Behind`), rows across the way every `CELL` (4 m) out to `MARGIN` (160 m) either side: along the way, on past its end, and back before its start. Each corner is at the height of the nearest point of the way, coloured by the ground on that side (left, right, ahead past the end, around the place, everywhere); ground nobody described is plain grey (`UNSAID`). Water is flat, below the way's lowest.
 - **Things:** each built from its design (first how it `looks`, part by part in words, which the drawer never reads; then parts: a named shape, its size, where its bottom centre is, its turn, its colour), scaled to the answer's size keeping its shape, standing on its lowest part (where it stands is the answer's `at.height_m`, not the design's; the AI often gives a part's middle as its base, and a part meant below ground is lifted with the rest), placed by `at`, laid out in a line, a ring, a cluster or a scattering, facing as said. Undesigned: a block in the thing's colour.
-- **Scatter** by density on its ground and off the way; **particles** as specks, through the air or above what they come from; **light** from the sun's height, sky colour, cloud and haze, colours kept as said (AgX tone), the air's light taking the sky's colour, and the lower the sun the more the picture is brightened (eyes getting used to the dark), though night stays darker and bluer than day. Beyond the drawn ground the land goes on to the horizon in the colour of the ground where the traveller ends.
+- **Things, scatter and particles** are drawn in a `Made` node (`draw_made`), so `redraw_made` can draw them again as designs come; `wanted_designs(answer)` lists what wants one. **Scatter** by density on its ground and off the way, beside the way's middle (not past its ends), and nothing till it's designed (a block per unknown thing would be wrong a hundred times over); **particles** as specks, through the air or above what they come from; **light** from the sun's height, sky colour, cloud and haze, colours kept as said (AgX tone), the air's light taking the sky's colour, and the lower the sun the more the picture is brightened (eyes getting used to the dark), though night stays darker and bluer than day. Beyond the drawn ground the land goes on to the horizon in the colour of the ground where the traveller ends.
 - **Only the language's own choices are compared** (where ground lies, how things are laid out); what anything is stays a key to its design. Anything not shaped as the schema asks is left out.
+- **Designs** (`scripts/scene/scene_designs.gd`): `SceneDesigns.ask(backend, words, about, narration)`, the same asking as `tools/scene_try.py`'s (how it looks first, then the parts), checked against `SceneDrawer.design_schema()`, logged as `design`.
+- **The ride** (`scripts/scene/scene_ride.gd`): `add(answer)` draws each scene where the last one's way ends, turned to face on; the last scene's ground ahead and the new one's behind are hidden, and only the newest's light is kept. A side the new answer says nothing of keeps the last scene's ground there (`carried`), and a narration saying ground everywhere carries nothing. The camera rides the joined way at 10 m/s (`SPEED`), 2.4 m up; with less than 40 m left and nothing new said, the way goes on 50 m at a time (filler: the last stretch straight, with its ground, particles and light, nothing else). An answer that doesn't end still travelling sets `stop_at`, the end of its way: the traveller brakes to a halt there, looking down at the ground 8 m ahead as they slow (`STOPPED_LOOK`), so what's round them is in view. Scenes more than 3 behind are let go.
+- **The game** (`scenes/scene_game.tscn`, `scripts/scene/scene_game.gd`; F5 "Play: scenes from the language (new)"): opens on a bright morning; each narration typed (Enter) is read by `NarrationService.read_language` (draft 15) with where the traveller is, how they ride, the time and weather from the last answer, then drawn on the end of the way at once, its things as blocks; designs are asked one at a time while nothing's being read, and the scenes that want each are drawn again as it comes. Narrations wait their turn while one's read. Ollama, or the fake AI with `--fake` or if Ollama doesn't answer. After `--`: `--say="first||second"` (one every 25 s), `--shots=<folder> --every= --until=`. The old game (`scenes/game.tscn`) is untouched so far.
 - **Pictures:** `tools/scene_try.py` (designs, `tools/scene_shots.gd` for the pictures through `tools/launch_quietly.py`, Qwen's checklist, `index.md`); `tools/scene_blind.py` for Claude judging two rounds blind.
 
 ## Decisions made

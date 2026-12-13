@@ -27,7 +27,7 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 5. **Git LFS:** `git lfs install` once, before cloning (or `git lfs pull` after), so the models arrive as real files, not pointers.
 6. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays the game, carrying on the saved world ("Play WAISAD (a new world)" starts again; "Console" in Run and Debug opens the narration console, and the "Look:" entries the sketch scenes), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
 
-Tools that need a picture open Godot's window through `tools/launch_quietly.py`: minimized and unfocused from the start (Windows' `SW_SHOWMINNOACTIVE`), with the focus handed back if Godot takes it as it opens, so nothing pops up over the screen. It still draws there.
+Tools that need a picture open Godot's window through `tools/launch_quietly.py`: minimized and unfocused from the start (Windows' `SW_SHOWMINNOACTIVE`), with the focus handed back if Godot takes it as it opens, so nothing pops up over the screen. It still draws there, but only for its first several seconds: after that a minimized window's pictures stop changing (seen 13 Dec, from about a minute into a game run, and in a few seconds when a script holds the frame). Quick pictures (`scene_shots.gd`) are fine; a long ride's pictures need `--behind` (on a screen, but behind the user's window: ask first).
 
 Assets are imported automatically before tests and play (`tools/import.bat`, run by `run_tests.py`, the VS Code tasks and F5): nobody opens the editor just to import.
 

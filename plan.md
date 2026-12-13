@@ -17,17 +17,22 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 1. **Better pictures** (now about 3 out of 10)
    - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next. Try: a few designs per thing, the best kept.
-   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air. Next: a draft that shows the model the thing's own description (one entry per kind, with a count; somewhere big as its parts), which has never reached it; and draft 16's gains (the sea in view, as many as there would be) without its cost to arrivals (a hamlet read as passed through), checked on the bench before the game takes it.
+   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air. Draft 16's ground line (every ground or water in view its own entry) gave better pictures but read a hamlet as passed through; showing the thing's own description (draft 17) made no difference. Next: the ground line's gain without its cost to arrivals, checked on the bench before the game takes it.
    - **Busy scenes full:** a town or a market shows one or two shapes.
    - **Small far things:** a hawk or geese far off are specks.
    - **What the traveller rides** (camels, a pony, a barge): drawn, it spoilt most pictures (a lump beside everything); try again once designs look like themselves.
    - Keep going while the score climbs; stop when most pictures clearly show their sentence.
-2. **Into the game:** the game draws scenes this way; the old hand-written code goes.
+2. **Into the game:** a first version plays (F5 "Play: scenes from the language (new)").
+   - **Your first go:** narrate a few things and say what looks wrong.
+   - **Still to bring over:** looking round, voice, suggestions and the dashboard; then the old game's code goes and the new one is the main scene.
+   - **The wait:** a narration waits for a design being made (up to about 9 s): drop that design and ask again later. Drawing a scene again as a design comes makes a small hitch. Scattered things (sheep, boulders) show nothing until designed: something rough at once, not a grey block each.
+   - **Fix in the asking:** an oak designed lying on its side; a windmill said to be on the right put on the left (the answer's bearing).
+   - **Tell the storyteller the ground so far,** so it says when the land changes, rather than code carrying it on.
 3. **Your playtest** (the list below).
 
 **Small things left over:**
 - The ride carried to the next sentence reads oddly ("travelling horse-drawn carriage").
-- A stop on the road should halt the journey without building a new place.
+- In the old game, a stop on the road should halt the journey without building a new place.
 
 ## Specialised AIs to try
 

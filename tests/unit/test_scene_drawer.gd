@@ -58,7 +58,7 @@ func test_a_design_is_built_from_its_shapes() -> void:
 
 func test_a_thing_is_as_many_and_about_as_big_as_said() -> void:
 	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN}))
-	var group: Node3D = scene.find_child("t", false, false)
+	var group: Node3D = scene.find_child("t", true, false)
 	assert_int(group.get_child_count()).is_equal(3)
 	var one: Node3D = group.get_child(0)
 	assert_float(SceneDrawer.extent_of(one).size.y * one.scale.y).is_equal_approx(6.0, 0.6)  # about: its shape kept, its size the average of the three it was asked
@@ -77,9 +77,9 @@ func test_the_whole_scene_is_drawn_with_a_view() -> void:
 	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN, "a stone": DESIGN}))
 	assert_object(scene.find_child("Ground", false, false)).is_not_null()
 	assert_object(scene.find_child("Way", false, false)).is_not_null()
-	assert_object(scene.find_child("Particles", false, false)).is_not_null()
+	assert_object(scene.find_child("Particles", true, false)).is_not_null()
 	assert_bool(scene.has_meta("camera_at") and scene.has_meta("look_at")).is_true()
-	assert_int(scene.find_child("Scatter", false, false).get_child_count()).is_greater(0)
+	assert_int(scene.find_child("Scatter", true, false).get_child_count()).is_greater(0)
 
 
 func test_words_change_nothing() -> void:
@@ -89,9 +89,31 @@ func test_words_change_nothing() -> void:
 	other["ground"][0]["surface"]["what"] = "anything"
 	var a: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN}))
 	var b: Node3D = auto_free(SceneDrawer.draw(other, {"something else entirely": DESIGN}))
-	var pa: Vector3 = (a.find_child("t", false, false).get_child(1) as Node3D).position
-	var pb: Vector3 = (b.find_child("t", false, false).get_child(1) as Node3D).position
+	var pa: Vector3 = (a.find_child("t", true, false).get_child(1) as Node3D).position
+	var pb: Vector3 = (b.find_child("t", true, false).get_child(1) as Node3D).position
 	assert_vector(pa).is_equal_approx(pb, Vector3.ONE * 0.001)
+
+
+func test_the_ground_runs_along_the_way_and_on_past_both_ends() -> void:
+	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {}))
+	var ground: Node3D = scene.find_child("Ground", false, false)
+	for part in ["Along", "Ahead", "Behind"]:
+		assert_object((ground.find_child(part, false, false) as MeshInstance3D).mesh).is_not_null()
+	# Ahead runs on past the way's end, the way it heads.
+	var end: Vector3 = SceneDrawer.way_points(ANSWER["stretches"])["points"][-1]
+	var box: AABB = (ground.find_child("Ahead", false, false) as MeshInstance3D).mesh.get_aabb()
+	assert_float(box.end.z).is_greater(end.z + SceneDrawer.MARGIN * 0.9)
+
+
+func test_made_things_are_drawn_again_as_designs_come() -> void:
+	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {}))
+	var was_at: Vector3 = (scene.find_child("t", true, false).get_child(1) as Node3D).position
+	assert_int(SceneDrawer.wanted_designs(ANSWER).keys().size()).is_equal(2)  # the box, and the scattered stone
+	SceneDrawer.redraw_made(scene, ANSWER, {"a tall box": DESIGN})
+	await get_tree().process_frame
+	var group: Node3D = scene.find_child("t", true, false)
+	assert_int(group.get_child(1).get_child_count()).is_equal(2)  # now its two shapes
+	assert_vector((group.get_child(1) as Node3D).position).is_equal_approx(was_at, Vector3.ONE * 0.001)  # where it was
 
 
 func test_nothing_at_all_still_draws() -> void:
@@ -106,7 +128,7 @@ func test_a_design_of_other_proportions_still_comes_out_about_the_size_said() ->
 	var answer := {"things": [{"id": "l", "what": "x", "count": 1, "size_m": [2, 8, 1], "arrangement": "just one", "extent_m": 0, "facing_deg": 0,
 		"at": {"stretch": -1, "along_m": 0, "bearing_deg": 0, "distance_m": 0, "height_m": 0}}]}
 	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {"x": long_low}))
-	var one: Node3D = scene.find_child("l", false, false).get_child(0)
+	var one: Node3D = scene.find_child("l", true, false).get_child(0)
 	assert_float(one.scale.x).is_equal_approx(1.0, 0.001)
 
 
@@ -118,13 +140,15 @@ func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
 			{"where": "left", "stretch": 0, "surface": {"colour": "#0000ff"}, "scatter": []},
 		],
 	}
-	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}))
-	var scatter: Node3D = scene.find_child("Scatter", false, false)
+	var undesigned: Node3D = auto_free(SceneDrawer.draw(answer, {}))
+	assert_int(undesigned.find_child("Scatter", true, false).get_child_count()).is_equal(0)  # nothing till it's designed
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {"s": DESIGN}))
+	var scatter: Node3D = scene.find_child("Scatter", true, false)
 	assert_int(scatter.get_child_count()).is_greater(0)
 	for one in scatter.get_children():
 		var p: Vector3 = (one as Node3D).position
-		if p.x > 0.0 and p.x < 60.0:
-			assert_float(p.z).is_greater(10.0)  # right of the way and off it: the left is the other ground's
+		assert_float(p.x).is_between(-SceneDrawer.STEP, 60.0 + SceneDrawer.STEP)  # beside the way, not past its ends
+		assert_float(p.z).is_greater(10.0)  # right of the way and off it: the left is the other ground's
 
 
 func test_an_answer_of_the_wrong_shape_still_draws() -> void:

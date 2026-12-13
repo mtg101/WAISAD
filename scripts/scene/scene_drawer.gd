@@ -65,9 +65,8 @@ static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> No
 	# Anything not the shape the schema asks for is left out, not guessed at.
 	var stretches := _dicts(answer.get("stretches", []))
 	var grounds := _dicts(answer.get("ground", []))
-	var things := _dicts(answer.get("things", []))
 	var way := way_points(stretches)
-	var rng := SeededRng.make(world_seed, "scene")
+	root.set_meta("way", way)
 	# Beyond the drawn ground the land goes on to the horizon, as it is where the traveller ends.
 	var points: Array = way["points"]
 	var end_h := deg_to_rad(float(way["headings"][-1]))
@@ -77,18 +76,57 @@ static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> No
 	root.add_child(_ground(grounds, way))
 	if way["points"].size() > 1:
 		root.add_child(_way(stretches, way))
+	var made := draw_made(answer, designs, way, world_seed)
+	root.add_child(made)
+	_frame(root, way, made.get_meta("placed"))
+	return root
+
+
+## What's made from designs, as one node ("Made"): the scattered things, the things, and particles.
+## Drawn again whole as designs come in (the same seed, so all stays where it was).
+static func draw_made(answer: Dictionary, designs: Dictionary, way: Dictionary, world_seed := 1) -> Node3D:
+	var made := Node3D.new()
+	made.name = "Made"
+	var stretches := _dicts(answer.get("stretches", []))
+	var grounds := _dicts(answer.get("ground", []))
+	var things := _dicts(answer.get("things", []))
+	var rng := SeededRng.make(world_seed, "scene")
 	for g in grounds:
 		for sc in _dicts(g.get("scatter", [])):
-			root.add_child(_scatter(g, grounds, sc, _dict(designs.get(str(sc.get("what", "")), {})), stretches, way, rng))
+			made.add_child(_scatter(g, grounds, sc, _dict(designs.get(str(sc.get("what", "")), {})), stretches, way, rng))
 	var placed := []
 	for thing in things:
-		var made := _thing(thing, _dict(designs.get(str(thing.get("what", "")), {})), way, rng)
-		root.add_child(made)
-		placed.append(made)
+		var group := _thing(thing, _dict(designs.get(str(thing.get("what", "")), {})), way, rng)
+		made.add_child(group)
+		placed.append(group)
 	for p in _dicts(answer.get("particles", [])):
-		root.add_child(_particles(p, things, placed, way, rng))
-	_frame(root, way, placed)
-	return root
+		made.add_child(_particles(p, things, placed, way, rng))
+	made.set_meta("placed", placed)
+	return made
+
+
+## Draws a scene's made things again with the designs there are now, in place of the old.
+static func redraw_made(scene: Node3D, answer: Dictionary, designs: Dictionary, world_seed := 1) -> void:
+	var old := scene.get_node_or_null("Made")
+	if old != null:
+		scene.remove_child(old)
+		old.queue_free()
+	scene.add_child(draw_made(answer, designs, scene.get_meta("way"), world_seed))
+
+
+## Every design a scene's answer wants: {words: what's said of it, for the designer}.
+static func wanted_designs(answer: Dictionary) -> Dictionary:
+	var wanted := {}
+	for thing in _dicts(answer.get("things", [])):
+		var words := str(thing.get("what", "")).strip_edges()
+		if words != "":
+			wanted[words] = "One is about %s m (width, depth, height); its main colour is %s." % [str(_list(thing.get("size_m", []))), str(thing.get("colour", ""))]
+	for ground in _dicts(answer.get("ground", [])):
+		for sc in _dicts(ground.get("scatter", [])):
+			var words := str(sc.get("what", "")).strip_edges()
+			if words != "" and not wanted.has(words):
+				wanted[words] = "Many of these lie scattered on %s: make one, at its real size." % str(_dict(ground.get("surface", {})).get("what", "the ground"))
+	return wanted
 
 
 ## The traveller's way as points every STEP metres: {"points": [Vector3], "headings": [deg],
@@ -248,49 +286,68 @@ static func _fit(node: Node3D, size: Vector3) -> void:
 		node.scale = Vector3.ONE * pow(product, 1.0 / sides)
 
 
-## The ground: a grid round the way, each corner at the height of the way nearest it (water lies
-## flat, below the way's lowest), coloured by the ground the answer says is there.
-static func _ground(grounds: Array, way: Dictionary) -> MeshInstance3D:
+## The ground: a strip along the way, MARGIN either side, each row at the height of its point of the
+## way (water lies flat, below the way's lowest), coloured by the ground the answer says is there.
+## Its parts: "Along" the way, "Ahead" past its end and "Behind" before its start, MARGIN each, so
+## a scene that follows on can hide what this one says lies ahead of it.
+static func _ground(grounds: Array, way: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Ground"
 	var points: Array = way["points"]
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for p in points:
-		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
-		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
-	lo -= Vector2(MARGIN, MARGIN)
-	hi += Vector2(MARGIN, MARGIN)
-	var nx := int((hi.x - lo.x) / CELL) + 1
-	var nz := int((hi.y - lo.y) / CELL) + 1
-	# Water lies flat, a little below the lowest of the way.
+	var headings: Array = way["headings"]
 	var water_level := INF
 	for p in points:
 		water_level = minf(water_level, p.y - 0.3)
-	var heights := PackedFloat32Array()
+	var along := []
+	for i in points.size():
+		along.append([points[i], float(headings[i]), i])
+	var reach := int(MARGIN / CELL)
+	var ahead := []
+	var behind := []
+	var end_h := deg_to_rad(float(headings[-1]))
+	var start_h := deg_to_rad(float(headings[0]))
+	for k in reach + 1:
+		ahead.append([points[-1] + Vector3(cos(end_h), 0.0, sin(end_h)) * CELL * k, float(headings[-1]), points.size() - 1])
+		behind.push_front([points[0] - Vector3(cos(start_h), 0.0, sin(start_h)) * CELL * k, float(headings[0]), 0])
+	node.add_child(_strip("Along", along, grounds, way, water_level))
+	node.add_child(_strip("Ahead", ahead, grounds, way, water_level))
+	node.add_child(_strip("Behind", behind, grounds, way, water_level))
+	return node
+
+
+## One part of the ground: rows across the way ([centre, heading, the way's point it belongs to]),
+## each MARGIN either side, a vertex every CELL.
+static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary, water_level: float) -> MeshInstance3D:
+	var points: Array = way["points"]
+	var side := int(MARGIN / CELL)
+	var columns := side * 2 + 1
+	var verts := PackedVector3Array()
 	var colours := PackedColorArray()
-	for iz in nz:
-		for ix in nx:
-			var v := Vector3(lo.x + ix * CELL, 0.0, lo.y + iz * CELL)
-			var near := _nearest(v, points)
+	for row in rows:
+		var centre: Vector3 = row[0]
+		var h := deg_to_rad(float(row[1]))
+		var right := Vector3(-sin(h), 0.0, cos(h))
+		var near: int = row[2]
+		for c in columns:
+			var v: Vector3 = centre + right * CELL * (c - side)
 			var ground := ground_at(v, grounds, way, near)
-			var h: float = points[near].y
 			var surface := _dict(ground.get("surface", {}))
-			if surface.get("water", false) == true:
-				h = water_level
-			heights.append(h)
+			v.y = water_level if surface.get("water", false) == true else float(points[near].y)
+			verts.append(v)
 			colours.append(_colour(surface.get("colour", ""), UNSAID) if not ground.is_empty() else UNSAID)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for iz in nz - 1:
-		for ix in nx - 1:
-			var corners := [[ix, iz], [ix + 1, iz], [ix + 1, iz + 1], [ix, iz], [ix + 1, iz + 1], [ix, iz + 1]]
-			for c in corners:
-				var i: int = c[1] * nx + c[0]
+	for r in rows.size() - 1:
+		for c in columns - 1:
+			for corner in [[r, c], [r, c + 1], [r + 1, c + 1], [r, c], [r + 1, c + 1], [r + 1, c]]:
+				var i: int = corner[0] * columns + corner[1]
 				st.set_color(colours[i])
-				st.add_vertex(Vector3(lo.x + c[0] * CELL, heights[i], lo.y + c[1] * CELL))
+				st.add_vertex(verts[i])
 	st.generate_normals()
 	var inst := MeshInstance3D.new()
-	inst.name = "Ground"
-	inst.mesh = st.commit()
+	inst.name = called
+	if rows.size() > 1:
+		inst.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true  # the answer's colours are as seen (#rrggbb), not linear
@@ -372,7 +429,9 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	group.name = "Scatter"
 	var points: Array = way["points"]
 	var per := maxf(0.0, _num(scatter.get("per_100_m2", 0.0)))
-	if per <= 0.0:
+	# Not designed yet: nothing, till it is (a block the size of one unknown thing would be wrong a
+	# hundred times over).
+	if per <= 0.0 or _list(design.get("parts", [])).is_empty():
 		return group
 	# Where this ground is, by trying spots round the way: its share of the tries is its share of
 	# the area, and those spots are where things go.
@@ -389,6 +448,8 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	for k in tries:
 		var v := Vector3(rng.randf_range(lo.x, hi.x), 0.0, rng.randf_range(lo.y, hi.y))
 		var near := _nearest(v, points)
+		if points.size() > 1 and (near == 0 or near == points.size() - 1):
+			continue  # beside the way only: past its ends is the next scene's (or the last one's) ground
 		var half := 2.5
 		var on: int = way["stretch"][near]
 		if on < stretches.size() and stretches[on] is Dictionary:

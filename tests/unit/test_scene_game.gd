@@ -1,0 +1,110 @@
+extends GdUnitTestSuite
+# gdlint: disable=max-line-length
+## The game drawn from the language, with the fake AI: what's said is drawn on the end of the way
+## and ridden into; things come as blocks and take their designed shape as each design comes; the
+## way goes on when nothing more is said, and a stop is a stop.
+
+const SceneGame = preload("res://scripts/scene/scene_game.gd")
+const SceneRide = preload("res://scripts/scene/scene_ride.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const RunLog = preload("res://scripts/util/run_log.gd")
+
+const ANSWER := {
+	"ends": "still travelling", "somewhere_new": false, "place": "", "riding": "in a cart",
+	"stretches": [{"length_m": 60, "turn_deg": 30, "climb_m": 2, "way": {"what": "a lane", "colour": "#806040", "water": false}, "way_width_m": 3, "hides_what_follows": false}],
+	"ground": [{"where": "everywhere", "stretch": -1, "surface": {"what": "a field", "colour": "#50a040", "water": false}, "scatter": []}],
+	"things": [{"id": "post", "what": "a post by the lane", "count": 2, "size_m": [0.5, 0.5, 2], "arrangement": "in a line", "extent_m": 10, "facing_deg": 0, "hangs_on": "",
+		"at": {"stretch": 0, "along_m": 30, "bearing_deg": 90, "distance_m": 4, "height_m": 0}, "path": {"kind": "still", "speed_m_s": 0}, "colour": "#806040"}],
+	"particles": [], "light": {"sun_height_deg": 20, "sky_colour": "#a0b0d0", "cloud": 0.2, "haze": 0.1}, "only_mentioned": [],
+}
+
+
+func before_test() -> void:
+	FakeBackend.language_answer = ANSWER
+	RunLog.folder = ProjectSettings.globalize_path("user://test_scene_game_log")
+	RunLog.new_file()
+
+
+func after_test() -> void:
+	FakeBackend.language_answer = {}
+	FakeBackend.language_ends = ""
+	if FileAccess.file_exists(RunLog.path()):
+		DirAccess.remove_absolute(RunLog.path())
+	RunLog.folder = ""
+	RunLog.new_file()
+
+
+func _game() -> SceneGame:
+	var game: SceneGame = auto_free(SceneGame.new())
+	game.start_fake = true
+	add_child(game)
+	for i in 200:
+		if game.service != null and not game.reading and game.ride.scenes.size() > 0:
+			break
+		await get_tree().process_frame
+	return game
+
+
+func test_the_opening_is_drawn_and_ridden() -> void:
+	var game := await _game()
+	assert_int(game.ride.scenes.size()).is_greater_equal(1)
+	assert_float(game.ride.way_left()).is_greater(30.0)
+	game.ride.step(1.0)
+	assert_float(game.ride.along).is_greater(0.0)
+
+
+func test_things_come_as_blocks_then_take_their_shape() -> void:
+	var game := await _game()
+	var node: Node3D = game.ride.scenes[-1]["node"]
+	var post: Node3D = node.find_child("post", true, false)
+	assert_int(post.get_child(0).get_child_count()).is_equal(1)  # a block, at once
+	for i in 200:
+		if game.designs.has("a post by the lane") and not game.designing:
+			break
+		await get_tree().process_frame
+	await get_tree().process_frame
+	post = node.find_child("post", true, false)
+	assert_int(post.get_child(0).get_child_count()).is_equal(2)  # the fake design's post and ball
+
+
+func test_the_way_goes_on_when_nothing_more_is_said() -> void:
+	var game := await _game()
+	var scenes_before: int = game.ride.scenes.size()
+	for i in 20:
+		game.ride.step(1.0)
+	assert_int(game.ride.scenes.size()).is_greater(scenes_before)
+	assert_bool(game.ride.scenes[-1]["filler"]).is_true()
+
+
+func test_a_stop_is_a_stop() -> void:
+	var game := await _game()
+	FakeBackend.language_ends = "stopped or staying"
+	await game.narrate("We pull up by the gate.")
+	for i in 60:
+		game.ride.step(0.5)
+	assert_bool(game.ride.stopped()).is_true()
+	var where := game.ride.along
+	game.ride.step(1.0)
+	assert_float(game.ride.along).is_equal(where)
+	# Stopped, the traveller looks down at what's round them, not off at the horizon.
+	var looking: Vector3 = -game.ride.camera.global_transform.basis.z
+	assert_float(looking.y).is_less(-0.2)
+
+
+func test_a_side_nothing_is_said_of_keeps_its_ground() -> void:
+	var last := {"ground": [{"where": "left", "stretch": 0, "surface": {"colour": "#50a040"}}, {"where": "right", "stretch": 0, "surface": {"colour": "#a0a040"}}]}
+	var now := {"ground": [{"where": "left", "stretch": 0, "surface": {"colour": "#205020"}}]}
+	var ground: Array = SceneRide.carried(last, now)["ground"]
+	assert_int(ground.size()).is_equal(2)
+	assert_str(ground[0]["where"]).is_equal("right")
+	assert_str(ground[0]["surface"]["colour"]).is_equal("#a0a040")
+	assert_str(ground[-1]["surface"]["colour"]).is_equal("#205020")  # what's said wins where it's said
+	# Ground everywhere said: nothing carried.
+	var everywhere := {"ground": [{"where": "everywhere", "stretch": -1, "surface": {"colour": "#808080"}}]}
+	assert_int(SceneRide.carried(last, everywhere)["ground"].size()).is_equal(1)
+	# Ground only ahead or round the place leaves the sides to carry on.
+	var ahead := {"ground": [{"where": "ahead", "stretch": -1, "surface": {"colour": "#303030"}}, {"where": "around the place", "stretch": -1, "surface": {"colour": "#404040"}}]}
+	var kept: Array = SceneRide.carried(last, ahead)["ground"]
+	assert_int(kept.size()).is_equal(4)
+	assert_str(kept[-2]["where"]).is_equal("ahead")
+	assert_str(kept[-1]["where"]).is_equal("around the place")

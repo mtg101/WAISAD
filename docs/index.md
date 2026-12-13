@@ -16,6 +16,15 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-13: Riding through scenes from the language
+
+- **Draft 17, on paper:** the thing's own description, which never reached the model, shown at last, and "as many as there would really be". Pictured and judged blind against round 6: better 25, worse 31. No gain, so draft 16's lead came from its ground line, the same line that read a hamlet as passed through.
+- **A new game** (`scenes/scene_game.tscn`, F5 "Play: scenes from the language (new)"): each narration is read into the language (draft 15) and drawn at once on the end of the way, its things as blocks; the AI designs them one at a time while nothing's being read, and each takes its shape as its design comes. The camera rides the joined-up way; with nothing more said the way goes on as it was, and a stop brakes to a halt at the end of the way, looking down at what's there.
+- **The ground runs on:** each scene's ground is three strips, along its way, on past its end and back before its start, so scenes join with no edge in sight; a side the new narration says nothing of keeps the ground it had (a lane with only its left described no longer had grey on its right).
+- **Trials, live:** an answer took 4 to 10 s, a design 3 to 9 s. Scattered things nobody had designed showed as hundreds of grey blocks, so they wait for their design; the stop at the cairn drew the cairn 2.5 m ahead, out of a horizon-looking view, so the traveller now looks down as they halt.
+- **A minimized Godot window stops drawing** after its first several seconds: the trials' later pictures were frozen old frames. Long rides need a window on a screen.
+- **Still wrong:** an oak designed lying on its side; a windmill on the wrong side (the answer's bearing). The old game is still there until the new one has what it had.
+
 ## 2026-12-13: An eye that can see, and better pictures
 
 - **Qwen couldn't judge pictures.** A fairer checklist eye (what the words should show, from the words alone, then each item marked yes, partly or no) gave the first three rounds 3.6, 3.5 and 3.5, though round 2's colours and view were plainly better. It said "no grey ground" under grey ground and "no boat" over a boat on water.
