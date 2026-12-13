@@ -77,6 +77,16 @@ The thing: %s
 It's in this scene: "%s"
 """
 
+# Design ask 3 (13 Dec): ask 2 with turning said the other way round. Ask 2's one example, "a
+# cylinder turned [90, 0, 0] lies along z", was copied as if it stood a part up: in round 10, 109 of
+# 440 parts were round shapes laid on their side (tree trunks, legs, chimneys, a windmill's tower).
+DESIGN_ASK_3 = DESIGN_ASK.replace(
+    "turn_deg [x, y, z], how far the part is turned (a cylinder turned [90, 0, 0] lies along z, [0, 0, 90] along x);",
+    "turn_deg [x, y, z], how far the part is turned: a cylinder, cone or capsule stands upright unturned, [0, 0, 0], as a trunk, a leg, "
+    "a post or a chimney does; turn one only to lay it down or tilt it (a wheel, an axle, a log, an oar): [90, 0, 0] lays it along z, "
+    "[0, 0, 90] along x;")
+assert DESIGN_ASK_3 != DESIGN_ASK
+
 SEE_SCHEMA = {"type": "object", "properties": {"seen": {"type": "string"}}, "required": ["seen"]}
 SEE_ASK = "This is a picture of a simple 3D scene made of plain shapes. In two or three sentences: what does it show, and where?"
 LIST_SCHEMA = {"type": "object", "properties": {"visible": {"type": "array", "items": {"type": "string"}}}, "required": ["visible"]}
@@ -119,6 +129,14 @@ def narrations(only):
 
 def _key(words):
     return " ".join(str(words).lower().split())
+
+
+def laid(design):
+    """How many of a design's round parts (cylinder, cone, capsule) are turned onto their side."""
+    def side(a):
+        return 45 < abs(float(a)) % 180 < 135
+    return sum(1 for p in design.get("parts", []) if p.get("shape") in ("cylinder", "cone", "capsule")
+               and len(p.get("turn_deg") or []) == 3 and (side(p["turn_deg"][0]) or side(p["turn_deg"][2])))
 
 
 def hidden(design):
@@ -166,8 +184,8 @@ def design(folder, items, answers, index, way=1):
             if not words:
                 continue
             if _key(words) not in cache:
-                content = DESIGN_ASK % (words, about, item["narration"])
-                if way == 2:
+                content = (DESIGN_ASK_3 if way == 3 else DESIGN_ASK) % (words, about, item["narration"])
+                if way >= 2:
                     content += DESIGN_ASK_2_FIRST
                 made, seconds = ask([{"role": "user", "content": content}], DESIGN_SCHEMA if way == 1 else DESIGN_SCHEMA_2)
                 cache[_key(words)] = made
@@ -176,7 +194,8 @@ def design(folder, items, answers, index, way=1):
         out = {"id": item["id"], "narration": item["narration"], "answer": answer, "designs": designs}
         (folder / ("%s.json" % item["id"])).write_text(json.dumps(out, indent=1), encoding="utf-8")
         gone = [hidden(d) for d in designs.values()]
-        print("  %-22s %2d things designed  %5.1f s  hidden parts %d of %d" % (item["id"], len(designs), took, sum(g[0] for g in gone), sum(g[1] for g in gone)), flush=True)
+        down = sum(laid(d) for d in designs.values())
+        print("  %-22s %2d things designed  %5.1f s  hidden parts %d of %d  round parts laid down %d" % (item["id"], len(designs), took, sum(g[0] for g in gone), sum(g[1] for g in gone), down), flush=True)
 
 
 def shoot(folder, only, behind=False):
@@ -274,7 +293,7 @@ def main():
     ap.add_argument("--label", default="s1")
     ap.add_argument("--only", default="")
     ap.add_argument("--answers", default=str(ROOT / "reports" / "language_try" / "qwen3.5_9b_d15.json"))
-    ap.add_argument("--design-ask", type=int, default=2, help="2: the parts in words first (the drawer's schema); 1: shapes straight away (s1 to s5)")
+    ap.add_argument("--design-ask", type=int, default=3, help="2: the parts in words first (the drawer's schema); 3: 2, with round parts upright unless turned to lie down; 1: shapes straight away (s1 to s5)")
     ap.add_argument("--eye-model", default="", help="another model as the eye (its summary is kept apart)")
     ap.add_argument("--against", default="", help="compare: the other round's label")
     ap.add_argument("--seed-index", type=int, default=0)

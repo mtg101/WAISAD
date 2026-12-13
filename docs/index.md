@@ -16,6 +16,11 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-13: Round parts stand up
+
+- **Draft 18** (draft 16's ground line without "however far off or briefly named"): pictures against round 6, better 26, worse 29, the same as a control with no change at all. So draft 16's 35 to 24 was most likely the judging's luck, and the game stays on draft 15. The hamlet still arrived less often (5 of 12, draft 15 8 of 12).
+- **A quarter of all round parts lay on their side:** tree trunks, legs, chimneys, a windmill's tower. The design asking's one example of turning ("a cylinder turned [90, 0, 0] lies along z") was being copied as if it stood a part up. Asked instead that a cylinder, cone or capsule stands upright unturned, turned only to lie down (a wheel, an axle, a log, an oar): laid-down parts 109 of 440 to 63 of 414, nearly all now meant to lie; judged blind, better in 24, worse in 16. It's the game's design asking now, and the picture tool counts laid-down parts beside hidden ones.
+
 ## 2026-12-13: Riding through scenes from the language
 
 - **Draft 17, on paper:** the thing's own description, which never reached the model, shown at last, and "as many as there would really be". Pictured and judged blind against round 6: better 25, worse 31. No gain, so draft 16's lead came from its ground line, the same line that read a hamlet as passed through.
