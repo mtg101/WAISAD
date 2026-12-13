@@ -11,19 +11,27 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 ## Do next, in order
 
-**The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only draws shapes.
+**The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Each thing is made from a picture: the storyteller writes the picture's prompt, a local image model paints it, the storyteller checks it, and image-to-3D makes the shape. Until a made shape comes, its block or design stands in, so nobody waits.
 
-1. **Into the game:** a first version plays (F5 "Play: scenes from the language (new)").
-   - **A new scene drops a frame** (about 20 ms to draw, from 70): off the main thread if it's noticed (the drawer's kept triangles then need a lock).
-2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, and say what looks wrong. What you find comes before better pictures.
-3. **Better pictures** (now about 3 out of 10). Judged by pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10).
-   - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next (round parts laid on their side fixed in the asking: 109 to 63 of about 400, 13 Dec; a horse's legs still lie down sometimes). Try: a few designs per thing, the best kept.
-   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air; "over the bridge and on along the river" gave a 50 m bridge as the way and no river, and the bridge stopped at was 10 m tall and 2 m long (13 Dec, live). Try them one at a time, each with paper checks of its own. Things said to be on the right still go left about 1 time in 3.
+1. **Things made from pictures** (the agreed pipeline), in the new game (F5 "Play: scenes from the language (new)"):
+   1. **On the card, and the PC kept smooth:** ComfyUI and FLUX.2 Klein 4B are already on this PC (KTBT's faces, Apache 2.0). Pick an image-to-3D model whose licence allows the UK (TripoSR, Stable Fast 3D, TRELLIS.2; not Hunyuan3D). The first try (13 Dec) painted very good pictures (a windmill with its sails, a gibbet with chains, whole on white), but beside Qwen they filled the 12 GB card: 15 to 309 s a picture, the card flat out for minutes, and video stuttering and windows slow on the same PC. So, measured with the game running: the text encoder on the processor (as KTBT does), one picture or shape at a time with the card let rest between them, and nothing that makes the game, video or windows stutter. If it can't be made gentle enough, things are made ahead (overnight, or while the game's idle) and kept. Heavy try-outs run overnight or when asked.
+   2. **A try-out tool** (as `scene_try.py` is for designs), on the things in the 62 test sentences:
+      - Qwen writes each picture's prompt from the thing and the narration (one thing, whole, side view, plain background).
+      - Klein paints it.
+      - Qwen checks it (whole, plain background, shows what was said), a "no" painting it again. Qwen can't compare scenes, so this check is first measured against Claude's on the same pictures.
+      - Image-to-3D makes the shape.
+      - The scenes are drawn with made shapes and judged blind by Claude against the designs' round (s11).
+   3. **In the game:** made in quiet moments, one at a time, as designs are now; each made shape takes its block's or design's place when it comes, and is kept, found again by its words next time; never so much that the game or anything else on the PC stutters.
+   4. **Seen being made:** the change shown as it happens (rising, filling in like paint), not a swap; tried in pictures.
+   5. **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, its size and place right?), once a local eye is shown to agree with Claude.
+2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, watch the made shapes arrive, and say what looks wrong. What you find comes before the rest.
+3. **The scene right** (judged by pictures of the 62 test sentences, blind, as now):
+   - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air; "over the bridge and on along the river" gave a 50 m bridge as the way and no river, and the bridge stopped at was 10 m tall and 2 m long. One at a time, each with paper checks of its own. Things said to be on the right still go left about 1 time in 3.
    - **The same ground kept the same:** the storyteller isn't told the ground so far (a side it says nothing of keeps its ground, but said again, grass may come back another green). Tell it, measured over two narrations in a row.
    - **Busy scenes full:** a town or a market shows one or two shapes.
    - **Small far things:** a hawk or geese far off are specks.
-   - **What the traveller rides** (camels, a pony, a barge): drawn, it spoilt most pictures (a lump beside everything); try again once designs look like themselves.
-   - Keep going while the score climbs; stop when most pictures clearly show their sentence.
+   - **What the traveller rides** (camels, a pony, a barge): drawn as a design it spoilt most pictures; try again with made shapes.
+   - **The stand-in designs:** a third have parts floating loose (a lighthouse's top, a hut's roof), and tall things often come out lying flat: the design is told the size as "width, depth, height" but writes its parts as length, height, width. Say the size in words; measured, if designs stay the first thing seen.
 4. **The rest of the game brought over:** looking round, voice, suggestions and the dashboard; then the old game's code goes and the new one is the main scene.
 
 A separate Claude checks each change against the golden rules.
@@ -34,17 +42,8 @@ A separate Claude checks each change against the golden rules.
 
 ## Specialised AIs to try
 
-Each measured against what we have, as `tools/understanding_try.py` measured the storyteller.
-- **An eye in the game:** something that looks at what was built and says whether it shows what was said, a "no" going back with its reason. Qwen and Gemma 4 can't yet tell a better picture from a worse (13 Dec; Claude can, but isn't local); a stronger local eye, or Qwen trained on Claude's verdicts, would do.
-- **Shapes from pictures:** image-to-3D is far ahead of text-to-3D (LLaMA-Mesh: about 2 good in 17). TripoSR (small, fast, rough, which suits the look) and TRELLIS.2 (better; whether it fits on the 12 GB card, taking turns with the storyteller, needs checking); Hunyuan3D's licence excludes the UK. Five steps:
-  1. The storyteller writes the picture's prompt from the narration and the scene ("a weathered stone windmill with four canvas sails, side view, plain background, painterly").
-  2. A local image model paints it (through ComfyUI, as KTBT's faces are made).
-  3. The storyteller looks at the picture: does it show what was said, whole, from a usable angle? If not, it says why and it's painted again. Cheap here; the 3D step is the costly one.
-  4. Image-to-3D makes the mesh.
-  5. The storyteller looks at it built, in the scene, as the eye: does it read as what was said, its size and place right?
-
-  The image and 3D models take turns with the storyteller in quiet moments, as the shape-maker does now. Nobody waits: the stand-in or the designer's shape appears at once, and the made shape takes its place when it's ready. The kit's gaps (the rowing boat, the train, the carriage and horses) are made this way too.
-- **The world built in front of you:** when a made shape takes a stand-in's place, the change is shown, not hidden: the rough version becomes the real one as you watch, so the world the player describes is visibly being made. How it looks (rising, filling in like paint, drawn in strokes) to be tried in pictures. Whole places still build out of sight, round the corner.
+Beyond the ones in use and the picture pipeline (step 1), each measured against what we have:
+- **An eye in the game, local:** something on this PC that looks at what was built and says whether it shows what was said, a "no" going back with its reason. Qwen and Gemma 4 can't yet tell a better picture from a worse (13 Dec); a stronger local eye, or Qwen trained on Claude's verdicts, would do. With one, a few made shapes per thing could be tried and the best kept.
 - **Surfaces from an image model:** a surface in the language can be a tile painted once ("concrete slabs, cracked") by the same image model, and repeated.
 - **Our own storyteller, trained** (not yet): the blind Claude reader labels thousands of narrations (the nights' 5,000 and fresh ones: what each makes happen, what's here, what's only mentioned), and `qwen3.5:9b` is fine-tuned on them (LoRA, on this PC). The gap to close: 89% against 96% on where the traveller ends up. Later, retrained overnight: a bigger local model, given the whole card (or the RAM, slowly), labels the day's narrations, `qwen3.5:9b` is retrained on them, and kept only if it does better on a fixed exam labelled by Claude and never trained on.
 
