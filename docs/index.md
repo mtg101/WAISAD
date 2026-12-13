@@ -23,6 +23,7 @@ What changed, what was learned, what's next.
 - **The ground runs on:** each scene's ground is three strips, along its way, on past its end and back before its start, so scenes join with no edge in sight; a side the new narration says nothing of keeps the ground it had (a lane with only its left described no longer had grey on its right).
 - **Trials, live:** an answer took 4 to 10 s, a design 3 to 9 s. Scattered things nobody had designed showed as hundreds of grey blocks, so they wait for their design; the stop at the cairn drew the cairn 2.5 m ahead, out of a horizon-looking view, so the traveller now looks down as they halt.
 - **What's said doesn't wait for a design:** designs have their own line to the AI, and a narration stops one in flight (live: stopped at 1 s, the next ask answered in 0.3 s); it's asked again after.
+- **No more hitches to speak of:** scattered things show at once as low specks a little darker than their ground, and take their shape when designed; each part drawn once for all of them, so drawing them again went from 30 ms to 7. A new scene's ground is built straight from arrays: 70 ms to about 20.
 - **A minimized Godot window stops drawing** after its first several seconds: the trials' later pictures were frozen old frames. Long rides need a window on a screen.
 - **Still wrong:** an oak designed lying on its side; a windmill on the wrong side (the answer's bearing). The old game is still there until the new one has what it had.
 

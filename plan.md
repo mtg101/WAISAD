@@ -14,7 +14,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only draws shapes.
 
 1. **Into the game:** a first version plays (F5 "Play: scenes from the language (new)").
-   - **Hitches:** drawing a scene again as a design comes makes a small hitch. Scattered things (sheep, boulders) show nothing until designed: something rough at once, not a grey block each.
+   - **A new scene drops a frame** (about 20 ms to draw, from 70): off the main thread if it's noticed.
    - **Tell the storyteller the ground so far,** so it says when the land changes, rather than code carrying it on.
 2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, and say what looks wrong. What you find comes before better pictures.
 3. **Better pictures** (now about 3 out of 10). Judged by pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10).

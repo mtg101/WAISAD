@@ -79,7 +79,7 @@ func test_the_whole_scene_is_drawn_with_a_view() -> void:
 	assert_object(scene.find_child("Way", false, false)).is_not_null()
 	assert_object(scene.find_child("Particles", true, false)).is_not_null()
 	assert_bool(scene.has_meta("camera_at") and scene.has_meta("look_at")).is_true()
-	assert_int(scene.find_child("Scatter", true, false).get_child_count()).is_greater(0)
+	assert_int(scene.find_child("Scatter", true, false).get_meta("spots").size()).is_greater(0)
 
 
 func test_words_change_nothing() -> void:
@@ -141,12 +141,14 @@ func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
 		],
 	}
 	var undesigned: Node3D = auto_free(SceneDrawer.draw(answer, {}))
-	assert_int(undesigned.find_child("Scatter", true, false).get_child_count()).is_equal(0)  # nothing till it's designed
+	var specks: Node3D = undesigned.find_child("Scatter", true, false)
+	assert_int(specks.get_meta("spots").size()).is_greater(0)  # something there at once
+	var speck: MultiMeshInstance3D = specks.get_child(0)
+	assert_float(speck.multimesh.get_aabb().size.y).is_less(0.3)  # a low speck till it's designed, not a block
 	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {"s": DESIGN}))
 	var scatter: Node3D = scene.find_child("Scatter", true, false)
-	assert_int(scatter.get_child_count()).is_greater(0)
-	for one in scatter.get_children():
-		var p: Vector3 = (one as Node3D).position
+	assert_int(scatter.get_meta("spots").size()).is_greater(0)
+	for p: Vector3 in scatter.get_meta("spots"):
 		assert_float(p.x).is_between(-SceneDrawer.STEP, 60.0 + SceneDrawer.STEP)  # beside the way, not past its ends
 		assert_float(p.z).is_greater(10.0)  # right of the way and off it: the left is the other ground's
 

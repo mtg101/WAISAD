@@ -26,11 +26,15 @@ const CELL := 4.0
 const PLACE_REACH := 70.0
 ## The most of any one scattered thing, and of particles, so a picture stays quick to draw.
 const MOST_SCATTER := 220
+## What scatter not yet designed is drawn as, in metres: a low speck.
+const SPECK := [0.35, 0.2, 0.35]
 const MOST_PARTICLES := 2500
 ## Ground nobody described: a plain grey, so a gap shows as a gap, not as some colour code chose.
 const UNSAID := Color(0.5, 0.5, 0.5)
 ## The field of view, in degrees (tools/scene_shots.gd uses it too).
 const FOV := 60.0
+## A ground strip's triangles (corners by index), by its number of rows: the same every time.
+static var _triangles := {}
 
 
 ## The schema the AI designs one thing with: first how it looks from outside, part by part, in its own
@@ -323,31 +327,58 @@ static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary,
 	var columns := side * 2 + 1
 	var verts := PackedVector3Array()
 	var colours := PackedColorArray()
+	var painted := {}  # a colour's words read once
+	var place_said := grounds.any(func(g): return g is Dictionary and str(g.get("where", "")) == "around the place")
 	for row in rows:
 		var centre: Vector3 = row[0]
 		var h := deg_to_rad(float(row[1]))
 		var right := Vector3(-sin(h), 0.0, cos(h))
 		var near: int = row[2]
+		# Along a row only the side changes, but near where the traveller ends ("around the place").
+		var left_of := ground_at(centre - right * CELL, grounds, way, near)
+		var right_of := ground_at(centre + right * CELL, grounds, way, near)
 		for c in columns:
 			var v: Vector3 = centre + right * CELL * (c - side)
-			var ground := ground_at(v, grounds, way, near)
+			var by_end := place_said and Vector3(v.x - points[-1].x, 0.0, v.z - points[-1].z).length() < PLACE_REACH + CELL
+			var ground := ground_at(v, grounds, way, near) if by_end or c == side else (right_of if c > side else left_of)
 			var surface := _dict(ground.get("surface", {}))
 			v.y = water_level if surface.get("water", false) == true else float(points[near].y)
 			verts.append(v)
-			colours.append(_colour(surface.get("colour", ""), UNSAID) if not ground.is_empty() else UNSAID)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for r in rows.size() - 1:
-		for c in columns - 1:
-			for corner in [[r, c], [r, c + 1], [r + 1, c + 1], [r, c], [r + 1, c + 1], [r + 1, c]]:
-				var i: int = corner[0] * columns + corner[1]
-				st.set_color(colours[i])
-				st.add_vertex(verts[i])
-	st.generate_normals()
+			var said := str(surface.get("colour", "")) if not ground.is_empty() else ""
+			if not painted.has(said):
+				painted[said] = _colour(said, UNSAID)
+			colours.append(painted[said])
+	# Built straight from arrays (each corner once, its triangles by index): a scene's ground is
+	# thousands of corners, and drawn as the ride goes on it mustn't make a hitch.
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	for r in rows.size():
+		for c in columns:
+			var i := r * columns + c
+			var across: Vector3 = verts[r * columns + mini(c + 1, columns - 1)] - verts[r * columns + maxi(c - 1, 0)]
+			var on: Vector3 = verts[mini(r + 1, rows.size() - 1) * columns + c] - verts[maxi(r - 1, 0) * columns + c]
+			var n := on.cross(across).normalized() if rows.size() > 1 else Vector3.UP
+			normals[i] = n if n.y >= 0.0 else -n
+	if not _triangles.has(rows.size()):
+		var made := PackedInt32Array()
+		for r in rows.size() - 1:
+			for c in columns - 1:
+				var i := r * columns + c
+				made.append_array([i, i + columns + 1, i + 1, i, i + columns, i + columns + 1])  # facing up (Godot's front faces wind clockwise)
+		_triangles[rows.size()] = made
+	var indices: PackedInt32Array = _triangles[rows.size()]
 	var inst := MeshInstance3D.new()
 	inst.name = called
 	if rows.size() > 1:
-		inst.mesh = st.commit()
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colours
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		inst.mesh = mesh
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true  # the answer's colours are as seen (#rrggbb), not linear
@@ -429,10 +460,13 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	group.name = "Scatter"
 	var points: Array = way["points"]
 	var per := maxf(0.0, _num(scatter.get("per_100_m2", 0.0)))
-	# Not designed yet: nothing, till it is (a block the size of one unknown thing would be wrong a
-	# hundred times over).
-	if per <= 0.0 or _list(design.get("parts", [])).is_empty():
+	if per <= 0.0:
 		return group
+	# Not designed yet: a low speck a little darker than the ground, so something's there at once
+	# without saying what (a block the size of one unknown thing would be wrong a hundred times over).
+	if _list(design.get("parts", [])).is_empty():
+		var under := _colour(_dict(ground.get("surface", {})).get("colour", ""), UNSAID).darkened(0.35)
+		design = {"parts": [{"shape": "sphere", "size_m": SPECK, "at_m": [0, 0, 0], "colour": "#" + under.to_html(false)}]}
 	# Where this ground is, by trying spots round the way: its share of the tries is its share of
 	# the area, and those spots are where things go.
 	var lo := Vector2(INF, INF)
@@ -460,14 +494,27 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 		if ground_at(v, grounds, way, near) == ground:
 			v.y = points[near].y
 			spots.append(v)
-	var wanted := mini(int(per * area * spots.size() / tries / 100.0), MOST_SCATTER)
+	var wanted := mini(mini(int(per * area * spots.size() / tries / 100.0), MOST_SCATTER), spots.size())
+	# Each part drawn once for all of them (a MultiMesh), so drawing it again as its design comes is quick.
+	var places := []
+	for k in wanted:
+		places.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), spots[k]))
 	var proto := build_design(design)
-	for k in mini(wanted, spots.size()):
-		var one: Node3D = proto.duplicate()
-		one.position = spots[k]
-		one.rotation_degrees.y = rng.randf() * 360.0
-		group.add_child(one)
+	for part in proto.get_children():
+		if not part is MeshInstance3D:
+			continue
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = (part as MeshInstance3D).mesh
+		multi.instance_count = wanted
+		for k in wanted:
+			multi.set_instance_transform(k, places[k] * proto.transform * (part as MeshInstance3D).transform)
+		var inst := MultiMeshInstance3D.new()
+		inst.multimesh = multi
+		inst.material_override = (part as MeshInstance3D).material_override
+		group.add_child(inst)
 	proto.free()
+	group.set_meta("spots", places.map(func(t: Transform3D) -> Vector3: return t.origin))
 	return group
 
 
