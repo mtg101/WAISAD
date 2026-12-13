@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 15): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 19, 13 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d15.py word for word, as measured there
+## paper. This is tools/language_drafts/d19.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema())
@@ -54,7 +54,7 @@ static func _at() -> Dictionary:
 	return {
 		"type": "object",
 		"description": ("Where it is. stretch: the number of the traveller's stretch it's beside (0 first), or -1 around where the traveller "
-			+ "is when the narration ends, whether they've stopped there or are still going. along_m: how many metres along that stretch. bearing_deg from the way ahead: -90 left, 90 right, 0 ahead, 180 behind. "
+			+ "is when the narration ends, whether they've stopped there or are still going. along_m: how many metres along that stretch. bearing_deg: which hand it's on, for the traveller looking along the way ahead: on their right hand is positive (90 beside them on the right), on their left hand negative (-90 beside them on the left), 0 straight ahead, 180 behind. "
 			+ "distance_m from the traveller's way. height_m: how far its bottom is above the ground or water under it: 0 for anything "
 			+ "standing or floating on the surface, above 0 for anything in the air. A part (hangs_on set) has its whole's stretch, along_m, "
 			+ "bearing and distance, and height_m is how far up the whole it is."),

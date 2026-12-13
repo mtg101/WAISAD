@@ -150,6 +150,17 @@ def check(item: dict, ans: dict) -> list:
             return _moves(x.get("path", {})) == "spin"
         if t and not any(spins(x) for x in [t] + parts):
             problems.append("%s doesn't turn" % exp["spins"])
+    for word, hand in exp.get("sides", []):
+        # A thing by its bearing from the way ahead (-90 left, 90 right); a ground by its where.
+        t, got = thing(word), None
+        if t:
+            b = (float((t.get("at") or {}).get("bearing_deg", 0) or 0) + 180) % 360 - 180
+            got = "right" if 15 <= b <= 165 else ("left" if -165 <= b <= -15 else "ahead or behind")
+        else:
+            g = next((g for g in ans.get("ground", []) if word in json.dumps(g.get("surface", "")).lower()), None)
+            got = str(g.get("where", "")) if g else None
+        if got is not None and got != hand:
+            problems.append("%s on the %s, not the %s" % (word, got, hand))
     if exp.get("hazy") and float((ans.get("light") or {}).get("haze", 0) or 0) < 0.5 and not any(
             w in _words(ans, "things", "particles", "ground") for w in ["fog", "mist"]):
         problems.append("not hazy, no fog or mist")
@@ -242,9 +253,10 @@ def main() -> None:
     p.add_argument("--label")
     p.add_argument("--compare", nargs="+")
     p.add_argument("--set", default="", help="only this set of narrations (dev or held)")
+    p.add_argument("--only", default="", help="only these narrations (ids, comma-separated)")
     a = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    items = [it for it in narrations() if not a.set or it.get("set", "dev") == a.set]
+    items = [it for it in narrations() if (not a.set or it.get("set", "dev") == a.set) and (not a.only or it["id"] in a.only.split(","))]
     if a.compare:
         compare(a.compare)
         return

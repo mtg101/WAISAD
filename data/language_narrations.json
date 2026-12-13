@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there).",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where).",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -105,7 +105,13 @@
      "boat",
      "quay"
     ],
-    "new_place": true
+    "new_place": true,
+    "sides": [
+     [
+      "sea",
+      "left"
+     ]
+    ]
    },
    "set": "dev"
   },
@@ -171,7 +177,13 @@
     "has": [
      "windmill"
     ],
-    "spins": "windmill"
+    "spins": "windmill",
+    "sides": [
+     [
+      "windmill",
+      "right"
+     ]
+    ]
    },
    "set": "dev"
   },
@@ -939,6 +951,212 @@
    "expect": {
     "ends": "at a place",
     "no_place": true
+   },
+   "set": "held"
+  },
+  {
+   "id": "lighthouse_left",
+   "where": "on a coast road",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "Beyond the hedge on our left, a lighthouse stands white against the evening sky.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "lighthouse"
+    ],
+    "sides": [
+     [
+      "lighthouse",
+      "left"
+     ]
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "abbey_ruin_right",
+   "where": "on the road through meadows",
+   "time": "day",
+   "weather": "clear",
+   "narration": "An abbey in ruins rises from the meadow off to the right, crows wheeling over its broken arches.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "abbey"
+    ],
+    "sides": [
+     [
+      "abbey",
+      "right"
+     ]
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "cliffs_and_sea",
+   "where": "on a coast road",
+   "time": "day",
+   "weather": "cloudy",
+   "narration": "Tall cliffs wall in the road on the right, and to the left the land falls away to a grey sea.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "cliff",
+     "sea"
+    ],
+    "sides": [
+     [
+      "cliff",
+      "right"
+     ],
+     [
+      "sea",
+      "left"
+     ]
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "beehives_left",
+   "where": "on a lane between orchards",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A row of beehives hums in the orchard to our left.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "beehive"
+    ],
+    "sides": [
+     [
+      "beehive",
+      "left"
+     ]
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "quarry_right",
+   "where": "on the road along a hillside",
+   "time": "day",
+   "weather": "clear",
+   "narration": "On the right a quarry has been cut deep into the hillside, its carts standing idle.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "quarry"
+    ],
+    "sides": [
+     [
+      "quarry",
+      "right"
+     ]
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "lake_left",
+   "where": "on the road through a valley",
+   "time": "day",
+   "weather": "clear",
+   "narration": "To the left a lake opens out, still and silver, with a heron standing in the shallows.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "lake",
+     "heron"
+    ],
+    "sides": [
+     [
+      "lake",
+      "left"
+     ]
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "gibbet_right",
+   "where": "on the road across a heath",
+   "time": "dusk",
+   "weather": "clear",
+   "narration": "A gibbet stands at the roadside on our right, creaking in the wind.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "gibbet"
+    ],
+    "sides": [
+     [
+      "gibbet",
+      "right"
+     ]
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "waterfall_right",
+   "where": "on the road through a gorge",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Off to our right a waterfall spills down a mossy rock face into a pool.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "waterfall"
+    ],
+    "sides": [
+     [
+      "waterfall",
+      "right"
+     ]
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "fair_tents_left",
+   "where": "on the road into a market town",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Tents of a travelling fair crowd the field to our left, flags fluttering from their poles.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "tent"
+    ],
+    "sides": [
+     [
+      "tent",
+      "left"
+     ]
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "shepherds_hut_right",
+   "where": "on the road over the downs",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A shepherd's hut sits on the slope to the right, smoke curling from its chimney.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "hut"
+    ],
+    "sides": [
+     [
+      "hut",
+      "right"
+     ]
+    ]
    },
    "set": "held"
   }

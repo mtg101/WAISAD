@@ -13,7 +13,7 @@ and how well the picture shows it (0 to 10).
     python tools/scene_try.py eye                  # the AI eye's scores, and the summary
     python tools/scene_try.py sheet                # index.md: each picture beside its words and score
     python tools/scene_try.py all                  # all four
-    --label NAME (default s1)  --only a,b  --answers <language_try json> (default qwen d15)  --seed-index 0
+    --label NAME (default s1)  --only a,b  --answers <language_try json> (default qwen d19, the game's)  --seed-index 0
 
 Ollama must be running with qwen3.5:9b.
 """
@@ -292,7 +292,7 @@ def main():
     ap.add_argument("step", choices=["design", "shoot", "eye", "sheet", "compare", "all"])
     ap.add_argument("--label", default="s1")
     ap.add_argument("--only", default="")
-    ap.add_argument("--answers", default=str(ROOT / "reports" / "language_try" / "qwen3.5_9b_d15.json"))
+    ap.add_argument("--answers", default=str(ROOT / "reports" / "language_try" / "qwen3.5_9b_d19.json"))
     ap.add_argument("--design-ask", type=int, default=3, help="2: the parts in words first (the drawer's schema); 3: 2, with round parts upright unless turned to lie down; 1: shapes straight away (s1 to s5)")
     ap.add_argument("--eye-model", default="", help="another model as the eye (its summary is kept apart)")
     ap.add_argument("--against", default="", help="compare: the other round's label")

@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-13: Things on the side they're said to be
+
+- **A windmill "to our right" was put on the left in 10 of 11 picture rounds.** The drawing reads sides correctly; the AI was writing the wrong side. Ten new sentences with a thing on a named side (a lighthouse, a quarry, cliffs and sea, a gibbet...) and a check of which side each lands on showed it: draft 15 had the side right 42 times of 78, and things said to be on the right went left 30 times of 42. "-90 left, 90 right" seems to read the maths way round.
+- **Draft 19** says it plainly: on the traveller's right hand is positive, on their left negative. Sides right 61 of 78, and the whole paper test 202 of 248 (draft 15 194). Now in the game. Draft 20 (the side in words before the number) was no better (62 of 78) and isn't taken.
+- **Pictured and judged blind,** the twelve came out 6 each: the judges chose by how things looked, and designs differ every run. Where they named a side, draft 19's was the right one. Things on the right still go left about 1 time in 3.
+
 ## 2026-12-13: Round parts stand up
 
 - **Draft 18** (draft 16's ground line without "however far off or briefly named"): pictures against round 6, better 26, worse 29, the same as a control with no change at all. So draft 16's 35 to 24 was most likely the judging's luck, and the game stays on draft 15. The hamlet still arrived less often (5 of 12, draft 15 8 of 12).

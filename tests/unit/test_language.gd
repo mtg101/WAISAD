@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 # gdlint: disable=max-line-length
-## The language in the game: the same prompt and schema as draft 15 on paper (so what was measured
+## The language in the game: the same prompt and schema as draft 19 on paper (so what was measured
 ## is what's asked), and on the road its answer decides whether the spec is an arrival or a journey.
 
 const Language = preload("res://scripts/narration/language.gd")
@@ -9,8 +9,8 @@ const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
-## Draft 15's prompt for this narration, from tools/language_drafts/d15.py.
-const PAPER := "res://tests/data/language_prompt_d15.txt"
+## Draft 19's prompt for this narration, from tools/language_drafts/d19.py.
+const PAPER := "res://tests/data/language_prompt_d19.txt"
 const ROAD := "The road winds down through the woods towards a river."
 
 var backend: Node
