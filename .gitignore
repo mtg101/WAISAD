@@ -22,6 +22,7 @@
 
 # Local settings
 /tools/godot_path.txt
+/tools/comfyui_path.txt
 /addons/gdUnit4/GdUnitRunner.cfg
 .env
 .claude/settings.local.json
@@ -45,3 +46,6 @@ desktop.ini
 !.vscode/launch.json
 .idea/
 /.lfs-ids
+
+# The 3D models' own Python (tools/made_try.py)
+/.venv-3d/

@@ -35,6 +35,8 @@ const UNSAID := Color(0.5, 0.5, 0.5)
 const FOV := 60.0
 ## A ground strip's triangles (corners by index), by its number of rows: the same every time.
 static var _triangles := {}
+## A made shape's mesh (a design's "made": a .glb made from a picture), by its file: loaded once.
+static var _made := {}
 
 
 ## The schema the AI designs one thing with: first how it looks from outside, part by part, in its own
@@ -186,9 +188,21 @@ static func place_of(at: Dictionary, way: Dictionary) -> Array:
 
 
 ## The design built at its own size, from its parts: a Node3D whose origin is the thing's base.
+## A design made from a picture ("made", a .glb file) is that shape, in its own colours, instead of its parts.
 static func build_design(design: Dictionary, colour := UNSAID) -> Node3D:
 	var node := Node3D.new()
-	for part in _list(design.get("parts", [])):
+	var made := _made_mesh(str(design.get("made", "")))
+	if made:
+		var shape := MeshInstance3D.new()
+		shape.mesh = made
+		var own := StandardMaterial3D.new()
+		own.vertex_color_use_as_albedo = true
+		# The picture's colours, as they were painted (sRGB).
+		own.vertex_color_is_srgb = true
+		own.roughness = 0.85
+		shape.material_override = own
+		node.add_child(shape)
+	for part in [] if made else _list(design.get("parts", [])):
 		if not part is Dictionary:
 			continue
 		var mesh := _shape(str(part.get("shape", "box")), _vec(part.get("size_m", []), Vector3.ONE))
@@ -668,6 +682,24 @@ static func _shape(shape: String, size: Vector3) -> Mesh:
 	var box := BoxMesh.new()
 	box.size = size
 	return box
+
+
+## The mesh in a made shape's file, or null if there's no file or it can't be read.
+static func _made_mesh(path: String) -> Mesh:
+	if path == "" or not FileAccess.file_exists(path):
+		return null  # not kept, so a shape that comes later is found
+	if not _made.has(path):
+		var mesh: Mesh = null
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(path, state) == OK:
+			var scene := doc.generate_scene(state)
+			for found in scene.find_children("*", "MeshInstance3D", true, false):
+				mesh = (found as MeshInstance3D).mesh
+				break
+			scene.free()
+		_made[path] = mesh
+	return _made[path]
 
 
 static func _paint(colour: Color) -> StandardMaterial3D:

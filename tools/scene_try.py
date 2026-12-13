@@ -131,6 +131,15 @@ def _key(words):
     return " ".join(str(words).lower().split())
 
 
+def size_said(size):
+    """Design ask 4: the thing's size in words, so its order can't be copied into the parts' [x, y, z]."""
+    try:
+        w, d, h = [round(float(v), 1) for v in size[:3]]
+    except (TypeError, ValueError):
+        return "Its size isn't known"
+    return "One is about %g m wide, %g m deep and %g m tall" % (w, d, h)
+
+
 def laid(design):
     """How many of a design's round parts (cylinder, cone, capsule) are turned onto their side."""
     def side(a):
@@ -174,7 +183,8 @@ def design(folder, items, answers, index, way=1):
         wanted = []
         for thing in answer.get("things", []):
             size = thing.get("size_m", [])
-            wanted.append((thing.get("what", ""), "One is about %s m (width, depth, height); its main colour is %s." % (size, thing.get("colour", ""))))
+            wanted.append((thing.get("what", ""), (size_said(size) if way >= 4 else "One is about %s m (width, depth, height)" % size)
+                           + "; its main colour is %s." % thing.get("colour", "")))
         for ground in answer.get("ground", []):
             for scatter in ground.get("scatter", []):
                 wanted.append((scatter.get("what", ""), "Many of these lie scattered on %s: make one, at its real size." % ground.get("surface", {}).get("what", "the ground")))
@@ -184,7 +194,7 @@ def design(folder, items, answers, index, way=1):
             if not words:
                 continue
             if _key(words) not in cache:
-                content = (DESIGN_ASK_3 if way == 3 else DESIGN_ASK) % (words, about, item["narration"])
+                content = (DESIGN_ASK_3 if way >= 3 else DESIGN_ASK) % (words, about, item["narration"])
                 if way >= 2:
                     content += DESIGN_ASK_2_FIRST
                 made, seconds = ask([{"role": "user", "content": content}], DESIGN_SCHEMA if way == 1 else DESIGN_SCHEMA_2)
@@ -293,7 +303,7 @@ def main():
     ap.add_argument("--label", default="s1")
     ap.add_argument("--only", default="")
     ap.add_argument("--answers", default=str(ROOT / "reports" / "language_try" / "qwen3.5_9b_d19.json"))
-    ap.add_argument("--design-ask", type=int, default=3, help="2: the parts in words first (the drawer's schema); 3: 2, with round parts upright unless turned to lie down; 1: shapes straight away (s1 to s5)")
+    ap.add_argument("--design-ask", type=int, default=3, help="2: the parts in words first (the drawer's schema); 3: 2, with round parts upright unless turned to lie down; 4: 3, with the thing's size said in words; 1: shapes straight away (s1 to s5)")
     ap.add_argument("--eye-model", default="", help="another model as the eye (its summary is kept apart)")
     ap.add_argument("--against", default="", help="compare: the other round's label")
     ap.add_argument("--seed-index", type=int, default=0)

@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-13: The first things made from pictures
+
+- **The whole pipeline ran, on four things:** Qwen wrote each picture's prompt, Klein painted it (a windmill with its sails, a gibbet with chains, a lighthouse, a hut, each whole on white), TripoSR turned it into a mesh, and the scene drawer stood it in its scene. Each reads as itself, far better than a design of boxes and cones.
+- **Shapes on the processor:** TripoSR at its rough setting takes about 30 s a thing with the card left free, so it can run beside the game.
+- **Pictures beside Qwen clashed:** Klein and its text encoder (7.7 GB) with Qwen (5.9 GB) filled the 12 GB card, 15 to 309 s a picture, and the PC stuttered (video, windows). Heavy runs now go overnight or when asked, and the game's pipeline must keep the PC smooth. Those timings had the text encoder on the card; the tool now puts it on the processor, as KTBT does, to be timed tonight.
+- **Small fixes:** TripoSR's up is z, a `.glb`'s y; its colours are sRGB; transformers 5 renamed its image encoder's weights, so it's kept below 5; PyMCubes stands in for torchmcubes, which needs a compiler this PC hasn't got.
+
 ## 2026-12-13: Things on the side they're said to be
 
 - **A windmill "to our right" was put on the left in 10 of 11 picture rounds.** The drawing reads sides correctly; the AI was writing the wrong side. Ten new sentences with a thing on a named side (a lighthouse, a quarry, cliffs and sea, a gibbet...) and a check of which side each lands on showed it: draft 15 had the side right 42 times of 78, and things said to be on the right went left 30 times of 42. "-90 left, 90 right" seems to read the maths way round.

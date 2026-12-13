@@ -14,14 +14,13 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Each thing is made from a picture: the storyteller writes the picture's prompt, a local image model paints it, the storyteller checks it, and image-to-3D makes the shape. Until a made shape comes, its block or design stands in, so nobody waits.
 
 1. **Things made from pictures** (the agreed pipeline), in the new game (F5 "Play: scenes from the language (new)"):
-   1. **On the card, and the PC kept smooth:** ComfyUI and FLUX.2 Klein 4B are already on this PC (KTBT's faces, Apache 2.0). Pick an image-to-3D model whose licence allows the UK (TripoSR, Stable Fast 3D, TRELLIS.2; not Hunyuan3D). The first try (13 Dec) painted very good pictures (a windmill with its sails, a gibbet with chains, whole on white), but beside Qwen they filled the 12 GB card: 15 to 309 s a picture, the card flat out for minutes, and video stuttering and windows slow on the same PC. So, measured with the game running: the text encoder on the processor (as KTBT does), one picture or shape at a time with the card let rest between them, and nothing that makes the game, video or windows stutter. If it can't be made gentle enough, things are made ahead (overnight, or while the game's idle) and kept. Heavy try-outs run overnight or when asked.
-   2. **A try-out tool** (as `scene_try.py` is for designs), on the things in the 62 test sentences:
-      - Qwen writes each picture's prompt from the thing and the narration (one thing, whole, side view, plain background).
-      - Klein paints it.
-      - Qwen checks it (whole, plain background, shows what was said), a "no" painting it again. Qwen can't compare scenes, so this check is first measured against Claude's on the same pictures.
-      - Image-to-3D makes the shape.
-      - The scenes are drawn with made shapes and judged blind by Claude against the designs' round (s11).
-   3. **In the game:** made in quiet moments, one at a time, as designs are now; each made shape takes its block's or design's place when it comes, and is kept, found again by its words next time; never so much that the game or anything else on the PC stutters.
+   1. **The PC kept smooth:** pictures beside Qwen filled the card and made the PC stutter. Measure with the game running: the text encoder on the processor (in the tool now, not yet timed), shapes on the processor (about 30 s a thing), one at a time with the card let rest between them, and nothing that makes the game, video or windows stutter. If it can't be gentle enough, things are made ahead (overnight, or while the game's idle) and kept. Heavy try-outs run overnight or when asked.
+   2. **The try-out on all 62 sentences** (`tools/made_try.py`, TripoSR first):
+      - Qwen's check of each picture (whole, plain background, shows what was said), measured against Claude's on the same pictures before a "no" paints it again.
+      - The scenes with made shapes judged blind by Claude against the designs' round (s11).
+      - Which way a made shape faces: the picture's three-quarter view may turn it against the answer's facing; checked in the pictures.
+      - TRELLIS.2 (better, tight on 12 GB) and Stable Fast 3D tried against TripoSR if it isn't good enough.
+   3. **In the game:** made in quiet moments, one at a time, as designs are now; each made shape takes its block's or design's place when it comes (the drawer already draws a design's `made` shape), is kept, found again by its words next time, and logged; never so much that the game or anything else on the PC stutters.
    4. **Seen being made:** the change shown as it happens (rising, filling in like paint), not a swap; tried in pictures.
    5. **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, its size and place right?), once a local eye is shown to agree with Claude.
 2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, watch the made shapes arrive, and say what looks wrong. What you find comes before the rest.

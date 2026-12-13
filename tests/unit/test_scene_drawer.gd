@@ -56,6 +56,21 @@ func test_a_design_is_built_from_its_shapes() -> void:
 	assert_int(plain.get_child_count()).is_equal(1)
 
 
+func test_a_design_made_from_a_picture_is_that_shape() -> void:
+	# A 1 x 3 x 1 m post (tests/data/made_post.glb), as tools/made/shape.py writes them: y up, its colours on its corners.
+	var design := DESIGN.duplicate(true)
+	design["made"] = ProjectSettings.globalize_path("res://tests/data/made_post.glb")
+	var made: Node3D = auto_free(SceneDrawer.build_design(design))
+	assert_int(made.get_child_count()).is_equal(1)
+	assert_float(SceneDrawer.extent_of(made).size.y).is_equal_approx(3.0, 0.01)
+	assert_float(SceneDrawer.extent_of(made).position.y).is_equal_approx(0.0, 0.01)
+	assert_bool(((made.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D).vertex_color_use_as_albedo).is_true()
+	# No file there: its parts, as before.
+	design["made"] = "C:/nowhere/missing.glb"
+	var parts: Node3D = auto_free(SceneDrawer.build_design(design))
+	assert_int(parts.get_child_count()).is_equal(2)
+
+
 func test_a_thing_is_as_many_and_about_as_big_as_said() -> void:
 	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN}))
 	var group: Node3D = scene.find_child("t", true, false)
