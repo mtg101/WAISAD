@@ -14,12 +14,12 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only draws shapes.
 
 1. **Into the game:** a first version plays (F5 "Play: scenes from the language (new)").
-   - **A new scene drops a frame** (about 20 ms to draw, from 70): off the main thread if it's noticed.
-   - **Tell the storyteller the ground so far,** so it says when the land changes, rather than code carrying it on.
+   - **A new scene drops a frame** (about 20 ms to draw, from 70): off the main thread if it's noticed (the drawer's kept triangles then need a lock).
 2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, and say what looks wrong. What you find comes before better pictures.
 3. **Better pictures** (now about 3 out of 10). Judged by pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10).
    - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next, and an oak came out lying on its side. Try: a few designs per thing, the best kept.
    - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air, a windmill said to be on the right is put on the left. Draft 16's ground line (every ground or water in view its own entry) gave better pictures but read a hamlet as passed through; showing the thing's own description (draft 17) made no difference. Next: the ground line's gain without its cost to arrivals, checked on the bench before the game takes it.
+   - **The same ground kept the same:** the storyteller isn't told the ground so far (a side it says nothing of keeps its ground, but said again, grass may come back another green). Tell it, measured over two narrations in a row.
    - **Busy scenes full:** a town or a market shows one or two shapes.
    - **Small far things:** a hawk or geese far off are specks.
    - **What the traveller rides** (camels, a pony, a barge): drawn, it spoilt most pictures (a lump beside everything); try again once designs look like themselves.

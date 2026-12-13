@@ -105,6 +105,32 @@ func test_the_ground_runs_along_the_way_and_on_past_both_ends() -> void:
 	assert_float(box.end.z).is_greater(end.z + SceneDrawer.MARGIN * 0.9)
 
 
+func test_every_corner_of_the_ground_is_the_ground_said_there() -> void:
+	# The ground's quick way (a row's side worked out once) gives just what asking each corner does,
+	# the place's own ground only round where the traveller ends.
+	var answer := {"stretches": [{"length_m": 120, "turn_deg": 40, "climb_m": 0, "way": {"colour": "#806040"}, "way_width_m": 4}],
+		"ground": [{"where": "left", "stretch": -1, "surface": {"colour": "#205020"}}, {"where": "right", "stretch": -1, "surface": {"colour": "#a0a040"}},
+			{"where": "around the place", "stretch": -1, "surface": {"colour": "#c0c0c0"}}, {"where": "ahead", "stretch": -1, "surface": {"colour": "#4040c0"}}]}
+	var way := SceneDrawer.way_points(answer["stretches"])
+	var ground := SceneDrawer._ground(answer["ground"], way)
+	var columns := int(SceneDrawer.MARGIN / SceneDrawer.CELL) * 2 + 1
+	var points: Array = way["points"]
+	var placed := 0
+	for part in ["Along", "Ahead", "Behind"]:
+		var arrays: Array = (ground.find_child(part, false, false) as MeshInstance3D).mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for i in verts.size():
+			var near := int(i / float(columns)) if part == "Along" else (points.size() - 1 if part == "Ahead" else 0)
+			var said := SceneDrawer.ground_at(verts[i], answer["ground"], way, near)
+			var colour := Color(str(said["surface"]["colour"])) if not said.is_empty() else SceneDrawer.UNSAID
+			assert_bool(colours[i].is_equal_approx(colour)).is_true()
+			if str(said.get("where", "")) == "around the place":
+				placed += 1
+	ground.free()
+	assert_int(placed).is_greater(0)
+
+
 func test_made_things_are_drawn_again_as_designs_come() -> void:
 	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {}))
 	var was_at: Vector3 = (scene.find_child("t", true, false).get_child(1) as Node3D).position

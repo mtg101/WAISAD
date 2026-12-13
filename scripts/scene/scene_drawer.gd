@@ -328,18 +328,20 @@ static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary,
 	var verts := PackedVector3Array()
 	var colours := PackedColorArray()
 	var painted := {}  # a colour's words read once
-	var place_said := grounds.any(func(g): return g is Dictionary and str(g.get("where", "")) == "around the place")
+	# Away from where the traveller ends, "around the place" never applies: without it, a ground is the
+	# same all along a row's side.
+	var plain := grounds.filter(func(g): return not (g is Dictionary and str(g.get("where", "")) == "around the place"))
 	for row in rows:
 		var centre: Vector3 = row[0]
 		var h := deg_to_rad(float(row[1]))
 		var right := Vector3(-sin(h), 0.0, cos(h))
 		var near: int = row[2]
 		# Along a row only the side changes, but near where the traveller ends ("around the place").
-		var left_of := ground_at(centre - right * CELL, grounds, way, near)
-		var right_of := ground_at(centre + right * CELL, grounds, way, near)
+		var left_of := ground_at(centre - right * CELL, plain, way, near)
+		var right_of := ground_at(centre + right * CELL, plain, way, near)
 		for c in columns:
 			var v: Vector3 = centre + right * CELL * (c - side)
-			var by_end := place_said and Vector3(v.x - points[-1].x, 0.0, v.z - points[-1].z).length() < PLACE_REACH + CELL
+			var by_end := plain.size() < grounds.size() and Vector3(v.x - points[-1].x, 0.0, v.z - points[-1].z).length() < PLACE_REACH
 			var ground := ground_at(v, grounds, way, near) if by_end or c == side else (right_of if c > side else left_of)
 			var surface := _dict(ground.get("surface", {}))
 			v.y = water_level if surface.get("water", false) == true else float(points[near].y)
