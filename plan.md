@@ -11,33 +11,22 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 ## Do next, in order
 
-Each step: one sitting, no window, ends with the tests and a measure of the model.
+**The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only draws shapes.
 
-1. **The game onto the language, a piece at a time**
-   - **Start from:** draft 14 (`tools/language_drafts/d14.py`; the game has draft 11 until it's moved in).
-   - **Order:** a stretch of journey first, then a place.
-   - **First, the asking and stops** (the language decides stops, kept 12 Dec at 128 of 141 on the bench against the old readers' 140):
-     - **Draft 14 into the game** (`language.gd`, with its test against the paper prompt): on Qwen, 81%, and `somewhere_new` right 45 of 48 times. The ride is carried from one narration to the next in the world's state.
-     - **Measured on the bench** before and after, as the language-first change was.
-     - **A stop on the road:** stopped, and not `somewhere_new`, so the journey halts where it is and nothing new is built. The bench expects that for stops on the way, not travel.
-   - **The journey's pieces** (audit.md's J rows), each read from the language's answer, which is already asked first on the road:
-     1. **The way:** route pieces from each stretch's length, turn, climb, width and hiding. The old kinds of piece, sides and bends go.
-     2. **The ground:** its colour and what's scattered on it. The sceneries and carpet kinds go.
-     3. **Things on the way:** placed by `at`, moving by `path`, designed from their words. The sightings ask and code's choice of what flies go.
-     4. **Light and particles:** the sky from the numbers. The lists of weathers and times go.
-     5. **The old journey asking gone:** its schema, repairs and word readers.
-   - **The builder needs** (llm-tuning.md): the way; ground with things scattered on it; a designer for any thing from its words; five layouts and five movements; parts on wholes; particles; light. A blank stretch length goes as far as the journey needs; particles from nowhere fall everywhere.
-   - **What changes:**
-     - Today's road pieces, sceneries, places, weathers and families become examples in the prompt, not code.
-     - Leaving a place becomes the model's answer, as stopping on the road already is.
-   - **Each piece:**
-     - Measured before and after.
-     - The old code it replaces deleted in the same change: files, lists, tests and docs.
-     - Its rows taken out of [audit.md](audit.md), and its lists out of the register (`python tools/list_check.py --shrink`).
-   - **Done when:** audit.md and the register are both empty.
-   - **Accepted on the way:** more questions to the model per narration (the journey hides them), and scores that may dip for a while.
-   - **Tests stay repeatable:** the fake AI answers the new questions too.
-2. **Your playtest** (the list below), once there's enough to look at.
+**How each step is judged:** pictures of the 62 test sentences, scored by an AI eye ("does this show what was said?", 0 to 10). A separate Claude checks each change against the golden rules.
+
+1. **Better pictures** (now 1.5 out of 10)
+   - **Brighter, clearer colours:** most pictures are washed-out white and pale blue.
+   - **Look at the right place:** several show empty sky or a speck.
+   - **Things that look like themselves:** the AI's shapes end up hidden inside each other, so most things are one block.
+   - **Busy scenes full:** a town or a market shows one or two shapes.
+   - Keep going while the score climbs; stop when most pictures clearly show their sentence.
+2. **Into the game:** the game draws scenes this way; the old hand-written code goes.
+3. **Your playtest** (the list below).
+
+**Small things left over:**
+- The ride carried to the next sentence reads oddly ("travelling horse-drawn carriage").
+- A stop on the road should halt the journey without building a new place.
 
 ## Specialised AIs to try
 

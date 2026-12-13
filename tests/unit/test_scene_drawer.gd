@@ -1,0 +1,133 @@
+extends GdUnitTestSuite
+# gdlint: disable=max-line-length
+## The scene drawer: it turns the language's numbers into shapes, and never reads a word. A thing
+## goes where its `at` says, at its size, as many as its count; the way turns as its stretches say;
+## a design's parts are its shapes; and words it doesn't know change nothing.
+
+const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
+
+const ANSWER := {
+	"ends": "still travelling",
+	"stretches": [{"length_m": 40, "turn_deg": 90, "climb_m": 4, "way": {"what": "a track", "colour": "#806040", "water": false}, "way_width_m": 3}],
+	"ground": [
+		{"where": "left", "stretch": 0, "surface": {"what": "a meadow", "colour": "#40a040", "water": false}, "scatter": [{"what": "a stone", "per_100_m2": 1.0}]},
+		{"where": "right", "stretch": 0, "surface": {"what": "a pond", "colour": "#2040a0", "water": true}, "scatter": []},
+	],
+	"things": [{"id": "t", "what": "a tall box", "count": 3, "size_m": [2, 2, 6], "arrangement": "in a line", "extent_m": 20, "facing_deg": 0, "hangs_on": "",
+		"at": {"stretch": 0, "along_m": 20, "bearing_deg": 90, "distance_m": 10, "height_m": 0}, "path": {"kind": "still", "speed_m_s": 0}, "colour": "#ff0000"}],
+	"particles": [{"what": "specks", "colour": "#ffffff", "per_m3": 0.001, "fall_m_s": 2, "where": "everywhere"}],
+	"light": {"sun_height_deg": 30, "sky_colour": "#8090c0", "cloud": 0.5, "haze": 0.3},
+}
+const DESIGN := {"parts": [
+	{"shape": "box", "size_m": [1, 3, 1], "at_m": [0, 0, 0], "turn_deg": [0, 0, 0], "colour": "#ff0000"},
+	{"shape": "cone", "size_m": [1.2, 1, 1.2], "at_m": [0, 3, 0], "turn_deg": [0, 0, 0], "colour": "#00ff00"},
+]}
+
+
+func test_the_way_turns_and_climbs_as_its_stretches_say() -> void:
+	var way := SceneDrawer.way_points(ANSWER["stretches"])
+	var end: Vector3 = way["points"][-1]
+	assert_float(way["headings"][-1]).is_equal_approx(90.0, 0.01)
+	assert_float(end.y).is_equal_approx(4.0, 0.01)
+	# A quarter circle of 40 m: it ends about 25.5 m ahead and 25.5 m to the right.
+	assert_float(end.x).is_equal_approx(25.5, 0.5)
+	assert_float(end.z).is_equal_approx(25.5, 0.5)
+
+
+func test_a_thing_goes_where_its_at_says() -> void:
+	var way := SceneDrawer.way_points([{"length_m": 100, "turn_deg": 0, "climb_m": 0}])
+	var spot: Vector3 = SceneDrawer.place_of({"stretch": 0, "along_m": 50, "bearing_deg": 90, "distance_m": 10, "height_m": 5}, way)[0]
+	assert_float(spot.x).is_equal_approx(50.0, 2.1)
+	assert_float(spot.z).is_equal_approx(10.0, 0.01)  # right of the way
+	assert_float(spot.y).is_equal_approx(5.0, 0.01)
+	var left: Vector3 = SceneDrawer.place_of({"stretch": 0, "along_m": 50, "bearing_deg": -90, "distance_m": 10, "height_m": 0}, way)[0]
+	assert_float(left.z).is_equal_approx(-10.0, 0.01)
+	var at_end: Vector3 = SceneDrawer.place_of({"stretch": -1, "along_m": 0, "bearing_deg": 0, "distance_m": 0, "height_m": 0}, way)[0]
+	assert_float(at_end.x).is_equal_approx(100.0, 0.01)
+
+
+func test_a_design_is_built_from_its_shapes() -> void:
+	var made: Node3D = auto_free(SceneDrawer.build_design(DESIGN))
+	assert_int(made.get_child_count()).is_equal(2)
+	assert_object((made.get_child(1) as MeshInstance3D).mesh).is_instanceof(CylinderMesh)
+	assert_float(((made.get_child(1) as MeshInstance3D).mesh as CylinderMesh).top_radius).is_equal(0.0)
+	assert_float(SceneDrawer.extent_of(made).size.y).is_equal_approx(4.0, 0.01)
+	var plain: Node3D = auto_free(SceneDrawer.build_design({}))
+	assert_int(plain.get_child_count()).is_equal(1)
+
+
+func test_a_thing_is_as_many_and_about_as_big_as_said() -> void:
+	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN}))
+	var group: Node3D = scene.find_child("t", false, false)
+	assert_int(group.get_child_count()).is_equal(3)
+	var one: Node3D = group.get_child(0)
+	assert_float(SceneDrawer.extent_of(one).size.y * one.scale.y).is_equal_approx(6.0, 0.6)  # about: its shape kept, its size the average of the three it was asked
+	# In a line 20 m long: the first and last 20 m apart.
+	assert_float((group.get_child(0) as Node3D).position.distance_to((group.get_child(2) as Node3D).position)).is_equal_approx(20.0, 0.01)
+
+
+func test_the_ground_is_what_each_side_says() -> void:
+	var way := SceneDrawer.way_points([{"length_m": 100, "turn_deg": 0, "climb_m": 0}])
+	var grounds: Array = ANSWER["ground"]
+	assert_str(SceneDrawer.ground_at(Vector3(50, 0, -20), grounds, way)["surface"]["what"]).is_equal("a meadow")
+	assert_str(SceneDrawer.ground_at(Vector3(50, 0, 20), grounds, way)["surface"]["what"]).is_equal("a pond")
+
+
+func test_the_whole_scene_is_drawn_with_a_view() -> void:
+	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN, "a stone": DESIGN}))
+	assert_object(scene.find_child("Ground", false, false)).is_not_null()
+	assert_object(scene.find_child("Way", false, false)).is_not_null()
+	assert_object(scene.find_child("Particles", false, false)).is_not_null()
+	assert_bool(scene.has_meta("camera_at") and scene.has_meta("look_at")).is_true()
+	assert_int(scene.find_child("Scatter", false, false).get_child_count()).is_greater(0)
+
+
+func test_words_change_nothing() -> void:
+	# The same numbers with other words draw the same shapes: the drawer never reads them.
+	var other: Dictionary = ANSWER.duplicate(true)
+	other["things"][0]["what"] = "something else entirely"
+	other["ground"][0]["surface"]["what"] = "anything"
+	var a: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN}))
+	var b: Node3D = auto_free(SceneDrawer.draw(other, {"something else entirely": DESIGN}))
+	var pa: Vector3 = (a.find_child("t", false, false).get_child(1) as Node3D).position
+	var pb: Vector3 = (b.find_child("t", false, false).get_child(1) as Node3D).position
+	assert_vector(pa).is_equal_approx(pb, Vector3.ONE * 0.001)
+
+
+func test_nothing_at_all_still_draws() -> void:
+	var scene: Node3D = auto_free(SceneDrawer.draw({}, {}))
+	assert_object(scene.find_child("Ground", false, false)).is_not_null()
+	assert_bool(scene.has_meta("camera_at")).is_true()
+
+
+func test_a_design_of_other_proportions_still_comes_out_about_the_size_said() -> void:
+	# A long low design (8 x 1 x 2) asked to be 2 wide, 8 deep, 1 high: it fits as it is.
+	var long_low := {"parts": [{"shape": "box", "size_m": [8, 1, 2], "at_m": [0, 0, 0], "turn_deg": [0, 0, 0], "colour": "#ffffff"}]}
+	var answer := {"things": [{"id": "l", "what": "x", "count": 1, "size_m": [2, 8, 1], "arrangement": "just one", "extent_m": 0, "facing_deg": 0,
+		"at": {"stretch": -1, "along_m": 0, "bearing_deg": 0, "distance_m": 0, "height_m": 0}}]}
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {"x": long_low}))
+	var one: Node3D = scene.find_child("l", false, false).get_child(0)
+	assert_float(one.scale.x).is_equal_approx(1.0, 0.001)
+
+
+func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
+	var answer := {
+		"stretches": [{"length_m": 60, "turn_deg": 0, "climb_m": 0, "way_width_m": 20}],
+		"ground": [
+			{"where": "everywhere", "stretch": -1, "surface": {"colour": "#00ff00"}, "scatter": [{"what": "s", "per_100_m2": 5.0}]},
+			{"where": "left", "stretch": 0, "surface": {"colour": "#0000ff"}, "scatter": []},
+		],
+	}
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}))
+	var scatter: Node3D = scene.find_child("Scatter", false, false)
+	assert_int(scatter.get_child_count()).is_greater(0)
+	for one in scatter.get_children():
+		var p: Vector3 = (one as Node3D).position
+		if p.x > 0.0 and p.x < 60.0:
+			assert_float(p.z).is_greater(10.0)  # right of the way and off it: the left is the other ground's
+
+
+func test_an_answer_of_the_wrong_shape_still_draws() -> void:
+	var scene: Node3D = auto_free(SceneDrawer.draw({"stretches": ["x", {"way": "y"}], "ground": [{"surface": 3, "scatter": "z"}],
+		"things": [7, {"at": "here", "size_m": "big"}], "particles": [null], "light": "bright"}, {}))
+	assert_object(scene.find_child("Ground", false, false)).is_not_null()

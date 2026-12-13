@@ -37,7 +37,7 @@ The one big rule: **the LLM never gives coordinates.** It says what's there and 
 
 `NarrationService.narrate(narration, state)` (`scripts/narration/narration_service.gd`) does the whole job and returns the spec, where it came from (`llm` or `fallback`), any problems, substitutions and timings:
 
-0. **The language first** (12 Dec, on the road only; `scripts/narration/language.gd`): the storyteller writes the narration in the language, draft 11 word for word (a test checks the prompt against `tools/language_drafts/d11.py`): its own reading, where the traveller ends (`still travelling` or `stopped or staying`), the place, the way's stretches, the ground, the things, particles, light and what's only mentioned. Its schema's descriptions reach the model as a guide in the prompt (`Language.guide`), since Ollama never shows them. Its `ends` decides the spec: an arrival's schema if the traveller stops, a journey's if not (`SpecSchema.branch`), so code no longer reads the words for stops (the old `STOPS_AT`, `WAY_PARTS` and their kin are gone). The answer is in the result (`language`, `language_ms`) and the run log (`language`). Nothing is built from the rest of it yet: the way, ground, things, particles and light move onto it a piece at a time (plan). If it fails, the spec is asked for either kind as before; at a place it isn't asked yet. The fake AI answers it as the spec that follows does (an arrival stops), or as a test says (`FakeBackend.language_ends`).
+0. **The language first** (12 Dec, on the road only; `scripts/narration/language.gd`): the storyteller writes the narration in the language, draft 15 word for word (a test checks the prompt against `tools/language_drafts/d15.py`): its own reading, where the traveller ends (`still travelling` or `stopped or staying`), whether that's somewhere new, the place, what the traveller rides (carried into the next prompt as "travelling …", `state.riding`), the way's stretches, the ground, the things, particles, light and what's only mentioned. Its schema's descriptions reach the model as a guide in the prompt (`Language.guide`), since Ollama never shows them. Its `ends` decides the spec: an arrival's schema if the traveller stops, a journey's if not (`SpecSchema.branch`), so code no longer reads the words for stops (the old `STOPS_AT`, `WAY_PARTS` and their kin are gone). The answer is in the result (`language`, `language_ms`) and the run log (`language`). Nothing is built from the rest of it yet: the way, ground, things, particles and light move onto it a piece at a time (plan). If it fails, the spec is asked for either kind as before; at a place it isn't asked yet. The fake AI answers it as the spec that follows does (an arrival stops), or as a test says (`FakeBackend.language_ends`).
 
 1. **Prompt** (`scripts/narration/prompts.gd`): the rules, the catalogue (id and description of every asset), and two worked examples, an arrival and a journey. Examples must never paraphrase a test narration (see [llm-tuning.md](llm-tuning.md)).
 2. **Schema** (`scripts/spec/spec_schema.gd`), built from the catalogue and sent to Ollama as `format`, so the reply can only use real asset ids and known values. Two shapes, one per kind (`anyOf`). Keys are sent in the order the model should think in: Godot's `JSON.stringify` sorts keys unless its third argument is `false`, so every call passes `false`.
@@ -304,6 +304,16 @@ docs/                    # the devlog, published by GitHub Pages; media/ for its
 .github/                 # tests workflow, Dependabot
 logs/, reports/          # run logs, test and bench reports (not in git)
 ```
+
+## Scenes from the language (not in the game yet)
+
+`scripts/scene/scene_drawer.gd` draws a language answer knowing only shapes, numbers and colours: `SceneDrawer.draw(answer, designs, seed)` gives a Node3D, with where to look from as its `camera_at` and `look_at`.
+- **The way:** points every 2 m along the stretches, each turning and climbing evenly; a strip as wide as each stretch says, in its colour. No stretches: the traveller stands at the origin.
+- **The ground:** a grid round the way, each corner at the height of the nearest point of the way, coloured by the ground on that side (left, right, ahead past the end, around the place, everywhere). Water is flat, below the way's lowest.
+- **Things:** each built from its design (parts: a shape, its size, where its bottom centre is, its turn, its colour), scaled to the answer's size keeping its shape, placed by `at`, laid out in a line, a ring, a cluster or a scattering, facing as said. Undesigned: a block in the thing's colour.
+- **Scatter** by density on its ground and off the way; **particles** as specks, through the air or above what they come from; **light** from the sun's height, sky colour, cloud and haze.
+- **Only the language's own choices are compared** (where ground lies, how things are laid out); what anything is stays a key to its design. Anything not shaped as the schema asks is left out.
+- **Pictures:** `tools/scene_try.py` (designs, `tools/scene_shots.gd` for the pictures through `tools/launch_quietly.py`, the AI eye, `index.md`).
 
 ## Decisions made
 

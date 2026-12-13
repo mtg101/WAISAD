@@ -1,16 +1,17 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (plan step 1, settled as draft 11 on 12 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 15): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
-## particles, and the light; where the traveller ends, and what's only mentioned. Nothing is chosen
+## particles, and the light; where the traveller ends, whether that's somewhere new, what they
+## ride, and what's only mentioned. Nothing is chosen
 ## from a list of kinds: what a thing or a surface is stays in the model's own words (golden rule 3).
 ## The only choices are primitives: how something's laid out or moves, never what it is.
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d11.py word for word, as measured there (Qwen 81%, Gemma
-## 89%, tools/language_try.py); change one, change both, and measure.
+## paper. This is tools/language_drafts/d15.py word for word, as measured there
+## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema())
 
@@ -18,6 +19,8 @@ const TITLE := "language"
 ## The traveller's two states at the end of a narration (the answer's "ends").
 const STILL_TRAVELLING := "still travelling"
 const STOPPED := "stopped or staying"
+## How the traveller travels before the first narration, as the words after "travelling".
+const FIRST_RIDE := "in a horse-drawn carriage"
 
 const INSTRUCTIONS := "You turn a player's narration into a world a game will build. The player narrates a journey, and whatever they narrate happens. Write what the narration makes happen, in the answer's building blocks: the traveller's way (stretches that turn and climb), the ground beside it, the things there (where each is, how it moves), particles, and the light. Take the narration literally, however strange: whatever it says is so, exactly as it says. Nothing is chosen from a list of kinds: say in plain words what each thing or surface is, and give its numbers. Be brief: leave out anything the narration and the scene don't need. Sizes in metres, colours as #rrggbb.\n\nThe answer's fields:\n"
 const NARRATION_MARK := "Narration: \""
@@ -163,11 +166,14 @@ static func schema() -> Dictionary:
 		"description": ("Where the traveller is when the narration ends. The journey goes on unless the narration says the traveller "
 			+ "stops, arrives or stays: still travelling, passing things by, whatever else happens around them. stopped or "
 			+ "staying: they've reached or entered somewhere and are there now, stopped, or were already somewhere and "
-			+ "haven't left.")}
+			+ "haven't left. Weather, the light, and seeing something ahead or far off don't stop them.")}
+	props["somewhere_new"] = {"type": "boolean", "description": ("Has the traveller reached somewhere new, a place of its own with things to build round them? "
+		+ "No if they're still travelling, or have only halted by the way, or were already there.")}
 	props["place"] = _described(_words(), "the place, in plain words, if the traveller ends at one, else ''")
+	props["riding"] = _described(_words(), "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things")
 	props["stretches"] = {"type": "array", "items": _stretch(), "description": "the traveller's way during the narration, in order (none if they don't move)"}
 	props["ground"] = {"type": "array", "items": _ground()}
-	props["things"] = {"type": "array", "items": _thing(), "description": "only what's there now"}
+	props["things"] = {"type": "array", "items": _thing(), "description": "only what's there now, not the traveller's own ride"}
 	props["particles"] = {"type": "array", "items": _particles()}
 	props["light"] = _light()
 	props["only_mentioned"] = {"type": "array", "items": _words(),
@@ -199,12 +205,13 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 
 
 ## The prompt, as one user message (as the paper try asked it).
-## state: {"time_of_day", "weather", "where" (optional)}.
+## state: {"time_of_day", "weather", "where" (optional), "riding" (optional: the last answer's)}.
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
+	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
 	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema())))
-		+ "\n\nWhere the traveller is before the narration: %s. It is %s, and the weather is %s.\n\n" % [
-			where if where != "" else "on the road", state.get("time_of_day", "day"), state.get("weather", "clear")]
+		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.\n\n" % [
+			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, state.get("time_of_day", "day"), state.get("weather", "clear")]
 		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
 
 

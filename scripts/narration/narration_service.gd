@@ -390,9 +390,12 @@ static func meant(narration: String, spec: Dictionary) -> String:
 
 ## The world after this spec: its time of day, weather and way of travelling, and where the
 ## traveller is (the spec's "ends": the next narration is told it, so "after we crossed the bridge"
-## can be heard as where it left off, not a new bridge).
-static func state_after(state: Dictionary, spec: Dictionary) -> Dictionary:
+## can be heard as where it left off, not a new bridge). And how they travel, from the language's
+## answer ("riding"), which the next narration's language prompt is told.
+static func state_after(state: Dictionary, spec: Dictionary, language: Dictionary = {}) -> Dictionary:
 	var next := state.duplicate()
+	if str(language.get("riding", "")).strip_edges() != "":
+		next["riding"] = str(language["riding"]).strip_edges()
 	if spec.get("time_of_day", null) is Dictionary:
 		next["time_of_day"] = str(spec["time_of_day"].get("to", state.get("time_of_day", "day")))
 	if spec.get("weather", null) is Dictionary:

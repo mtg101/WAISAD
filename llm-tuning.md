@@ -44,6 +44,7 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 | **d12** | **d11 and `riding`: what the traveller travels in or on, in their own words; the prompt says how they travel before** | **180 of 224 (80%), 4 seeds, 56 narrations**; the old 46: 143 of 184 | **200 of 224 (89%)**; the old 46: 160 of 184 | 5.9 s, 1,263 |
 | d13 | d12, with weather, light and what's seen not stopping the traveller; a stop by the way with no place; the ride not a thing | 199 of 248 (80%), 4 seeds, 62 narrations; the old 46: 146 of 184 (d12 139, with the ride-twice check) | 201 of 248 (81%); the old 46: 154 of 184 (d12 131) | 5.5 s, 1,197 |
 | **d14** | **d13, with a halt by the way asked as a question: `somewhere_new`, has the traveller reached a place of its own to build round them?** | **201 of 248 (81%), 4 seeds** | 209 of 248 (84%) | 6.3 s, 1,231 |
+| **d15** (in the game) | **d14, with `riding` as the words after "travelling"** | **197 of 248 (79%), the ride 40 of 40**; only 33 rides start "in" or "on" | 204 of 248 (82%) | |
 
 The blind Claude reader: 46 of 46 on d2.
 
@@ -156,6 +157,15 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 **Any kind of place, live** (M11, 6 Dec; `tools/play_try.gd` over five new places in `data/make_tests.json`: a castle, a harbour town, a monastery, a city market square, a stilt village in a swamp): the storyteller picks the nearest place type (a hamlet, an inn) and names the rest as features, so a place the kit has no type for is mostly its stand-ins. Before the fixes: the castle was designed as a building family (a three-storey house with a gable roof and a "tower" part), laid out in a hut's footprint; the harbour's fishing boats weren't built at all, even after a retry; the fountain was the kit's well, unnoticed (it's the structures' stand-in piece, which the swap check skipped); the swamp's "black water" was a brown yard; nets and walkways were designed as boats; the monastery was designed with its own bell tower, cloister and garden as parts, each a feature of the place too. After: the castle is a fortress (walls, four towers, keep and gate, 26 m across), three rowing boats are moored at the quay, the fountain's designed (as a roofless blue box: its family is now "parts alone"), and the black water is water. Family picks the model gets wrong for plain words (a gate as a building, nets as a boat) are now set in code.
 
 **The traveller** (6 Dec, `scripts/narration/traveller.gd`; `tools/autoplay.py`, 4, 12 and 20 turns): it makes up a fitting quest ("find the fabled Clockmaker's Guild") and every reply is usable. Left to itself it writes three long sentences full of a driver's chatter, so it's told one short sentence with no dialogue, and code cuts it to the first sentence past 40 words. It lingers: nine turns watching children with a music box. Code now tells it to set off after three turns at a place. It also creeps, taking five turns to cross one bridge, so it's told each turn moves on to something new. It writes "we" in lower case at the start. Two 30-turn runs (6 Dec): every reply usable, nothing stuck, no fallbacks, 8 and 9 retries, a turn played out in about 40 game seconds (worst 216 s, waiting on two designs). It wanders into the dark woods and lingers with strangers (a hooded figure, an old man with a lantern) for several turns, which are visits to people who aren't built yet.
+
+**Scenes as pictures** (13 Dec, `tools/scene_try.py`, `reports/scenes/`): Qwen designs each thing in an answer out of six shapes (size, place, turn and colour each, nothing else), the drawer draws the scene, and Qwen as the AI eye scores each picture.
+
+| Round | What changed | The AI eye (0 to 10, 62 pictures) |
+|---|---|---|
+| s1 | the first drawer, draft 15's answers (seed 1) | 1.5 |
+
+- **The eye looks first, then reads:** asked what it sees before it's given the words, so it can't see what it's told. Its verdicts matched mine on s1. It is the same model that designs, so its score is checked against a look of my own each round.
+- **The designs:** Qwen gives 2 to 12 parts, but often puts parts inside the body (a helicopter's rotor inside its cabin), so many things show as one block.
 
 ## Open
 

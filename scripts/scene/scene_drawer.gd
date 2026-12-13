@@ -1,0 +1,580 @@
+extends RefCounted
+# gdlint: disable=max-line-length
+## Draws a scene from the language's answer, knowing only shapes, numbers and colours (golden rules
+## 3 and 4): the AI says what's there, where, how big and what colour, and designs each thing out of
+## simple shapes; this turns those numbers into meshes. Nothing here knows what any thing, surface
+## or weather is: a word is never read, only carried to the design it names.
+##
+##   var scene := SceneDrawer.draw(answer, designs, seed)   # a Node3D, with "camera_at" and "look_at" set as metadata
+##
+## answer: the language's answer (scripts/narration/language.gd). designs: {words: {"parts": [...]}},
+## each thing's and each scattered thing's design, by its "what" (SceneDrawer.design_schema()).
+##
+## Coordinates: the traveller's way starts at the origin heading along +x; a heading of h degrees
+## points along (cos h, 0, sin h), and turning right adds to it, so the right-hand side is
+## (-sin h, 0, cos h), as in route.gd. Up is +y.
+
+const SeededRng = preload("res://scripts/util/seeded_rng.gd")
+
+const STEP := 2.0
+## A way the answer gives no length goes this far (the journey's to fill: llm-tuning.md, d11).
+const BLANK_LENGTH := 100.0
+## With no way at all, the traveller stands here, and this much ground is drawn round them.
+const MARGIN := 160.0
+const CELL := 4.0
+## How near the end of the way "around the place" and a stretch of -1 are.
+const PLACE_REACH := 70.0
+## The most of any one scattered thing, and of particles, so a picture stays quick to draw.
+const MOST_SCATTER := 220
+const MOST_PARTICLES := 2500
+## Ground nobody described: a plain grey, so a gap shows as a gap, not as some colour code chose.
+const UNSAID := Color(0.5, 0.5, 0.5)
+
+
+## The schema the AI designs one thing with: simple shapes, each with a size, a place on the thing
+## and a colour. The shapes are geometry, the only choice code offers.
+static func design_schema() -> Dictionary:
+	var vec := {"type": "array", "items": {"type": "number"}}
+	return {
+		"title": "design",
+		"type": "object",
+		"properties": {
+			"parts": {"type": "array", "items": {
+				"type": "object",
+				"properties": {
+					"shape": {"type": "string", "enum": ["box", "sphere", "cylinder", "cone", "torus", "capsule"]},  # list-check: not content (geometry: the shapes code can draw)
+					"size_m": vec, "at_m": vec, "turn_deg": vec,
+					"colour": {"type": "string"},
+				},
+				"required": ["shape", "size_m", "at_m", "turn_deg", "colour"],
+			}},
+		},
+		"required": ["parts"],
+	}
+
+
+## The scene, as a Node3D: the ground, the way, what's scattered, the things, particles and light.
+static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Scene"
+	# Anything not the shape the schema asks for is left out, not guessed at.
+	var stretches := _dicts(answer.get("stretches", []))
+	var grounds := _dicts(answer.get("ground", []))
+	var things := _dicts(answer.get("things", []))
+	var way := way_points(stretches)
+	var rng := SeededRng.make(world_seed, "scene")
+	root.add_child(_light(_dict(answer.get("light", {}))))
+	root.add_child(_ground(grounds, way))
+	if way["points"].size() > 1:
+		root.add_child(_way(stretches, way))
+	for g in grounds:
+		for sc in _dicts(g.get("scatter", [])):
+			root.add_child(_scatter(g, grounds, sc, _dict(designs.get(str(sc.get("what", "")), {})), stretches, way, rng))
+	var placed := []
+	for thing in things:
+		var made := _thing(thing, _dict(designs.get(str(thing.get("what", "")), {})), way, rng)
+		root.add_child(made)
+		placed.append(made)
+	for p in _dicts(answer.get("particles", [])):
+		root.add_child(_particles(p, things, placed, way, rng))
+	_frame(root, way, placed)
+	return root
+
+
+## The traveller's way as points every STEP metres: {"points": [Vector3], "headings": [deg],
+## "stretch": [index of the stretch each point is on], "starts": [distance each stretch starts at],
+## "lengths": [each stretch's length]}. A stretch turns evenly and climbs evenly over its length.
+static func way_points(stretches: Array) -> Dictionary:
+	var points := [Vector3.ZERO]
+	var headings := [0.0]
+	var which := [0]
+	var starts := []
+	var lengths := []
+	var p := Vector3.ZERO
+	var h := 0.0
+	var gone := 0.0
+	for i in stretches.size():
+		var s: Dictionary = stretches[i]
+		var length := _num(s.get("length_m", 0.0))
+		if length <= 0.0:
+			length = BLANK_LENGTH
+		starts.append(gone)
+		lengths.append(length)
+		var turn := _num(s.get("turn_deg", 0.0))
+		var climb := _num(s.get("climb_m", 0.0))
+		var steps := maxi(1, int(length / STEP))
+		for k in steps:
+			var mid := h + turn / steps * 0.5
+			p += Vector3(cos(deg_to_rad(mid)), 0.0, sin(deg_to_rad(mid))) * (length / steps)
+			p.y += climb / steps
+			h += turn / steps
+			points.append(p)
+			headings.append(h)
+			which.append(i)
+		gone += length
+	return {"points": points, "headings": headings, "stretch": which, "starts": starts, "lengths": lengths}
+
+
+## Where `at` puts something: [position, heading of the way there]. stretch -1 (or one past the
+## way) is round where the traveller ends; along_m is from that stretch's start.
+static func place_of(at: Dictionary, way: Dictionary) -> Array:
+	var points: Array = way["points"]
+	var index := points.size() - 1
+	var stretch := int(_num(at.get("stretch", -1)))
+	if stretch >= 0 and stretch < way["starts"].size():
+		var along := clampf(_num(at.get("along_m", 0.0)), 0.0, float(way["lengths"][stretch]))
+		index = clampi(int((float(way["starts"][stretch]) + along) / STEP), 0, points.size() - 1)
+	var base: Vector3 = points[index]
+	var heading: float = way["headings"][index]
+	var bearing := deg_to_rad(heading + _num(at.get("bearing_deg", 0.0)))
+	var off := Vector3(cos(bearing), 0.0, sin(bearing)) * maxf(0.0, _num(at.get("distance_m", 0.0)))
+	var spot := base + off
+	spot.y = base.y + maxf(0.0, _num(at.get("height_m", 0.0)))
+	return [spot, heading]
+
+
+## The design built at its own size, from its parts: a Node3D whose origin is the thing's base.
+static func build_design(design: Dictionary, colour := UNSAID) -> Node3D:
+	var node := Node3D.new()
+	for part in _list(design.get("parts", [])):
+		if not part is Dictionary:
+			continue
+		var mesh := _shape(str(part.get("shape", "box")), _vec(part.get("size_m", []), Vector3.ONE))
+		var inst := MeshInstance3D.new()
+		inst.mesh = mesh
+		inst.material_override = _paint(_colour(part.get("colour", ""), UNSAID))
+		var at := _vec(part.get("at_m", []), Vector3.ZERO)
+		var turn := _vec(part.get("turn_deg", []), Vector3.ZERO)
+		inst.rotation_degrees = turn
+		# A part's at_m is where its bottom centre is; meshes are centred, so lift by half its height.
+		inst.position = at + Vector3(0.0, _vec(part.get("size_m", []), Vector3.ONE).y * 0.5, 0.0)
+		node.add_child(inst)
+	if node.get_child_count() == 0:
+		# Not designed: a plain block, so it's there and its size shows.
+		var inst := MeshInstance3D.new()
+		inst.mesh = _shape("box", Vector3.ONE)
+		inst.material_override = _paint(colour)
+		inst.position = Vector3(0.0, 0.5, 0.0)
+		node.add_child(inst)
+	return node
+
+
+## How big a built design is: its parts' bounding box.
+static func extent_of(node: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			var b: AABB = (child as MeshInstance3D).get_aabb()
+			b = (child as MeshInstance3D).transform * b
+			box = b if first else box.merge(b)
+			first = false
+	return box
+
+
+static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
+	var group := Node3D.new()
+	group.name = str(thing.get("id", "thing")).validate_node_name()
+	var where := place_of(_dict(thing.get("at", {})), way)
+	var centre: Vector3 = where[0]
+	var heading: float = where[1]
+	var count := clampi(int(_num(thing.get("count", 1))), 1, 200)
+	var extent := maxf(0.0, _num(thing.get("extent_m", 0.0)))
+	var facing := heading + _num(thing.get("facing_deg", 0.0))
+	var size := _vec(thing.get("size_m", []), Vector3(1, 1, 1))
+	var arrangement := str(thing.get("arrangement", ""))
+	for k in count:
+		var one := build_design(design, _colour(thing.get("colour", ""), UNSAID))
+		_fit(one, size)
+		var spot := centre + _arranged(arrangement, k, count, extent, facing, rng)
+		one.position = spot
+		one.rotation_degrees.y = -facing
+		if arrangement == "ring round":
+			# Round a ring, each one faces along it.
+			one.rotation_degrees.y = -facing - 360.0 * k / count
+		group.add_child(one)
+	group.set_meta("centre", centre)
+	group.set_meta("reach", maxf(maxf(size.x, maxf(size.y, size.z)), extent))
+	return group
+
+
+## Where the k-th of `count` goes, from the arrangement's middle. A line runs along `facing`, a
+## ring goes round, a cluster bunches, a scattering spreads; anything else stands at the middle.
+static func _arranged(arrangement: String, k: int, count: int, extent: float, facing: float, rng: RandomNumberGenerator) -> Vector3:
+	if count <= 1:
+		return Vector3.ZERO
+	var along := Vector3(cos(deg_to_rad(facing)), 0.0, sin(deg_to_rad(facing)))
+	if arrangement == "in a line":
+		var length := extent if extent > 0.0 else count * 4.0
+		return along * (length * (float(k) / (count - 1) - 0.5))
+	if arrangement == "ring round":
+		var radius := extent if extent > 0.0 else count * 1.5
+		var a := TAU * k / count
+		return Vector3(cos(a), 0.0, sin(a)) * radius
+	var spread := extent if extent > 0.0 else sqrt(count) * 4.0
+	var reach := spread * (0.25 if arrangement == "cluster" else 0.5)
+	var a2 := rng.randf() * TAU
+	return Vector3(cos(a2), 0.0, sin(a2)) * reach * sqrt(rng.randf())
+
+
+## Scales a built design to the size the answer gave, keeping its shape: by the average (geometric
+## mean) of how much each side must grow. The answer's size is width, depth, height; a design's
+## sides are length (x, front to back, so the answer's depth), height (y) and width (z).
+static func _fit(node: Node3D, size: Vector3) -> void:
+	var box := extent_of(node)
+	var wanted := Vector3(size.y, size.z, size.x)
+	var product := 1.0
+	var sides := 0
+	for i in 3:
+		if box.size[i] > 0.001 and wanted[i] > 0.0:
+			product *= wanted[i] / box.size[i]
+			sides += 1
+	if sides > 0:
+		node.scale = Vector3.ONE * pow(product, 1.0 / sides)
+
+
+## The ground: a grid round the way, each corner at the height of the way nearest it (water lies
+## flat, below the way's lowest), coloured by the ground the answer says is there.
+static func _ground(grounds: Array, way: Dictionary) -> MeshInstance3D:
+	var points: Array = way["points"]
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in points:
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
+	lo -= Vector2(MARGIN, MARGIN)
+	hi += Vector2(MARGIN, MARGIN)
+	var nx := int((hi.x - lo.x) / CELL) + 1
+	var nz := int((hi.y - lo.y) / CELL) + 1
+	# Water lies flat, a little below the lowest of the way.
+	var water_level := INF
+	for p in points:
+		water_level = minf(water_level, p.y - 0.3)
+	var heights := PackedFloat32Array()
+	var colours := PackedColorArray()
+	for iz in nz:
+		for ix in nx:
+			var v := Vector3(lo.x + ix * CELL, 0.0, lo.y + iz * CELL)
+			var near := _nearest(v, points)
+			var ground := ground_at(v, grounds, way, near)
+			var h: float = points[near].y
+			var surface := _dict(ground.get("surface", {}))
+			if surface.get("water", false) == true:
+				h = water_level
+			heights.append(h)
+			colours.append(_colour(surface.get("colour", ""), UNSAID) if not ground.is_empty() else UNSAID)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in nz - 1:
+		for ix in nx - 1:
+			var corners := [[ix, iz], [ix + 1, iz], [ix + 1, iz + 1], [ix, iz], [ix + 1, iz + 1], [ix, iz + 1]]
+			for c in corners:
+				var i: int = c[1] * nx + c[0]
+				st.set_color(colours[i])
+				st.add_vertex(Vector3(lo.x + c[0] * CELL, heights[i], lo.y + c[1] * CELL))
+	st.generate_normals()
+	var inst := MeshInstance3D.new()
+	inst.name = "Ground"
+	inst.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.95
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	inst.material_override = mat
+	return inst
+
+
+## Which of the answer's grounds is at v ({} if none): one beside the way's stretch on that side,
+## ahead past its end, round where the traveller ends; else one that's everywhere. The last said
+## of the most particular wins.
+static func ground_at(v: Vector3, grounds: Array, way: Dictionary, near := -1) -> Dictionary:
+	var points: Array = way["points"]
+	if near < 0:
+		near = _nearest(v, points)
+	var p: Vector3 = points[near]
+	var h := deg_to_rad(float(way["headings"][near]))
+	var right := Vector3(-sin(h), 0.0, cos(h))
+	var ahead := Vector3(cos(h), 0.0, sin(h))
+	var flat := Vector3(v.x - p.x, 0.0, v.z - p.z)
+	var side := "right" if flat.dot(right) > 0.0 else "left"
+	var last := near == points.size() - 1
+	var past_end := last and flat.dot(ahead) > STEP
+	var by_end := Vector3(v.x - points[-1].x, 0.0, v.z - points[-1].z).length() < PLACE_REACH
+	var stretch: int = way["stretch"][near]
+	var found := {}
+	var everywhere := {}
+	for g in grounds:
+		var where := str(g.get("where", ""))
+		var on := int(_num(g.get("stretch", -1)))
+		var this_stretch: bool = on < 0 or on == stretch or way["starts"].is_empty()
+		if where == "everywhere":
+			everywhere = g
+		elif (where == "left" or where == "right") and where == side and this_stretch and not past_end:
+			found = g
+		elif where == "ahead" and past_end:
+			found = g
+		elif where == "around the place" and by_end:
+			found = g
+	return found if not found.is_empty() else everywhere
+
+
+## The way itself: a strip along its points, as wide as each stretch says, in its surface's colour.
+static func _way(stretches: Array, way: Dictionary) -> MeshInstance3D:
+	var points: Array = way["points"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in points.size() - 1:
+		var s: Dictionary = stretches[way["stretch"][i + 1]]
+		var half := maxf(0.5, _num(s.get("way_width_m", 4.0))) * 0.5
+		var colour := _colour(_dict(s.get("way", {})).get("colour", ""), UNSAID)
+		var a: Vector3 = points[i] + Vector3.UP * 0.08
+		var b: Vector3 = points[i + 1] + Vector3.UP * 0.08
+		var ha := deg_to_rad(float(way["headings"][i]))
+		var hb := deg_to_rad(float(way["headings"][i + 1]))
+		var ra := Vector3(-sin(ha), 0.0, cos(ha)) * half
+		var rb := Vector3(-sin(hb), 0.0, cos(hb)) * half
+		for v in [a - ra, a + ra, b + rb, a - ra, b + rb, b - rb]:
+			st.set_color(colour)
+			st.add_vertex(v)
+	st.generate_normals()
+	var inst := MeshInstance3D.new()
+	inst.name = "Way"
+	inst.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	inst.material_override = mat
+	return inst
+
+
+## What lies scattered on a ground: as many as its density says over the ground's area (up to
+## MOST_SCATTER), each built from its design at the design's own size, at seeded spots on it.
+static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, design: Dictionary, stretches: Array, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
+	var group := Node3D.new()
+	group.name = "Scatter"
+	var points: Array = way["points"]
+	var per := maxf(0.0, _num(scatter.get("per_100_m2", 0.0)))
+	if per <= 0.0:
+		return group
+	# Where this ground is, by trying spots round the way: its share of the tries is its share of
+	# the area, and those spots are where things go.
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in points:
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
+	lo -= Vector2(MARGIN * 0.6, MARGIN * 0.6)
+	hi += Vector2(MARGIN * 0.6, MARGIN * 0.6)
+	var area := (hi.x - lo.x) * (hi.y - lo.y)
+	var tries := 1500
+	var spots := []
+	for k in tries:
+		var v := Vector3(rng.randf_range(lo.x, hi.x), 0.0, rng.randf_range(lo.y, hi.y))
+		var near := _nearest(v, points)
+		var half := 2.5
+		var on: int = way["stretch"][near]
+		if on < stretches.size() and stretches[on] is Dictionary:
+			half = maxf(0.5, _num(stretches[on].get("way_width_m", 4.0))) * 0.5 + 0.5
+		var flat := Vector3(v.x - points[near].x, 0.0, v.z - points[near].z)
+		if flat.length() < half:
+			continue  # not on the way itself
+		if ground_at(v, grounds, way, near) == ground:
+			v.y = points[near].y
+			spots.append(v)
+	var wanted := mini(int(per * area * spots.size() / tries / 100.0), MOST_SCATTER)
+	var proto := build_design(design)
+	for k in mini(wanted, spots.size()):
+		var one: Node3D = proto.duplicate()
+		one.position = spots[k]
+		one.rotation_degrees.y = rng.randf() * 360.0
+		group.add_child(one)
+	proto.free()
+	return group
+
+
+## Particles as a still picture: little specks through the air (or rising from the thing they
+## come from), streaked as fast as they fall.
+static func _particles(p: Dictionary, things: Array, placed: Array, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
+	var node := MultiMeshInstance3D.new()
+	node.name = "Particles"
+	var colour := _colour(p.get("colour", ""), UNSAID)
+	var fall := _num(p.get("fall_m_s", 0.0))
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.06, clampf(0.06 + absf(fall) * 0.06, 0.06, 0.8), 0.06)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = colour
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = mat
+	var source := Vector3.INF
+	var from := str(p.get("where", ""))
+	for i in things.size():
+		if str(things[i].get("id", "")) == from and from != "":
+			source = placed[i].get_meta("centre")
+	var points: Array = way["points"]
+	var middle: Vector3 = points[int(points.size() / 2.0)]
+	var box := Vector3(120.0, 30.0, 120.0) if source == Vector3.INF else Vector3(8.0, 25.0, 8.0)
+	var centre := middle + Vector3(0.0, 12.0, 0.0) if source == Vector3.INF else source + Vector3(0.0, 14.0, 0.0)
+	var count := clampi(int(_num(p.get("per_m3", 0.0)) * box.x * box.y * box.z), 0, MOST_PARTICLES)
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = count
+	for k in count:
+		var at := centre + Vector3(rng.randf_range(-0.5, 0.5) * box.x, rng.randf_range(-0.5, 0.5) * box.y, rng.randf_range(-0.5, 0.5) * box.z)
+		multi.set_instance_transform(k, Transform3D(Basis(), at))
+	node.multimesh = multi
+	return node
+
+
+## The light: the sun at its height, the sky's colour, cloud dimming it, haze as fog.
+static func _light(light: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Light"
+	var sun_height := _num(light.get("sun_height_deg", 40.0))
+	var cloud := clampf(_num(light.get("cloud", 0.0)), 0.0, 1.0)
+	var haze := clampf(_num(light.get("haze", 0.0)), 0.0, 1.0)
+	var sky_colour := _colour(light.get("sky_colour", ""), UNSAID)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-maxf(sun_height, 2.0), -60.0, 0.0)
+	var up := clampf(sin(deg_to_rad(sun_height)), 0.0, 1.0)
+	sun.light_energy = (0.15 + 1.1 * up) * (1.0 - 0.6 * cloud)
+	sun.shadow_enabled = true
+	node.add_child(sun)
+	var sky_mat := ProceduralSkyMaterial.new()
+	var grey := Color(0.6, 0.62, 0.65) * (0.3 + 0.7 * up)
+	var top := sky_colour.lerp(grey, cloud * 0.7)
+	sky_mat.sky_top_color = top
+	sky_mat.sky_horizon_color = top.lerp(Color.WHITE, 0.35 * up)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	sky_mat.ground_bottom_color = top.darkened(0.5)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.4 + 0.6 * up
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if haze > 0.02:
+		env.fog_enabled = true
+		env.fog_light_color = sky_mat.sky_horizon_color
+		env.fog_density = 0.0005 + haze * 0.006
+	var world := WorldEnvironment.new()
+	world.environment = env
+	node.add_child(world)
+	return node
+
+
+## Where to look from: back along the way from what's to be seen (the things, or the way's end),
+## a little above eye height, looking at it. Set as the root's "camera_at" and "look_at".
+static func _frame(root: Node3D, way: Dictionary, placed: Array) -> void:
+	var points: Array = way["points"]
+	var target: Vector3 = points[-1]
+	# How big what's to be seen is: the largest thing or spread, so the view is close enough to see it.
+	var reach := 0.0
+	if not placed.is_empty():
+		var sum := Vector3.ZERO
+		var n := 0
+		for g in placed:
+			var c: Vector3 = g.get_meta("centre")
+			if c.distance_to(points[0]) < 1500.0:
+				sum += c
+				n += 1
+				reach = maxf(reach, g.get_meta("reach"))
+		if n > 0:
+			target = sum / n
+	var near := _nearest(target, points)
+	var h := deg_to_rad(float(way["headings"][near]))
+	var eye: Vector3
+	if reach <= 0.0:
+		# Nothing there: the view back along the way, as the traveller has come.
+		eye = points[maxi(0, near - int(45.0 / STEP))]
+		if eye.distance_to(target) < 12.0:
+			eye = target - Vector3(cos(h), 0.0, sin(h)) * 40.0
+		eye.y = points[near].y + 3.0
+	else:
+		# Stand back from the things by a few times their size, a little to one side and above.
+		var away := clampf(reach * 2.2 + 5.0, 7.0, 160.0)
+		eye = target - Vector3(cos(h - 0.35), 0.0, sin(h - 0.35)) * away
+		eye.y = points[near].y + clampf(reach * 0.5, 1.7, 40.0)
+	root.set_meta("camera_at", eye)
+	root.set_meta("look_at", target + Vector3(0.0, minf(reach * 0.3, 10.0), 0.0))
+
+
+static func _shape(shape: String, size: Vector3) -> Mesh:
+	size = Vector3(maxf(size.x, 0.02), maxf(size.y, 0.02), maxf(size.z, 0.02))
+	match shape:
+		"sphere":
+			var m := SphereMesh.new()
+			m.radius = maxf(size.x, size.z) * 0.5
+			m.height = size.y
+			return m
+		"cylinder", "cone":
+			var m := CylinderMesh.new()
+			m.bottom_radius = maxf(size.x, size.z) * 0.5
+			m.top_radius = 0.0 if shape == "cone" else m.bottom_radius
+			m.height = size.y
+			return m
+		"torus":
+			var m := TorusMesh.new()
+			m.outer_radius = maxf(size.x, size.z) * 0.5
+			m.inner_radius = maxf(0.0, m.outer_radius - size.y)
+			return m
+		"capsule":
+			var m := CapsuleMesh.new()
+			m.radius = maxf(size.x, size.z) * 0.5
+			m.height = maxf(size.y, m.radius * 2.0)
+			return m
+	var box := BoxMesh.new()
+	box.size = size
+	return box
+
+
+static func _paint(colour: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = colour
+	mat.roughness = 0.85
+	return mat
+
+
+static func _nearest(v: Vector3, points: Array) -> int:
+	var best := 0
+	var best_d := INF
+	for i in points.size():
+		var p: Vector3 = points[i]
+		var d := (p.x - v.x) * (p.x - v.x) + (p.z - v.z) * (p.z - v.z)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+static func _dict(x: Variant) -> Dictionary:
+	return x if x is Dictionary else {}
+
+
+static func _list(x: Variant) -> Array:
+	return x if x is Array else []
+
+
+static func _dicts(x: Variant) -> Array:
+	return _list(x).filter(func(d): return d is Dictionary)
+
+
+static func _num(x: Variant) -> float:
+	return float(x) if (x is float or x is int) else 0.0
+
+
+static func _vec(x: Variant, otherwise: Vector3) -> Vector3:
+	if x is Array and x.size() >= 3:
+		return Vector3(_num(x[0]), _num(x[1]), _num(x[2]))
+	return otherwise
+
+
+## A colour as the answer wrote it (#rrggbb, or a name Godot knows); `otherwise` if neither.
+static func _colour(x: Variant, otherwise: Color) -> Color:
+	var s := str(x).strip_edges()
+	if s == "":
+		return otherwise
+	return Color.from_string(s, otherwise)

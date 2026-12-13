@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 # gdlint: disable=max-line-length
-## The language in the game: the same prompt and schema as draft 11 on paper (so what was measured
+## The language in the game: the same prompt and schema as draft 15 on paper (so what was measured
 ## is what's asked), and on the road its answer decides whether the spec is an arrival or a journey.
 
 const Language = preload("res://scripts/narration/language.gd")
@@ -9,8 +9,8 @@ const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
-## Draft 11's prompt for this narration, from tools/language_drafts/d11.py.
-const PAPER := "res://tests/data/language_prompt_d11.txt"
+## Draft 15's prompt for this narration, from tools/language_drafts/d15.py.
+const PAPER := "res://tests/data/language_prompt_d15.txt"
 const ROAD := "The road winds down through the woods towards a river."
 
 var backend: Node
@@ -93,3 +93,12 @@ func test_at_a_place_the_language_isnt_asked_yet() -> void:
 	var place := {"type": "hamlet", "things": [{"id": "well", "asset": "well"}]}
 	var result: Dictionary = await service.narrate("We walk over to the well.", {"place": place})
 	assert_dict(result["language"]).is_empty()
+
+
+func test_the_ride_is_carried_to_the_next_prompt() -> void:
+	assert_str(Language.prompt(ROAD, {})).contains("travelling %s." % Language.FIRST_RIDE)
+	var moved := NarrationService.state_after({}, {"kind": "travel"}, {"riding": "aboard a barge"})
+	assert_str(moved["riding"]).is_equal("aboard a barge")
+	assert_str(Language.prompt(ROAD, moved)).contains("travelling aboard a barge.")
+	# An answer with no ride leaves it as it was.
+	assert_str(NarrationService.state_after(moved, {"kind": "travel"}, {"riding": ""})["riding"]).is_equal("aboard a barge")

@@ -122,7 +122,7 @@ func narrate_text(text: String) -> Dictionary:
 	last_state = state.duplicate()
 	var result: Dictionary = await service.narrate(text, state)
 	if result["ok"]:
-		state = NarrationService.state_after(state, result["spec"])
+		state = NarrationService.state_after(state, result["spec"], result.get("language", {}))
 		if str(result["spec"].get("kind", "")) == "arrive":
 			_status.text = "Building the place..."
 			await get_tree().process_frame

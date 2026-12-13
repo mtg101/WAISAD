@@ -393,7 +393,7 @@ func _narrate_now(text: String, entry: Dictionary) -> Dictionary:
 		workshop.want_from(result.get("substitutions", []))
 	var spec: Dictionary = result["spec"]
 	var was := state
-	state = NarrationService.state_after(state, spec)
+	state = NarrationService.state_after(state, spec, result.get("language", {}))
 	state["sky"] = SkySights.after(was, state, text)
 	store.set_state(state)
 	if str(spec.get("kind", "")) == "visit":

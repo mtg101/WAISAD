@@ -77,7 +77,8 @@ func language(messages: Array) -> Dictionary:
 				next = parsed
 				break
 		ends = Language.STOPPED if str(next.get("kind", "")) == "arrive" else Language.STILL_TRAVELLING
-	return {"reading": narration, "ends": ends, "place": "", "stretches": [], "ground": [], "things": [], "particles": [],
+	return {"reading": narration, "ends": ends, "somewhere_new": ends == Language.STOPPED, "place": "", "riding": Language.FIRST_RIDE,
+		"stretches": [], "ground": [], "things": [], "particles": [],
 		"light": {"sun_height_deg": 40, "sky_colour": "#87ceeb", "cloud": 0.2, "haze": 0.1}, "only_mentioned": []}
 
 

@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-13: The first pictures from the language
+
+- **A new scene drawer** (`scripts/scene/scene_drawer.gd`) knows only shapes, numbers and colours. It draws the language's answer as it stands: the way from its stretches, the ground by side, scattered things by density, things by where, how many, how big and how laid out, particles and light. It never reads a word: the AI designs each thing out of simple shapes, and the words are only the key to its design.
+- **Pictures of all 62 test sentences** (`tools/scene_try.py`), from draft 15's answers. An AI eye (Qwen, shown the picture without the words, then the words) scores each 0 to 10: **1.5**. My own look agrees. A balloon, a night graveyard and a sandstorm come through; most are washed out, look at empty sky, or show one block where a town should be. Every cause is in the drawing or the design asking, not the language.
+- **Draft 15 is in the game:** what the traveller rides carries to the next narration. Qwen right 40 of 40 on the ride, 197 of 248 overall; it still mostly drops the "in" or "on".
+- **How we work now:** every step ends with pictures and the eye's score; a separate Claude reviews each change against the golden rules (tonight's found no rule broken and six bugs, all fixed).
+
 ## 2026-12-12: The language in the game, and what the traveller rides
 
 - **On the road, the storyteller writes each narration in the language first,** and its answer says whether the traveller stops. Code no longer reads the words for stops: `STOPS_AT`, `WAY_PARTS` and their kin are gone (the register down from 209 lists to 193).

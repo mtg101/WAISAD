@@ -21,11 +21,13 @@ The tools WAISAD needs on a Windows PC, how they're set up, and how the repo and
 ## Setting up
 
 1. **Godot:** install 4.7.2 (standard) and put the full path of its console `.exe` in `tools/godot_path.txt` (one line; this PC's own, not in git).
-2. **Ollama:** install it, then `ollama pull llama3.1:8b` and `ollama pull embeddinggemma`.
+2. **Ollama:** install it, then `ollama pull qwen3.5:9b` (the storyteller, which also reads pictures as the AI eye) and `ollama pull embeddinggemma`; `gemma4:12b` is the yardstick drafts are also run on.
 3. **whisper.cpp** (for narrating out loud): from its [releases](https://github.com/ggml-org/whisper.cpp/releases), unzip `whisper-bin-win-cuda-12.4.0-x64.zip` (or `whisper-bin-x64.zip` with no NVIDIA card: slower) so `whisper-server.exe` is in `%LOCALAPPDATA%\Programs\whisper.cpp\`, and put [`ggml-large-v3-turbo-q5_0.bin`](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin) in its `models\` folder. The game starts the server when it needs it and stops it when it quits; if the game's killed, a server may be left running, which the next run uses. Elsewhere: `[voice] server` and `model` in `settings.cfg` in Godot's user folder.
 4. **Python tools:** `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
 5. **Git LFS:** `git lfs install` once, before cloning (or `git lfs pull` after), so the models arrive as real files, not pointers.
 6. **VS Code:** set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own). Then **F5** plays the game, carrying on the saved world ("Play WAISAD (a new world)" starts again; "Console" in Run and Debug opens the narration console, and the "Look:" entries the sketch scenes), Terminal → Run Test Task runs the tests, and Run Task has "Run tests with the live LLM", "Import assets" and "Play WAISAD (no debugger)".
+
+Tools that need a picture open Godot's window through `tools/launch_quietly.py`: minimized and unfocused from the start (Windows' `SW_SHOWMINNOACTIVE`), with the focus handed back if Godot takes it as it opens, so nothing pops up over the screen. It still draws there.
 
 Assets are imported automatically before tests and play (`tools/import.bat`, run by `run_tests.py`, the VS Code tasks and F5): nobody opens the editor just to import.
 
