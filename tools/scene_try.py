@@ -32,7 +32,7 @@ MODEL = "qwen3.5:9b"
 OUT = ROOT / "reports" / "scenes"
 
 VEC = {"type": "array", "items": {"type": "number"}}
-# The same as SceneDrawer.design_schema(): geometry, the only choice offered.
+# The first way of asking (s1 to s5): shapes straight away.
 DESIGN_SCHEMA = {
     "type": "object",
     "properties": {"parts": {"type": "array", "items": {
@@ -45,6 +45,27 @@ DESIGN_SCHEMA = {
     }}},
     "required": ["parts"],
 }
+
+# The second way of asking (s6 on), the same as SceneDrawer.design_schema(): first the thing's parts in
+# words, as seen from outside, then each part's shape.
+DESIGN_SCHEMA_2 = {
+    "type": "object",
+    "properties": {
+        "looks": {"type": "string"},
+        "parts": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "part": {"type": "string"},
+                "shape": {"type": "string", "enum": ["box", "sphere", "cylinder", "cone", "torus", "capsule"]},
+                "size_m": VEC, "at_m": VEC, "turn_deg": VEC, "colour": {"type": "string"},
+            },
+            "required": ["part", "shape", "size_m", "at_m", "turn_deg", "colour"],
+        }},
+    },
+    "required": ["looks", "parts"],
+}
+DESIGN_ASK_2_FIRST = """First, in "looks": what someone would see of it from outside, part by part: each part that gives it its shape, how big it is beside the others, where it is on the thing (on top of, in front of, beside, under what), and its colour. Then "parts": one for each, named as in "looks", in that order.
+"""
 
 DESIGN_ASK = """Design one thing for a 3D world out of simple shapes, so that anyone seeing it would know what it is.
 Shapes: box, sphere, cylinder (upright), cone (point up), torus (a flat ring), capsule (upright).
@@ -120,7 +141,7 @@ def hidden(design):
     return inside, len(boxes)
 
 
-def design(folder, items, answers, index):
+def design(folder, items, answers, index, way=1):
     """Each narration's answer, and a design for everything in it (one design for the same words)."""
     cache = {}
     for old in folder.glob("*.json"):
@@ -145,7 +166,10 @@ def design(folder, items, answers, index):
             if not words:
                 continue
             if _key(words) not in cache:
-                made, seconds = ask([{"role": "user", "content": DESIGN_ASK % (words, about, item["narration"])}], DESIGN_SCHEMA)
+                content = DESIGN_ASK % (words, about, item["narration"])
+                if way == 2:
+                    content += DESIGN_ASK_2_FIRST
+                made, seconds = ask([{"role": "user", "content": content}], DESIGN_SCHEMA if way == 1 else DESIGN_SCHEMA_2)
                 cache[_key(words)] = made
                 took += seconds
             designs[words] = cache[_key(words)]
@@ -250,6 +274,7 @@ def main():
     ap.add_argument("--label", default="s1")
     ap.add_argument("--only", default="")
     ap.add_argument("--answers", default=str(ROOT / "reports" / "language_try" / "qwen3.5_9b_d15.json"))
+    ap.add_argument("--design-ask", type=int, default=2, help="2: the parts in words first (the drawer's schema); 1: shapes straight away (s1 to s5)")
     ap.add_argument("--eye-model", default="", help="another model as the eye (its summary is kept apart)")
     ap.add_argument("--against", default="", help="compare: the other round's label")
     ap.add_argument("--seed-index", type=int, default=0)
@@ -261,7 +286,7 @@ def main():
     (ROOT / "reports" / ".gdignore").touch()
     items = narrations(only)
     if args.step in ("design", "all"):
-        design(folder, items, json.loads(Path(args.answers).read_text(encoding="utf-8"))["answers"], args.seed_index)
+        design(folder, items, json.loads(Path(args.answers).read_text(encoding="utf-8"))["answers"], args.seed_index, args.design_ask)
     if args.step in ("shoot", "all"):
         shoot(folder, only, args.behind)
     if args.step in ("eye", "all"):

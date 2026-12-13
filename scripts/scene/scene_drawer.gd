@@ -33,25 +33,28 @@ const UNSAID := Color(0.5, 0.5, 0.5)
 const FOV := 60.0
 
 
-## The schema the AI designs one thing with: simple shapes, each with a size, a place on the thing
-## and a colour. The shapes are geometry, the only choice code offers.
+## The schema the AI designs one thing with: first how it looks from outside, part by part, in its own
+## words, then simple shapes, each named, with a size, a place on the thing and a colour. The shapes are
+## geometry, the only choice code offers; the words are the AI's thinking, never read here.
 static func design_schema() -> Dictionary:
 	var vec := {"type": "array", "items": {"type": "number"}}
 	return {
 		"title": "design",
 		"type": "object",
 		"properties": {
+			"looks": {"type": "string"},
 			"parts": {"type": "array", "items": {
 				"type": "object",
 				"properties": {
+					"part": {"type": "string"},
 					"shape": {"type": "string", "enum": ["box", "sphere", "cylinder", "cone", "torus", "capsule"]},  # list-check: not content (geometry: the shapes code can draw)
 					"size_m": vec, "at_m": vec, "turn_deg": vec,
 					"colour": {"type": "string"},
 				},
-				"required": ["shape", "size_m", "at_m", "turn_deg", "colour"],
+				"required": ["part", "shape", "size_m", "at_m", "turn_deg", "colour"],
 			}},
 		},
-		"required": ["parts"],
+		"required": ["looks", "parts"],
 	}
 
 

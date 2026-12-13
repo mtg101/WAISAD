@@ -16,10 +16,11 @@ What's left to build for [When All Is Said and Done](concept.md).
 **How each step is judged:** pictures of the 62 test sentences, each round put beside the last and judged blind by Claude (which is better, and marks out of 10). A separate Claude checks each change against the golden rules.
 
 1. **Better pictures** (now about 3 out of 10)
-   - **Things that look like themselves:** shapes still end up inside each other, and a design is a sleigh one time and a cube the next. Try: a few designs per thing, the best kept.
+   - **Things that look like themselves:** better since the AI says each thing's parts in words first, but a design is still a sleigh one time and a blob the next. Try: a few designs per thing, the best kept.
    - **What the answer leaves out or misplaces:** no ship, camels or pony; a doorway inside the inn; "on a ridge" as 45 m in the air. The fix is in the asking.
    - **Busy scenes full:** a town or a market shows one or two shapes.
    - **Small far things:** a hawk or geese far off are specks.
+   - **What the traveller rides** (camels, a pony, a barge): drawn, it spoilt most pictures (a lump beside everything); try again once designs look like themselves.
    - Keep going while the score climbs; stop when most pictures clearly show their sentence.
 2. **Into the game:** the game draws scenes this way; the old hand-written code goes.
 3. **Your playtest** (the list below).

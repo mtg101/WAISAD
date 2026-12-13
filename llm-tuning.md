@@ -171,10 +171,12 @@ Before that, bench `m5-named-things` (5 Dec, 42 runs): every reply schema-valid 
 | s2 | colours as said (sRGB), the view takes everything in | better 41, worse 12 (marks 3.1 to 2.3) |
 | s3 | the design asking: no part hidden inside another | hidden parts 174 to 138 of 718; not judged alone |
 | s4 | s3's designs; things stand on their lowest part; AgX tone; land to the horizon; low sun brightened, night still darker and bluer | against s2: better 29, worse 15 (marks 3.1 to 2.8); with night as bright as day, 34 and 12 |
+| s5 | s4, with what the traveller rides (`riding`) designed and drawn at the way's end | against s4: better 19, **worse 28** (marks 2.7 to 3.0): "the cart fills the view". Raising the camera or looking from the traveller's seat didn't help: things stand a few metres from it, and its design is a big lump. Set aside until designs look like themselves. |
+| s6 | s4's drawer; designs asked for "looks" first (the thing part by part in words, as seen from outside), then a named shape for each | against s4: **better 26, worse 11** (marks 3.1 to 2.7). Hidden parts 138 of 718 to 36 of 559. A lighthouse with its lamp room, an engine with funnel and dome, a ring of standing stones, a mill with sails. Now the drawer's design schema. |
 
 The same pictures judged twice differ by about 5 pairs either way, so a round needs to win clearly to count.
 
-- **The designs:** Qwen gives 2 to 12 parts, but often puts parts inside the body (a helicopter's rotor inside its cabin), so many things show as one block; asking for every part to be seen from outside only brought hidden parts from 174 to 138 of 718. It often gives a part's middle as its base, so the drawer stands each design on its lowest part. Designs vary a lot run to run (a sleigh one time, a cube the next): a few tries per thing, judged, may help.
+- **The designs:** Qwen gives 2 to 12 parts, but often puts parts inside the body (a helicopter's rotor inside its cabin), so many things show as one block; asking for every part to be seen from outside only brought hidden parts from 174 to 138 of 718. Asking for how it `looks`, part by part in words, first (s6, now the design schema) brought them to 36 of 559. It often gives a part's middle as its base, so the drawer stands each design on its lowest part. Designs vary a lot run to run (a sleigh one time, a cube the next): a few tries per thing, judged, may help.
 - **The answers:** much of what's missing is missing from the answer itself (no ship, camels or pony; a doorway inside the inn; "on a ridge" given as 45 m up).
 
 ## Open
