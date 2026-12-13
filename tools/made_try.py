@@ -160,7 +160,7 @@ def things(answers: dict, items: list, index: int) -> list:
             if words and slug(words) not in seen:
                 seen.add(slug(words))
                 size = thing.get("size_m", [])
-                about = "About %s m (width, depth, height); its main colour is %s." % (size, thing.get("colour", ""))
+                about = "One is about %s m (width, depth, height); its main colour is %s." % (size, thing.get("colour", ""))  # the game's words (SceneDrawer.wanted_designs)
                 out.append((words, about, item["narration"], item["id"]))
     return out
 

@@ -1,0 +1,96 @@
+"""The game's shape-maker (plan step 1): TripoSR kept loaded, turning pictures into shapes on request.
+
+    .venv-3d/Scripts/python tools/made/shape_server.py [--port 8199] [--card]
+
+POST /shape {"picture": <png path>, "out": <glb path>} -> {"ok": true, "seconds": s, "faces": n}
+GET /ready -> {"ok": true}
+
+On the processor by default (4 threads, below-normal priority, about 30 s a thing), so the card stays
+the game's and the storyteller's; --card puts it on the graphics card. One shape at a time. The game
+starts it with no window and stops it when it quits.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shape  # noqa: E402  (this folder's shape.py: TripoSR and its stand-ins)
+
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+MAKER = {}
+
+
+def load(card: bool) -> None:
+    if not card:
+        torch.set_num_threads(4)
+        if os.name == "nt":
+            import ctypes
+            ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)  # below normal
+    shape._stand_in_marching_cubes()
+    import rembg
+    from tsr.system import TSR
+    device = "cuda:0" if card and torch.cuda.is_available() else "cpu"
+    model = TSR.from_pretrained("stabilityai/TripoSR", config_name="config.yaml", weight_name="model.ckpt")
+    model.renderer.set_chunk_size(8192)
+    model.to(device)
+    MAKER.update(model=model, device=device, session=rembg.new_session())
+
+
+def make(picture: str, out: str, resolution: int = 128) -> dict:
+    import trimesh
+    from PIL import Image
+    from tsr.utils import remove_background, resize_foreground
+    t0 = time.time()
+    image = resize_foreground(remove_background(Image.open(picture), MAKER["session"]), 0.85)
+    rgba = np.array(image).astype(np.float32) / 255.0
+    rgb = rgba[:, :, :3] * rgba[:, :, 3:4] + (1 - rgba[:, :, 3:4]) * 0.5
+    with torch.no_grad():
+        codes = MAKER["model"]([Image.fromarray((rgb * 255.0).astype(np.uint8))], device=MAKER["device"])
+        mesh = MAKER["model"].extract_mesh(codes, True, resolution=resolution)[0]
+    mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))  # TripoSR's up is z; a .glb's is y
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    mesh.export(out)
+    return {"ok": True, "seconds": round(time.time() - t0, 1), "faces": len(mesh.faces)}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _reply(self, body: dict, code: int = 200) -> None:
+        data = json.dumps(body).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):  # noqa: N802
+        self._reply({"ok": "model" in MAKER})
+
+    def do_POST(self):  # noqa: N802
+        try:
+            asked = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128))))
+        except Exception as e:  # anything wrong goes back as the reply, and the server carries on
+            self._reply({"ok": False, "error": "%s: %s" % (type(e).__name__, e)})
+
+    def log_message(self, *args):
+        pass
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8199)
+    ap.add_argument("--card", action="store_true")
+    a = ap.parse_args()
+    load(a.card)
+    print("shape server ready on %d (%s)" % (a.port, MAKER["device"]), flush=True)
+    HTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

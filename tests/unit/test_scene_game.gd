@@ -2,12 +2,14 @@ extends GdUnitTestSuite
 # gdlint: disable=max-line-length
 ## The game drawn from the language, with the fake AI: what's said is drawn on the end of the way
 ## and ridden into; things come as blocks and take their designed shape as each design comes; the
-## way goes on when nothing more is said, and a stop is a stop.
+## way goes on when nothing more is said, and a stop is a stop; then each thing is made from a
+## picture (the fake: the test post), and kept.
 
 const SceneGame = preload("res://scripts/scene/scene_game.gd")
 const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 
 const ANSWER := {
 	"ends": "still travelling", "somewhere_new": false, "place": "", "riding": "in a cart",
@@ -21,11 +23,16 @@ const ANSWER := {
 
 func before_test() -> void:
 	FakeBackend.language_answer = ANSWER
+	SceneMaker.fake_folder = "user://test_scene_game_made"
+	SceneMaker.fake_seconds = 0.2
+	_clear_made()
 	RunLog.folder = ProjectSettings.globalize_path("user://test_scene_game_log")
 	RunLog.new_file()
 
 
 func after_test() -> void:
+	_clear_made()
+	SceneMaker.fake_folder = "user://made_fake"
 	FakeBackend.language_answer = {}
 	FakeBackend.language_ends = ""
 	FakeBackend.think_seconds = 0.0
@@ -33,6 +40,11 @@ func after_test() -> void:
 		DirAccess.remove_absolute(RunLog.path())
 	RunLog.folder = ""
 	RunLog.new_file()
+
+
+func _clear_made() -> void:
+	for f in DirAccess.get_files_at(SceneMaker.fake_folder):
+		DirAccess.remove_absolute(SceneMaker.fake_folder.path_join(f))
 
 
 func _game() -> SceneGame:
@@ -55,6 +67,7 @@ func test_the_opening_is_drawn_and_ridden() -> void:
 
 
 func test_things_come_as_blocks_then_take_their_shape() -> void:
+	SceneMaker.fake_seconds = 60.0  # not made from a picture yet: its design shows
 	var game := await _game()
 	var node: Node3D = game.ride.scenes[-1]["node"]
 	var post: Node3D = node.find_child("post", true, false)
@@ -139,3 +152,25 @@ func test_what_is_said_does_not_wait_for_a_design() -> void:
 			break
 		await get_tree().process_frame
 	assert_bool(game.designs.has("a barrel")).is_true()  # stopped, then asked again
+
+
+func test_things_are_made_from_pictures_and_kept() -> void:
+	var game := await _game()
+	for i in 400:
+		if game.designs.get("a post by the lane", {}).has("made"):
+			break
+		await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(game.designs.get("a post by the lane", {}).has("made")).is_true()
+	var post: Node3D = game.ride.scenes[-1]["node"].find_child("post", true, false)
+	var shape := post.get_child(0).get_child(0) as MeshInstance3D
+	assert_bool((shape.material_override as StandardMaterial3D).vertex_color_use_as_albedo).is_true()  # the made shape, in its own colours
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"made"')
+	# Said again in another game: drawn made at once, not made again.
+	var again := await _game()
+	assert_bool(again.designs.get("a post by the lane", {}).has("made")).is_true()
+	assert_bool(again._to_make.has("a post by the lane")).is_false()
+
+
+func test_the_picture_asking_is_the_try_outs_word_for_word() -> void:
+	assert_str(FileAccess.get_file_as_string("res://tools/made_try.py")).contains(SceneMaker.PROMPT_ASK)

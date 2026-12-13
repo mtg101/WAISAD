@@ -20,7 +20,7 @@ What's left to build for [When All Is Said and Done](concept.md).
       - The scenes with made shapes judged blind by Claude against the designs' round (s11).
       - Which way a made shape faces: the picture's three-quarter view may turn it against the answer's facing; checked in the pictures.
       - TRELLIS.2 (better, tight on 12 GB) and Stable Fast 3D tried against TripoSR if it isn't good enough.
-   3. **In the game:** made in quiet moments, one at a time, as designs are now; each made shape takes its block's or design's place when it comes (the drawer already draws a design's `made` shape), is kept, found again by its words next time, and logged; never so much that the game or anything else on the PC stutters.
+   3. **In the game, measured live:** what's said never waiting on painting (the storyteller's reading times with Klein on the card), the card and the PC kept smooth, and how long a thing takes from said to made. Scattered things made too, once a made shape can be given a size (the answer gives scatter none). A kept shape is used for its words for good: a poor one should be made again (when the eye says so).
    4. **Seen being made:** the change shown as it happens (rising, filling in like paint), not a swap; tried in pictures.
    5. **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, its size and place right?), once a local eye is shown to agree with Claude.
 2. **Your basic test** (what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, watch the made shapes arrive, and say what looks wrong. What you find comes before the rest.

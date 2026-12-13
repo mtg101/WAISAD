@@ -54,6 +54,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		text = JSON.stringify(language(messages), "", false)
 	if title == "design":
 		text = JSON.stringify(scene_design(), "", false)
+	if title == "picture prompt":
+		text = JSON.stringify({"prompt": "a plain wooden post, whole, on a white background"})
 	if title == "traveller":
 		text = JSON.stringify({"quest": "Carry a letter to the sea.", "narration": suggestions()["journey"]})
 	if text == "" and not scripted.is_empty():

@@ -478,6 +478,9 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	var per := maxf(0.0, _num(scatter.get("per_100_m2", 0.0)))
 	if per <= 0.0:
 		return group
+	# Scatter is drawn from its design's parts at their own size: a made shape has no size of its own yet.
+	design = design.duplicate()
+	design.erase("made")
 	# Not designed yet: a low speck a little darker than the ground, so something's there at once
 	# without saying what (a block the size of one unknown thing would be wrong a hundred times over).
 	if _list(design.get("parts", [])).is_empty():

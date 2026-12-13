@@ -1,0 +1,235 @@
+extends Node
+# gdlint: disable=max-line-length
+## Things made from pictures, in the game (plan step 1): for a thing the storyteller has named, it
+## writes a picture's prompt (`picture_prompt`, asked while the storyteller's free), a local image
+## model paints it (FLUX.2 Klein 4B in ComfyUI) and TripoSR turns it into a shape
+## (tools/made/shape_server.py, on the processor), saved as a .glb. The scene drawer draws a design's
+## `made` shape in place of its parts. Made shapes are kept (user://made/kept.json) and found again
+## by their words. Untuned: what a thing looks like is entirely the AI's.
+##
+## ComfyUI and the shape server are started with no window if they aren't already answering, and
+## stopped when the game ends. The asking is tools/made_try.py's (PROMPT_ASK), word for word.
+##
+##   var prompt := await maker.picture_prompt(backend, words, about, narration)   # "" if stopped or failed
+##   var glb := await maker.paint_and_shape(words, prompt)                        # "" if it failed
+
+const RunLog = preload("res://scripts/util/run_log.gd")
+
+const PROMPT_ASK := """A game builds a 3D world from what a player narrates. Each thing in it is made by painting a picture of it with an image model, then turning the picture into a 3D model. Write the image model's prompt for this one thing.
+
+The thing: %s
+%s
+It's in this scene: "%s"
+
+The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a plain white background: no ground under it, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+const COMFY := "http://127.0.0.1:8188"
+const SHAPES := "http://127.0.0.1:8199"
+const WORKFLOW := "res://tools/made/klein_api.json"
+const COMFY_PATH := "res://tools/comfyui_path.txt"
+const SHAPE_SERVER := "res://tools/made/shape_server.py"
+const SHAPE_PYTHON := "res://.venv-3d/Scripts/python.exe"
+## KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why).
+const COMFY_SWITCHES := ["--disable-dynamic-vram", "--fp8_e4m3fn-text-enc", "--disable-pinned-memory", "--reserve-vram", "1.5", "--cache-lru", "150"]
+## The image model's text encoder at 8 bits, on the processor, so the card holds the storyteller and the image model.
+const TEXT_ENCODER := "qwen_3_4b_fp8.safetensors"
+const TEXT_DEVICE := "cpu"
+## How long ComfyUI or the shape server may take to start.
+const START_SECONDS := 180
+
+## The fake: a made shape is the test post, after this long.
+static var fake_seconds := 0.2
+## Where made shapes are kept for the fake AI (tests set their own), so it never adds to the real ones in user://made.
+static var fake_folder := "user://made_fake"
+
+var fake := false
+## Where made shapes and kept.json are: user://made, or fake_folder for the fake AI.
+var folder := ""
+## A shape's being painted or made (one at a time), and the words of the one being made.
+var busy := false
+var making := ""
+## {words: .glb path}: every shape made, kept between runs.
+var kept := {}
+## Why making can't go on ("" while it can): ComfyUI or the shape server wouldn't start.
+var broken := ""
+
+var _started: Array = []
+
+
+func _ready() -> void:
+	if folder == "":
+		folder = fake_folder if fake else "user://made"
+	DirAccess.make_dir_recursive_absolute(folder)
+	if not fake:
+		_stop_leftovers()
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("kept.json"))) if FileAccess.file_exists(folder.path_join("kept.json")) else null
+	if saved is Dictionary:
+		for words in saved:
+			if FileAccess.file_exists(str(saved[words])):
+				kept[words] = str(saved[words])
+
+
+func _exit_tree() -> void:
+	for pid in _started:
+		OS.kill(pid)
+	if not _started.is_empty() and FileAccess.file_exists(folder.path_join("started.json")):
+		DirAccess.remove_absolute(folder.path_join("started.json"))
+
+
+## What a game that crashed left running (ComfyUI, the shape server), stopped: only processes this
+## game started (their ids kept in started.json) and still running that program, never another's.
+func _stop_leftovers() -> void:
+	var listed = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("started.json"))) if FileAccess.file_exists(folder.path_join("started.json")) else null
+	if not listed is Array:
+		return
+	for pid in listed:
+		var script := "Get-CimInstance Win32_Process -Filter 'ProcessId=%d' | Where-Object { $_.CommandLine -like '*ComfyUI*main.py*' -or $_.CommandLine -like '*shape_server.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; 'stopped' }" % int(pid)
+		var said := []
+		OS.execute("powershell", ["-NoProfile", "-Command", script], said)
+		RunLog.write("made_leftover", {"pid": int(pid), "stopped": "stopped" in str(said)})
+	DirAccess.remove_absolute(folder.path_join("started.json"))
+
+
+static func prompt_schema() -> Dictionary:
+	return {"title": "picture prompt", "type": "object", "properties": {"prompt": {"type": "string"}}, "required": ["prompt"]}
+
+
+static func asking(words: String, about: String, narration: String) -> String:
+	return PROMPT_ASK % [words, about, narration]
+
+
+## The storyteller writes the picture's prompt: "" if it was stopped (asked again later) or failed.
+func picture_prompt(backend: Node, words: String, about: String, narration: String) -> String:
+	var reply: Dictionary = await backend.ask_json([{"role": "user", "content": asking(words, about, narration)}], prompt_schema())  # list-check: not content (the chat's keys)
+	var parsed = JSON.parse_string(str(reply.get("text", ""))) if reply.get("ok", false) else null
+	var prompt := str(parsed.get("prompt", "")).strip_edges() if parsed is Dictionary else ""
+	RunLog.write("picture_prompt", {"what": words, "ms": int(reply.get("ms", 0)), "prompt": prompt, "error": str(reply.get("error", ""))})
+	return prompt
+
+
+## The picture painted and made into a shape: the .glb's path, or "" if it failed.
+func paint_and_shape(words: String, prompt: String) -> String:
+	busy = true
+	making = words
+	var stem := _file_name(words)
+	var glb := ProjectSettings.globalize_path(folder.path_join(stem + ".glb"))
+	var started := Time.get_ticks_msec()
+	var problem := ""
+	if fake:
+		await get_tree().create_timer(fake_seconds).timeout
+		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/data/made_post.glb"), glb)
+	else:
+		problem = await _ready_to_make()
+		var png := ProjectSettings.globalize_path(folder.path_join(stem + ".png"))
+		if problem == "":
+			problem = await _paint(prompt, png)
+		var painted := Time.get_ticks_msec()
+		if problem == "":
+			var shaped := await _ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb}), 600.0)
+			var reply = JSON.parse_string(shaped.get("body", PackedByteArray()).get_string_from_utf8()) if shaped["ok"] else null
+			if not (reply is Dictionary and reply.get("ok", false)):
+				problem = "the shape: %s" % (str(reply.get("error", "")) if reply is Dictionary else str(shaped.get("error", "")))
+		RunLog.write("made_timing", {"what": words, "paint_ms": painted - started, "shape_ms": Time.get_ticks_msec() - painted})
+	busy = false
+	making = ""
+	var ok := problem == "" and FileAccess.file_exists(glb)
+	RunLog.write("made", {"what": words, "ok": ok, "ms": Time.get_ticks_msec() - started, "problem": problem, "glb": glb if ok else ""})
+	if not ok:
+		return ""
+	kept[words] = glb
+	var file := FileAccess.open(folder.path_join("kept.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(kept, " "))
+	file.close()
+	return glb
+
+
+static func _file_name(words: String) -> String:
+	var stem := ""
+	for c in words.to_lower():
+		stem += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else "_"
+	return "%s_%s" % [stem.substr(0, 40), str(abs(words.hash()))]
+
+
+## ComfyUI and the shape server answering: started with no window if they aren't. "" when ready.
+func _ready_to_make() -> String:
+	if broken != "":
+		return broken
+	if not FileAccess.file_exists(COMFY_PATH):
+		broken = "no ComfyUI (tools/comfyui_path.txt)"
+		return broken
+	var comfy := FileAccess.get_file_as_string(COMFY_PATH).strip_edges()
+	broken = await _start(COMFY + "/system_stats", comfy.path_join("python_embeded/python.exe"),
+		["-s", comfy.path_join("ComfyUI/main.py"), "--windows-standalone-build", "--disable-auto-launch"] + COMFY_SWITCHES)
+	if broken == "":
+		broken = await _start(SHAPES + "/ready", ProjectSettings.globalize_path(SHAPE_PYTHON), [ProjectSettings.globalize_path(SHAPE_SERVER)])
+	return broken
+
+
+func _start(ready_url: String, program: String, args: Array) -> String:
+	if (await _ask(HTTPClient.METHOD_GET, ready_url, "", 3.0))["ok"]:
+		return ""
+	if not FileAccess.file_exists(program):
+		return "%s isn't there" % program
+	var pid := OS.create_process(program, args, false)
+	if pid <= 0:
+		return "couldn't start %s" % program
+	_started.append(pid)
+	var file := FileAccess.open(folder.path_join("started.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(_started))
+	file.close()
+	RunLog.write("made_started", {"program": program.get_file(), "args": args.slice(0, 2)})
+	for _i in START_SECONDS:
+		await get_tree().create_timer(1.0).timeout
+		if not OS.is_process_running(pid):
+			return "%s stopped as it started" % program.get_file()
+		if (await _ask(HTTPClient.METHOD_GET, ready_url, "", 3.0))["ok"]:
+			return ""
+	return "%s didn't answer in %d s" % [ready_url, START_SECONDS]
+
+
+## Klein paints the prompt into png: "" when it's there.
+func _paint(prompt: String, png: String) -> String:
+	var flow = JSON.parse_string(FileAccess.get_file_as_string(WORKFLOW))
+	if not flow is Dictionary:
+		return "no workflow"
+	flow["76"]["inputs"]["value"] = prompt
+	flow["77:86"]["inputs"]["noise_seed"] = 1
+	flow["77:88"]["inputs"]["clip_name"] = TEXT_ENCODER
+	flow["77:88"]["inputs"]["device"] = TEXT_DEVICE
+	flow["78"]["inputs"]["filename_prefix"] = "waisad_made"
+	var sent := await _ask(HTTPClient.METHOD_POST, COMFY + "/prompt", JSON.stringify({"prompt": flow}), 30.0)
+	var queued = JSON.parse_string(sent.get("body", PackedByteArray()).get_string_from_utf8()) if sent["ok"] else null
+	if not queued is Dictionary or not queued.has("prompt_id"):
+		return "ComfyUI didn't take it"
+	var id := str(queued["prompt_id"])
+	for _i in 600:
+		await get_tree().create_timer(1.0).timeout
+		var hist := await _ask(HTTPClient.METHOD_GET, COMFY + "/history/" + id, "", 10.0)
+		var done = JSON.parse_string(hist.get("body", PackedByteArray()).get_string_from_utf8()) if hist["ok"] else null
+		if done is Dictionary and done.has(id):
+			var images: Array = done[id].get("outputs", {}).get("78", {}).get("images", [])
+			if images.is_empty():
+				return "no picture"
+			var image: Dictionary = images[0]
+			var got := await _ask(HTTPClient.METHOD_GET, "%s/view?filename=%s&subfolder=%s&type=%s" % [COMFY, str(image["filename"]).uri_encode(), str(image["subfolder"]).uri_encode(), str(image["type"])], "", 60.0)
+			if not got["ok"]:
+				return "the picture couldn't be fetched"
+			var file := FileAccess.open(png, FileAccess.WRITE)
+			file.store_buffer(got["body"])
+			file.close()
+			# The image model off the card till the next picture, so the storyteller has room.
+			await _ask(HTTPClient.METHOD_POST, COMFY + "/free", JSON.stringify({"unload_models": true, "free_memory": true}), 30.0)
+			return ""
+	return "no picture in 600 s"
+
+
+func _ask(method: int, url: String, body: String, timeout: float) -> Dictionary:
+	var req := HTTPRequest.new()
+	req.timeout = timeout
+	add_child(req)
+	var err := req.request(url, ["Content-Type: application/json"], method, body)
+	if err != OK:
+		req.queue_free()
+		return {"ok": false, "error": "request failed (%d)" % err}
+	var got: Array = await req.request_completed
+	req.queue_free()
+	return {"ok": got[0] == HTTPRequest.RESULT_SUCCESS and int(got[1]) == 200, "error": "result %d, code %d" % [got[0], got[1]], "body": got[3]}
