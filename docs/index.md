@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-14: Made from pictures, live in the game
+
+- **Overnight, on all 62 sentences' things:** 63 painted, with the text encoder on the processor now: 20 s to 3¾ min a picture with Qwen loaded beside Klein. Qwen's own check passed 56; its 7 "no"s were fair (a hawk in a landscape, a cut-off ferry and volcano, a bowl for "a natural spring"). TripoSR on the card at its finer setting: about 18 s a shape, 2.3 GB. In the old round's scenes a made helicopter, dog and scarecrow read at once; only 9 scenes shared a thing's words with the pictures, too few to judge blind.
+- **The game's first live run made nothing:** Godot reads every JSON number as a decimal and sent ComfyUI its links as `["77:86", 0.0]`, which it refuses. Whole numbers go back as whole numbers now (with a test), and the game says why if ComfyUI refuses.
+- **Then it played as meant:** four sentences said, and the lighthouse, shepherd's hut, smithy, well, cart and windmill each came made from its picture, 1 to 3½ minutes after being said, the storyteller still reading each sentence in 4 to 9 s. Seen riding past: the lighthouse white and whole (a little off the ground), the hut on the right, a stone smithy, the windmill on its ridge of rock (painted as part of it) but standing in the road.
+- **Not yet gentle:** while painting, the card reached 11.8 of 12 GB at 100%. Next: the PC kept smooth, then your test.
+
 ## 2026-12-13: The first things made from pictures
 
 - **The whole pipeline ran, on four things:** Qwen wrote each picture's prompt, Klein painted it (a windmill with its sails, a gibbet with chains, a lighthouse, a hut, each whole on white), TripoSR turned it into a mesh, and the scene drawer stood it in its scene. Each reads as itself, far better than a design of boxes and cones.

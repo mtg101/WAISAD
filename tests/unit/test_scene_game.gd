@@ -172,5 +172,13 @@ func test_things_are_made_from_pictures_and_kept() -> void:
 	assert_bool(again._to_make.has("a post by the lane")).is_false()
 
 
+func test_the_painting_workflow_goes_out_with_whole_numbers() -> void:
+	# Godot reads JSON numbers as floats; ComfyUI refuses a link written ["77:86", 0.0].
+	var flow = JSON.parse_string(FileAccess.get_file_as_string(SceneMaker.WORKFLOW))
+	var sent := JSON.stringify(SceneMaker.whole_numbers(flow))
+	assert_bool(sent.contains(".0,") or sent.contains(".0]") or sent.contains(".0}")).is_false()
+	assert_str(sent).contains("\"77:86\",0]")
+
+
 func test_the_picture_asking_is_the_try_outs_word_for_word() -> void:
 	assert_str(FileAccess.get_file_as_string("res://tools/made_try.py")).contains(SceneMaker.PROMPT_ASK)

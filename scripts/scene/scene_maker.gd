@@ -196,10 +196,10 @@ func _paint(prompt: String, png: String) -> String:
 	flow["77:88"]["inputs"]["clip_name"] = TEXT_ENCODER
 	flow["77:88"]["inputs"]["device"] = TEXT_DEVICE
 	flow["78"]["inputs"]["filename_prefix"] = "waisad_made"
-	var sent := await _ask(HTTPClient.METHOD_POST, COMFY + "/prompt", JSON.stringify({"prompt": flow}), 30.0)
+	var sent := await _ask(HTTPClient.METHOD_POST, COMFY + "/prompt", JSON.stringify({"prompt": whole_numbers(flow)}), 30.0)
 	var queued = JSON.parse_string(sent.get("body", PackedByteArray()).get_string_from_utf8()) if sent["ok"] else null
 	if not queued is Dictionary or not queued.has("prompt_id"):
-		return "ComfyUI didn't take it"
+		return "ComfyUI didn't take it (%s): %s" % [sent.get("error", ""), sent.get("body", PackedByteArray()).get_string_from_utf8().left(600)]
 	var id := str(queued["prompt_id"])
 	for _i in 600:
 		await get_tree().create_timer(1.0).timeout
@@ -220,6 +220,21 @@ func _paint(prompt: String, png: String) -> String:
 			await _ask(HTTPClient.METHOD_POST, COMFY + "/free", JSON.stringify({"unload_models": true, "free_memory": true}), 30.0)
 			return ""
 	return "no picture in 600 s"
+
+
+## Godot reads every JSON number as a float and writes 0 back as 0.0; ComfyUI wants its links
+## (["77:86", 0]) and counts as whole numbers, so whole floats go back to ints.
+static func whole_numbers(value: Variant) -> Variant:
+	if value is Dictionary:
+		var out := {}
+		for key in value:
+			out[key] = whole_numbers(value[key])
+		return out
+	if value is Array:
+		return (value as Array).map(whole_numbers)
+	if value is float and value == floorf(value) and absf(value) < 1e15:
+		return int(value)
+	return value
 
 
 func _ask(method: int, url: String, body: String, timeout: float) -> Dictionary:
