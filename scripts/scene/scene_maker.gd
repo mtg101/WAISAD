@@ -1,6 +1,6 @@
 extends Node
 # gdlint: disable=max-line-length
-## Things made from pictures, in the game (plan step 1): for a thing the storyteller has named, it
+## Things made from pictures, in the game (the plan's "Things made from pictures"): for a thing the storyteller has named, it
 ## writes a picture's prompt (`picture_prompt`, asked while the storyteller's free), a local image
 ## model paints it (FLUX.2 Klein 4B in ComfyUI) and TripoSR turns it into a shape
 ## (tools/made/shape_server.py, on the processor), saved as a .glb. The scene drawer draws a design's

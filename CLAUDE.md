@@ -5,7 +5,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 ## Golden rules
 
 - **Check every plan, design and change against [golden-rules.md](golden-rules.md)** before proposing or making it. Say which rule it serves; if it breaks one, say so and don't do it that way.
-- **The tell-tale breaks:** a word list, a menu or an enum of content in game code; a rule in code that corrects the model; a fix for one case (one word, one area) instead of a way to build; the player made to wait or to steer.
+- **The tell-tale breaks:** a word list, a menu or an enum of content in game code; a rule in code that corrects the model; a fix for one case (one word, one area) instead of a way to build; the player made to wait or to steer; another round of improving a part while the whole can't yet be tried, or a round with no stopping point.
 - **When the AI gets something wrong,** the fix is the asking, the model or its training, measured before and after, never a rule in code.
 
 ## On the PC
@@ -33,6 +33,9 @@ Claude Code loads this file at the start of every session. What the game is: [co
 - The fake AI and seeded randomness keep every test repeatable; the live LLM is tested separately, opt-in.
 - Log everything (`scripts/util/run_log.gd`): a log alone should show what the AI said and what was built.
 - Planning lives in Markdown in this repo, not GitHub Issues.
-- **The whole plan keeps up, not just its top.** Whenever the plan changes (a step done, a decision, a new direction), re-read every section, down to the three stages and the open questions, and change or remove anything the change makes stale.
+- **The whole plan keeps up, not just its top.** Whenever the plan changes (a step done, a decision, a new direction), re-read every section, down to the three stages and the open questions, and change or remove anything the change makes stale. What's being done next is the first of "Do next". Checked three ways:
+  - **The commit gate** (`.claude/settings.json` runs `tools/plan_check.py --hook`): a commit without plan.md is refused unless its message says "Plan unchanged: <why>".
+  - **The plan check** (`tools/plan_check.py`, in the tests and on GitHub): steps are named, never numbered, outside the plan (a step's number goes stale on every reorder); every link into the plan still finds its heading.
+  - **The golden-rule reviewer** also re-reads the whole plan and lists anything stale, missing (a new risk, a next step not at the top) or done, and asks of the change: is it improving a part of something that can't yet be tried end to end, and does its round of improving say when it stops?
 - **plan.md holds only what's left.** When something's built: what happened and what was learned go in the devlog (`docs/index.md`), how it works in `architecture.md`, the model's quirks in `llm-tuning.md`, testing in `tests.md`, setup in `toolchain.md`; a part-built item keeps only what's still to do.
 - When a job stops for the user's choices: write each question into the plan with a recommendation and a one-line reason, and say the same in the message.

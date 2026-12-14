@@ -1,6 +1,6 @@
 """The paper try of the language: can the storyteller write a narration in building blocks?
 
-Plan step 1. One small language of primitives (shapes and things, surfaces, scattering, paths
+One small language of primitives (shapes and things, surfaces, scattering, paths
 through space, particles, light, the traveller's own path), no menus of content: what concrete
 looks like or which things fly is the model's to say. Each narration in
 data/language_narrations.json is asked of a model, and the answers are written side by side
@@ -28,6 +28,8 @@ import re
 import time
 import urllib.request
 
+import llama_server
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "language_try"
 SERVER = "http://127.0.0.1:11434"
@@ -51,6 +53,14 @@ def narrations() -> list:
 
 
 def ask(model: str, prompt: str, answer_schema: dict, seed: int, think: bool = False) -> tuple:
+    if llama_server.is_llama(model):
+        if think:
+            raise SystemExit("thinking isn't offered for llama: models (llama_server.chat asks with it off)")
+        text, timing = llama_server.chat([{"role": "user", "content": prompt}], answer_schema, 0.7, seed, 6144)
+        try:
+            return json.loads(text), timing["seconds"]
+        except json.JSONDecodeError:
+            return {"error": "no answer (%s tokens)" % timing["tokens"]}, timing["seconds"]
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "think": think,
             "format": answer_schema, "options": {"temperature": 0.7, "seed": seed, "num_predict": 12288 if think else 6144,
                                                  "num_ctx": 16384 if think else 4096}}

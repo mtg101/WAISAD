@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Things made from pictures (plan step 1): the try-out, as scene_try.py is for designs.
+"""Things made from pictures (in the plan): the try-out, as scene_try.py is for designs.
 
 For each thing in the test sentences' answers (a language_try run): the storyteller writes a
 picture's prompt from the thing and the narration, a local image model paints it (FLUX.2 Klein 4B

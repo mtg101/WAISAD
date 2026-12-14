@@ -20,6 +20,8 @@ import pathlib
 import time
 import urllib.request
 
+import llama_server
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "understanding_try"
 SERVER = "http://127.0.0.1:11434"
@@ -78,6 +80,14 @@ def schema(reading: bool) -> dict:
 
 
 def ask(model: str, prompt: str, reading: bool, seed: int, think: str = "") -> tuple:
+    if llama_server.is_llama(model):
+        if think == "on":
+            raise SystemExit("thinking isn't offered for llama: models (llama_server.chat asks with it off)")
+        text, timing = llama_server.chat([{"role": "user", "content": prompt}], schema(reading), 0.7, seed, 4096)
+        try:
+            return json.loads(text), timing["seconds"]
+        except json.JSONDecodeError:
+            return {"movement": "no answer (%s tokens)" % timing["tokens"]}, timing["seconds"]
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False,
             "format": schema(reading), "options": {"temperature": 0.7, "seed": seed, "num_predict": 4096}}
     if think:

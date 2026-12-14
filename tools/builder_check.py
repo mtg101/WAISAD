@@ -1,6 +1,6 @@
 """The builder check: could one builder build everything the language's answers say?
 
-Plan step 1. Reads the saved answers of language_try runs as a builder would, and for each
+Reads the saved answers of language_try runs as a builder would, and for each
 primitive asks: is there enough here to build it without guessing? Every check is about
 structure (a reference that points nowhere, a number missing or impossible, a part with no
 whole), never about content: what a thing is stays the model's to say (golden rules 3 and 4).

@@ -1,5 +1,5 @@
 {
-  "about": "Things a narration might name, with the catalogue entries (assets/catalogue.json) each could fairly be built from. [] means nothing in the kit is near enough: it should get a made shape or a stand-in, not a wrong piece. 'listed' are words already in the catalogue's word lists (what matching by meaning mustn't lose); 'new' aren't. Used by tools/meaning_try.py (M9 step 2).",
+  "about": "Things a narration might name, with the catalogue entries (assets/catalogue.json) each could fairly be built from. [] means nothing in the kit is near enough: it should get a made shape or a stand-in, not a wrong piece. 'listed' are words already in the catalogue's word lists (what matching by meaning mustn't lose); 'new' aren't. Used by tools/meaning_try.py (M9).",
   "listed": {
     "an inn": ["building_inn"],
     "a barn": ["building_stable"],

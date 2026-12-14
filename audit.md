@@ -1,6 +1,6 @@
 # WAISAD: The audit: what goes
 
-Every piece of old list-style code, against the [golden rules](golden-rules.md) and the language (plan step 1): what it decides, what replaces it, and when it goes. A working file: each row comes out when its code is deleted (plan step 3), and the file goes when it's empty. Taken 11 Dec 2026 over all 107 `.gd` files in `scripts/` (17,692 lines) and the night tools.
+Every piece of old list-style code, against the [golden rules](golden-rules.md) and the language: what it decides, what replaces it, and when it goes. A working file: each row comes out when its code is deleted (the plan's "The rest of the game brought over"), and the file goes when it's empty. Taken 11 Dec 2026 over all 107 `.gd` files in `scripts/` (17,692 lines) and the night tools.
 
 **Kinds:** READER (code reads the narration's words to decide what it means), CORRECTION (code repairs or second-guesses the model's answer), MENU (content the model must pick from, or that code decides by kind), Everything not listed is kept: geometry, shaders, the journey and the reveal, layout scoring, the camera, voice, saving, model loading, the dashboard, the run log.
 

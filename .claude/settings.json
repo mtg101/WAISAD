@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/plan_check.py\" --hook",
+            "statusMessage": "Checking the plan is in the commit"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -8,5 +8,6 @@ What every plan, design and change is checked against. If something breaks one, 
 4. **The model understands; code doesn't second-guess it.** When the model gets something wrong, fix the asking, the model, or its training, never with a rule in code.
 5. **Never make the player wait.** Hide the work: journeys, corners, tunnels and fog cover what's being made. Things appear at once, rough, and get better in front of the player, so they can watch the world they describe being made.
 6. **Everything is narrated.** The player moves only by saying so; the right stick only looks round.
-7. **Measure, don't guess.** Every change to what the AI does is measured before and after, on tests that ask what was meant.
-8. **Claude pushes it further.** Suggest ideas towards these rules, not just what's asked.
+7. **Measure, don't guess.** Every change to what the AI does is measured before and after, on tests that ask what was meant. Measure to decide what's next, not to polish: a measurement that wouldn't change the next step isn't worth a night.
+8. **Claude pushes it further.** Suggest ideas towards these rules, not just what's asked, and say when we're going round in circles.
+9. **Try the whole thing first; improve after.** A new idea gets the quickest version that can be played or seen end to end before any part of it is tuned. A round of improving gets its stopping point set before it starts (a night, a number of tries, a score); when it's reached, or when the next gain wouldn't change what we try next, stop and move on. Polishing a part of something nobody can try yet is going round in circles.

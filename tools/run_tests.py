@@ -53,6 +53,10 @@ def lint():
     print((listed.stdout + listed.stderr).strip())
     if listed.returncode != 0:
         return False
+    planned = subprocess.run([sys.executable, str(ROOT / "tools" / "plan_check.py")], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    print((planned.stdout + planned.stderr).strip())
+    if planned.returncode != 0:
+        return False
     gdlint = gdlint_binary()
     if not gdlint:
         print("LINT SKIPPED: no gdlint (python -m venv .venv, then .venv's pip install -r tools/requirements.txt)")

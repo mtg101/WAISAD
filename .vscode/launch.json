@@ -4,7 +4,7 @@
     // show in the Debug Console. The Godot editor needn't be open. Assets are imported first.
     // (Port 6010, not the usual 6007: if the editor is open, it's using 6007 for its own.)
     // "Play: scenes from the language" is the new game (scenes/scene_game.tscn): each narration drawn from the
-    // storyteller's answer in the language, things as blocks till they're designed (plan step 2).
+    // storyteller's answer in the language, things as blocks till they're designed.
     // "Play WAISAD" is the game (scenes/game.tscn): ride, narrate, arrive; it carries on the saved world
     // ("a new world" starts again). "Console" is the narration
     // console, for seeing what the AI makes of a narration. The "Look:" ones open a sketch scene instead: T changes the time of day, W the weather (and in "a place", N the fixture, S the seed).

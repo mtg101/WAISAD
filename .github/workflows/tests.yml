@@ -28,6 +28,7 @@ jobs:
       - run: pip install -r tools/requirements.txt
       - run: gdlint scripts tests
       - run: python tools/list_check.py  # the lists only shrink (golden rule 3)
+      - run: python tools/plan_check.py  # the plan named by step, its links whole
 
   tests:
     runs-on: ubuntu-latest

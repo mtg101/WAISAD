@@ -1,4 +1,4 @@
-"""The game's shape-maker (plan step 1): TripoSR kept loaded, turning pictures into shapes on request.
+"""The game's shape-maker (the plan's "Things made from pictures"): TripoSR kept loaded, turning pictures into shapes on request.
 
     .venv-3d/Scripts/python tools/made/shape_server.py [--port 8199] [--card]
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M9 step 2's try-out: can the kit be matched by meaning? Embeds each catalogue entry
+"""M9's try-out: can the kit be matched by meaning? Embeds each catalogue entry
 (assets/catalogue.json) and each thing in tests/data/meaning_words.json with embeddinggemma, picks
 the nearest entry for each thing, and finds the threshold that best tells "this is in the kit"
 from "nothing in the kit is near enough". Several ways of writing the entries and the things are

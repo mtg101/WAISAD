@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-14: Try the whole first, and a plan that keeps up
+
+- **Golden rule 9, try the whole thing first; improve after:** a day went on improving pictures for a pipeline that hadn't been built. A new idea now gets the quickest version that can be played or seen end to end before any part is tuned, and a round of improving says when it stops. Rule 7 gained "measure to decide what's next, not to polish", and rule 8 "say when we're going round in circles".
+- **The plan kept up by checks, not memory:** a commit without `plan.md` is refused unless it says why the plan is unchanged (a Claude Code hook, `tools/plan_check.py --hook`); the tests check that nothing names a plan step by number (a dozen had gone stale through reorders) and that links into the plan still find their headings; the golden-rule reviewer re-reads the whole plan each time. Its first read found the gate's own bugs, leftover step numbers, and two missing risks.
+
+## 2026-12-14: A bigger storyteller, set up to try
+
+- **Qwen3.5-35B-A3B** (a mixture of experts: 35B in all, about 3B used a word) is set up to try against `qwen3.5:9b`, run when Russell chooses: llama.cpp's `llama-server` keeps its experts in the PC's memory and the rest on the card, which Ollama can't, and the try-out tools ask it when given `--model llama:<label>` (`tools/llama_server.py`).
+- **A first check:** it loads in 12 s, answers to a schema with thinking off, and takes 3.9 GB of the card and about 10 GB of the PC's memory, but writes only about 10 tokens a second (15 to 30 hoped), so the night starts by keeping more of it on the card.
+
 ## 2026-12-14: Made from pictures, live in the game
 
 - **Overnight, on all 62 sentences' things:** 63 painted, with the text encoder on the processor now: 20 s to 3¾ min a picture with Qwen loaded beside Klein. Qwen's own check passed 56; its 7 "no"s were fair (a hawk in a landscape, a cut-off ferry and volcano, a bowl for "a natural spring"). TripoSR on the card at its finer setting: about 18 s a shape, 2.3 GB. In the old round's scenes a made helicopter, dog and scarecrow read at once; only 9 scenes shared a thing's words with the pictures, too few to judge blind.

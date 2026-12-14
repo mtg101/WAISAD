@@ -1,4 +1,4 @@
-"""A picture into a 3D shape (plan step 1): TripoSR, in the 3D models' own Python (.venv-3d).
+"""A picture into a 3D shape (the plan's "Things made from pictures"): TripoSR, in the 3D models' own Python (.venv-3d).
 
     .venv-3d/Scripts/python tools/made/shape.py <picture.png> [...] [--cpu] [--resolution 192]
         -> <picture>.glb beside each picture (vertex colours), and <picture>_cut.png (what TripoSR saw)

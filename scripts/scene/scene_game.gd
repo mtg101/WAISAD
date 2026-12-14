@@ -1,6 +1,6 @@
 extends Node3D
 # gdlint: disable=max-line-length
-## The game drawn from the language (plan step 2): say what happens, and the storyteller's answer
+## The game drawn from the language : say what happens, and the storyteller's answer
 ## in the language is drawn where the way has got to, and ridden into. Things come as plain blocks
 ## at once, the right size and colour in the right place, and each takes its own shape as the
 ## storyteller designs it, one at a time, only while it isn't reading a narration (golden rule 5:

@@ -26,6 +26,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+import llama_server
+
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = "http://127.0.0.1:11434"
 MODEL = "qwen3.5:9b"
@@ -110,6 +112,12 @@ PAIR_ASK = ("Two pictures of simple 3D scenes made of plain shapes, both made fr
 
 
 def ask(messages, schema, temperature=0.4, seed=1, predict=4096, model=None):
+    if llama_server.is_llama(model):
+        text, timing = llama_server.chat(messages, schema, temperature, seed, predict)
+        try:
+            return json.loads(text), timing["seconds"]
+        except json.JSONDecodeError:
+            return {}, timing["seconds"]
     body = {"model": model or MODEL, "stream": False, "think": False, "format": schema, "messages": messages, "keep_alive": "30m",
             "options": {"temperature": temperature, "seed": seed, "num_ctx": 8192, "num_predict": predict}}
     request = urllib.request.Request(SERVER + "/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
