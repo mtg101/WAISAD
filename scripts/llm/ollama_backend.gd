@@ -23,6 +23,9 @@ const EMBED_PREFIXES := {
 @export var embed_seconds := 20.0
 ## Passed to the model. A fixed seed makes replies repeatable for the same prompt.
 @export var options := {"temperature": 0.7, "seed": 1}
+## Whether Qwen3.5 thinks before answering: off for the storyteller (up to minutes a reply, for little
+## gain); on for the second look where two readers disagree, which has time.
+@export var think := false
 ## The most a reply may run to. Replies need about 40 tokens (half of them), 500 (99%), 1,050 (99.9%;
 ## 99,000 replies in Ollama's logs to 10 Dec). The third night, a runaway (JSON that never closed)
 ## ran 3,500 tokens at 130 a second until the 30 s timeout, and its retry did the same: 18 turns
@@ -46,7 +49,7 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		"messages": messages,
 		"format": schema,
 		"stream": false,
-		"think": false,  # Qwen3.5 thinks by default: up to minutes a reply, for little gain (llm-tuning.md)
+		"think": think,  # Qwen3.5 thinks by default: off unless asked (llm-tuning.md)
 		"keep_alive": keep_alive,
 		"options": options.merged({"num_predict": reply_tokens, "seed": int(options.get("seed", 1)) + (7919 if _reseed else 0)}, true),
 	}

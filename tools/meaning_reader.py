@@ -18,6 +18,8 @@ words for what happened, from two understanding_try runs: one on the labelled na
 the test) instead of the narrations, and decides from those.
 --train FILE trains it on another labelled set (narrations written to a known answer);
 --exam FILE examines it on one (how well it reads Claude's labels, or the written ones).
+--save PATH (data/meaning_reader.json for the game) trains it again on every labelled narration, none
+held back, and saves its numbers with what the game needs to use them (scripts/narration/meaning_reader.gd).
 """
 
 import argparse
@@ -85,6 +87,7 @@ def main() -> None:
     p.add_argument("--train", default="")
     p.add_argument("--exam", default="")
     p.add_argument("--label", default="meaning reader")
+    p.add_argument("--save", default="")
     a = p.parse_args()
     started = time.time()
     rows = [json.loads(line) for line in pathlib.Path(a.train or TRAIN).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -116,6 +119,15 @@ def main() -> None:
     for row in result["rows"]:
         if not row["ok"]:
             print("  wrong:", row["id"], "meant", row["meant"], "said", row["said"])
+    if a.save:
+        everything = rows + held
+        whole = fit(features(everything), torch.tensor([moves.index(r["movement"]) for r in everything]))
+        saved = {"what": "The meaning reader: tools/meaning_reader.py, trained on %d narrations labelled blind by Claude." % len(everything),
+                 "model": MODEL, "prefix": PREFIX, "context": "where, travelling by what; it is when, and the weather is what.",
+                 "moves": moves, "stops": understanding_try.STOPPED, "when": summary["when"], "exam": summary,
+                 "bias": [round(b, 6) for b in whole.bias.tolist()], "weights": [[round(w, 6) for w in row] for row in whole.weight.tolist()]}
+        pathlib.Path(a.save).write_text(json.dumps(saved, separators=(",", ":")), encoding="utf-8")
+        print("saved to", a.save)
     if a.against:
         other = json.loads((understanding_try.OUT / ("%s.json" % a.against.replace(":", "_").replace("/", "_").replace(" ", "_"))).read_text(encoding="utf-8"))
         theirs = {r["id"]: r for r in other["rows"]}

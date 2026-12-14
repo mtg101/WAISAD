@@ -11,6 +11,7 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const SceneSpeaker = preload("res://scripts/scene/scene_speaker.gd")
+const TestMeaningReader = preload("res://tests/unit/test_meaning_reader.gd")
 
 const ANSWER := {
 	"ends": "still travelling", "somewhere_new": false, "place": "", "riding": "in a cart",
@@ -196,6 +197,47 @@ func test_a_quick_reading_is_put_right_in_view() -> void:
 	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_false()  # the quick reading, drawn at once
 	assert_bool(game._unsure()).is_true()  # still to be checked: the traveller eases off
 	FakeBackend.language_answer = _river()  # the bigger storyteller reads it otherwise
+	for i in 300:
+		if not game.righting and game._to_right.is_empty() and game.ride.scenes[-1]["node"] != node:
+			break
+		await get_tree().process_frame
+	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_true()
+	assert_bool(game._unsure()).is_false()
+
+
+## A game with two readers checking each other, its meaning reader leaning to `lean` (0: stopped).
+func _paired(lean: int) -> SceneGame:
+	var game: SceneGame = auto_free(SceneGame.new())
+	game.start_fake = true
+	game.start_pair = true
+	add_child(game)
+	for i in 300:
+		if game.right_service != null and not game.reading and game.ride.scenes.size() > 0:
+			break
+		await get_tree().process_frame
+	game.meaning = TestMeaningReader.made(FakeBackend.EMBED_SIZE, lean)
+	return game
+
+
+func test_two_readers_that_agree_leave_the_scene_be() -> void:
+	var game := await _paired(1)  # it reads the traveller still on the way, as the storyteller does
+	await game.narrate("The lane runs on between the fields.")
+	for i in 5:
+		await get_tree().process_frame
+	assert_bool(game._unsure()).is_false()
+	assert_bool(game._to_right.is_empty() and not game.righting).is_true()
+
+
+func test_two_readers_that_disagree_take_a_second_look() -> void:
+	var game := await _paired(0)  # it reads the traveller stopped: the storyteller didn't
+	await game.narrate("The lane runs down to the water.")
+	var node: Node3D = game.ride.scenes[-1]["node"]
+	FakeBackend.language_answer = _river()  # the second look reads it otherwise
+	for i in 30:
+		if game._unsure():
+			break
+		await get_tree().process_frame
+	assert_bool(game._unsure()).is_true()  # the traveller eases off while it's looked at again
 	for i in 300:
 		if not game.righting and game._to_right.is_empty() and game.ride.scenes[-1]["node"] != node:
 			break

@@ -9,6 +9,10 @@ puts them together with the narrations as reports/train/reader_train.jsonl.
 
     python tools/reader_data.py --count 1500 --chunks 6
     python tools/reader_data.py --join
+
+--set NAME makes another batch beside the first (its own files: reader_items_NAME.json,
+to_label_NAME_<n>.json, labels_NAME_<n>.json, reader_train_NAME.jsonl), leaving out every
+narration an earlier batch chose, so a night's training isn't changed under it.
 """
 
 import argparse
@@ -71,36 +75,45 @@ def main() -> None:
     p.add_argument("--count", type=int, default=1500)
     p.add_argument("--chunks", type=int, default=6)
     p.add_argument("--join", action="store_true")
+    p.add_argument("--set", default="")
     a = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    tag = "_" + a.set if a.set else ""
     if a.join:
-        items = {it["id"]: it for it in json.loads((OUT / "reader_items.json").read_text(encoding="utf-8"))}
+        items = {it["id"]: it for it in json.loads((OUT / ("reader_items%s.json" % tag)).read_text(encoding="utf-8"))}
         rows = []
-        for path in sorted(OUT.glob("labels_*.json")):
+        for path in sorted(OUT.glob("labels%s_*.json" % tag)):
             for key, move in json.loads(path.read_text(encoding="utf-8")).items():
                 if key in items and move in understanding_try.MOVES:
                     rows.append(dict(items[key], movement=move))
-        with (OUT / "reader_train.jsonl").open("w", encoding="utf-8") as f:
+        with (OUT / ("reader_train%s.jsonl" % tag)).open("w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r) + "\n")
         counts = {m: sum(r["movement"] == m for r in rows) for m in understanding_try.MOVES}
         print("%d labelled of %d: %s" % (len(rows), len(items), counts))
         return
     everything = logged()
-    kept = unseen(everything)
+    earlier = set()
+    for path in OUT.glob("reader_items*.json"):
+        if path.name != "reader_items%s.json" % tag:
+            earlier |= {it["narration"].lower() for it in json.loads(path.read_text(encoding="utf-8"))}
+    kept = [it for it in unseen(everything) if it["narration"].lower() not in earlier]
     random.Random(1).shuffle(kept)
     at_place = [it for it in kept if not it["context"].startswith("on the road")]
     on_road = [it for it in kept if it["context"].startswith("on the road")]
     half = a.count // 2
     chosen = at_place[:half] + on_road[:a.count - min(half, len(at_place))]
+    if a.set:  # a later batch: short of one kind, the other fills it up (the first batch stays as it was made)
+        rest = [it for it in at_place + on_road if it not in chosen]
+        chosen += rest[:a.count - len(chosen)]
     random.Random(2).shuffle(chosen)
     for i, it in enumerate(chosen):
-        it["id"] = "r%04d" % i
-    (OUT / "reader_items.json").write_text(json.dumps(chosen, indent=1), encoding="utf-8")
+        it["id"] = "%s%04d" % (a.set[:1] or "r", i)
+    (OUT / ("reader_items%s.json" % tag)).write_text(json.dumps(chosen, indent=1), encoding="utf-8")
     size = -(-len(chosen) // a.chunks)
     for c in range(a.chunks):
         part = chosen[c * size:(c + 1) * size]
-        (OUT / ("to_label_%d.json" % c)).write_text(json.dumps(part, indent=1), encoding="utf-8")
+        (OUT / ("to_label%s_%d.json" % (tag, c))).write_text(json.dumps(part, indent=1), encoding="utf-8")
     print("%d logged, %d unlike the tests (%d at a place), %d chosen in %d chunks of %d" % (
         len(everything), len(kept), len(at_place), len(chosen), a.chunks, size))
 
