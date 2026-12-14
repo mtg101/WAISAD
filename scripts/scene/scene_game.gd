@@ -25,6 +25,8 @@ extends Node3D
 ## the bigger storyteller takes the second look, only where they disagree. A new narration stops the
 ## thinking (the player never waits behind it), and it's asked again once that's read.
 ##
+## `--no-make`: nothing made from pictures (the card's wanted for something else), designs only.
+##
 ## Each scene's reading is said aloud (`SceneSpeaker`, Kokoro on the processor); `--mute` for none.
 
 const SceneRide = preload("res://scripts/scene/scene_ride.gd")
@@ -83,6 +85,7 @@ var _to_right: Array = []
 var _fast := ""
 ## The second look in flight was stopped for a narration: it's asked again.
 var _right_stopped := false
+var _no_make := false
 var _to_design: Array = []
 var _to_make: Array = []
 var _about := {}
@@ -117,6 +120,8 @@ func _ready() -> void:
 			_until = float(arg.trim_prefix("--until="))
 		elif arg == "--mute":
 			mute = true
+		elif arg == "--no-make":
+			_no_make = true
 		elif arg == "--right":
 			right = true
 		elif arg == "--pair":
@@ -179,6 +184,8 @@ func _ready() -> void:
 			right_service = NarrationService.new(righter)
 	maker = SceneMaker.new()
 	maker.fake = backend is FakeBackend
+	if _no_make:
+		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
 	service = NarrationService.new(backend)
 	await narrate(OPENING)
