@@ -16,6 +16,18 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-14: Two readers checking each other
+
+- **Quick tries of the hard question** (what the narration makes happen; the 9B, one seed): asked on its own it's as right (77%) in half the time (0.75 s), and a little better on whether the traveller ends stopped (94%). Asked three times and voting: no gain, as one model makes the same mistakes each time. Asked only "stopped, yes or no" without first saying what happened in its own words: 49%, a coin toss. The reading is where its understanding happens.
+- **The meaning reader:** a tiny classifier on embeddinggemma's meanings (already in the game), trained in seconds on 1,283 narrations from the old autoplays that six Claude readers labelled blind: 83% on what happens, better than the 9B, in about 50 ms. Better still together: where the two agreed (31 of 47), the 9B was right every time; where they didn't, 5 times in 16. So agreement says "go", and disagreement finds the hard ones, for a second look.
+- **Set up for the night:** the proper runs (three seeds, the 9B and the 4B), the pair scored together, and the first training pass of our own reader (the 4B, LoRA, on the same labels), examined before and after.
+
+## 2026-12-14: The bigger model isn't the answer; training is next
+
+- **The 35B on paper:** 53 of 62 on the language against the 9B's 50, and 33 of 47 on what happens against its 36, at 24 s an answer against 7. No better, much slower. Every local model tried sits near 70-75% on what happens; blind Claude gets 96%. We'd been going round in circles trying model after model, so the 35B and fast then right are parked (the wiring stays).
+- **Golden rule 10:** the game never calls Claude: everything it uses runs on the PC, and playing costs no tokens. Claude helps build it, including labelling narrations to train our own models.
+- **Next:** the hard question (does the traveller stop here?) asked on its own with thinking, voting or as a plain yes or no, for one evening; then our own reader, trained (QLoRA on this PC, on Claude's readings and narrations written to a known answer), explained to Russell first.
+
 ## 2026-12-14: Fast then right, and the reading spoken
 
 - **Fast then right, wired:** a quick model's reading is drawn at once; a bigger one (the 35B on `llama-server`) reads the same narration again behind it, with what it was told then, and the scene changes to its answer in view (`--right`, `--fast=<model>`). A scene ahead is drawn again whole; one being ridden keeps its way's shape under the traveller and takes the rest. The 9B and the 35B together don't fit on the card with Windows, so the quick model must be a smaller one (the 4B, 3.3 GB), and nothing's made from pictures while both are loaded.

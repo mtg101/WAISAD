@@ -17,6 +17,9 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 
 const SPEED := 10.0
 const BRAKE := 2.0
+## Unsure (a bigger storyteller still to say if the newest scene's right), the traveller goes this
+## much of SPEED: easing off so a stop it finds late can still be made (fast then right).
+const CAUTION := 0.6
 const EYE := 2.4
 const LOOK_AHEAD := 16.0
 ## Stopped, the traveller looks at the ground this far ahead (from EYE up, about 17° down).
@@ -39,6 +42,8 @@ var designs := {}
 ## way's end and heading before and after it}.
 var scenes: Array = []
 
+## The newest scene may yet be put right (fast then right): the traveller eases off.
+var unsure := false
 var _end := Vector3.ZERO
 var _heading := 0.0
 var _speed := SPEED
@@ -249,10 +254,15 @@ func step(delta: float) -> void:
 		return
 	if way_left() < LEFT and stop_at == INF:
 		_goes_on()
-	var wanted := SPEED
+	var wanted := SPEED * (CAUTION if unsure else 1.0)
 	if stop_at < INF:
-		wanted = minf(SPEED, sqrt(2.0 * BRAKE * maxf(0.0, stop_at - along)))
-	_speed = move_toward(_speed, wanted, BRAKE * 2.0 * delta) if wanted > _speed else wanted
+		wanted = minf(wanted, sqrt(2.0 * BRAKE * maxf(0.0, stop_at - along)))
+	if wanted > _speed:
+		_speed = move_toward(_speed, wanted, BRAKE * 2.0 * delta)
+	elif stop_at < INF:
+		_speed = wanted  # braking for a stop: as the stop needs
+	else:
+		_speed = move_toward(_speed, wanted, BRAKE * delta)  # easing off: gently
 	var end := (path.size() - 1) * SceneDrawer.STEP
 	along = minf(along + _speed * delta, end)
 	var at := point_at(along) + Vector3.UP * EYE

@@ -64,6 +64,8 @@ var maker: SceneMaker
 var _design_stopped := false
 
 var _waiting: Array = []
+## The scene being read again now.
+var _righting_node: Node3D
 ## {text, state, node, answer}: narrations read quickly, waiting to be read again by the righter.
 var _to_right: Array = []
 var _fast := ""
@@ -220,8 +222,10 @@ func _put_right() -> void:
 			righting = false
 			return
 		was = _to_right.pop_front()
+	_righting_node = was["node"]
 	var read: Dictionary = await right_service.read_language(str(was["text"]), was["state"])
 	righting = false
+	_righting_node = null
 	var better: Dictionary = read["answer"]
 	if better.is_empty() or not is_instance_valid(was["node"]):
 		RunLog.write("right_none", {"text": was["text"], "empty": better.is_empty()})
@@ -241,6 +245,17 @@ func _put_right() -> void:
 		speaker.say(str(better.get("reading", "")))
 	if not reading:
 		_status.text = "Put right: %s" % str(said["how"])
+
+
+## Whether the newest scene may yet be put right: its reading again waiting, or being read.
+func _unsure() -> bool:
+	if right_service == null:
+		return false
+	var last := ride.newest_said()
+	if last < 0:
+		return false
+	var node: Node3D = ride.scenes[last]["node"]
+	return _righting_node == node or _to_right.any(func(each): return each["node"] == node)
 
 
 ## An answer without the storyteller's own words for it: two readings of the same scene are never
@@ -306,6 +321,7 @@ func _process(delta: float) -> void:
 				_next_say = SAY_EVERY
 	if not righting and not _to_right.is_empty():
 		_put_right()
+	ride.unsure = _unsure()
 	if not reading and not designing and not _to_design.is_empty() and service != null:
 		_design_next()
 	elif not reading and not designing and _to_design.is_empty() and not _to_make.is_empty() and maker != null and not maker.busy and maker.broken == "" \

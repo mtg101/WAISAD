@@ -149,6 +149,21 @@ func test_a_scene_being_ridden_keeps_its_way_and_takes_the_rest() -> void:
 	assert_int(now["answer"]["things"].size()).is_equal(0)
 
 
+func test_unsure_the_traveller_eases_off_gently() -> void:
+	var ride := _ride()
+	ride.add(ANSWER)
+	ride.unsure = true
+	ride.step(0.1)
+	assert_float(ride._speed).is_greater(SceneRide.SPEED * SceneRide.CAUTION)  # no jolt
+	for i in 30:
+		ride.step(0.1)
+	assert_float(ride._speed).is_equal_approx(SceneRide.SPEED * SceneRide.CAUTION, 0.01)
+	ride.unsure = false
+	for i in 30:
+		ride.step(0.1)
+	assert_float(ride._speed).is_equal_approx(SceneRide.SPEED, 0.01)
+
+
 func test_a_stretch_keeps_the_shape_it_was_drawn_with() -> void:
 	var kept := SceneRide.kept_shape([{"length_m": 40}], [{"length_m": 90, "turn_deg": 45, "way": {"what": "a river"}}])
 	assert_dict(kept[0]).is_equal({"length_m": 40, "way": {"what": "a river"}})
@@ -179,12 +194,14 @@ func test_a_quick_reading_is_put_right_in_view() -> void:
 	await game.narrate("The lane runs down to the water.")
 	var node: Node3D = game.ride.scenes[-1]["node"]
 	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_false()  # the quick reading, drawn at once
+	assert_bool(game._unsure()).is_true()  # still to be checked: the traveller eases off
 	FakeBackend.language_answer = _river()  # the bigger storyteller reads it otherwise
 	for i in 300:
 		if not game.righting and game._to_right.is_empty() and game.ride.scenes[-1]["node"] != node:
 			break
 		await get_tree().process_frame
 	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_true()
+	assert_bool(game._unsure()).is_false()
 
 
 func test_a_reading_is_said_a_sentence_at_a_time() -> void:

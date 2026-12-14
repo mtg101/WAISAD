@@ -5,7 +5,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 ## Golden rules
 
 - **Check every plan, design and change against [golden-rules.md](golden-rules.md)** before proposing or making it. Say which rule it serves; if it breaks one, say so and don't do it that way.
-- **The tell-tale breaks:** a word list, a menu or an enum of content in game code; a rule in code that corrects the model; a fix for one case (one word, one area) instead of a way to build; the player made to wait or to steer; another round of improving a part while the whole can't yet be tried, or a round with no stopping point.
+- **The tell-tale breaks:** a word list, a menu or an enum of content in game code; a rule in code that corrects the model; a fix for one case (one word, one area) instead of a way to build; the player made to wait or to steer; another round of improving a part while the whole can't yet be tried, or a round with no stopping point; the game calling Claude's API (or any paid online model) while it's played.
 - **When the AI gets something wrong,** the fix is the asking, the model or its training, measured before and after, never a rule in code.
 
 ## On the PC

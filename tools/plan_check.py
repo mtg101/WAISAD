@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP = {".git", ".godot", ".venv", ".venv-3d", "addons", "reports", "logs", "node_modules"}
+SKIP = {".git", ".godot", ".venv", ".venv-3d", ".venv-train", "addons", "reports", "logs", "node_modules"}
 STEP_NUMBER = re.compile(r"\b(?:plan |toolchain )?step \d", re.IGNORECASE)
 
 

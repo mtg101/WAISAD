@@ -51,3 +51,4 @@ desktop.ini
 
 # The 3D models' own Python (tools/made_try.py)
 /.venv-3d/
+/.venv-train/
