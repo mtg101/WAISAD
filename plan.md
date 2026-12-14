@@ -18,7 +18,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Kept if** the pair beats the 9B alone by at least 8 points on what happens over three seeds.
    - **Then in the game:** built, untried live (`--pair`: the meaning reader's sum in the game; where it disagrees, the traveller eases off and the 9B thinks again, the scene put right in view). Left: a ride with it on, live, reading the log's `meaning` lines (how often they disagree, how long the thinking takes, whether it put anything right); stops when it plays end to end; then your test.
    - **Then better, an evening each, kept only if the pair gains at least 5 points:**
-     - more labels for the meaning reader: 3,000 more labelled by Claude (4,283 in all, `--set more`); left: its exam (Ollama refused one of the new texts: find it and run again), and the saved reader retrained on all if it's better;
+     - more labels for the meaning reader: tried, not kept (4,283 labels, about 2 points better than 1,283, under the 5 asked; llm-tuning.md); the labels stay for training our own reader;
      - the 3 labelled narrations nearest in meaning shown to the 9B as worked examples (the old lessons leaked their time of day: measured for that too);
      - the story so far (the last two narrations) in the asking.
 2. **Our own reader, trained** (the model learns our language, not just reads a prompt about it): golden rule 4's "or its training".
