@@ -8,6 +8,7 @@ extends Node3D
 ##   ride.designs = the_designs     # {words: design}, shared with whoever asks for them
 ##   ride.add(answer)               # draws it on the end of the way: the scene's node
 ##   ride.redraw(scene)             # its things drawn again, with the designs there are now
+##   ride.correct(scene, better)    # the scene changed to a better answer (fast then right)
 ##
 ## Only geometry here: what anything is stays the drawer's key to its design.
 
@@ -34,7 +35,8 @@ var path: Array = []
 var stop_at := INF
 var world_seed := 1
 var designs := {}
-## The scenes on the way, oldest first: {node, answer, start (distance along), filler, seed}.
+## The scenes on the way, oldest first: {node, answer, start (distance along), filler, seed, and the
+## way's end and heading before and after it}.
 var scenes: Array = []
 
 var _end := Vector3.ZERO
@@ -51,11 +53,14 @@ func _ready() -> void:
 
 
 ## Draws the answer's scene on the end of the way, and rides on into it.
-func add(answer: Dictionary, filler := false) -> Node3D:
+func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
 	_added += 1
+	var drawn_seed := world_seed + _added if with_seed < 0 else with_seed
+	var end_before := _end
+	var heading_before := _heading
 	if not filler and not scenes.is_empty():
 		answer = carried(scenes[-1]["answer"], answer)
-	var node := SceneDrawer.draw(answer, designs, world_seed + _added)
+	var node := SceneDrawer.draw(answer, designs, drawn_seed)
 	node.position = _end
 	node.rotation.y = -deg_to_rad(_heading)
 	if not scenes.is_empty():
@@ -73,7 +78,8 @@ func add(answer: Dictionary, filler := false) -> Node3D:
 		path.append(node.to_global(points[i]))
 	_end = node.to_global(points[-1])
 	_heading += float(way["headings"][-1])
-	scenes.append({"node": node, "answer": answer, "start": start, "filler": filler, "seed": world_seed + _added})
+	scenes.append({"node": node, "answer": answer, "start": start, "filler": filler, "seed": drawn_seed,
+		"end_before": end_before, "heading_before": heading_before, "end_after": _end, "heading_after": _heading})
 	stop_at = INF if str(answer.get("ends", STILL_TRAVELLING)) == STILL_TRAVELLING or filler else (path.size() - 1) * SceneDrawer.STEP
 	RunLog.write("scene", {"filler": filler, "way_m": (points.size() - 1) * SceneDrawer.STEP, "things": answer.get("things", []).size(),
 		"stops": stop_at < INF, "at": [snappedf(_end.x, 0.1), snappedf(_end.z, 0.1)]})
@@ -110,6 +116,108 @@ static func carried(last: Dictionary, answer: Dictionary) -> Dictionary:
 	var out := answer.duplicate()
 	out["ground"] = kept + grounds  # what's said comes after, so it's what's drawn where it's said
 	return out
+
+
+## The scene changed to a better answer (the plan's "fast then right": a fast first reading drawn at
+## once, a bigger model's answer replacing it in view). Not reached yet and the newest said, it's
+## drawn again whole from the better answer, way and all (the same seed: what's unchanged stays
+## put). Reached, its way keeps its shape (the traveller is on it) and everything else is the better
+## answer's: what the way is, the ground, the things, and, while the traveller's still on it, the
+## light and whether the journey stops at its end (the way going on past it is drawn again from it,
+## and a stop is kept only if there's room to brake for it).
+## {"corrected": bool, "how": "whole", "in place" or why not}.
+func correct(node: Node3D, better: Dictionary) -> Dictionary:
+	var i := -1
+	for k in scenes.size():
+		if scenes[k]["node"] == node:
+			i = k
+	if i < 0:
+		return {"corrected": false, "how": "the scene's gone"}
+	var newest := newest_said() == i
+	if newest and along < float(scenes[i]["start"]):
+		var was_seed: int = scenes[i]["seed"]
+		_cut_from(i)
+		add(better, false, was_seed)
+		return {"corrected": true, "how": "whole"}
+	var each: Dictionary = scenes[i]
+	var answer := better.duplicate(true)
+	answer["stretches"] = kept_shape(each["answer"].get("stretches", []), better.get("stretches", []))
+	if i > 0:
+		answer = carried(scenes[i - 1]["answer"], answer)
+	var stops := str(answer.get("ends", STILL_TRAVELLING)) != STILL_TRAVELLING
+	var end := float(each["start"]) + way_length(node)
+	var how := "in place"
+	if newest and along <= end:
+		_cut_from(i + 1)  # the way that went on past it goes: it's drawn again from this scene, or stops here
+		if stops and end - along >= _speed * _speed / (2.0 * BRAKE):
+			stop_at = end
+		elif stops:
+			how = "in place; too late to stop there"
+	elif newest and stops:
+		how = "in place; too late to stop there"
+	var fresh := SceneDrawer.draw(answer, designs, int(each["seed"]))
+	fresh.position = node.position
+	fresh.rotation = node.rotation
+	if i > 0:
+		_hide(fresh, "Behind")
+	if i < scenes.size() - 1:
+		_hide(fresh, "Ahead")
+		var light := fresh.get_node_or_null("Light")
+		if light != null:
+			light.free()  # one sky: the newest's
+	add_child(fresh)
+	node.queue_free()
+	each["node"] = fresh
+	each["answer"] = answer
+	RunLog.write("corrected", {"how": how, "stops": stop_at < INF, "things": answer.get("things", []).size()})
+	return {"corrected": true, "how": how}
+
+
+## A better answer's stretches on the way already drawn: each keeps the drawn one's length, turn and
+## climb, and takes the rest (what the way is, its width) from the better one at the same place.
+static func kept_shape(drawn: Array, better: Array) -> Array:
+	var out := []
+	for k in drawn.size():
+		var shape: Dictionary = drawn[k] if drawn[k] is Dictionary else {}
+		var said = better[min(k, better.size() - 1)] if not better.is_empty() else {}
+		var stretch: Dictionary = (said if said is Dictionary else {}).duplicate(true)
+		for key in ["length_m", "turn_deg", "climb_m"]:
+			if shape.has(key):
+				stretch[key] = shape[key]
+			else:
+				stretch.erase(key)  # drawn with the default: it stays so
+		out.append(stretch)
+	return out
+
+
+## How long a scene's way is.
+static func way_length(node: Node3D) -> float:
+	return (node.get_meta("way")["points"].size() - 1) * SceneDrawer.STEP
+
+
+## The newest scene that was said (not a filler's way going on), or -1.
+func newest_said() -> int:
+	for k in range(scenes.size() - 1, -1, -1):
+		if not scenes[k]["filler"]:
+			return k
+	return -1
+
+
+## The scenes from i on taken away, and the way with them: what comes next is drawn from where i began.
+func _cut_from(i: int) -> void:
+	if i >= scenes.size():
+		return
+	var first: Dictionary = scenes[i]
+	path.resize(int(round(float(first["start"]) / SceneDrawer.STEP)) + 1)
+	_end = first["end_before"]
+	_heading = first["heading_before"]
+	while scenes.size() > i:
+		(scenes.pop_back()["node"] as Node3D).queue_free()
+	if not scenes.is_empty():
+		var ground := (scenes[-1]["node"] as Node3D).get_node_or_null("Ground")
+		if ground != null and ground.get_node_or_null("Ahead") != null:
+			(ground.get_node("Ahead") as Node3D).visible = true
+	stop_at = INF
 
 
 ## A scene's things drawn again, with the designs there are now.

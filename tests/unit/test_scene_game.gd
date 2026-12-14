@@ -10,6 +10,7 @@ const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
+const SceneSpeaker = preload("res://scripts/scene/scene_speaker.gd")
 
 const ANSWER := {
 	"ends": "still travelling", "somewhere_new": false, "place": "", "riding": "in a cart",
@@ -103,6 +104,103 @@ func test_a_stop_is_a_stop() -> void:
 	# Stopped, the traveller looks down at what's round them, not off at the horizon.
 	var looking: Vector3 = -game.ride.camera.global_transform.basis.z
 	assert_float(looking.y).is_less(-0.2)
+
+
+func _ride() -> SceneRide:
+	var ride: SceneRide = auto_free(SceneRide.new())
+	add_child(ride)
+	return ride
+
+
+func _river() -> Dictionary:
+	var better := ANSWER.duplicate(true)
+	better["stretches"][0]["length_m"] = 90  # a different shape: kept only where it's not yet reached
+	better["stretches"][0]["way"] = {"what": "a river", "colour": "#3060a0", "water": true}
+	better["things"] = []
+	return better
+
+
+func test_a_scene_not_yet_reached_is_drawn_again_whole() -> void:
+	var ride := _ride()
+	ride.add(ANSWER)
+	ride.add(ANSWER)
+	var ahead: Node3D = ride.scenes[1]["node"]
+	var said_seed: int = ride.scenes[1]["seed"]
+	var said := ride.correct(ahead, _river())
+	assert_str(said["how"]).is_equal("whole")
+	assert_int(ride.scenes.size()).is_equal(2)
+	assert_bool(ride.scenes[1]["answer"]["stretches"][0]["way"]["water"]).is_true()
+	assert_float(SceneRide.way_length(ride.scenes[1]["node"])).is_greater(SceneRide.way_length(ride.scenes[0]["node"]))
+	assert_int(ride.scenes[1]["seed"]).is_equal(said_seed)  # what's unchanged stays put
+
+
+func test_a_scene_being_ridden_keeps_its_way_and_takes_the_rest() -> void:
+	var ride := _ride()
+	ride.add(ANSWER)
+	ride.step(1.0)
+	var node: Node3D = ride.scenes[0]["node"]
+	var length := SceneRide.way_length(node)
+	var said := ride.correct(node, _river())
+	assert_str(said["how"]).is_equal("in place")
+	var now: Dictionary = ride.scenes[0]
+	assert_float(SceneRide.way_length(now["node"])).is_equal(length)
+	assert_int(now["answer"]["stretches"][0]["length_m"]).is_equal(60)
+	assert_bool(now["answer"]["stretches"][0]["way"]["water"]).is_true()
+	assert_int(now["answer"]["things"].size()).is_equal(0)
+
+
+func test_a_stretch_keeps_the_shape_it_was_drawn_with() -> void:
+	var kept := SceneRide.kept_shape([{"length_m": 40}], [{"length_m": 90, "turn_deg": 45, "way": {"what": "a river"}}])
+	assert_dict(kept[0]).is_equal({"length_m": 40, "way": {"what": "a river"}})
+
+
+func test_a_correction_can_stop_the_journey_where_it_has_not_passed() -> void:
+	var ride := _ride()
+	ride.add(ANSWER)
+	ride.step(1.0)
+	var stopping := ANSWER.duplicate(true)
+	stopping["ends"] = "stopped or staying"
+	ride.correct(ride.scenes[0]["node"], stopping)
+	assert_float(ride.stop_at).is_equal(SceneRide.way_length(ride.scenes[0]["node"]))
+	for i in 60:
+		ride.step(0.5)
+	assert_bool(ride.stopped()).is_true()
+
+
+func test_a_quick_reading_is_put_right_in_view() -> void:
+	var game: SceneGame = auto_free(SceneGame.new())
+	game.start_fake = true
+	game.start_right = true
+	add_child(game)
+	for i in 300:
+		if game.right_service != null and not game.reading and not game.righting and game._to_right.is_empty() and game.ride.scenes.size() > 0:
+			break
+		await get_tree().process_frame
+	await game.narrate("The lane runs down to the water.")
+	var node: Node3D = game.ride.scenes[-1]["node"]
+	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_false()  # the quick reading, drawn at once
+	FakeBackend.language_answer = _river()  # the bigger storyteller reads it otherwise
+	for i in 300:
+		if not game.righting and game._to_right.is_empty() and game.ride.scenes[-1]["node"] != node:
+			break
+		await get_tree().process_frame
+	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_true()
+
+
+func test_a_reading_is_said_a_sentence_at_a_time() -> void:
+	assert_array(SceneSpeaker.sentences("We ride on. A mill turns! Is that smoke?  and then")).is_equal(["We ride on.", "A mill turns!", "Is that smoke?", "and then"])
+	var game := await _game()
+	assert_str(game.speaker.state).is_equal("off")  # the canned AI says nothing aloud
+	game.speaker.say("Not said.")
+	assert_array(game.speaker.waiting).is_empty()
+
+
+func test_the_same_scene_in_other_words_is_left_alone() -> void:
+	var other := ANSWER.duplicate(true)
+	other["reading"] = "In other words."
+	var same := ANSWER.duplicate(true)
+	same["reading"] = "The cart goes down the lane."
+	assert_dict(SceneGame._without_reading(other)).is_equal(SceneGame._without_reading(same))
 
 
 func test_a_side_nothing_is_said_of_keeps_its_ground() -> void:

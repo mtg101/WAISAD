@@ -32,6 +32,17 @@
             "preLaunchTask": "Import assets"
         },
         {
+            "name": "Play: fast then right (the 35B correcting the 4B)",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "address": "127.0.0.1",
+            "port": 6010,
+            "scene": "res://scenes/scene_game.tscn",
+            "additional_options": "-- --right --fast=qwen3.5:4b",
+            "preLaunchTask": "Import assets"
+        },
+        {
             "name": "Play WAISAD (a new world)",
             "type": "godot",
             "request": "launch",

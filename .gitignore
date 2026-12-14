@@ -24,6 +24,7 @@
 /tools/godot_path.txt
 /tools/comfyui_path.txt
 /tools/llama_path.txt
+/tools/kokoro_path.txt
 /addons/gdUnit4/GdUnitRunner.cfg
 .env
 .claude/settings.local.json

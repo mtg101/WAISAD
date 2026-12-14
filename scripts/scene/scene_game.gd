@@ -12,15 +12,24 @@ extends Node3D
 ## The journey starts with a narration of its own (everything is narrated). After `--`: `--fake`
 ## (the canned AI), `--say="first||second"` (narrations in turn, as if typed), `--shots=<folder>
 ## --every=<s>` (a picture every so often), `--until=<s>` (quit then; 120 with shots).
+##
+## Fast then right (the plan's first step): `--right` has a bigger storyteller (the 35B on
+## llama-server) read each narration again behind the quick one, and the scene changes to its answer in
+## view (`SceneRide.correct`); `--fast=<ollama model>` picks the quick one (a small one, so both fit on
+## the card). With both loaded, nothing's made from pictures: there's no room on the card for that too.
+##
+## Each scene's reading is said aloud (`SceneSpeaker`, Kokoro on the processor); `--mute` for none.
 
 const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const SceneDesigns = preload("res://scripts/scene/scene_designs.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
+const SceneSpeaker = preload("res://scripts/scene/scene_speaker.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const Language = preload("res://scripts/narration/language.gd")
 const OllamaBackend = preload("res://scripts/llm/ollama_backend.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const LlamaServerBackend = preload("res://scripts/llm/llama_server_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 const OPENING := "We set off along the road on a bright morning, the carriage rocking gently."
@@ -28,11 +37,19 @@ const OPENING := "We set off along the road on a bright morning, the carriage ro
 const SAY_EVERY := 25.0
 
 @export var start_fake := false
+## The canned AI reads each narration again as the "right" storyteller (for tests; `--right` live).
+@export var start_right := false
 
 var backend: Node
 ## Designs are asked on a backend of their own, so a narration can stop one in flight.
 var designer: Node
 var service: NarrationService
+## The bigger storyteller that reads each narration again and puts its scene right, if there is one.
+var righter: Node
+var right_service: NarrationService
+var righting := false
+## Says each scene's reading aloud.
+var speaker: SceneSpeaker
 var ride: SceneRide
 ## {words: design}: every design made, shared with the ride.
 var designs := {}
@@ -47,6 +64,9 @@ var maker: SceneMaker
 var _design_stopped := false
 
 var _waiting: Array = []
+## {text, state, node, answer}: narrations read quickly, waiting to be read again by the righter.
+var _to_right: Array = []
+var _fast := ""
 var _to_design: Array = []
 var _to_make: Array = []
 var _about := {}
@@ -65,6 +85,8 @@ var _heard: Label
 
 func _ready() -> void:
 	var fake := start_fake
+	var right := start_right
+	var mute := false
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--fake":
 			fake = true
@@ -76,19 +98,29 @@ func _ready() -> void:
 			_every = float(arg.trim_prefix("--every="))
 		elif arg.begins_with("--until="):
 			_until = float(arg.trim_prefix("--until="))
+		elif arg == "--mute":
+			mute = true
+		elif arg == "--right":
+			right = true
+		elif arg.begins_with("--fast="):
+			_fast = arg.trim_prefix("--fast=")
 	if _shots != "" and _until == INF:
 		_until = 120.0
-	RunLog.write("scene_game", {"fake": fake})
+	RunLog.write("scene_game", {"fake": fake, "right": right, "fast": _fast})
 	ride = SceneRide.new()
 	ride.name = "Ride"
 	ride.designs = designs
 	add_child(ride)
 	ride.camera.make_current()
 	_build_ui()
+	speaker = SceneSpeaker.new()
+	add_child(speaker)
+	if not fake and not mute:
+		speaker.start()  # ready in a few seconds: readings before then aren't said
 	if fake:
 		backend = FakeBackend.new()
 	else:
-		backend = OllamaBackend.new()
+		backend = _ollama()
 	add_child(backend)
 	_status.text = "Getting the storyteller ready..."
 	var warm: Dictionary = await backend.warm_up()
@@ -100,8 +132,21 @@ func _ready() -> void:
 	if backend is FakeBackend:
 		designer = FakeBackend.new()
 	else:
-		designer = OllamaBackend.new()
+		designer = _ollama()
 	add_child(designer)
+	if right:
+		if backend is FakeBackend:
+			righter = FakeBackend.new()
+		else:
+			righter = LlamaServerBackend.new()
+		add_child(righter)
+		_status.text = "Getting the bigger storyteller ready..."
+		var woke: Dictionary = await righter.warm_up()
+		if woke.get("ok", false):
+			right_service = NarrationService.new(righter)
+		else:
+			RunLog.write("right_unready", {"error": str(woke.get("error", ""))})
+			_status.text = "The bigger storyteller isn't answering (%s): the quick one tells it alone." % str(woke.get("error", ""))
 	maker = SceneMaker.new()
 	maker.fake = backend is FakeBackend
 	add_child(maker)
@@ -129,29 +174,88 @@ func narrate(text: String) -> Dictionary:
 	if designing:
 		_design_stopped = true
 		designer.stop()  # what's said comes first: that design's asked again once this is read
+	var asked_with := state.duplicate(true)
 	var read: Dictionary = await service.read_language(text, state)
 	reading = false
 	var answer: Dictionary = read["answer"]
 	if answer.is_empty():
 		_status.text = "The storyteller didn't catch that: try saying it another way."
 	else:
-		var wanted := SceneDrawer.wanted_designs(answer)
-		for words in _things(answer):
-			if maker.kept.has(words) and not designs.get(words, {}).has("made"):
-				designs[words] = designs.get(words, {}).merged({"made": maker.kept[words]})  # made before: drawn made at once
-			elif not maker.kept.has(words) and not _to_make.has(words) and maker.making != words:
-				_to_make.append(words)
+		_want(answer, text)
 		var node := ride.add(answer)
 		_after(answer)
-		for words in wanted:
-			if not designs.get(words, {}).has("parts") and not _to_design.has(words):  # made but not designed: scatter needs the parts
-				_to_design.append(words)
-			_about[words] = wanted[words]
-			_narration_of[words] = text
 		_status.text = _saying(answer, node)
+		speaker.say(str(answer.get("reading", "")))
+		if right_service != null:
+			_to_right.append({"text": text, "state": asked_with, "node": node, "answer": answer})
 	if not _waiting.is_empty():
 		narrate.call_deferred(_waiting.pop_front())
 	return answer
+
+
+## The answer's things to be designed and made, and those made before drawn made at once.
+func _want(answer: Dictionary, text: String) -> void:
+	var wanted := SceneDrawer.wanted_designs(answer)
+	for words in _things(answer):
+		if maker.kept.has(words) and not designs.get(words, {}).has("made"):
+			designs[words] = designs.get(words, {}).merged({"made": maker.kept[words]})  # made before: drawn made at once
+		elif not maker.kept.has(words) and not _to_make.has(words) and maker.making != words:
+			_to_make.append(words)
+	for words in wanted:
+		if not designs.get(words, {}).has("parts") and not _to_design.has(words):  # made but not designed: scatter needs the parts
+			_to_design.append(words)
+		_about[words] = wanted[words]
+		_narration_of[words] = text
+
+
+## The next narration read again by the bigger storyteller, as it was told then (the same state), and
+## its scene put right in view. Where it agrees, nothing changes; the newest scene's answer is what
+## the storytellers are told of next.
+func _put_right() -> void:
+	righting = true
+	var was: Dictionary = _to_right.pop_front()
+	while not ride.scenes.any(func(each): return each["node"] == was["node"]):
+		RunLog.write("right_skipped", {"text": was["text"]})  # its scene's gone: not worth 20 s
+		if _to_right.is_empty():
+			righting = false
+			return
+		was = _to_right.pop_front()
+	var read: Dictionary = await right_service.read_language(str(was["text"]), was["state"])
+	righting = false
+	var better: Dictionary = read["answer"]
+	if better.is_empty() or not is_instance_valid(was["node"]):
+		RunLog.write("right_none", {"text": was["text"], "empty": better.is_empty()})
+		return
+	if _without_reading(better) == _without_reading(was["answer"]):
+		RunLog.write("right_agreed", {"text": was["text"], "ms": read.get("ms", 0)})
+		return
+	var last := ride.newest_said()
+	var newest: bool = last >= 0 and ride.scenes[last]["node"] == was["node"]
+	var said := ride.correct(was["node"], better)
+	RunLog.write("right", {"text": was["text"], "ms": read.get("ms", 0), "how": said["how"], "newest": newest})
+	if not said["corrected"]:
+		return
+	_want(better, str(was["text"]))
+	if newest:
+		_after(better)
+		speaker.say(str(better.get("reading", "")))
+	if not reading:
+		_status.text = "Put right: %s" % str(said["how"])
+
+
+## An answer without the storyteller's own words for it: two readings of the same scene are never
+## word for word the same.
+static func _without_reading(answer: Dictionary) -> Dictionary:
+	var rest := answer.duplicate()
+	rest.erase("reading")
+	return rest
+
+
+func _ollama() -> Node:
+	var ollama := OllamaBackend.new()
+	if _fast != "":
+		ollama.model = _fast
+	return ollama
 
 
 ## What the storyteller's told next time: where the traveller is, what they ride, and the light as
@@ -200,9 +304,12 @@ func _process(delta: float) -> void:
 			else:
 				narrate(str(_said.pop_front()))
 				_next_say = SAY_EVERY
+	if not righting and not _to_right.is_empty():
+		_put_right()
 	if not reading and not designing and not _to_design.is_empty() and service != null:
 		_design_next()
-	elif not reading and not designing and _to_design.is_empty() and not _to_make.is_empty() and maker != null and not maker.busy and maker.broken == "":
+	elif not reading and not designing and _to_design.is_empty() and not _to_make.is_empty() and maker != null and not maker.busy and maker.broken == "" \
+			and (right_service == null or righter is FakeBackend):  # both storytellers loaded: no room on the card to make things
 		_make_next()
 
 

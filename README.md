@@ -14,7 +14,9 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 
 **To see it:** F5 in VS Code starts the game, carrying on the saved world ("Play WAISAD (a new world)" in Run and Debug starts again): type what happens next and press Enter, or hold Alt (Y on a controller) and say it; or, while it's being tried out, pick one of the four suggestions at the bottom right with a click, 1 to 4 (the box empty) or a controller's d-pad; once you've arrived, "go to the stables" walks you there, and asking for something the place hasn't got builds it where you can't see it, rising as you come to it (four more suggestions there, 5 to 8, or LB and the d-pad); a controller's right stick looks round, and clicking it looks ahead again (F1 shows or hides the testing dashboard, a portrait window of its own beside the game, with buttons for testing: every narration from what you said to what was built, with its timings, and graphs of the graphics card and frame rate; Shift+F1 the step-by-step trail over the game; Esc the options). `python tools/autoplay.py --turns 20` lets the game play itself (the storyteller plays a traveller on a quest) and writes a report of how it coped. "Make anything (the test rig)" in Run and Debug is for testing what the storyteller designs: type or pick something to make, watch each step, turn the result round and give it a verdict (1, 2 and 3; on a controller, Y, X and B). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
 
-**Next:** M11, telling any story: looking at what's built (graveyards and flocks on the way, castles, harbours and cities) in play, then water you can see across and places inside walls. What's left: [plan.md](plan.md).
+**The new game** (since 12 Dec; "Play: scenes from the language (new)" in Run and Debug): the storyteller writes each narration in a language of its own (the way, the ground, the things, the light), with no list of what may be built, and the scene is drawn from it where the road has got to. Things come as plain blocks at once, take a designed shape, then are made from a picture (painted by FLUX.2 Klein, shaped by TripoSR) and kept. Being tried now: **fast then right** ("Play: fast then right"), a quick small model drawing each scene at once and a bigger one (Qwen3.5-35B-A3B) putting it right in view; and the storyteller's reading **spoken aloud** by Kokoro. It replaces the old game once it can do what that does.
+
+**Next:** fast then right measured and played, then your test of the new game. What's left: [plan.md](plan.md).
 
 ## How it works
 
@@ -31,11 +33,12 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 | Golden rules | [golden-rules.md](golden-rules.md): whatever is narrated happens; the model decides, code only builds |
 | Setting | Rustic pastoral with a light early-railway edge: villages, inns, rivers, carriages, the odd steam train |
 | Engine | Godot 4.7, GDScript |
-| LLM | Local via [Ollama](https://ollama.com) (`qwen3.5:9b`); NobodyWho (llama.cpp in Godot) later |
+| LLM | Local via [Ollama](https://ollama.com) (`qwen3.5:9b`; a smaller Qwen 3.5 as the quick reader in fast then right) and llama.cpp's `llama-server` (Qwen3.5-35B-A3B, a mixture of experts, its experts in the PC's memory); NobodyWho (llama.cpp in Godot) later |
 | Embeddings | `embeddinggemma` via Ollama, for matching places you've already made (M6) and NPC memory later |
 | Assets | [Quaternius](https://quaternius.com) (CC0): the free Medieval Village, Fantasy Props and Stylized Nature MegaKits, plus recipes that build houses and other things from their parts |
 | Look | Painterly: three shared shaders (buildings and props, plants, glass) with soft banded light, plus Godot's fog, colour grade and bloom |
-| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`large-v3-turbo`, compressed, on the GPU) for speech to text, push to talk; Piper for NPC voices later |
+| Things made from pictures | FLUX.2 Klein 4B through ComfyUI paints a thing; TripoSR shapes it (the new game) |
+| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`large-v3-turbo`, compressed, on the GPU) for speech to text, push to talk; Kokoro 82M on the processor speaks the storyteller's reading (the new game) |
 
 Everything runs locally. A **fake AI mode** with canned specs and seeded randomness lets the whole pipeline run and be tested without a GPU.
 

@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-14: Fast then right, and the reading spoken
+
+- **Fast then right, wired:** a quick model's reading is drawn at once; a bigger one (the 35B on `llama-server`) reads the same narration again behind it, with what it was told then, and the scene changes to its answer in view (`--right`, `--fast=<model>`). A scene ahead is drawn again whole; one being ridden keeps its way's shape under the traveller and takes the rest. The 9B and the 35B together don't fit on the card with Windows, so the quick model must be a smaller one (the 4B, 3.3 GB), and nothing's made from pictures while both are loaded.
+- **The reading spoken:** each scene's reading is said by Kokoro on the processor (as KTBT has it), a sentence at a time: about 2½ s to make a sentence beside the busy 35B.
+- **The reviewer's first read** found that the two readings' own words always differ (so every scene would have been redrawn), that a whole redraw moved unchanged things (a new seed), that a failed 35B stopped pictures for good, a late stop braking too hard, stale sentences spoken, and the plan putting tuning before the first play (rule 9). All fixed; the game version now comes straight after the paper test, and each round of improving says when it stops.
+
 ## 2026-12-14: Try the whole first, and a plan that keeps up
 
 - **Golden rule 9, try the whole thing first; improve after:** a day went on improving pictures for a pipeline that hadn't been built. A new idea now gets the quickest version that can be played or seen end to end before any part is tuned, and a round of improving says when it stops. Rule 7 gained "measure to decide what's next, not to polish", and rule 8 "say when we're going round in circles".

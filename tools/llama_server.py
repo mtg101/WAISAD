@@ -86,11 +86,11 @@ def card_mib() -> int:
         return -1
 
 
-def serve(n_cpu_moe: int, context: int, threads: int) -> None:
+def serve(n_cpu_moe: int, context: int, threads: int, extra: list) -> None:
     folder = Path((ROOT / "tools" / "llama_path.txt").read_text(encoding="utf-8").strip())
     args = [str(folder / "bin" / "llama-server.exe"), "-m", str(folder / "models" / MODEL), "--mmproj", str(folder / "models" / MMPROJ),
             "-ngl", "99", "--n-cpu-moe", str(n_cpu_moe), "-c", str(context), "-np", "1", "-fa", "on", "-t", str(threads),
-            "--port", str(PORT), "--jinja"]
+            "--port", str(PORT), "--jinja"] + [str(folder / "models" / a) if a.endswith(".gguf") else a for a in extra]
     OUT.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y-%m-%d_%H-%M")
     log = (OUT / ("server_%s.log" % stamp)).open("w", encoding="utf-8")
@@ -125,7 +125,7 @@ def serve(n_cpu_moe: int, context: int, threads: int) -> None:
         memory.close()
         if not ready:
             print("llama-server never got ready (exit code %s): see %s" % (code, log.name))
-        row = {"when": stamp, "n_cpu_moe": n_cpu_moe, "context": context, "threads": threads, "ready": ready, "exit_code": code,
+        row = {"when": stamp, "n_cpu_moe": n_cpu_moe, "context": context, "threads": threads, "extra": extra, "ready": ready, "exit_code": code,
                "before": before, "peak": peak}
         with (OUT / "runs.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
@@ -154,9 +154,9 @@ def main() -> None:
     ap.add_argument("--context", type=int, default=8192)
     ap.add_argument("--threads", type=int, default=CORES)
     ap.add_argument("--since", default="", help="stats: answers from this time on (YYYY-MM-DD HH:MM)")
-    args = ap.parse_args()
+    args, extra = ap.parse_known_args()  # anything else goes to llama-server: -- --spec-type ngram-mod; -- -ub 64
     if args.step == "serve":
-        serve(args.n_cpu_moe, args.context, args.threads)
+        serve(args.n_cpu_moe, args.context, args.threads, [a for a in extra if a != "--"])
     else:
         stats(args.since)
 
