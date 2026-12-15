@@ -33,7 +33,7 @@ Claude Code loads this file at the start of every session. What the game is: [co
 - The fake AI and seeded randomness keep every test repeatable; the live LLM is tested separately, opt-in.
 - Log everything (`scripts/util/run_log.gd`): a log alone should show what the AI said and what was built.
 - Planning lives in Markdown in this repo, not GitHub Issues.
-- **The whole plan keeps up, not just its top.** Whenever the plan changes (a step done, a decision, a new direction), re-read every section, down to the three stages and the open questions, and change or remove anything the change makes stale. What's being done next is the first of "Do next". Checked three ways:
+- **The whole plan keeps up, not just its top.** Whenever the plan changes (a step done, a decision, a new direction), re-read every section, down to the stages after the PoC and the open questions, and plan-details.md, and change or remove anything the change makes stale. What's being done next is the first of "Do next". Checked three ways:
   - **The commit gate** (`.claude/settings.json` runs `tools/plan_check.py --hook`): a commit without plan.md is refused unless its message says "Plan unchanged: <why>".
   - **The plan check** (`tools/plan_check.py`, in the tests and on GitHub): steps are named, never numbered, outside the plan (a step's number goes stale on every reorder); every link into the plan still finds its heading.
   - **The golden-rule reviewer** also re-reads the whole plan and lists anything stale, missing (a new risk, a next step not at the top) or done, and asks of the change: is it improving a part of something that can't yet be tried end to end, and does its round of improving say when it stops?

@@ -73,7 +73,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 ## Documents
 
 - [concept.md](concept.md): the idea, core loop, art direction and open questions.
-- [plan.md](plan.md): what's left to build: the three stages after the proof of concept, issues and risks.
+- [plan.md](plan.md): what's left to build: the two stages after the proof of concept and the open questions; each part's detail and the risks in [plan-details.md](plan-details.md).
 - [Devlog](https://mtg101.github.io/WAISAD/) ([source](docs/index.md)): what's been built and learned, newest first, with screenshots and clips.
 - [architecture.md](architecture.md): how it works and where things are: the narration pipeline, the spec, the catalogue and kit, the look, laying out and building places, decisions made.
 - [llm-tuning.md](llm-tuning.md): what we've learned about the model's replies, open and fixed.
@@ -83,7 +83,7 @@ A solo project: work is committed to `main` and synced from VS Code. Tests run l
 ## Roadmap
 
 - **Proof of concept (done, 5 Dec 2026):** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
-- **Then, in three stages:** (1) voice narration (push to talk is built; always on is next); (2) a richer world with no people yet: what you name gets made without a list for everything (matched by meaning, variations, recipes of parts, generated shapes), going inside buildings, wilderness and events, a hand-drawn map and a storybook; (3) people as LLM agents with memory and voices, and a director that stirs things up.
+- **Then, in two stages:** (1) a richer world with no people yet: what you name gets made without a list for everything (matched by meaning, variations, recipes of parts, generated shapes), going inside buildings, wilderness and events, a hand-drawn map and a storybook; (2) people as LLM agents with memory and voices, and a director that stirs things up.
 
 ## Licence
 

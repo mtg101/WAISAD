@@ -20,7 +20,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 2. **Testing the whole game, by the golden rules:** playtests and self-play (`tools/autoplay.py --turns 20`) find what's wrong.
    - **Each finding fixed generically:** the asking, the model or its training, or a way to build; never a rule for one case or one word; measured before and after.
    - **One-offs noted, not chased;** a pattern seen again becomes the next fix.
-   - **A round:** one playtest or a 20-turn self-play, its worst pattern fixed (one evening, kept only if measured better), then the next round. It stops when a round finds nothing that breaks a golden rule; then the [three stages](#after-the-poc-three-stages).
+   - **A round:** one playtest or a 20-turn self-play, its worst pattern fixed (one evening, kept only if measured better), then the next round. It stops when a round finds nothing that breaks a golden rule; then [after the PoC](#after-the-poc-two-stages).
    - **Known weak parts, for a test to pick** (detail in [plan-details.md](plan-details.md)): things stay plain blocks, giant groups, the light sticking (the scene right); the 9B slowing while things are made (things made from pictures); walking to a place's thing draws it again; going back untried live (does the 9B name a place been to the same?).
 
 A separate Claude checks each change against the golden rules.
@@ -35,21 +35,18 @@ In the game (F5 "Play WAISAD"), with the live model: say it (hold Alt), type it 
 - **Places and going back:** stop somewhere, go to its things, leave, go back; quit and play again (it carries on).
 - **[What the language must manage](plan-details.md#what-the-language-must-manage)**, when you want to push it.
 
-## After the PoC: three stages
+## After the PoC: two stages
 
-Roughly in this order. Stage 2 starts alongside Stage 1's last part. Everything in them is narrated and written in the language: a new stage adds what the language can say, never code for one kind of content.
+The main plan is the AI engine making the world. In this order; everything in them is narrated and written in the language: a new stage adds what the language can say, never code for one kind of content. Set aside for later, off the main plan: [plan-details.md](plan-details.md#set-aside-for-later).
 
-### Stage 1: Voice narration
-- **Always on** (greyed out for now): narration taken whenever you speak, ended by a pause. Hard parts: narration pauses mid-thought, and the microphone will hear the game's sound. Build it once push to talk has been used a while, with the pause's length as a setting.
-
-### Stage 2: Improving the uninhabited world
+### Stage 1: Improving the uninhabited world
 - **Inside:** going into a building when it's narrated ("into the inn" takes you in, not to its door): the language describing a room as it describes a place.
 - **Time passing:** a narration that spans a night or a season, and the world showing it.
 - **Payoffs:** a hand-drawn map, a storybook.
 - **Sound:** the world's (wind, birds, rain, water), the journey's (hooves, oars, rails), and music you can narrate, written in the language like everything else.
 - **Other views** (first person stays the default): third person behind the carriage; second person, an onlooker at the place watching you arrive. Both need the carriage and the traveller made.
 
-### Stage 3: Adding NPCs
+### Stage 2: Adding NPCs
 - **People in places:** the people a narration puts there, as LLM agents with goals, secrets and memories (short text with embeddings, the relevant ones pulled into the prompt).
 - **Talking to people:** by voice, with Piper voices.
 - **A director** that stirs things up: arrivals, clashing goals, grudges and promises.

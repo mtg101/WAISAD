@@ -99,6 +99,11 @@ The aim: autoplay overnight is the teacher. It plays, and by morning the game is
 | Too long a reply for the context | The language kept short, and its guide in the prompt: about 1,200 characters an answer since, none running out. |
 | A kept world carried on wrong | The world's kept between plays (user://scene_world.json): a wrong or stale place goes on being drawn and told to the storyteller. Esc's "Start a new journey" (or `--fresh`) forgets it; what's kept is in the run log (`scene_world`, `back_to`). |
 
+## Set aside for later
+
+Not part of the main plan (the AI engine making the world); picked up only when Russell asks.
+- **Always-on voice** (greyed out in the options): narration taken whenever you speak, ended by a pause. Hard parts: narration pauses mid-thought, and the microphone will hear the game's sound. Push to talk does the job meanwhile; the pause's length would be a setting.
+
 ## Small things left over
 
 - The ride carried to the next sentence reads oddly ("travelling horse-drawn carriage").
