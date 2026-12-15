@@ -3,7 +3,7 @@ extends RefCounted
 ## The game's options (Esc): voice narration off, push to talk, or always on (not yet, so greyed
 ## out), with a note on how to use it and whether it's working. Built here, kept by game.gd.
 ##
-##   var built := OptionsPanel.build(layer, func(mode): set_voice(mode))   # {"panel", "choice", "note"}
+##   var built := OptionsPanel.build(layer, func(mode): set_voice(mode))   # {"panel", "choice", "note", "column"}
 
 const Settings = preload("res://scripts/game/settings.gd")
 
@@ -46,7 +46,7 @@ static func build(layer: CanvasLayer, on_voice: Callable) -> Dictionary:
 	var close := label(13, Color(1, 1, 1, 0.55))
 	close.text = "Esc (or Start on a controller) to close. On a controller, the right stick looks round (click it to look ahead again), and the d-pad picks a suggestion."
 	column.add_child(close)
-	return {"panel": panel, "choice": choice, "note": note}
+	return {"panel": panel, "choice": choice, "note": note, "column": column}
 
 
 ## A label in the game's style: words over the world, with a shadow.

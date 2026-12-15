@@ -43,6 +43,15 @@ const LlamaServerBackend = preload("res://scripts/llm/llama_server_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const MeaningReader = preload("res://scripts/narration/meaning_reader.gd")
 const TrainedReader = preload("res://scripts/narration/trained_reader.gd")
+const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
+const OptionsPanel = preload("res://scripts/game/options_panel.gd")
+const Settings = preload("res://scripts/game/settings.gd")
+const VoiceInput = preload("res://scripts/voice/voice_input.gd")
+const WhisperBackend = preload("res://scripts/voice/whisper_backend.gd")
+const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
+const SceneIntro = preload("res://scripts/scene/scene_intro.gd")
+## How long what was heard (or picked) shows in the box before it's sent (seconds).
+const SEND_AFTER := 1.5
 
 const OPENING := "We set off along the road on a bright morning, the carriage rocking gently."
 ## Seconds between narrations given on the command line.
@@ -81,6 +90,12 @@ var reading := false
 var designing := false
 ## Makes things from pictures, one at a time.
 var maker: SceneMaker
+## The player's options (Esc), kept between plays (settings.gd).
+var settings: ConfigFile
+var voice: VoiceInput
+var suggest_bar: SuggestBar
+## The suggestions are asked on a backend of their own, so a narration can stop them.
+var suggester: Node
 ## The design in flight was stopped for a narration: it's asked again.
 var _design_stopped := false
 
@@ -109,6 +124,14 @@ var _next_shot := 0.0
 var _status: Label
 var _entry: LineEdit
 var _heard: Label
+var _options: Dictionary = {}
+## What's said, oldest first (the suggestions follow on from the last few).
+var _story: Array = []
+## Heard or picked, in the box, sent at _send_at unless it's changed.
+var _pending := ""
+## The title card while it gets ready (played, not tests or pictures).
+var _intro: SceneIntro
+var _send_at := INF
 
 
 func _ready() -> void:
@@ -140,6 +163,27 @@ func _ready() -> void:
 	if _shots != "" and _until == INF:
 		_until = 120.0
 	RunLog.write("scene_game", {"fake": fake, "right": right, "pair": pair, "fast": _fast})
+	var played := not fake and _said.is_empty() and _shots == ""
+	settings = Settings.load_from() if played else Settings.load_from("")
+	if not bool(settings.get_value("scene", "spoken")):
+		mute = true
+	if not bool(settings.get_value("scene", "make")):
+		_no_make = true
+	voice = VoiceInput.new()
+	if played:
+		var whisper := WhisperBackend.new()
+		whisper.executable = str(settings.get_value("voice", "server", whisper.executable))
+		whisper.model = str(settings.get_value("voice", "model", whisper.model))
+		voice.speech = whisper
+	else:
+		voice.speech = FakeSpeech.new()
+	add_child(voice)
+	voice.heard.connect(_to_send)
+	voice.said.connect(func(text: String) -> void: _status.text = text)
+	if played:
+		_intro = SceneIntro.new()
+		_intro.opening = OPENING
+		add_child(_intro)
 	ride = SceneRide.new()
 	ride.name = "Ride"
 	ride.designs = designs
@@ -164,9 +208,14 @@ func _ready() -> void:
 		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it." % str(warm.get("error", ""))
 	if backend is FakeBackend:
 		designer = FakeBackend.new()
+		suggester = FakeBackend.new()
 	else:
 		designer = _ollama()
+		suggester = _ollama()
 	add_child(designer)
+	add_child(suggester)
+	if str(settings.get_value("voice", "narration")) == "push":
+		voice.turn(true)  # whisper on the card beside the storyteller (our reader's on the processor)
 	if right:
 		if backend is FakeBackend:
 			righter = FakeBackend.new()
@@ -198,6 +247,8 @@ func _ready() -> void:
 	add_child(maker)
 	service = NarrationService.new(backend)
 	await narrate(OPENING)
+	if is_instance_valid(_intro):
+		_intro.done()
 	_entry.editable = true
 	_entry.grab_focus()
 	if not _said.is_empty():
@@ -216,6 +267,11 @@ func narrate(text: String) -> Dictionary:
 		return {"queued": true}
 	reading = true
 	_heard.text = text
+	_story.append(text)
+	_pending = ""
+	_send_at = INF
+	if suggest_bar != null and suggest_bar.doing == "thinking":
+		suggester.stop()  # what's said comes first: new suggestions follow it
 	_status.text = "The storyteller is reading it..."
 	if designing:
 		_design_stopped = true
@@ -326,6 +382,10 @@ func _trained_ready(fake: bool) -> bool:
 		ollama.options = {"temperature": 0.0, "seed": 1}  # as it was examined: one answer, the same each time
 		ollama.chat_seconds = 15.0
 		ollama.reply_tokens = 64  # its answer is a word in braces
+		# On the processor (about 2 s a look, beside the scene, never waited for): the card's for the
+		# storyteller and whisper. A short context: its question is about 250 tokens.
+		ollama.options["num_gpu"] = 0
+		ollama.options["num_ctx"] = 1024
 		trained_backend = ollama
 	add_child(trained_backend)
 	_status.text = "Getting our own reader ready..."
@@ -440,6 +500,13 @@ func _saying(answer: Dictionary, _node: Node3D) -> String:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if is_instance_valid(_intro) and _status != null:
+		_intro.doing(_status.text)
+	if _clock >= _send_at:
+		_send_at = INF
+		if _entry.text == _pending and _pending != "":
+			_entry.text = ""
+			narrate(_pending)
 	if _shots != "" and _clock >= _next_shot and not ride.scenes.is_empty():
 		_next_shot = _clock + _every
 		DirAccess.make_dir_recursive_absolute(_shots)
@@ -535,4 +602,110 @@ func _build_ui() -> void:
 	_entry.text_submitted.connect(func(text: String) -> void:
 		_entry.text = ""
 		narrate(text))
+	_entry.text_changed.connect(func(_text: String) -> void: _send_at = INF)  # changed: sent with Enter
 	box.add_child(_entry)
+	suggest_bar = SuggestBar.new()
+	suggest_bar.game = self
+	suggest_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	suggest_bar.custom_minimum_size = Vector2(640, 0)
+	suggest_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	suggest_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	suggest_bar.offset_right = -40
+	suggest_bar.offset_bottom = -130
+	suggest_bar.picked.connect(_to_send)
+	layer.add_child(suggest_bar)
+	_options = OptionsPanel.build(layer, _set_voice)
+	var column: VBoxContainer = _options["column"]
+	_toggle(column, "Storyteller speaks its reading aloud (from the next play)", "spoken")
+	_toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", "make")
+	_show_voice()
+
+
+## Heard or picked: in the box, and sent after a moment unless it's changed.
+func _to_send(text: String) -> void:
+	_pending = text
+	_entry.text = text
+	_entry.caret_column = text.length()
+	_status.text = "\"%s\": type to change it first." % text
+	_send_at = _clock + SEND_AFTER
+
+
+func _input(event: InputEvent) -> void:
+	var options_key: bool = (event is InputEventKey and event.keycode == KEY_ESCAPE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
+	if options_key and event.is_pressed() and not event.is_echo():
+		_show_options(not _options["panel"].visible)
+		get_viewport().set_input_as_handled()
+		return
+	if not _options.is_empty() and _options["panel"].visible:
+		return
+	if voice != null and voice.handle(event):
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and voice != null:
+		voice.lost_focus()
+
+
+func _show_options(on: bool) -> void:
+	_options["panel"].visible = on
+	_show_voice()
+	if on:
+		_options["choice"].grab_focus()
+	elif _entry.editable:
+		_entry.grab_focus()
+
+
+func _set_voice(mode: String) -> void:
+	settings.set_value("voice", "narration", mode)
+	Settings.save_to(settings)
+	RunLog.write("settings", {"voice": mode})
+	await voice.turn(mode == "push")
+	_show_voice()
+
+
+func _show_voice() -> void:
+	if _options.is_empty():
+		return
+	_options["choice"].select(Settings.VOICE.find(str(settings.get_value("voice", "narration"))))
+	_options["note"].text = voice.note()
+
+
+## An option that's on or off, kept in settings' [scene] section.
+func _toggle(column: VBoxContainer, words: String, key: String) -> void:
+	var check := CheckButton.new()
+	check.text = words
+	check.add_theme_font_size_override("font_size", 16)
+	check.button_pressed = bool(settings.get_value("scene", key))
+	check.toggled.connect(func(on: bool) -> void:
+		settings.set_value("scene", key, on)
+		Settings.save_to(settings)
+		RunLog.write("settings", {key: on}))
+	column.add_child(check)
+	column.move_child(check, column.get_child_count() - 2)  # above the line on closing
+
+
+## For the suggestions (suggest_bar.gd): the storyteller's free, nothing being read or waiting.
+func can_suggest() -> bool:
+	return service != null and _entry.editable and not reading and _waiting.is_empty()
+
+
+## Where the traveller is, for the suggestions: the light and ride as the storyteller left them, and
+## the last few narrations.
+func suggest_context() -> Dictionary:
+	return {"time_of_day": state.get("time_of_day", "morning"), "weather": state.get("weather", "clear"), "travel_mode": state.get("riding", ""),
+		"where": state.get("where", "on the way"), "recent": _story.slice(-3)}
+
+
+func suggest_backend() -> Node:
+	return suggester
+
+
+## No places to look round yet in this game: 1 to 4 only.
+func at_place() -> bool:
+	return false
+
+
+## 1 to 8 pick a suggestion only with nothing typed and the options shut.
+func keys_free() -> bool:
+	return _entry.text == "" and (_options.is_empty() or not _options["panel"].visible)

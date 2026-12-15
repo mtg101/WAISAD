@@ -13,7 +13,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Each thing is made from a picture: the storyteller writes the picture's prompt, a local image model paints it, the storyteller checks it, and image-to-3D makes the shape. Until a made shape comes, its block or design stands in, so nobody waits.
 
-**Your call: the order.** The whole game, played, scores 0.81 out of 3 (15 Dec), while our reader is already 98%. Recommended: the scene right's four findings from the night's ride, and the slowdown in things made from pictures, come next, before our reader learns anything more (rule 9: the whole first). Until you say, the steps keep their order.
+**Now: your first playtest** (Your basic test, below), on F5 with voice and the suggestions; what it finds comes before the rest. Then the scene right's three faults left from the night's ride, and the slowdown in things made from pictures, before our reader learns anything more (rule 9: the whole first).
 
 1. **Two readers checking each other** (the hard question: what the narration makes happen): built: `--pair` asks our own reader every narration (98% on the exam, the 9B 75%), and where they disagree the scene ends as it says; the meaning reader and the thinking look are only for when there's no reader of our own.
    - **Then:** your basic test with it (`--pair`); ridden live on 15 Dec, it settled every disagreement rightly.
@@ -24,7 +24,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **The 9B trained**, only if the 4B can't learn a question (under 8 points better than the 9B after two nights) (it fits beside the storyteller; the 9B also reads pictures, which a text-only training may break).
    - **Stops** when a question's reader isn't 8 points better after two nights: what was learned goes in the devlog.
 3. **The storyteller's reading spoken** (for playtesting): built, untried by ear: Kokoro on the processor says each scene's reading a sentence at a time (`--mute` for none). Left: hear it in a play, and its speed with the processor free (14 Dec, beside the 35B: about 2½ s a sentence, a bit slower than it speaks); stops when it's heard over a ride without lagging behind the scenes.
-4. **Things made from pictures** (the agreed pipeline), in the new game (F5 "Play: scenes from the language (new)"):
+4. **Things made from pictures** (the agreed pipeline), in the new game (F5 "Play WAISAD"):
    - **The PC kept smooth:**
      - Seen 14 Dec: the card at 11.8 of 12 GB and 100% while Klein painted beside Qwen. Too full: stutter likely.
      - Seen 15 Dec (the night's ride): with things designed and made, the 9B's reading slowed from 4 s to 16-30 s, so narrations every 25 s queued minutes behind (rule 5: the player waits). Our reader beside it (3 GB) fits only with nothing made (10.9 of 12 GB).
@@ -57,7 +57,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Small far things:** a hawk or geese far off are specks.
    - **What the traveller rides** (camels, a pony, a barge): drawn as a design it spoilt most pictures; try again with made shapes.
    - **The stand-in designs:** a third have parts floating loose (a lighthouse's top, a hut's roof), and tall things often come out lying flat: the design is told the size as "width, depth, height" but writes its parts as length, height, width. Say the size in words; measured, if designs stay the first thing seen.
-7. **The rest of the game brought over:** looking round, voice, suggestions and the dashboard; then the old game's code goes and the new one is the main scene.
+7. **The rest of the game brought over:** voice and the four suggestions are in (15 Dec; F5 plays the new game, its choices in its options). Left: looking round, the dashboard, the places's four more suggestions; then the old game's code goes and the new one is the main scene.
 
 A separate Claude checks each change against the golden rules.
 
@@ -87,7 +87,7 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
 
 ## Your basic test: what to look at
 
-In the new game (F5 "Play: scenes from the language (new)"), with the live model. Anything that looks wrong becomes a step above.
+In the game (F5 "Play WAISAD"), with the live model: say it (hold Alt), type it or pick a suggestion (1 to 4). Anything that looks wrong becomes a step above.
 - **Does it show what you said?** Things, ground, the way, the light and weather, each narration in turn.
 - **The wait:** how long from saying it to seeing it. Does the riding hide it?
 - **Blocks becoming shapes:** does it read as the world being made, or as things popping?

@@ -19,7 +19,9 @@ const PADS := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, 
 const MARKS := ["1  ▲", "2  ▶", "3  ▼", "4  ◀", "5  LB ▲", "6  LB ▶", "7  LB ▼", "8  LB ◀"]
 const KEYS := [[KEY_1, KEY_KP_1], [KEY_2, KEY_KP_2], [KEY_3, KEY_KP_3], [KEY_4, KEY_KP_4], [KEY_5, KEY_KP_5], [KEY_6, KEY_KP_6], [KEY_7, KEY_KP_7], [KEY_8, KEY_KP_8]]
 
-## The game: its storyteller, state, story and journey. Set before it's added.
+## The game it suggests for. Set before it's added. It answers: can_suggest() (the storyteller's
+## free to ask), suggest_context() (Suggestions' context), suggest_backend() (who to ask),
+## at_place() (round a place: 5 to 8 too) and keys_free() (1 to 8 aren't being typed).
 var game: Node
 ## The latest set: [{"kind", "text"}] (in Suggestions' order; at a place, eight).
 var options: Array = []
@@ -66,7 +68,7 @@ func _exit_tree() -> void:
 ## A new set's due after each narration's been understood (or not), and on arriving at a place or
 ## leaving it.
 func _on_logged(line: Dictionary) -> void:
-	if str(line.get("event", "")) in ["game_narration", "arrived", "left_place"]:
+	if str(line.get("event", "")) in ["game_narration", "arrived", "left_place", "language"]:
 		_due = true
 
 
@@ -75,20 +77,18 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
-## The storyteller's free: ready, not busy with a narration, nothing waiting, no shape being made
-## (that lets it go, and asking would load it again).
+## The storyteller's free (the game says).
 func can_ask() -> bool:
-	return game != null and game.service != null and game._entry.editable and not game.busy and game._queue.is_empty() \
-		and (game.workshop == null or not game.workshop.working)
+	return game != null and game.can_suggest()
 
 
 func refresh() -> void:
 	_due = false
 	doing = "thinking"
 	_show()
-	var context := context_of(game)
+	var context: Dictionary = game.suggest_context()
 	var started := Time.get_ticks_msec()
-	var reply: Dictionary = await game.backend.ask_json(Suggestions.messages(context), Suggestions.schema(Suggestions.at_place(context)))
+	var reply: Dictionary = await game.suggest_backend().ask_json(Suggestions.messages(context), Suggestions.schema(Suggestions.at_place(context)))
 	took_ms = Time.get_ticks_msec() - started
 	var got := Suggestions.parse(str(reply.get("text", ""))) if reply.get("ok", false) else []
 	RunLog.write("suggested", {"ok": not got.is_empty(), "ms": took_ms, "options": got.map(func(o): return o["text"]), "problems": Suggestions.problems(got, context),
@@ -122,7 +122,7 @@ static func context_of(the_game: Node) -> Dictionary:
 ## The suggestion on line i (1 to 8 is 0 to 7): {} if there's none, or it's for a place you've left.
 func option(i: int) -> Dictionary:
 	var kinds: Array = Suggestions.KINDS + Suggestions.HERE_KINDS
-	if not taken.is_empty() or i < 0 or i >= kinds.size() or (i >= Suggestions.KINDS.size() and (game == null or game.journey.place_state != "arrived")):
+	if not taken.is_empty() or i < 0 or i >= kinds.size() or (i >= Suggestions.KINDS.size() and (game == null or not game.at_place())):
 		return {}
 	for each in options:
 		if each["kind"] == kinds[i]:
@@ -132,7 +132,7 @@ func option(i: int) -> Dictionary:
 
 func _input(event: InputEvent) -> void:
 	var n := -1
-	if event is InputEventKey and event.pressed and not event.echo and not (event.shift_pressed or event.ctrl_pressed or event.alt_pressed) and game != null and str(game._entry.text) == "" and not game._options.visible:
+	if event is InputEventKey and event.pressed and not event.echo and not (event.shift_pressed or event.ctrl_pressed or event.alt_pressed) and game != null and game.keys_free():
 		for i in KEYS.size():
 			if (event as InputEventKey).keycode in KEYS[i]:
 				n = i
@@ -170,7 +170,7 @@ func _show() -> void:
 	if _title == null:
 		return
 	var status: String = {"": "", "thinking": "  · thinking of more…", "ready": ""}.get(doing, "  · " + doing)
-	var here: bool = game != null and game.journey != null and game.journey.place_state == "arrived"
+	var here: bool = game != null and game.at_place()
 	if not taken.is_empty():
 		_title.text = "Picked, and on its way: new suggestions once the storyteller's done%s" % status
 		for i in _lines.size():

@@ -27,7 +27,6 @@
   "scripts/game/game.gd: STAGES": 7,
   "scripts/game/game.gd: START_STATE": 4,
   "scripts/game/game.gd: [ready, starting, resting]": 3,
-  "scripts/game/settings.gd: DEFAULTS": 3,
   "scripts/game/settings.gd: VOICE": 3,
   "scripts/game/story_words.gd: WAYS": 8,
   "scripts/game/trail.gd: [type, place, things, ms]": 4,

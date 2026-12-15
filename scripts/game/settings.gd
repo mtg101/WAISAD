@@ -3,11 +3,12 @@ extends RefCounted
 ## The player's options, kept between sessions in user://settings.cfg:
 ##   [voice] narration = "off", "push" (push to talk) or "always" (not yet: greyed out);
 ##           server, model = where whisper-server and its model are, if not where toolchain.md puts them.
+##   [scene] spoken, make = the new game's storyteller speaking its reading, and things made from pictures.
 ##
 ##   var settings := Settings.load_from(); settings.set_value("voice", "narration", "off"); Settings.save_to(settings)
 
 const VOICE := ["off", "push", "always"]
-const DEFAULTS := {"voice": {"narration": "push"}}
+const DEFAULTS := {"voice": {"narration": "push"}, "scene": {"spoken": true, "make": true}}  # list-check: not content (the options' names)
 
 ## Where they're kept ("": nowhere: tests).
 static var path := "user://settings.cfg"

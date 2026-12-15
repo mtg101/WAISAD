@@ -3,26 +3,15 @@
     // .vscode/settings.json (godotTools.editorPath.godot4) with its debugger, so errors and print()
     // show in the Debug Console. The Godot editor needn't be open. Assets are imported first.
     // (Port 6010, not the usual 6007: if the editor is open, it's using 6007 for its own.)
-    // "Play: scenes from the language" is the new game (scenes/scene_game.tscn): each narration drawn from the
-    // storyteller's answer in the language, things as blocks till they're designed; with --pair, our own
-    // trained reader (data/trained_reader.json, in Ollama) checks each narration for where the journey ends.
-    // "Play WAISAD" is the game (scenes/game.tscn): ride, narrate, arrive; it carries on the saved world
-    // ("a new world" starts again). "Console" is the narration
-    // console, for seeing what the AI makes of a narration. The "Look:" ones open a sketch scene instead: T changes the time of day, W the weather (and in "a place", N the fixture, S the seed).
+    // "Play WAISAD" is the game (scenes/scene_game.tscn): what's said drawn from the storyteller's
+    // answer, with our own trained reader checking each narration (--pair). Its choices (voice, the
+    // storyteller speaking, things made from pictures) are in the game's options (Esc), not here.
+    // The rest are tools: the old game till the new one replaces it, the test rig, the narration
+    // console, and the sketch scenes (T the time of day, W the weather; in "a place", N the fixture, S the seed).
     "version": "0.2.0",
     "configurations": [
         {
             "name": "Play WAISAD",
-            "type": "godot",
-            "request": "launch",
-            "project": "${workspaceFolder}",
-            "address": "127.0.0.1",
-            "port": 6010,
-            "additional_options": "",
-            "preLaunchTask": "Import assets"
-        },
-        {
-            "name": "Play: scenes from the language (new)",
             "type": "godot",
             "request": "launch",
             "project": "${workspaceFolder}",
@@ -33,24 +22,14 @@
             "preLaunchTask": "Import assets"
         },
         {
-            "name": "Play: fast then right (the 35B correcting the 4B)",
+            "name": "Old game (till the new one replaces it)",
             "type": "godot",
             "request": "launch",
             "project": "${workspaceFolder}",
             "address": "127.0.0.1",
             "port": 6010,
-            "scene": "res://scenes/scene_game.tscn",
-            "additional_options": "-- --right --fast=qwen3.5:4b",
-            "preLaunchTask": "Import assets"
-        },
-        {
-            "name": "Play WAISAD (a new world)",
-            "type": "godot",
-            "request": "launch",
-            "project": "${workspaceFolder}",
-            "address": "127.0.0.1",
-            "port": 6010,
-            "additional_options": "-- --new",
+            "scene": "res://scenes/game.tscn",
+            "additional_options": "",
             "preLaunchTask": "Import assets"
         },
         {

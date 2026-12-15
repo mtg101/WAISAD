@@ -5,7 +5,7 @@ rem Godot's own path: set GODOT, or put it in tools\godot_path.txt (not in git: 
 setlocal
 if "%GODOT%"=="" if exist "%~dp0godot_path.txt" set /p GODOT=<"%~dp0godot_path.txt"
 if "%GODOT%"=="" goto no_godot
-"%GODOT%" --path "%~dp0.."
+"%GODOT%" --path "%~dp0.." res://scenes/scene_game.tscn -- --pair
 exit /b 0
 
 :no_godot

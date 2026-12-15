@@ -11,16 +11,10 @@ extends Node3D
 ## and the world carries on from it next time. Narrate going back ("we went back to the inn by the
 ## river") and the road goes back the way you came, to the same place, laid out the same.
 ##
-## Above the box, the last few narrations: what the storyteller made of each, and where it's got to
-## (with the storyteller, waiting its turn, coming up in so many metres, being ridden, being built
-## out of sight, round the next corner...). While the storyteller's working, the line above the box
-## says what it's doing and for how long. Say something else meanwhile and it waits its turn: the
-## storyteller takes narrations one at a time, in order (M8).
-##
-## Narrate out loud (M8): hold Alt, or a controller's top face button, say it, and let go. What was
-## heard shows in the box for a moment before it's sent (type to change it first). Esc (or the
-## controller's Start) opens the options: voice narration off or push to talk. A controller's right
-## stick looks round, and the head stays where it's left; clicking it looks ahead again.
+## Above the box, the last few narrations and where each has got to; said while the storyteller's
+## busy, one waits its turn (M8). Out loud (M8): hold Alt or a controller's top face button, say it,
+## let go; it shows in the box a moment before it's sent. Esc (Start): the options. The right stick
+## looks round, and clicking it looks ahead again.
 ##
 ## After  --  on Godot's command line:
 ##   --fake                  answer from the fixtures (no Ollama)
@@ -744,6 +738,15 @@ func hear(wav: PackedByteArray, seconds := 0.0, loudest := 0.0) -> void:
 	_entry.caret_column = _heard.length()
 	_status.text = "Heard: \"%s\". Type to change it first." % _heard
 	_send_at = _clock + heard_seconds
+
+
+## For the suggestions (suggest_bar.gd): the storyteller's free (no narration, none waiting, no shape
+## being made: that lets it go), the context, who's asked, at a place, and 1 to 8 not being typed.
+func can_suggest() -> bool: return service != null and _entry.editable and not busy and _queue.is_empty() and (workshop == null or not workshop.working)
+func suggest_context() -> Dictionary: return SuggestBar.context_of(self)
+func suggest_backend() -> Node: return backend
+func at_place() -> bool: return journey != null and journey.place_state == "arrived"
+func keys_free() -> bool: return str(_entry.text) == "" and not _options.visible
 
 
 ## A suggestion picked: in the box, and sent after a moment unless it's changed (as what's heard is).
