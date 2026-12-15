@@ -28,6 +28,8 @@ static var sighted: Array = []
 static var language_ends := ""
 ## A test's own language answer (the scene game's), in place of the empty one; "ends" as above.
 static var language_answer := {}
+## Our own reader's answer, when asked the movement (trained_reader.gd): on the way unless a test says.
+static var movement := "travelling_on"
 
 var fixtures: Array = []
 ## How many sets of suggestions it's given (each set starts further along the fixtures).
@@ -52,6 +54,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
 	if title == Language.TITLE:
 		text = JSON.stringify(language(messages), "", false)
+	if title == "movement":
+		text = JSON.stringify({"movement": movement})
 	if title == "design":
 		text = JSON.stringify(scene_design(), "", false)
 	if title == "picture prompt":

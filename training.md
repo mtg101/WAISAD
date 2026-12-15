@@ -56,6 +56,8 @@ The same 47 test narrations every reader has been scored on (the 9B, the 35B, th
 - **The meaning reader:** not a language model at all. The game already turns sentences into lists of numbers for their meaning (embeddinggemma); a tiny classifier learns which meanings go with which movement. It trains in seconds and answers in milliseconds, and on its first try it beat the 9B (83% against 77%). Better still, it goes wrong in different places: where it and the 9B agreed, the 9B was right every time.
 - **Read, then decide:** the meaning reader trained on the 9B's own words for what happened (its reading), instead of on the narration. The 9B is bad at answering without its reading first (a coin toss), so the reading may hold its understanding better than its answer does.
 
-## After tonight
+## What happened (the night of 14 Dec)
 
-If a trained reader wins, it goes into Ollama as a model of its own and into the game as the second look where the 9B and the meaning reader disagree. If neither source of examples works, we write down why and stop (two nights at most, the plan says).
+- **Claude's labels won:** the 4B trained on them gets 98% on the exam (through Ollama, three seeds), against 67% untrained, the 9B's 75% and Claude's own 96%. Its loss fell from 0.56 to about 0.02 in an hour, and it still read narrations it had never seen, so it learnt to read rather than to remember.
+- **The narrations written to order lost:** trained on them, the 4B falls to 53%. They read unlike real play, so it learnt their habits.
+- **Into Ollama and the game:** it's `waisad-reader` in Ollama, and the game asks it where the 9B and the meaning reader disagree. Alone it's better than the pair, so the next choice is to ask it every time.

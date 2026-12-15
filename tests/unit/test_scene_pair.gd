@@ -8,6 +8,8 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneGameTests = preload("res://tests/unit/test_scene_game.gd")
 const TestMeaningReader = preload("res://tests/unit/test_meaning_reader.gd")
+const TestTrainedReader = preload("res://tests/unit/test_trained_reader.gd")
+const Language = preload("res://scripts/narration/language.gd")
 
 
 func before_test() -> void:
@@ -18,6 +20,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	FakeBackend.language_answer = {}
+	FakeBackend.movement = "travelling_on"
 	if FileAccess.file_exists(RunLog.path()):
 		DirAccess.remove_absolute(RunLog.path())
 	RunLog.folder = ""
@@ -29,6 +32,7 @@ func _paired(lean: int) -> SceneGame:
 	var game: SceneGame = auto_free(SceneGame.new())
 	game.start_fake = true
 	game.start_pair = true
+	game.trained_path = "user://no_trained_reader.json"  # the thinking second look, whatever's saved
 	add_child(game)
 	for i in 300:
 		if game.right_service != null and not game.reading and game.ride.scenes.size() > 0:
@@ -63,3 +67,50 @@ func test_two_readers_that_disagree_take_a_second_look() -> void:
 		await get_tree().process_frame
 	assert_bool(game.ride.scenes[-1]["answer"]["stretches"][0]["way"]["water"]).is_true()
 	assert_bool(game._unsure()).is_false()
+
+
+## The same, with our own reader taking the second look.
+func _with_our_reader(lean: int) -> SceneGame:
+	var game := await _paired(lean)
+	game.trained = TestTrainedReader.made()
+	game.trained_backend = FakeBackend.new()
+	game.add_child(game.trained_backend)
+	return game
+
+
+func test_our_reader_disagreeing_puts_the_end_right() -> void:
+	var game := await _with_our_reader(1)  # the meaning reader agrees with the storyteller: our reader's asked all the same
+	FakeBackend.movement = "arriving"  # it reads the traveller stopped: the storyteller didn't
+	await game.narrate("The lane runs down to the mill.")
+	for i in 60:
+		if Language.stops(game.ride.scenes[-1]["answer"]):
+			break
+		await get_tree().process_frame
+	assert_bool(Language.stops(game.ride.scenes[-1]["answer"])).is_true()
+	assert_bool(game._unsure()).is_false()
+	assert_bool(game._to_right.is_empty()).is_true()  # the thinking look isn't asked as well
+
+
+func test_our_reader_agreeing_leaves_the_scene_be() -> void:
+	var game := await _with_our_reader(0)
+	FakeBackend.movement = "travelling_on"
+	await game.narrate("The lane runs down past the mill.")
+	var node: Node3D = game.ride.scenes[-1]["node"]
+	for i in 10:
+		await get_tree().process_frame
+	assert_object(game.ride.scenes[-1]["node"]).is_same(node)
+	assert_bool(Language.stops(game.ride.scenes[-1]["answer"])).is_false()
+	assert_bool(game._unsure()).is_false()
+
+
+func test_a_stop_our_reader_adds_keeps_the_traveller_where_they_were() -> void:
+	var game := await _with_our_reader(0)
+	game.state["where"] = "the mill"
+	FakeBackend.movement = "staying"  # the storyteller has them going on; our reader, still at the mill
+	await game.narrate("We wait a while by the mill wheel.")
+	for i in 60:
+		if Language.stops(game.ride.scenes[-1]["answer"]):
+			break
+		await get_tree().process_frame
+	assert_bool(Language.stops(game.ride.scenes[-1]["answer"])).is_true()
+	assert_str(str(game.state["where"])).is_equal("the mill")

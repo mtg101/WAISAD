@@ -28,6 +28,7 @@ import pathlib
 import random
 import sys
 import time
+import urllib.error
 import urllib.request
 
 import torch
@@ -46,9 +47,17 @@ def embed(texts: list) -> torch.Tensor:
     out = []
     for i in range(0, len(texts), 64):
         body = {"model": MODEL, "input": [PREFIX + t for t in texts[i:i + 64]]}
-        req = urllib.request.Request(SERVER + "/api/embed", json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            out += json.loads(r.read())["embeddings"]
+        for tries in range(4):  # Ollama now and then says 400 while it swaps models; the same texts go through later
+            req = urllib.request.Request(SERVER + "/api/embed", json.dumps(body).encode(), {"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    out += json.loads(r.read())["embeddings"]
+                break
+            except urllib.error.HTTPError as e:
+                print("embed refused (%d: %s), try %d of 4" % (e.code, e.read()[:200], tries + 1), flush=True)
+                if tries == 3 or e.code != 400:
+                    raise
+                time.sleep(10)
     return torch.tensor(out)
 
 

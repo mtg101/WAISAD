@@ -13,42 +13,44 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Each thing is made from a picture: the storyteller writes the picture's prompt, a local image model paints it, the storyteller checks it, and image-to-3D makes the shape. Until a made shape comes, its block or design stands in, so nobody waits.
 
-1. **Two readers checking each other** (the hard question: what the narration makes happen): the 9B, asked the movement question on its own (its reading first: without it, a coin toss), and the **meaning reader**, a tiny classifier on embeddinggemma's meanings trained on Claude's labels (`tools/meaning_reader.py`, milliseconds, no room on the card). They work nothing alike, so they go wrong in different places: on the first try, where they agreed (31 of 47) the 9B was right every time; where they didn't, it was right 5 times in 16. Agreed, it goes; not, a second look.
-   - **Tonight (proper, three seeds):** every way of asking on the 9B and the 4B (`tools/hard_questions_night.py`: plain, alone, the yes or no, with thinking); then scored together: agreed, the 9B's answer; not, the 9B thinking's (thinking takes about 30 s, so only on the ones they disagree on).
-   - **Kept if** the pair beats the 9B alone by at least 8 points on what happens over three seeds.
-   - **Then in the game:** built (`--pair`); one live ride (14 Dec, 14 narrations): the 9B right every time, the meaning reader agreeing 13 of 15 and wrong both times it didn't; the thinking second look never answered (stopped by each next narration, then a runaway). Left: the second look made quick (the trained 4B, if the night's exam keeps it: about a second), then a ride again; stops when it plays end to end; then your test.
-   - **Then better, an evening each, kept only if the pair gains at least 5 points:**
-     - more labels for the meaning reader: tried, not kept (4,283 labels, about 2 points better than 1,283, under the 5 asked; llm-tuning.md); the labels stay for training our own reader;
-     - the 3 labelled narrations nearest in meaning shown to the 9B as worked examples (the old lessons leaked their time of day: measured for that too);
-     - the story so far (the last two narrations) in the asking.
-2. **Our own reader, trained** (the model learns our language, not just reads a prompt about it): golden rule 4's "or its training".
-   - **The first pass, the night of 14 Dec** (rule 9: the quickest whole, before any of the below is done properly): the 4B, LoRA on 1,283 narrations from the old autoplays labelled blind by Claude (`tools/reader_data.py`, `tools/reader_train.py`), the rarer movements repeated; examined in Python before and after (no Ollama yet). What it shows decides what the rest of this step does first, and whether the trained 4B becomes the second look where the two readers disagree (quicker than thinking, and it fits beside the 9B).
-   - **Explained:** [training.md](training.md), for Russell: what training a model is, LoRA (small add-on weights trained on top of a model left as it is, so it fits on this PC), what can go wrong (it learns the training's mistakes, or forgets other things), and how we'd know.
-   - **What it learns first:** the hard questions only (what happens, somewhere new, the place), a narrow job a small model can learn well; the whole language later, if that works.
-   - **What it learns from:**
-     - Claude's blind readings of many narrations (the nights' 5,000 and fresh ones): Claude labels them while we build; the game itself never calls Claude;
-     - made by construction: the answer chosen first (stops at a mill; rides on past one; leaves the inn), then a model writes narrations of it in many voices, the answer said indirectly (as players do: "after leaving the village"), so each one's answer is known; ones a second reader disagrees with are the hard cases, kept for Russell or Claude to settle, not dropped;
-     - Russell's own narrations, and his corrections in playtests;
-     - never the test narrations, nor anything written from them (the exam stays unseen).
-   - **Claude's part:** labelling the training narrations, marking the exam, and checking a sample of the made ones.
-   - **How:** QLoRA (training on the 4-bit model, to fit 12 GB) with a tool such as Unsloth, overnight on this PC; the 4B first (quick to train, and fast to ask), then the 9B if it pays; the result into Ollama as a model of its own, beside the 9B (which also reads pictures: a text-only training may break that).
-     - First a smoke test of a few steps: Qwen 3.5 is a hybrid model, and the training tools may not handle it yet (on Windows, WSL2 if native fails).
-     - The asking in training and in play the same, thinking off in both.
-   - **The exam:** the understanding test and the language's sentences, never trained on, three seeds; against the untrained 9B (75% on what happens), the best of the step above, and Claude's 96%.
-   - **Stops after two nights:** kept if it beats both by at least 8 points on what happens (the trained reader answers the same each time, so its one answer against the others' three seeds), and is no worse at the rest; else what was learned goes in the devlog and we stop.
+**Your call: the order.** The whole game, played, scores 0.81 out of 3 (15 Dec), while our reader is already 98%. Recommended: the scene right's four findings from the night's ride, and the slowdown in things made from pictures, come next, before our reader learns anything more (rule 9: the whole first). Until you say, the steps keep their order.
+
+1. **Two readers checking each other** (the hard question: what the narration makes happen): built: `--pair` asks our own reader every narration (98% on the exam, the 9B 75%), and where they disagree the scene ends as it says; the meaning reader and the thinking look are only for when there's no reader of our own.
+   - **Then:** your basic test with it (`--pair`); ridden live on 15 Dec, it settled every disagreement rightly.
+   - **Its answer in the scene:** today the scene takes our reader's "stopped or not" over the 9B's; a stop it adds has no place named. Try asking our reader first and telling the 9B what happens; measured on the 62 sentences, kept if the blind judging prefers it; one evening.
+2. **Our own reader, trained** (the model learns our language, not just reads a prompt about it): golden rule 4's "or its training". The first pass is kept (98% on what happens; [training.md](training.md) explains it).
+   - **Next it learns, if the 9B gets it wrong:** the place, in plain words (what the next narration's told about where the traveller is). Measured first: Claude labels the exam narrations' places blind and the 9B's are scored against them. (Somewhere new isn't used by the scene, so it isn't taught.)
+   - **What it learns from:** Claude's blind labels of real play (4,283 so far; narrations written to order made it worse); Russell's narrations and his corrections in playtests; never the test narrations, nor anything written from them.
+   - **The 9B trained**, only if the 4B can't learn a question (under 8 points better than the 9B after two nights) (it fits beside the storyteller; the 9B also reads pictures, which a text-only training may break).
+   - **Stops** when a question's reader isn't 8 points better after two nights: what was learned goes in the devlog.
 3. **The storyteller's reading spoken** (for playtesting): built, untried by ear: Kokoro on the processor says each scene's reading a sentence at a time (`--mute` for none). Left: hear it in a play, and its speed with the processor free (14 Dec, beside the 35B: about 2½ s a sentence, a bit slower than it speaks); stops when it's heard over a ride without lagging behind the scenes.
 4. **Things made from pictures** (the agreed pipeline), in the new game (F5 "Play: scenes from the language (new)"):
-   1. **The PC kept smooth:** with the game making things (14 Dec), the card reached 11.8 of 12 GB at 100% while Klein painted beside Qwen: too full, stutter likely. Klein is already let go after each picture; try Qwen and Klein never on the card together, or painting only while the player isn't narrating; measured by the card log and by watching video at the same time. If it can't be gentle enough, things are made ahead (overnight, or while the game's idle) and kept. Heavy try-outs run overnight or when asked.
-   2. **The try-out on all 62 sentences** (`tools/made_try.py`, TripoSR first; two nights at most, then what's learned decides):
-      - Qwen's check of each picture (whole, plain background, shows what was said), measured against Claude's on the same pictures before a "no" paints it again.
-      - The scenes with made shapes judged blind by Claude against the designs' round: only 9 of s11's scenes share a thing's words with the m2 pictures, so paint from s11's own answers (or a fresh round) first.
-      - Which way a made shape faces: the picture's three-quarter view may turn it against the answer's facing; checked in the pictures.
-      - TRELLIS.2 (better, tight on 12 GB) and Stable Fast 3D tried against TripoSR if it isn't good enough.
-   3. **In the game, measured live:** what's said never waiting on painting (the storyteller's reading times while Klein paints, over a longer ride than the first 4 sentences), and from said to made faster than 1 to 3½ minutes. Scattered things made too, once a made shape can be given a size (the answer gives scatter none). A kept shape is used for its words for good: a poor one should be made again (when the eye says so).
-   4. **Seen being made:** the change shown as it happens (rising, filling in like paint), not a swap; tried in pictures.
-   5. **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, its size and place right?), once a local eye is shown to agree with Claude.
-5. **Your basic test** (the night of 14 Dec also plays the new game itself: three to six logged journeys through it, pictures every few seconds, `tools/night_ride.py`, judged blind the next morning; any time: it needs your time, not the PC's, so it needn't wait for the steps above; what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, watch the made shapes arrive, and say what looks wrong. What you find comes before the rest.
+   - **The PC kept smooth:**
+     - Seen 14 Dec: the card at 11.8 of 12 GB and 100% while Klein painted beside Qwen. Too full: stutter likely.
+     - Seen 15 Dec (the night's ride): with things designed and made, the 9B's reading slowed from 4 s to 16-30 s, so narrations every 25 s queued minutes behind (rule 5: the player waits). Our reader beside it (3 GB) fits only with nothing made (10.9 of 12 GB).
+     - Try: Qwen and Klein never on the card together, or painting only while the player isn't narrating.
+     - Measured by the card log, and by watching a video at the same time.
+     - If it can't be gentle enough: things made ahead (overnight, or while the game's idle) and kept.
+   - **The try-out on all 62 sentences** (`tools/made_try.py`; two nights at most, then what's learned decides):
+     - Qwen's check of each picture (whole, plain background, shows what was said), measured against Claude's before a "no" paints it again.
+     - Scenes with made shapes judged blind by Claude against the designs' round; paint from s11's own answers first (only 9 of its scenes share words with the m2 pictures).
+     - Which way a made shape faces: the picture's three-quarter view may turn it; checked in the pictures.
+     - TRELLIS.2 and Stable Fast 3D tried against TripoSR, if TripoSR isn't good enough.
+   - **In the game, measured live:**
+     - What's said never waits on painting, over a longer ride than the first 4 sentences.
+     - From said to made faster than now (1 to 3½ minutes).
+     - Scattered things made too, once a made shape can be given a size.
+     - A poor kept shape made again, when the eye says so.
+   - **Seen being made:** the change shown as it happens (rising, filling in like paint), not a swap; tried in pictures.
+   - **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, size and place right?), once a local eye is shown to agree with Claude.
+5. **Your basic test** (any time: it needs your time, not the PC's; what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, watch the made shapes arrive, and say what looks wrong. What you find comes before the rest. The game played itself on 15 Dec (6 journeys, 126 pictures judged blind by Claude): 0.81 out of 3, no picture a 3; what it found is at the top of the scene right, below.
 6. **The scene right** (judged by pictures of the 62 test sentences, blind, as now; each item below one evening, kept only if the blind judging prefers it):
+   - **Found by the night's ride (15 Dec), worst first:**
+     - **A long stretch hides everything after it:** "we travel for days" became 518 km of road (25 km and 8.5 km on two other journeys); the traveller rides about 3 km a journey, so every later scene is drawn out of sight. The two worst journeys (0.48) are the two where it came early.
+     - **Things stay plain blocks:** the 9B names them (a willow, a boat, a slumped figure), but designs come too slowly (29 queued), so most are never shaped before they're passed; indoor scenes (an inn, a castle's rooms) show the open road.
+     - **A group is one giant block:** "a copse of trees" as one thing 20 × 25 × 18 m; the camera ends up inside it.
+     - **The light sticks:** once dusk is said, the 9B's told "the sun is 6° above the horizon" and copies it, even for "bright sunlight".
+     - Each one evening, kept if the night's journeys, ridden again, are judged better.
    - **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air; "over the bridge and on along the river" gave a 50 m bridge as the way and no river, and the bridge stopped at was 10 m tall and 2 m long. One at a time, each with paper checks of its own. Things said to be on the right still go left about 1 time in 3.
    - **The same ground kept the same:** the storyteller isn't told the ground so far (a side it says nothing of keeps its ground, but said again, grass may come back another green). Tell it, measured over two narrations in a row.
    - **Busy scenes full:** a town or a market shows one or two shapes.
@@ -71,7 +73,7 @@ Beyond the ones in use and the two in [Do next](#do-next-in-order) (the trained 
   - **Better image-to-3D** (TRELLIS.2, Hunyuan3D mini), if TripoSR's shapes stay too rough (the picture pipeline's try-out).
 - **An eye in the game, local:** something on this PC that looks at what was built and says whether it shows what was said, a "no" going back with its reason. Qwen and Gemma 4 can't yet tell a better picture from a worse (13 Dec); a stronger local eye, or one trained on Claude's verdicts, would do. With one, a few made shapes per thing could be tried and the best kept.
 - **Surfaces from an image model:** a surface in the language can be a tile painted once ("concrete slabs, cracked") by the same image model, and repeated.
-- **Fast then right** (wired: `--right`, `--fast=<model>`; parked): a quick reading drawn at once and a bigger model putting it right in view. The 35B was no better than the 9B, so it waits for a reader worth correcting with, such as a trained one.
+- **Fast then right** (wired: `--right`, `--fast=<model>`; parked): a quick reading drawn at once and a bigger model putting it right in view. The 35B was no better than the 9B; for what happens, our own reader now does this job (Two readers checking each other), so the 35B stays parked.
 
 ## What the language must manage
 
@@ -95,18 +97,18 @@ In the new game (F5 "Play: scenes from the language (new)"), with the live model
 ## The game teaching itself
 
 The aim: autoplay overnight is the teacher. It plays, and by morning the game is better and the report says what it learned and what it couldn't. No more nights until the engine is open: four nights' fixes were mostly new words in lists. Now what it learns goes into the model, not the code:
-- **The reader retrained overnight** (once [our own reader](#do-next-in-order) works): the night's made narrations and the day's playtests added, it's trained again, and kept only if it does better on the same exam.
+- **The reader retrained overnight** ([our own reader](#do-next-in-order) works: 98%): the night's narrations labelled blind by Claude while we build, and the day's playtests, added, it's trained again, and kept only if it does better on the same exam.
 - **Made things kept and found again:** what's designed or made from a picture is kept in the world, and found by meaning next time ("a pavilion" finds the tent already made), at a closeness measured on the live embedder, never guessed.
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| The 9B model can't write the language well enough | It gets 81% on paper and 75% on what happens (blind Claude 96%); bigger local models were no better (the 35B, Gemma 4 12B). Two readers checking each other (the 9B and a meaning reader trained on Claude's labels), then our own reader, trained. The game never calls Claude. |
-| Training doesn't pay | A trained reader may learn the made narrations' habits and not real ones, or forget what it knew: the exam is never trained on, and two nights is the limit before we stop and write up why. |
+| The 9B model can't write the language well enough | It gets 81% on paper and 75% on what happens (blind Claude 96%); bigger local models were no better (the 35B, Gemma 4 12B). Our own reader, trained on Claude's labels, gets 98% on what happens (the 4B, on this PC); next, the other hard questions. The game never calls Claude. |
+| Training doesn't pay | It paid for what happens (98%). A trained reader may still learn habits that aren't play's (narrations written to order made it worse: 53%) or meet players who say things otherwise: the exam is never trained on, live rides check it, and two nights is the limit for each new question before we stop and write up why. |
 | A big model left running (fast then right, parked) | `llama-server`, started by the game, is stopped when the game ends; if the game crashes it keeps about 4 GB of the card and much of the PC's memory till the next game reuses it or it's stopped by hand. A check on start for one left over (and saying so), if it happens. |
-| Making things overwhelms the PC | The card filled (11.8 of 12 GB) while pictures were painted beside the storyteller, and video stuttered: one model on the card at a time, the processor's share watched too, things made ahead (overnight or while idle) and kept if it can't be gentle enough. |
-| The model misreads | Its own-words reading first (on paper it's worth it for Qwen: 68 against 59 of 92); measured before and after every change; better asking or training, never a rule in code. |
+| Making things overwhelms the PC | The card filled (11.8 of 12 GB) while pictures were painted beside the storyteller, and video stuttered; our reader (about 3 GB) now shares the card too, and if Ollama lets the 9B go to fit it, every narration waits for the 9B to load again (watched in the card log on the next ride): one model on the card at a time, the processor's share watched too, things made ahead (overnight or while idle) and kept if it can't be gentle enough. |
+| The model misreads | Training first (our reader: 98% on what happens, with no reading of its own needed); for the rest, the storyteller's own-words reading first (worth it for Qwen: 68 against 59 of 92); measured before and after every change; never a rule in code. |
 | What's narrated comes out wrong | Rough first, then better: designed, then made from a picture; the eye looks at the result; code checks only that it can be built. |
 | Too slow to hide | The journey goes on until the place is built; things appear as stand-ins at once and are made better in view. |
 | Too long a reply for the context | The language kept short, and its guide in the prompt: about 1,200 characters an answer since, none running out. |

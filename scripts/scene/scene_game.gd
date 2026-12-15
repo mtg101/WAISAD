@@ -18,12 +18,13 @@ extends Node3D
 ## view (`SceneRide.correct`); `--fast=<ollama model>` picks the quick one (a small one, so both fit on
 ## the card). With both loaded, nothing's made from pictures: there's no room on the card for that too.
 ##
-## Two readers checking each other (`--pair`): the meaning reader (`MeaningReader`, milliseconds)
-## reads each narration too; where it disagrees with the storyteller on whether the traveller ends
-## stopped, the traveller eases off and the storyteller reads it again thinking (the same model, so
-## nothing more on the card), the scene put right in view if it changes its mind. With `--right` too,
-## the bigger storyteller takes the second look, only where they disagree. A new narration stops the
-## thinking (the player never waits behind it), and it's asked again once that's read.
+## Two readers checking each other (`--pair`): our own reader (`TrainedReader`, a 4B trained on
+## Claude's labels, data/trained_reader.json) reads every narration too, in a fraction of a second,
+## and only says what happens; where it disagrees with the storyteller on whether the traveller ends
+## stopped, the scene's put right in view, ending as it says. Without it: the meaning reader
+## (`MeaningReader`, milliseconds), and where that disagrees the traveller eases off and the
+## storyteller reads it again thinking (the bigger storyteller with `--right`), stopped by a new
+## narration (the player never waits behind it) and asked again once that's read.
 ##
 ## `--no-make`: nothing made from pictures (the card's wanted for something else), designs only.
 ##
@@ -41,6 +42,7 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const LlamaServerBackend = preload("res://scripts/llm/llama_server_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const MeaningReader = preload("res://scripts/narration/meaning_reader.gd")
+const TrainedReader = preload("res://scripts/narration/trained_reader.gd")
 
 const OPENING := "We set off along the road on a bright morning, the carriage rocking gently."
 ## Seconds between narrations given on the command line.
@@ -62,6 +64,11 @@ var right_service: NarrationService
 var righting := false
 ## The second reader, if two are checking each other.
 var meaning: MeaningReader
+## Our own reader, the quick second look where the two readers disagree (data/trained_reader.json); null: the thinking one.
+var trained: TrainedReader
+## Where our own reader's saved (tests: somewhere else, or nowhere).
+var trained_path := TrainedReader.PATH
+var trained_backend: Node
 ## Says each scene's reading aloud.
 var speaker: SceneSpeaker
 var ride: SceneRide
@@ -80,6 +87,8 @@ var _design_stopped := false
 var _waiting: Array = []
 ## The scene being read again now.
 var _righting_node: Node3D
+## The scenes our own reader is looking at again.
+var _looking: Array = []
 ## {text, state, node, answer}: narrations read quickly, waiting to be read again by the righter.
 var _to_right: Array = []
 var _fast := ""
@@ -171,8 +180,8 @@ func _ready() -> void:
 		else:
 			RunLog.write("right_unready", {"error": str(woke.get("error", ""))})
 			_status.text = "The bigger storyteller isn't answering (%s): the quick one tells it alone." % str(woke.get("error", ""))
-	if pair:
-		meaning = MeaningReader.load_from() as MeaningReader
+	if pair and not await _trained_ready(backend is FakeBackend):
+		meaning = MeaningReader.load_from() as MeaningReader  # no reader of our own: the meaning reader, and a thinking second look
 		if meaning == null:
 			RunLog.write("pair_unready", {"error": "no meaning reader at %s" % MeaningReader.PATH})
 		elif righter == null:
@@ -226,7 +235,9 @@ func narrate(text: String) -> Dictionary:
 		_after(answer)
 		_status.text = _saying(answer, node)
 		speaker.say(str(answer.get("reading", "")))
-		if meaning != null:
+		if trained != null:
+			_trained_look(text, asked_with, node, answer)
+		elif meaning != null:
 			_second_opinion(text, asked_with, node, answer)
 		elif right_service != null:
 			_to_right.append({"text": text, "state": asked_with, "node": node, "answer": answer})
@@ -302,6 +313,55 @@ func _second_opinion(text: String, asked_with: Dictionary, node: Node3D, answer:
 		_to_right.append({"text": text, "state": asked_with, "node": node, "answer": answer})
 
 
+## Our own reader made ready as the second look, if there's one saved and Ollama has it.
+func _trained_ready(fake: bool) -> bool:
+	trained = TrainedReader.load_from(trained_path) as TrainedReader
+	if trained == null:
+		return false
+	if fake:
+		trained_backend = FakeBackend.new()
+	else:
+		var ollama := OllamaBackend.new()
+		ollama.model = trained.model
+		ollama.options = {"temperature": 0.0, "seed": 1}  # as it was examined: one answer, the same each time
+		ollama.chat_seconds = 15.0
+		ollama.reply_tokens = 64  # its answer is a word in braces
+		trained_backend = ollama
+	add_child(trained_backend)
+	_status.text = "Getting our own reader ready..."
+	var woke: Dictionary = await trained_backend.warm_up()
+	RunLog.write("trained_reader", {"model": trained.model, "ok": woke.get("ok", false), "error": str(woke.get("error", "")), "ms": woke.get("ms", 0)})
+	if not woke.get("ok", false):
+		trained_backend.queue_free()
+		trained_backend = null
+		trained = null
+	return trained != null
+
+
+## Our own reader reads every narration too, and says whether the traveller ends stopped: where it
+## disagrees with the storyteller, the scene's put right in view to its reading (the storyteller's
+## answer, ending as our reader says). It's right far more often (98% on the exam, the storyteller 75%).
+func _trained_look(text: String, asked_with: Dictionary, node: Node3D, answer: Dictionary) -> void:
+	_looking.append(node)
+	var look: Dictionary = await trained.read(trained_backend, MeaningReader.context(asked_with), text)
+	_looking.erase(node)
+	var stops := Language.stops(answer)
+	RunLog.write("trained_look", {"text": text, "storyteller_stops": stops, "movement": look.get("movement", ""),
+		"agree": look.is_empty() or bool(look["stops"]) == stops, "ms": look.get("ms", 0)})
+	if look.is_empty() or bool(look["stops"]) == stops or not is_instance_valid(node):
+		return
+	var better := answer.duplicate(true)
+	better["ends"] = Language.STOPPED if bool(look["stops"]) else Language.STILL_TRAVELLING
+	var last := ride.newest_said()
+	var newest: bool = last >= 0 and ride.scenes[last]["node"] == node
+	var said := ride.correct(node, better)
+	RunLog.write("right", {"text": text, "ms": look.get("ms", 0), "how": said["how"], "newest": newest, "by": "trained reader"})
+	if said["corrected"] and newest:
+		if Language.stops(better) and str(better.get("place", "")).strip_edges() == "":
+			state["where"] = asked_with.get("where", state.get("where", ""))  # stopped, no place named: where it was before
+		_after(better)
+
+
 ## A second look thinking on the storyteller's own model: the same Ollama, thinking.
 func _thinker() -> Node:
 	var thinker := _ollama() as OllamaBackend
@@ -318,12 +378,14 @@ func _thinks_beside() -> bool:
 
 ## Whether the newest scene may yet be put right: its reading again waiting, or being read.
 func _unsure() -> bool:
-	if right_service == null:
-		return false
 	var last := ride.newest_said()
 	if last < 0:
 		return false
 	var node: Node3D = ride.scenes[last]["node"]
+	if _looking.has(node):
+		return true
+	if right_service == null:
+		return false
 	return _righting_node == node or _to_right.any(func(each): return each["node"] == node)
 
 
@@ -346,7 +408,11 @@ func _ollama() -> Node:
 ## the last answer gave it (in its own numbers).
 func _after(answer: Dictionary) -> void:
 	var place := str(answer.get("place", "")).strip_edges()
-	state["where"] = place if place != "" and Language.stops(answer) else "on the way"
+	if not Language.stops(answer):
+		state["where"] = "on the way"
+	elif place != "":
+		state["where"] = place
+	# stopped with no place named: still where it was (a stop on the way stays on the way)
 	var riding := str(answer.get("riding", "")).strip_edges()
 	if riding != "":
 		state["riding"] = riding

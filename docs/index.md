@@ -16,6 +16,20 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-15: The whole game, played and judged blind
+
+- **The night's ride:** the new game played six journeys from the old autoplays by itself (20 narrations each, a picture every few seconds, nothing crashed), and Claude judged 126 of the pictures blind against what was said: **0.81 out of 3**, not one picture a 3. Mostly a straight road across an empty plain.
+- **Why, from the logs:** a narration like "we travel for days" becomes hundreds of kilometres of road, and everything after it is drawn out of sight (the two worst journeys); the things named stay plain blocks because designs can't keep up (29 queued); a copse is one giant block; the light sticks at dusk because the 9B's told the sun's height and copies it; and the 9B slows from 4 s to 30 s a narration while things are made, so what's said queues minutes behind.
+- **Our reader, live:** asked every narration of an old autoplay's 30 (0.2 to 0.5 s each), it agreed with Claude on whether the traveller stops 16 times in 18 (the 9B 14), and the three times it disagreed with the 9B it put the scene right. The 9B and it both stayed on the card (10.9 of 12 GB, nothing made).
+- **Next:** the scene's four faults and the slowdown, before our reader learns more: the whole first.
+
+## 2026-12-14 (night): Our own reader reads as well as Claude
+
+- **Trained on Claude's labels:** the 4B, given an hour's training on 1,283 narrations Claude read blind, says what a narration makes happen 98% right, against the 9B's 75% and Claude's own 96%, in a seventh of a second. Never trained on the exam, nor anything like it.
+- **In Ollama, and in the game:** it goes in as a model of its own in 3 minutes, all on the processor (merged, converted by llama.cpp, shrunk to 4 bits), and `--pair` asks it where the two readers disagree. On a live ride it settled both disagreements in half a second, rightly both times, where the thinking second look never answered.
+- **What didn't work:** narrations written to order (the trained 4B falls to 53%: they read unlike play), and thinking (52%, and slow).
+- **Asked every narration:** alone it's better (98%) than the pair (81%: the meaning reader missed most of the 9B's mistakes), so `--pair` now asks it every time; the meaning reader stays only for a game with no reader of our own.
+
 ## 2026-12-14: Two readers checking each other
 
 - **Quick tries of the hard question** (what the narration makes happen; the 9B, one seed): asked on its own it's as right (77%) in half the time (0.75 s), and a little better on whether the traveller ends stopped (94%). Asked three times and voting: no gain, as one model makes the same mistakes each time. Asked only "stopped, yes or no" without first saying what happened in its own words: 49%, a coin toss. The reading is where its understanding happens.

@@ -16,7 +16,7 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 
 **The new game** (since 12 Dec; "Play: scenes from the language (new)" in Run and Debug): the storyteller writes each narration in a language of its own (the way, the ground, the things, the light), with no list of what may be built, and the scene is drawn from it where the road has got to. Things come as plain blocks at once, take a designed shape, then are made from a picture (painted by FLUX.2 Klein, shaped by TripoSR) and kept. The storyteller's reading is **spoken aloud** by Kokoro. Built and parked: **fast then right** ("Play: fast then right"), a quick model drawing each scene at once and a bigger one putting it right in view (the bigger one tried, Qwen3.5-35B-A3B, was no better than the 9B). It replaces the old game once it can do what that does.
 
-**Next:** the storyteller getting what happens right more often (75% now): the hard question asked on its own, then a reader of our own, trained on this PC. Everything in the game runs locally: playing never calls Claude. What's left: [plan.md](plan.md).
+**Next:** our own reader, trained on this PC on Claude's labels, says what happens 98% right (the storyteller 75%); the new game asks it every narration (`--pair`). Everything in the game runs locally: playing never calls Claude. What's left: [plan.md](plan.md).
 
 ## How it works
 

@@ -1,0 +1,19 @@
+{
+ "what": "our own reader in Ollama, the quick second look (scripts/narration/trained_reader.gd)",
+ "model": "waisad-reader",
+ "adapter": "reader_lora_2026-12-14_22-14_claude",
+ "when": "2026-12-14 23:36",
+ "question": "You are reading a player's narration in a game where the player narrates a journey and the world is built from what they say. Read it as a person would, and say what it makes happen.\n\nWhere the traveller is before the narration: {context}\n\nNarration: \"{narration}\"\n\nAnswer:\n- movement: by the end of the narration, has the traveller\n  - \"arriving\": reached a new place (a village, an inn, a crossing, a town, a clearing...) and is there now;\n  - \"leaving\": set off from the place they were at, and is on the way again;\n  - \"staying\": still at the place they were at (perhaps moving about within it);\n  - \"travelling_on\": still on the way, as they were (passing things, or pausing, without arriving anywhere).\n",
+ "moves": [
+  "arriving",
+  "leaving",
+  "staying",
+  "travelling_on"
+ ],
+ "stops": {
+  "arriving": true,
+  "staying": true,
+  "leaving": false,
+  "travelling_on": false
+ }
+}
