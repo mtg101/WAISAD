@@ -1,0 +1,150 @@
+extends GdUnitTestSuite
+# gdlint: disable=max-line-length
+## The new game's world kept and gone back to (scene_world.gd), the story list above the box, places
+## with their four more suggestions, and the game playing itself (scene_autoplay.gd), on the fake AI.
+
+const SceneGame = preload("res://scripts/scene/scene_game.gd")
+const SceneWorld = preload("res://scripts/scene/scene_world.gd")
+const SceneStory = preload("res://scripts/scene/scene_story.gd")
+const SceneAutoplay = preload("res://scripts/scene/scene_autoplay.gd")
+const Language = preload("res://scripts/narration/language.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const RunLog = preload("res://scripts/util/run_log.gd")
+const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
+const TestSceneGame = preload("res://tests/unit/test_scene_game.gd")
+
+const FILE := "user://test_scene_world.json"
+## Stopping at a mill: a mill and a millpond round the traveller, a post on the way there.
+const MILL := {
+	"ends": "stopped or staying", "somewhere_new": true, "place": "the mill", "riding": "in a cart",
+	"stretches": [{"length_m": 40, "turn_deg": 0, "climb_m": 0, "way": {"what": "a lane", "colour": "#806040", "water": false}, "way_width_m": 3, "hides_what_follows": false}],
+	"ground": [{"where": "around the place", "stretch": -1, "surface": {"what": "a yard", "colour": "#907050", "water": false}, "scatter": []}],
+	"things": [
+		{"id": "mill", "what": "a stone watermill", "count": 1, "size_m": [8, 8, 9], "arrangement": "just one", "extent_m": 0, "facing_deg": 0, "hangs_on": "",
+			"at": {"stretch": -1, "along_m": 0, "bearing_deg": 40, "distance_m": 12, "height_m": 0}, "path": {"kind": "still", "speed_m_s": 0}, "colour": "#a0a0a0"},
+		{"id": "pond", "what": "a millpond", "count": 1, "size_m": [20, 15, 0.1], "arrangement": "just one", "extent_m": 0, "facing_deg": 0, "hangs_on": "",
+			"at": {"stretch": -1, "along_m": 0, "bearing_deg": -60, "distance_m": 15, "height_m": 0}, "path": {"kind": "still", "speed_m_s": 0}, "colour": "#305070"},
+		{"id": "post", "what": "a post by the lane", "count": 1, "size_m": [0.5, 0.5, 2], "arrangement": "just one", "extent_m": 0, "facing_deg": 0, "hangs_on": "",
+			"at": {"stretch": 0, "along_m": 10, "bearing_deg": 90, "distance_m": 3, "height_m": 0}, "path": {"kind": "still", "speed_m_s": 0}, "colour": "#806040"}],
+	"particles": [], "light": {"sun_height_deg": 30, "sky_colour": "#a0b0d0", "cloud": 0.2, "haze": 0.1}, "only_mentioned": [],
+}
+
+
+func before_test() -> void:
+	FakeBackend.language_answer = TestSceneGame.ANSWER
+	SceneMaker.fake_folder = "user://test_scene_world_made"
+	SceneMaker.fake_seconds = 0.2
+	RunLog.folder = ProjectSettings.globalize_path("user://test_scene_world_log")
+	RunLog.new_file()
+
+
+func after_test() -> void:
+	if FileAccess.file_exists(FILE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
+	for f in DirAccess.get_files_at(SceneMaker.fake_folder):
+		DirAccess.remove_absolute(SceneMaker.fake_folder.path_join(f))
+	SceneMaker.fake_folder = "user://made_fake"
+	FakeBackend.language_answer = {}
+	Engine.time_scale = 1.0
+	if FileAccess.file_exists(RunLog.path()):
+		DirAccess.remove_absolute(RunLog.path())
+	RunLog.folder = ""
+	RunLog.new_file()
+
+
+func _game() -> SceneGame:
+	var game: SceneGame = auto_free(SceneGame.new())
+	game.start_fake = true
+	add_child(game)
+	for i in 200:
+		if game.service != null and not game.reading and game.ride.scenes.size() > 0:
+			break
+		await get_tree().process_frame
+	return game
+
+
+func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
+	var world: RefCounted = SceneWorld.open(FILE)
+	assert_bool(world.is_new()).is_true()
+	world.after("We came to the mill.", MILL, {"where": "the mill"})
+	var again: RefCounted = SceneWorld.open(FILE)  # the next play
+	assert_bool(again.is_new()).is_false()
+	assert_array(again.been()).contains_exactly(["the mill"])
+	assert_str(str(again.data["last"])).is_equal("the mill")
+	assert_int(again.place("The mill")["things"].size()).is_equal(2)  # what's round it, not the post on the way
+	# Back from somewhere else: what's said this time stays (a burnt mill, a crowd), the kept pond added beside it.
+	var back := MILL.duplicate(true)
+	back["somewhere_new"] = false
+	back["things"] = [MILL["things"][2], {"id": "mill", "what": "a burnt-out watermill", "at": {"stretch": -1}}, {"id": "crowd", "what": "a crowd", "at": {"stretch": -1}}]
+	var drawn: Dictionary = again.back_to(back, "on the way")
+	assert_str(str(drawn["back_to"])).is_equal("the mill")
+	assert_array(drawn["things"].map(func(t): return t["id"])).contains_exactly(["post", "mill", "crowd", "pond"])
+	assert_str(str(drawn["things"][1]["what"])).is_equal("a burnt-out watermill")  # drawn again: as it's said now
+
+
+func test_staying_or_somewhere_new_isnt_going_back() -> void:
+	var world: RefCounted = SceneWorld.open("")
+	world.after("We came to the mill.", MILL, {"where": "the mill"})
+	var stay := MILL.duplicate(true)
+	stay["somewhere_new"] = false
+	assert_bool(world.back_to(stay, "the mill").has("back_to")).is_false()  # already there
+	assert_bool(world.back_to(MILL, "on the way").has("back_to")).is_false()  # the storyteller says it's new
+	var going := TestSceneGame.ANSWER.duplicate(true)
+	assert_bool(world.back_to(going, "the mill").has("back_to")).is_false()  # still travelling
+	assert_bool(FileAccess.file_exists(FILE)).is_false()  # "": nothing written
+
+
+func test_the_storyteller_hears_the_places_been_to() -> void:
+	var without := Language.prompt("We go on.", {"time_of_day": "dusk", "weather": "rain"})
+	assert_str(without).not_contains("Places they've been")
+	var with_them := Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain", "been": ["the mill", "a ford"]})
+	assert_str(with_them).contains("Places they've been before (if they go back to one, call it the same): the mill; a ford.")
+	assert_str(with_them.replace(" Places they've been before (if they go back to one, call it the same): the mill; a ford.", "")).is_equal(
+		Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain"}))
+
+
+func test_the_story_list_says_what_came_of_each() -> void:
+	var game := await _game()
+	assert_str(str(game.story.entries[0]["made"])).is_equal("still travelling: 60 m, 1 thing")
+	assert_str(str(game.story.entries[0]["kind"])).is_equal("journey")
+	FakeBackend.language_answer = MILL
+	await game.narrate("We came to the mill.")
+	assert_str(str(game.story.entries[-1]["made"])).is_equal("stopped at the mill: 40 m, 3 things")
+	assert_str(str(game.story.entries[-1]["kind"])).is_equal("arrive")
+	await get_tree().process_frame  # the old lines gone
+	assert_int(game.story.get_child_count()).is_equal(2)
+	assert_str(SceneStory.made_of({})).contains("not caught")
+
+
+func test_at_a_place_its_things_are_suggested() -> void:
+	var game := await _game()
+	assert_bool(game.at_place()).is_false()
+	FakeBackend.language_answer = MILL
+	await game.narrate("We came to the mill.")
+	assert_bool(game.at_place()).is_true()
+	var context := game.suggest_context()
+	assert_array(context["things"]).contains_exactly(["a stone watermill", "a millpond"])
+	assert_str(str(context["place"])).is_equal("at the mill, looking round")
+	for i in 300:
+		if game.suggest_bar.doing == "ready" and not game.suggest_bar.option(4).is_empty():
+			break
+		await get_tree().process_frame
+	assert_dict(game.suggest_bar.option(4)).is_not_empty()  # 5 to 8: round the place
+
+
+func test_the_game_plays_itself() -> void:
+	var game := await _game()
+	Engine.time_scale = 8.0
+	var auto: Node = SceneAutoplay.new()
+	auto.turns = 2
+	auto.quit_when_done = false
+	game.add_child(auto)
+	var started := Time.get_ticks_msec()
+	while not auto.finished and Time.get_ticks_msec() - started < 60000:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	assert_bool(auto.finished).override_failure_message("not done in a minute: turn %d, story %s" % [auto.turn, game.story.entries]).is_true()
+	assert_int(game.story.entries.size()).is_equal(3)  # the opening and its two turns
+	var events := Array(FileAccess.get_file_as_string(RunLog.path()).split("\n", false)).map(func(l): return str(JSON.parse_string(l).get("event", "")))
+	assert_int(events.count("autoplay_said")).is_equal(2)
+	assert_int(events.count("autoplay_stuck")).is_equal(0)

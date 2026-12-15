@@ -61,14 +61,15 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if game == null or _asking or game.service == null or not game._entry.editable:
+	if game == null or _asking or not _free():
 		return
-	var clock: float = game._clock
-	var last: Dictionary = game.story[-1] if not game.story.is_empty() else {}
+	var clock := _now()
+	var told := _told()
+	var last: Dictionary = told[-1] if not told.is_empty() else {}
 	if turn > 0 and not _played_out(last):
 		_ready_since = -1.0
 		if clock - _sent_clock > STUCK_SECONDS:
-			RunLog.write("autoplay_stuck", {"turn": turn, "said": _said, "kind": str(last.get("kind", "")), "where": game._where(last) if not last.is_empty() else "", "seconds": int(clock - _sent_clock)})
+			RunLog.write("autoplay_stuck", {"turn": turn, "said": _said, "kind": str(last.get("kind", "")), "where": _where(last) if not last.is_empty() else "", "seconds": int(clock - _sent_clock)})
 			_sent_clock = clock
 			_next()
 		return
@@ -97,16 +98,44 @@ func _played_out(last: Dictionary) -> bool:
 	return bool(last.get("done", false)) or str(last.get("kind", "")) in ["failed", "refused"]
 
 
+## The game's free to be told the next (scene_autoplay.gd answers these for the new game).
+func _free() -> bool:
+	return game.service != null and game._entry.editable
+
+
+func _now() -> float:
+	return game._clock
+
+
+## What's been narrated: [{"said", "kind", ...}].
+func _told() -> Array:
+	return game.story
+
+
+func _where(last: Dictionary) -> String:
+	return game._where(last)
+
+
+## Where the traveller is, for the traveller's storyteller (Suggestions' context).
+func _context() -> Dictionary:
+	return SuggestBar.context_of(game)
+
+
+func _backend() -> Node:
+	return game.backend
+
+
 func _next() -> void:
 	_asking = true
 	_ready_since = -1.0
 	turn += 1
-	var context := SuggestBar.context_of(game)
-	context["recent"] = game.story.slice(-5).map(func(e): return str(e["said"]))
+	var context := _context()
+	var told := _told()
+	context["recent"] = told.slice(-5).map(func(e): return str(e["said"]))
 	# Turns since the traveller last set off or arrived (spent visiting things at the place).
 	var lingering := 0
-	for i in range(game.story.size() - 1, -1, -1):
-		if str(game.story[i]["kind"]) != "visit":
+	for i in range(told.size() - 1, -1, -1):
+		if str(told[i]["kind"]) != "visit":
 			break
 		lingering += 1
 	context["lingering"] = lingering
@@ -114,9 +143,10 @@ func _next() -> void:
 	context["earlier"] = _arrivals.filter(func(a): return not context["recent"].has(a)).slice(-3)
 	# Time to leave (Traveller.LINGER): a way that suits the road, as if already setting off.
 	context["way"] = Traveller.way_for(turn, model_seed, context.has("things") and lingering < Traveller.LINGER)
-	if model_seed != 0 and "options" in game.backend and game.backend.options.get("seed", 0) != model_seed:
-		game.backend.options = game.backend.options.merged({"seed": model_seed}, true)
-	var reply: Dictionary = await game.backend.ask_json(Traveller.messages(quest, context, turn, turns), Traveller.schema())
+	var asked := _backend()
+	if model_seed != 0 and "options" in asked and asked.options.get("seed", 0) != model_seed:
+		asked.options = asked.options.merged({"seed": model_seed}, true)
+	var reply: Dictionary = await asked.ask_json(Traveller.messages(quest, context, turn, turns), Traveller.schema())
 	var next := Traveller.parse(str(reply.get("text", ""))) if reply.get("ok", false) else {}
 	_asking = false
 	if next.is_empty():
@@ -125,6 +155,6 @@ func _next() -> void:
 	if quest == "":
 		quest = next["quest"]
 	_said = next["narration"]
-	_sent_clock = game._clock
+	_sent_clock = _now()
 	RunLog.write("autoplay_said", {"turn": turn, "of": turns, "said": _said, "quest": quest, "way": str(context["way"].get("id", "")), "ms": int(reply.get("ms", 0)), "context": context})
 	game.narrate(_said)

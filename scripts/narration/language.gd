@@ -205,13 +205,17 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 
 
 ## The prompt, as one user message (as the paper try asked it).
-## state: {"time_of_day", "weather", "where" (optional), "riding" (optional: the last answer's)}.
+## state: {"time_of_day", "weather", "where" (optional), "riding" (optional: the last answer's),
+## "been" (optional: the places been to, so going back to one names it as before: scene_world.gd)}.
+## Without "been" it's draft 19's prompt word for word (none of the measured narrations has any).
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
+	var been: Array = state.get("been", []) if state.get("been", []) is Array else []
 	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema())))
-		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.\n\n" % [
-			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, state.get("time_of_day", "day"), state.get("weather", "clear")]
+		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.%s\n\n" % [
+			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, state.get("time_of_day", "day"), state.get("weather", "clear"),
+			(" Places they've been before (if they go back to one, call it the same): %s." % "; ".join(PackedStringArray(been))) if not been.is_empty() else ""]
 		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
 
 

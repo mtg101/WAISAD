@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-15: The whole game in the new one
+
+- **Brought over, so the new game is the one to test everything in:** the story list above the box (each narration and what came of it: "stopped at the mill: 40 m, 3 things"), places (stopped somewhere, 5 to 8 suggest going to the things the storyteller put there), the world kept between plays (the next play sets off again from the last place) and going back, and the game playing itself (`tools/autoplay.py` now plays the new game; `--old` the old).
+- **Going back without rules:** the old game spotted a return with a list of words ("back", "again", "the same"...). The new one asks: the storyteller's told the places been to, and where it says the traveller stops at one, coming from elsewhere and not somewhere new, what was kept round that place is drawn there again. Not yet tried live.
+- **Walking to things** is the storyteller's: a place's suggestion ("go over to the well") is narrated like anything else, and its answer draws the walk.
+- **One-off oddities** in a play (a block that vanished once) aren't chased: in a game like this there'll be plenty; patterns are.
+
 ## 2026-12-15: Voice and suggestions in the new game
 
 - **The first playtest found the wrong game:** F5 still opened the old one (slow, its card full, no suggestions because their model couldn't fit). F5 now has one game, the new one; its choices (voice, the storyteller speaking, things made from pictures) are in its options (Esc), not a list of launch entries.

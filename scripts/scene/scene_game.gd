@@ -29,6 +29,11 @@ extends Node3D
 ## `--no-make`: nothing made from pictures (the card's wanted for something else), designs only.
 ##
 ## Each scene's reading is said aloud (`SceneSpeaker`, Kokoro on the processor); `--mute` for none.
+##
+## The world's kept between plays (`SceneWorld`, user://scene_world.json: not for --fake, --say,
+## --shots or --autoplay): the next play sets off again from the last place, and a place been to
+## can be gone back to. `--fresh` starts a new journey (as Esc's "Start a new journey" does).
+## `--autoplay=<turns>` plays itself (`SceneAutoplay`; --quest, --speed, --seed as the old game's).
 
 const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
@@ -54,12 +59,17 @@ const Game = preload("res://scripts/game/game.gd")
 const SceneDash = preload("res://scripts/scene/scene_dash.gd")
 const Now = preload("res://scripts/dash/now.gd")
 const DashStyle = preload("res://scripts/dash/dash_style.gd")
+const SceneWorld = preload("res://scripts/scene/scene_world.gd")
+const SceneStory = preload("res://scripts/scene/scene_story.gd")
+const SceneAutoplay = preload("res://scripts/scene/scene_autoplay.gd")
 ## The mouse, its right button held, looks round: radians a pixel.
 const MOUSE_LOOK := 0.004
 ## How long what was heard (or picked) shows in the box before it's sent (seconds).
 const SEND_AFTER := 1.5
 
 const OPENING := "We set off along the road on a bright morning, the carriage rocking gently."
+## The opening of a journey carried on from the last play: from where it got to.
+const OPENING_AGAIN := "We set off again from %s."
 ## Seconds between narrations given on the command line.
 const SAY_EVERY := 25.0
 
@@ -104,6 +114,10 @@ var suggest_bar: SuggestBar
 var suggester: Node
 ## The testing dashboard (F1).
 var dash: SceneDash
+## The world kept between plays: its places, for going back.
+var world: RefCounted
+## The story so far, above the box.
+var story: SceneStory
 ## The design in flight was stopped for a narration: it's asked again.
 var _design_stopped := false
 
@@ -149,8 +163,11 @@ func _ready() -> void:
 	var right := start_right
 	var pair := start_pair
 	var mute := false
+	var fresh := false
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--fake":
+		if arg == "--fresh":
+			fresh = true
+		elif arg == "--fake":
 			fake = true
 		elif arg.begins_with("--say="):
 			_said = Array(arg.trim_prefix("--say=").split("||", false))
@@ -173,8 +190,16 @@ func _ready() -> void:
 	if _shots != "" and _until == INF:
 		_until = 120.0
 	RunLog.write("scene_game", {"fake": fake, "right": right, "pair": pair, "fast": _fast})
-	var played := not fake and _said.is_empty() and _shots == ""
+	var played := not fake and _said.is_empty() and _shots == "" and not SceneAutoplay.wanted()
 	settings = Settings.load_from() if played else Settings.load_from("")
+	world = SceneWorld.open(SceneWorld.path if played else "")
+	if fresh:
+		world.forget()
+	var opening := OPENING
+	if not world.is_new():
+		state = world.data["state"].duplicate(true)
+		opening = OPENING_AGAIN % (str(world.data["last"]) if str(world.data["last"]) != "" else "where we were")
+	RunLog.write("scene_world", {"file": world.file, "places": world.been(), "carried_on": not world.is_new()})
 	if not bool(settings.get_value("scene", "spoken")):
 		mute = true
 	if not bool(settings.get_value("scene", "make")):
@@ -192,7 +217,7 @@ func _ready() -> void:
 	voice.said.connect(func(text: String) -> void: _status.text = text)
 	if played:
 		_intro = SceneIntro.new()
-		_intro.opening = OPENING
+		_intro.opening = opening
 		add_child(_intro)
 	ride = SceneRide.new()
 	ride.name = "Ride"
@@ -200,6 +225,8 @@ func _ready() -> void:
 	add_child(ride)
 	ride.camera.make_current()
 	_build_ui()
+	for said_before in world.data["story"].slice(-SceneStory.SHOWN):
+		story.entries.append({"said": said_before, "made": "before", "kind": "before"})
 	dash = SceneDash.new()
 	dash.game = self
 	dash.settings = settings
@@ -261,13 +288,15 @@ func _ready() -> void:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
 	service = NarrationService.new(backend)
-	await narrate(OPENING)
+	await narrate(opening)
 	if is_instance_valid(_intro):
 		_intro.done()
 	_entry.editable = true
 	_entry.grab_focus()
 	if not _said.is_empty():
 		_next_say = 0.0
+	if SceneAutoplay.wanted():
+		add_child(SceneAutoplay.new())
 
 
 ## Reads a narration in the language and draws its scene on the end of the way. One at a time:
@@ -287,6 +316,7 @@ func narrate(text: String) -> Dictionary:
 	_reading_since = _clock
 	_heard.text = "\u201c%s\u201d" % text
 	_story.append(text)
+	story.said(text)
 	_pending = ""
 	_send_at = INF
 	if suggest_bar != null and suggest_bar.doing == "thinking":
@@ -298,16 +328,23 @@ func narrate(text: String) -> Dictionary:
 	if righting and _thinks_beside():
 		_right_stopped = true
 		righter.stop()  # the same: the second look's asked again once this is read
+	if world.been().is_empty():
+		state.erase("been")
+	else:
+		state["been"] = world.been()
 	var asked_with := state.duplicate(true)
+	var where_before := str(state.get("where", ""))
 	var read: Dictionary = await service.read_language(text, state)
 	reading = false
-	var answer: Dictionary = read["answer"]
+	var answer: Dictionary = world.back_to(read["answer"], where_before)
+	story.made(text, answer, where_before)
 	if answer.is_empty():
 		_status.text = "The storyteller didn't catch that: try saying it another way."
 	else:
 		_want(answer, text)
 		var node := ride.add(answer)
 		_after(answer)
+		world.after(text, answer, state)
 		_status.text = _saying(answer, node)
 		speaker.say(str(answer.get("reading", "")))
 		if trained != null:
@@ -435,6 +472,8 @@ func _trained_look(text: String, asked_with: Dictionary, node: Node3D, answer: D
 	var newest: bool = last >= 0 and ride.scenes[last]["node"] == node
 	var said := ride.correct(node, better)
 	RunLog.write("right", {"text": text, "ms": look.get("ms", 0), "how": said["how"], "newest": newest, "by": "trained reader"})
+	if said["corrected"]:
+		story.put_right(text, better)
 	if said["corrected"] and newest:
 		if Language.stops(better) and str(better.get("place", "")).strip_edges() == "":
 			state["where"] = asked_with.get("where", state.get("where", ""))  # stopped, no place named: where it was before
@@ -632,6 +671,13 @@ func _build_ui() -> void:
 		narrate(text))
 	_entry.text_changed.connect(func(_text: String) -> void: _send_at = INF)  # changed: sent with Enter
 	box.add_child(_entry)
+	story = SceneStory.new()
+	story.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	story.custom_minimum_size = Vector2(560, 0)
+	story.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	story.offset_left = 16
+	story.offset_bottom = -136
+	layer.add_child(story)
 	suggest_bar = SuggestBar.new()
 	suggest_bar.game = self
 	suggest_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -646,6 +692,14 @@ func _build_ui() -> void:
 	var column: VBoxContainer = _options["column"]
 	_toggle(column, "Storyteller speaks its reading aloud (from the next play)", "spoken")
 	_toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", "make")
+	var anew := Button.new()
+	anew.text = "Start a new journey (forgets the places been to)"
+	anew.add_theme_font_size_override("font_size", 16)
+	anew.pressed.connect(func() -> void:
+		world.forget()
+		get_tree().reload_current_scene())
+	column.add_child(anew)
+	column.move_child(anew, column.get_child_count() - 2)
 	_show_voice()
 
 
@@ -731,20 +785,35 @@ func can_suggest() -> bool:
 	return service != null and _entry.editable and not reading and _waiting.is_empty()
 
 
-## Where the traveller is, for the suggestions: the light and ride as the storyteller left them, and
-## the last few narrations.
+## Where the traveller is, for the suggestions: the light and ride as the storyteller left them, the
+## last few narrations, and at a place, the things the storyteller put there.
 func suggest_context() -> Dictionary:
-	return {"time_of_day": state.get("time_of_day", "morning"), "weather": state.get("weather", "clear"), "travel_mode": state.get("riding", ""),
+	var context := {"time_of_day": state.get("time_of_day", "morning"), "weather": state.get("weather", "clear"), "travel_mode": state.get("riding", ""),
 		"where": state.get("where", "on the way"), "recent": _story.slice(-3)}
+	if at_place():
+		context["place"] = "at %s, looking round" % str(state["where"])
+		context["things"] = things_here()
+	return context
 
 
 func suggest_backend() -> Node:
 	return suggester
 
 
-## No places to look round yet in this game: 1 to 4 only.
+## Stopped at a place the storyteller put things round: 5 to 8 go to them.
 func at_place() -> bool:
-	return false
+	var last := ride.newest_said() if ride != null else -1
+	return last >= 0 and Language.stops(ride.scenes[last]["answer"]) and not things_here().is_empty()
+
+
+## The things kept round the place the traveller's at, in the storyteller's words.
+func things_here() -> Array:
+	var out := []
+	for thing in world.place(str(state.get("where", ""))).get("things", []) if world != null else []:
+		var what := str(thing.get("what", "")).strip_edges()
+		if what != "" and not out.has(what):
+			out.append(what)
+	return out
 
 
 ## 1 to 8 pick a suggestion only with nothing typed and the options shut.
