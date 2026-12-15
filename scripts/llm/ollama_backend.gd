@@ -83,9 +83,14 @@ func embed(texts: Array, kind: String = "") -> Array:
 
 
 ## Loads the chat model without asking it anything (a generate request with no prompt).
+## Loads the model, with the backend's options: where it's loaded (num_gpu) and its context
+## (num_ctx) are set as it loads, so one meant for the processor isn't put on the card.
 func warm_up() -> Dictionary:
 	var started := Time.get_ticks_msec()
-	var reply := await _post("/api/generate", {"model": model, "keep_alive": keep_alive}, chat_seconds)
+	var body := {"model": model, "keep_alive": keep_alive}
+	if not options.is_empty():
+		body["options"] = options
+	var reply := await _post("/api/generate", body, chat_seconds)
 	return {"ok": reply["ok"], "error": reply["error"], "ms": Time.get_ticks_msec() - started}
 
 
