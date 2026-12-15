@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-15: Knowing what it's making, and a forest that lasts
+
+- **The second playtest (12:19):** "really slow but clearly making things"; 30 s into "the road enters a forest and then there's a waterfall on the right", no trees and no waterfall, and the dashboard's many numbers didn't say when they'd come.
+- **Why, from the log:** the storyteller's reading said the waterfall ("cascading down a rock face on their right"), but its things left it out, so it was never coming; the forest was one cluster of 40 pines over a 50 m stretch, ridden past in 5 s, and their shape came 10 s later, behind the traveller.
+- **What's being made, on screen** (top right; F2 hides it): what it's doing with a countdown ("Shaping tall pines: 4 s, about 8 s left"), what the storyteller read the narration as, and each thing said with where it's got to (a block, next to be shaped, being shaped, being made from a picture, made) and when, from how long each step's taken this play. The dashboard (F1) opens on the same, big; "Show all the stats" for the rest.
+- **What's said lasts:** when the way goes on by itself, the last scene's still groups (a cluster or a scattering of more than one, the storyteller's own layout) go on with it, as its ground already did; a waterfall, a single thing, doesn't come again.
+
 ## 2026-12-15: The whole game in the new one
 
 - **Brought over, so the new game is the one to test everything in:** the story list above the box (each narration and what came of it: "stopped at the mill: 40 m, 3 things"), places (stopped somewhere, 5 to 8 suggest going to the things the storyteller put there), the world kept between plays (the next play sets off again from the last place) and going back, and the game playing itself (`tools/autoplay.py` now plays the new game; `--old` the old).

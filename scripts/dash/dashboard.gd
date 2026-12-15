@@ -1,7 +1,9 @@
 extends Window
 # gdlint: disable=max-line-length
-## The testing dashboard: a portrait window of its own beside the game (F1), everything on one
-## page, top to bottom:
+## The testing dashboard: a portrait window of its own beside the game (F1). First, the basics for
+## playtesting, for a game that gives them (`progress_text`: what it's doing, what's next, with
+## countdowns); "Show all the stats" opens everything else (shown at once for a game without
+## basics), on one page, top to bottom:
 ## - the headline numbers (narrations, understanding and arriving times, the storyteller's
 ##   answers, shapes, the card, the frame rate);
 ## - Now: what everything is doing this moment (whisper, the storyteller, the embedder, the
@@ -58,6 +60,10 @@ var _shape_tries: BarChart
 var _memory: LineChart
 var _frames: LineChart
 var _trail_text: RichTextLabel
+var _basics: RichTextLabel
+## Everything past the basics, and the button that shows it.
+var _all: VBoxContainer
+var _all_button: Button
 var _dirty := true
 var _picked := -1
 var _since_sample := 0.0
@@ -178,6 +184,25 @@ func _build() -> void:
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(page)
 	scroll.add_child(margin)
+	page.add_child(_heading("What it's doing, what's next"))
+	_basics = _rich(true)
+	_basics.fit_content = true
+	_basics.add_theme_font_size_override("normal_font_size", 22)
+	_basics.add_theme_font_size_override("bold_font_size", 24)
+	_basics.add_theme_font_size_override("italics_font_size", 20)
+	page.add_child(_basics)
+	_all_button = Button.new()
+	_all_button.text = "Show all the stats"
+	_all_button.toggle_mode = true
+	_all_button.toggled.connect(func(on: bool) -> void:
+		_all.visible = on
+		_all_button.text = "Hide the stats" if on else "Show all the stats")
+	page.add_child(_all_button)
+	_all = VBoxContainer.new()
+	_all.add_theme_constant_override("separation", 8)
+	_all.visible = false
+	page.add_child(_all)
+	page = _all
 	var tiles := GridContainer.new()
 	tiles.columns = 4
 	tiles.add_theme_constant_override("h_separation", 8)
@@ -321,6 +346,13 @@ func _show_tiles() -> void:
 
 
 func _show_now() -> void:
+	var basics := game != null and game.has_method("progress_text")
+	_basics.visible = basics
+	_all_button.visible = basics
+	if not basics:
+		_all.visible = true
+	else:
+		_basics.text = game.progress_text()
 	if game == null:
 		_now.text = "[color=#9c9c9c]Not attached to a game.[/color]"
 		return

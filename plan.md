@@ -21,7 +21,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Each finding fixed generically:** the asking, the model or its training, or a way to build; never a rule for one case or one word; measured before and after.
    - **One-offs noted, not chased;** a pattern seen again becomes the next fix.
    - **A round:** one playtest or a 20-turn self-play, its worst pattern fixed (one evening, kept only if measured better), then the next round. It stops when a round finds nothing that breaks a golden rule; then [after the PoC](#after-the-poc-two-stages).
-   - **Known weak parts, for a test to pick** (detail in [plan-details.md](plan-details.md)): things stay plain blocks, giant groups, the light sticking (the scene right); the 9B slowing while things are made (things made from pictures); walking to a place's thing draws it again; going back untried live (does the 9B name a place been to the same?).
+   - **Known weak parts, for a test to pick** (detail in [plan-details.md](plan-details.md)): things stay plain blocks, giant groups, the light sticking (the scene right); the 9B slowing while things are made (things made from pictures); walking to a place's thing draws it again; the storyteller leaving out something its own reading says (the waterfall, 15 Dec); going back untried live (does the 9B name a place been to the same?).
 
 A separate Claude checks each change against the golden rules.
 

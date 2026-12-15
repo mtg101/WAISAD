@@ -343,7 +343,9 @@ func point_at(d: float) -> Vector3:
 	return (path[i] as Vector3).lerp(path[i + 1], f - i)
 
 
-## Nothing more said: the way goes on as the last scene's (its way and ground), with nothing else.
+## Nothing more said: the way goes on as the last scene's: its way, its ground, and what's said
+## lasts till something else is (`lasting`: a forest's trees go on down the road; a waterfall
+## doesn't come again).
 func _goes_on() -> void:
 	var last: Dictionary = scenes[-1]["answer"]
 	var stretches: Array = last.get("stretches", [])
@@ -358,8 +360,30 @@ func _goes_on() -> void:
 			var g: Dictionary = ground.duplicate(true)
 			g["stretch"] = -1
 			grounds.append(g)
-	var answer := {"ends": STILL_TRAVELLING, "stretches": [stretch], "ground": grounds, "things": [], "particles": last.get("particles", []), "light": last.get("light", {})}
+	var answer := {"ends": STILL_TRAVELLING, "stretches": [stretch], "ground": grounds, "things": lasting(last.get("things", []) if last.get("things", []) is Array else []),
+		"particles": last.get("particles", []), "light": last.get("light", {})}
 	add(answer, true)
+
+
+## The things that go on with the way when nothing more's said: groups laid out as a cluster or
+## scattered (the storyteller's own layout, a primitive of the language), standing still, and their
+## parts; each set halfway along the stretch that goes on, at the side and distance it was.
+static func lasting(things: Array) -> Array:
+	var out := []
+	var ids := []
+	for thing in things:
+		if thing is Dictionary and int(float(thing.get("count", 1))) > 1 and str(thing.get("arrangement", "")) in ["cluster", "scattered"] \
+				and str((thing.get("path", {}) if thing.get("path", {}) is Dictionary else {}).get("kind", "still")) == "still":  # list-check: not content (the language's primitives: how anything is laid out)
+			ids.append(str(thing.get("id", "")))
+	for thing in things:
+		if thing is Dictionary and (ids.has(str(thing.get("id", ""))) or ids.has(str(thing.get("hangs_on", "")))):
+			var going: Dictionary = thing.duplicate(true)
+			var at: Dictionary = going.get("at", {}) if going.get("at", {}) is Dictionary else {}
+			at["stretch"] = 0
+			at["along_m"] = GOES_ON * 0.5
+			going["at"] = at
+			out.append(going)
+	return out
 
 
 func _hide(node: Node3D, part: String) -> void:

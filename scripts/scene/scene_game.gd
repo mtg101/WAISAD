@@ -62,6 +62,7 @@ const DashStyle = preload("res://scripts/dash/dash_style.gd")
 const SceneWorld = preload("res://scripts/scene/scene_world.gd")
 const SceneStory = preload("res://scripts/scene/scene_story.gd")
 const SceneAutoplay = preload("res://scripts/scene/scene_autoplay.gd")
+const SceneProgress = preload("res://scripts/scene/scene_progress.gd")
 ## The mouse, its right button held, looks round: radians a pixel.
 const MOUSE_LOOK := 0.004
 ## How long what was heard (or picked) shows in the box before it's sent (seconds).
@@ -118,6 +119,21 @@ var dash: SceneDash
 var world: RefCounted
 ## The story so far, above the box.
 var story: SceneStory
+## What's being made and when (the list on screen, and the dashboard's first view).
+var progress := SceneProgress.new()
+## Every thing said, in the order first said (what the list shows).
+var wanted_order: Array = []
+## The thing being shaped now and since when ("": none); the one being made from a picture.
+var shaping := ""
+var shaping_since := 0.0
+var making := ""
+var making_since := 0.0
+## The storyteller's reading of the last narration.
+var last_reading := ""
+## The list on screen of what's being made (F2 hides it).
+var progress_panel: PanelContainer
+var _progress_text: RichTextLabel
+var _progress_due := 0.0
 ## The design in flight was stopped for a narration: it's asked again.
 var _design_stopped := false
 
@@ -337,6 +353,8 @@ func narrate(text: String) -> Dictionary:
 	var read: Dictionary = await service.read_language(text, state)
 	reading = false
 	var answer: Dictionary = world.back_to(read["answer"], where_before)
+	progress.took("read", _clock - _reading_since)
+	last_reading = str(answer.get("reading", "")).strip_edges()
 	story.made(text, answer, where_before)
 	if answer.is_empty():
 		_status.text = "The storyteller didn't catch that: try saying it another way."
@@ -361,6 +379,9 @@ func narrate(text: String) -> Dictionary:
 ## The answer's things to be designed and made, and those made before drawn made at once.
 func _want(answer: Dictionary, text: String) -> void:
 	var wanted := SceneDrawer.wanted_designs(answer)
+	for words in _things(answer) + wanted.keys():
+		if not wanted_order.has(words):
+			wanted_order.append(words)
 	for words in _things(answer):
 		if maker.kept.has(words) and not designs.get(words, {}).has("made"):
 			designs[words] = designs.get(words, {}).merged({"made": maker.kept[words]})  # made before: drawn made at once
@@ -561,6 +582,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_intro) and _status != null:
 		_intro.doing(_status.text)
 	ride.look_input = Game.look_stick()
+	_progress_due -= delta
+	if _progress_due <= 0.0 and _progress_text != null and service != null:
+		_progress_due = 0.25
+		_progress_text.text = progress.text(self)
 	if reading:
 		# Heard, and being read: said at once and counted, so the wait is never a silence.
 		var waiting := "  (%d more after it)" % _waiting.size() if not _waiting.is_empty() else ""
@@ -592,8 +617,7 @@ func _process(delta: float) -> void:
 	ride.unsure = _unsure()
 	if not reading and not designing and not _to_design.is_empty() and service != null:
 		_design_next()
-	elif not reading and not designing and _to_design.is_empty() and not _to_make.is_empty() and maker != null and not maker.busy and maker.broken == "" \
-			and not (righter is LlamaServerBackend):  # both storytellers loaded: no room on the card to make things
+	elif not reading and not designing and _to_design.is_empty() and not _to_make.is_empty() and can_make() and not maker.busy:
 		_make_next()
 
 
@@ -602,8 +626,13 @@ func _design_next() -> void:
 	designing = true
 	_design_stopped = false
 	var words: String = _to_design.pop_front()
+	shaping = words
+	shaping_since = _clock
 	var design: Dictionary = await SceneDesigns.ask(designer, words, str(_about.get(words, "")), str(_narration_of.get(words, "")))
 	designing = false
+	shaping = ""
+	if not design.is_empty():
+		progress.took("design", _clock - shaping_since)
 	if design.is_empty():
 		if _design_stopped:
 			_to_design.push_front(words)  # stopped for a narration: asked again after it
@@ -621,15 +650,21 @@ func _make_next() -> void:
 	designing = true
 	_design_stopped = false
 	var words: String = _to_make.pop_front()
+	making = words
+	making_since = _clock
 	var prompt := await maker.picture_prompt(designer, words, str(_about.get(words, "")), str(_narration_of.get(words, "")))
 	designing = false
 	if prompt == "":
+		making = ""
 		if _design_stopped:
 			_to_make.push_front(words)  # stopped for a narration: asked again after it
 		return
 	if not reading:
 		_status.text = "Painting and making: %s" % words
 	var glb := await maker.paint_and_shape(words, prompt)
+	making = ""
+	if glb != "":
+		progress.took("make", _clock - making_since)
 	if glb == "":
 		if not reading:
 			_status.text = "Couldn't make %s%s" % [words, " (%s)" % maker.broken if maker.broken != "" else ""]
@@ -671,6 +706,28 @@ func _build_ui() -> void:
 		narrate(text))
 	_entry.text_changed.connect(func(_text: String) -> void: _send_at = INF)  # changed: sent with Enter
 	box.add_child(_entry)
+	progress_panel = PanelContainer.new()
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.05, 0.08, 0.55)
+	back.set_corner_radius_all(6)
+	back.set_content_margin_all(12)
+	progress_panel.add_theme_stylebox_override("panel", back)
+	progress_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	progress_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	progress_panel.offset_right = -16
+	progress_panel.offset_top = 16
+	progress_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_text = RichTextLabel.new()
+	_progress_text.bbcode_enabled = true
+	_progress_text.fit_content = true
+	_progress_text.custom_minimum_size = Vector2(560, 0)
+	_progress_text.scroll_active = false
+	_progress_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_text.add_theme_font_size_override("normal_font_size", 15)
+	_progress_text.add_theme_font_size_override("bold_font_size", 16)
+	_progress_text.add_theme_font_size_override("italics_font_size", 14)
+	progress_panel.add_child(_progress_text)
+	layer.add_child(progress_panel)
 	story = SceneStory.new()
 	story.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	story.custom_minimum_size = Vector2(560, 0)
@@ -727,14 +784,26 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
 		ride.recentre()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1 and dash != null:
-		dash.toggle()
+	if _panel_key(event):
 		get_viewport().set_input_as_handled()
 		return
 	if not _options.is_empty() and _options["panel"].visible:
 		return
 	if voice != null and voice.handle(event):
 		get_viewport().set_input_as_handled()
+
+
+## F1 shows or hides the dashboard, F2 the list of what's being made: whether it was one.
+func _panel_key(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return false
+	if event.keycode == KEY_F2:
+		progress_panel.visible = not progress_panel.visible
+		return true
+	if event.keycode == KEY_F1 and dash != null:
+		dash.toggle()
+		return true
+	return false
 
 
 func _notification(what: int) -> void:
@@ -778,6 +847,17 @@ func _toggle(column: VBoxContainer, words: String, key: String) -> void:
 		RunLog.write("settings", {key: on}))
 	column.add_child(check)
 	column.move_child(check, column.get_child_count() - 2)  # above the line on closing
+
+
+## The basics for playtesting (the dashboard's first view): what's being made, what's next, when.
+func progress_text() -> String:
+	return progress.text(self)
+
+
+## Things are made from pictures this play: the maker works, and both storytellers aren't loaded
+## (no room on the card for that too).
+func can_make() -> bool:
+	return maker != null and maker.broken == "" and not (righter is LlamaServerBackend)
 
 
 ## For the suggestions (suggest_bar.gd): the storyteller's free, nothing being read or waiting.
@@ -842,8 +922,8 @@ func now_rows(session: RefCounted) -> Array:
 		rows.append({"what": "Storyteller", "state": "ready (%s)" % (backend.describe() if backend != null else "starting"), "level": "good" if backend != null else "busy"})
 	rows.append({"what": "Our reader", "state": ("looking again at what was said…" if not _looking.is_empty() else "ready (%s, on the processor)" % trained.model) if trained != null else "not in use", "level": ("busy" if not _looking.is_empty() else "good") if trained != null else "off"})
 	rows.append(Now._suggestions(self))
-	var shaping := "designing (%d more)" % _to_design.size() if designing else ("%d to design" % _to_design.size() if not _to_design.is_empty() else "nothing to design")
-	rows.append({"what": "Designs", "state": shaping, "level": "busy" if designing else "good"})
+	var designs_now := "designing (%d more)" % _to_design.size() if designing else ("%d to design" % _to_design.size() if not _to_design.is_empty() else "nothing to design")
+	rows.append({"what": "Designs", "state": designs_now, "level": "busy" if designing else "good"})
 	var made := "off: %s" % maker.broken if maker != null and maker.broken != "" else ("making %s (%d more)" % [maker.making, _to_make.size()] if maker != null and maker.busy else "%d to make" % _to_make.size())
 	rows.append({"what": "Made from pictures", "state": made, "level": "off" if maker == null or maker.broken != "" else ("busy" if maker.busy else "good")})
 	rows.append({"what": "Journey", "state": "%s · %.0f m ridden%s" % [state.get("where", "on the way"), ride.along, " · stopping" if ride.stop_at < INF else ""], "level": "good"})
