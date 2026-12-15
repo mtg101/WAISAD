@@ -65,6 +65,10 @@ func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
 	var heading_before := _heading
 	if not filler and not scenes.is_empty():
 		answer = carried(scenes[-1]["answer"], answer)
+	var said_m := _said_length(answer)
+	answer = SceneDrawer.in_sight(answer)  # a long journey ridden off-screen, its last part shown
+	if said_m > SceneDrawer.SHOWN:
+		RunLog.write("off_screen", {"said_m": said_m, "shown_m": SceneDrawer.SHOWN})
 	var node := SceneDrawer.draw(answer, designs, drawn_seed)
 	node.position = _end
 	node.rotation.y = -deg_to_rad(_heading)
@@ -138,6 +142,7 @@ func correct(node: Node3D, better: Dictionary) -> Dictionary:
 			i = k
 	if i < 0:
 		return {"corrected": false, "how": "the scene's gone"}
+	better = SceneDrawer.in_sight(better)
 	var newest := newest_said() == i
 	if newest and along < float(scenes[i]["start"]):
 		var was_seed: int = scenes[i]["seed"]
@@ -193,6 +198,15 @@ static func kept_shape(drawn: Array, better: Array) -> Array:
 				stretch.erase(key)  # drawn with the default: it stays so
 		out.append(stretch)
 	return out
+
+
+## How long the answer says its way is.
+static func _said_length(answer: Dictionary) -> float:
+	var total := 0.0
+	for s in answer.get("stretches", []) if answer.get("stretches", []) is Array else []:
+		if s is Dictionary and (s.get("length_m") is float or s.get("length_m") is int):
+			total += maxf(0.0, float(s["length_m"]))
+	return total
 
 
 ## How long a scene's way is.

@@ -19,6 +19,9 @@ const SeededRng = preload("res://scripts/util/seeded_rng.gd")
 const STEP := 2.0
 ## A way the answer gives no length goes this far (the journey's to fill: llm-tuning.md, d11).
 const BLANK_LENGTH := 100.0
+## The most of a narration's way that's drawn and ridden (about 40 s at the ride's speed): a longer
+## journey is ridden off-screen, its last part shown (`in_sight`).
+const SHOWN := 400.0
 ## With no way at all, the traveller stands here, and this much ground is drawn round them.
 const MARGIN := 160.0
 const CELL := 4.0
@@ -167,6 +170,69 @@ static func way_points(stretches: Array) -> Dictionary:
 			which.append(i)
 		gone += length
 	return {"points": points, "headings": headings, "stretch": which, "starts": starts, "lengths": lengths}
+
+
+## The answer as the scene shows it. A way longer than SHOWN ("six days on the road") is ridden
+## off-screen: only its last SHOWN metres are drawn, so what's at its end is in sight rather than
+## hundreds of km on. The stretch it's cut in keeps its turn and climb per metre; things on the part
+## ridden off-screen were passed on the way, and aren't drawn (nor their parts); ground beside it
+## carries on from where the drawn way begins. The answer itself (what was said) is unchanged.
+static func in_sight(answer: Dictionary) -> Dictionary:
+	var stretches: Array = _list(answer.get("stretches", []))
+	var total := 0.0
+	for s in stretches:
+		total += maxf(0.0, _num(_dict(s).get("length_m", 0.0)))
+	if total <= SHOWN:
+		return answer
+	var skip := total - SHOWN
+	var first := -1
+	var cut := 0.0
+	var kept := []
+	var start := 0.0
+	for i in stretches.size():
+		var s: Dictionary = _dict(stretches[i])
+		var length := maxf(0.0, _num(s.get("length_m", 0.0)))
+		if first < 0 and start + length <= skip:
+			start += length
+			continue
+		if first < 0:
+			first = i
+			cut = skip - start
+			var share := (length - cut) / length
+			s = s.duplicate()
+			s["length_m"] = length - cut
+			s["turn_deg"] = _num(s.get("turn_deg", 0.0)) * share
+			s["climb_m"] = _num(s.get("climb_m", 0.0)) * share
+		kept.append(s)
+		start += length
+	var out := answer.duplicate(true)
+	out["stretches"] = kept
+	var passed := {}
+	var things := []
+	for t in _dicts(answer.get("things", [])):
+		var thing: Dictionary = t.duplicate(true)
+		var at: Dictionary = _dict(thing.get("at", {}))
+		var on := int(_num(at.get("stretch", -1)))
+		var along := _num(at.get("along_m", 0.0))
+		if on >= 0 and on < stretches.size() and (on < first or (on == first and along < cut)):
+			passed[str(thing.get("id", ""))] = true
+			continue
+		if on >= first and on < stretches.size():
+			at["stretch"] = on - first
+			if on == first:
+				at["along_m"] = along - cut
+			thing["at"] = at
+		things.append(thing)
+	out["things"] = things.filter(func(t): return not passed.has(str(t.get("hangs_on", ""))))
+	var grounds := []
+	for g in _dicts(answer.get("ground", [])):
+		var ground: Dictionary = g.duplicate(true)
+		var by := int(_num(ground.get("stretch", -1)))
+		if by >= 0:
+			ground["stretch"] = maxi(0, by - first)
+		grounds.append(ground)
+	out["ground"] = grounds
+	return out
 
 
 ## Where `at` puts something: [position, heading of the way there]. stretch -1 (or one past the

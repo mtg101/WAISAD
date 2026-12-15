@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-15: Playable with F5, and a long journey ridden off-screen
+
+- **F5 plays with our reader:** "Play: scenes from the language (new)" now starts with `--pair`, so the trained reader checks each narration (it falls back to the meaning reader on a PC without it in Ollama).
+- **The long stretch:** asking for a shorter way was tried first, a draft 20 of the language telling the 9B the game shows only a few hundred metres: on the night's five long-journey narrations, 5 answers in 15 came out under about 1 km (draft 19: none), and "four days pass" still gave 23 to 40 km every time. Not kept. And the 9B wasn't wrong: six days on the road is hundreds of km. So the game builds it differently instead: a way longer than 400 m is ridden off-screen and only its last part drawn, with what's at its end; the answer stays as said (rule 4: the model decides, the code builds).
+- **Next:** the giant groups, then the stuck light; the next night's ride judges them all.
+
 ## 2026-12-15: The whole game, played and judged blind
 
 - **The night's ride:** the new game played six journeys from the old autoplays by itself (20 narrations each, a picture every few seconds, nothing crashed), and Claude judged 126 of the pictures blind against what was said: **0.81 out of 3**, not one picture a 3. Mostly a straight road across an empty plain.

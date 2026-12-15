@@ -46,7 +46,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 5. **Your basic test** (any time: it needs your time, not the PC's; what to look at: [below](#your-basic-test-what-to-look-at)): narrate a few things, ride, stop, watch the made shapes arrive, and say what looks wrong. What you find comes before the rest. The game played itself on 15 Dec (6 journeys, 126 pictures judged blind by Claude): 0.81 out of 3, no picture a 3; what it found is at the top of the scene right, below.
 6. **The scene right** (judged by pictures of the 62 test sentences, blind, as now; each item below one evening, kept only if the blind judging prefers it):
    - **Found by the night's ride (15 Dec), worst first:**
-     - **A long stretch hides everything after it:** "we travel for days" became 518 km of road (25 km and 8.5 km on two other journeys); the traveller rides about 3 km a journey, so every later scene is drawn out of sight. The two worst journeys (0.48) are the two where it came early.
+     - **A long stretch hides everything after it:** built: a way longer than 400 m is ridden off-screen, its last part drawn. Left: the next night's ride judges it.
      - **Things stay plain blocks:** the 9B names them (a willow, a boat, a slumped figure), but designs come too slowly (29 queued), so most are never shaped before they're passed; indoor scenes (an inn, a castle's rooms) show the open road.
      - **A group is one giant block:** "a copse of trees" as one thing 20 × 25 × 18 m; the camera ends up inside it.
      - **The light sticks:** once dusk is said, the 9B's told "the sun is 6° above the horizon" and copies it, even for "bright sunlight".

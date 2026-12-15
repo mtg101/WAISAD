@@ -198,3 +198,27 @@ func test_an_answer_of_the_wrong_shape_still_draws() -> void:
 	var scene: Node3D = auto_free(SceneDrawer.draw({"stretches": ["x", {"way": "y"}], "ground": [{"surface": 3, "scatter": "z"}],
 		"things": [7, {"at": "here", "size_m": "big"}], "particles": [null], "light": "bright"}, {}))
 	assert_object(scene.find_child("Ground", false, false)).is_not_null()
+
+
+func test_a_long_journey_shows_its_last_part() -> void:
+	var said := {
+		"stretches": [{"length_m": 500000, "turn_deg": -45, "climb_m": -1000}, {"length_m": 100, "turn_deg": 90, "climb_m": 0}],
+		"ground": [{"where": "left", "stretch": 1, "surface": {"colour": "#00ff00"}, "scatter": []}],
+		"things": [
+			{"id": "passed", "what": "a market", "at": {"stretch": 0, "along_m": 1000}},
+			{"id": "sign", "what": "a sign", "hangs_on": "passed", "at": {"stretch": 0, "along_m": 1000}},
+			{"id": "near", "what": "a milestone", "at": {"stretch": 0, "along_m": 499900}},
+			{"id": "inn", "what": "an inn", "at": {"stretch": -1}},
+		],
+	}
+	var shown := SceneDrawer.in_sight(said)
+	var lengths: Array = shown["stretches"].map(func(s): return float(s["length_m"]))
+	assert_array(lengths).is_equal([SceneDrawer.SHOWN - 100.0, 100.0])
+	assert_float(shown["stretches"][0]["climb_m"]).is_equal_approx(-1000.0 * 300.0 / 500000.0, 0.001)  # the same slope
+	assert_float(float(shown["stretches"][1]["turn_deg"])).is_equal(90.0)  # the last stretch whole
+	var ids: Array = shown["things"].map(func(t): return t["id"])
+	assert_array(ids).is_equal(["near", "inn"])  # what was passed days before isn't drawn, nor its parts
+	assert_float(float(shown["things"][0]["at"]["along_m"])).is_equal_approx(200.0, 0.001)
+	assert_int(shown["ground"][0]["stretch"]).is_equal(1)
+	assert_int(said["stretches"][0]["length_m"]).is_equal(500000)  # what was said is unchanged
+	assert_dict(SceneDrawer.in_sight(ANSWER)).is_equal(ANSWER)  # a short way is drawn as said
