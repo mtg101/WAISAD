@@ -19,6 +19,7 @@ What changed, what was learned, what's next.
 ## 2026-12-15: Voice and suggestions in the new game
 
 - **The first playtest found the wrong game:** F5 still opened the old one (slow, its card full, no suggestions because their model couldn't fit). F5 now has one game, the new one; its choices (voice, the storyteller speaking, things made from pictures) are in its options (Esc), not a list of launch entries.
+- **The first playtest (09:32):** "this feels much more like what I was hoping for than our previous rules rules rules version". The big blocks turning into real things are the point; what was missing was knowing it had heard. So what's said now shows at once, pulsing, with the seconds counted; looking round (the right stick, or the mouse) and the dashboard (F1) came over too.
 - **A title card while it loads:** the title, the opening narration writing itself out, and what's getting ready; it dissolves into the first scene, so the wait reads as the words becoming the world.
 - **Brought over:** push to talk (hold Alt or Y) and the four suggestions (1 to 4, the d-pad or a click). The suggestion bar now asks its game a few plain questions, so both games use the same one.
 - **The card:** the 9B (5.6 GB), our reader (3.0 GB) and whisper (1.2 GB) don't fit beside what else the PC has on the card (about 2.9 GB). Whisper on the processor takes 10 s a sentence (small.en 2 s); our reader on the processor about 2 s a look, and its look never holds the player up. So our reader moved to the processor, and whisper stays on the card.

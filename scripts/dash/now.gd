@@ -13,6 +13,8 @@ const DashStyle = preload("res://scripts/dash/dash_style.gd")
 
 
 static func rows(game: Node, session: RefCounted) -> Array:
+	if game.has_method("now_rows"):
+		return game.now_rows(session)  # the new game says its own
 	return [_voice(game, session), _storyteller(game), _suggestions(game), _embedder(game, session), _shapes(game), _journey(game), _card(session), _speed()]
 
 

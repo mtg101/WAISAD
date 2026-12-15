@@ -73,6 +73,7 @@ func add(line: Dictionary) -> void:
 				narrations.append(entry)
 			entry["sent_at"] = at
 			entry["state"] = line.get("state", {})
+			entry["scene"] = line.get("scene", false)
 			if not _heard.is_empty() and _heard["text"].strip_edges().to_lower() == said.strip_edges().to_lower():
 				entry["heard"] = _heard
 				entry["marks"].append({"name": "heard", "at": maxi(0, int(_heard["at"]) - int(_heard["ms"]))})
@@ -154,6 +155,37 @@ func add(line: Dictionary) -> void:
 		"shape_used":
 			if not now.is_empty():
 				now["shapes_used"].append(str(line.get("id", "")))
+		# The new game (scene_game.gd): one ask in the language, a second look by our own reader, the
+		# things designed one at a time, then made from pictures.
+		"language":
+			if _open(now) and now.get("scene", false):  # the new game's (the old one logs its own reading too)
+				var ms := int(line.get("ms", 0))
+				var answer: Dictionary = line.get("answer", {}) if line.get("answer", {}) is Dictionary else {}
+				var ok: bool = line.get("ok", false)
+				var problems: Array = line.get("problems", []) if line.get("problems", []) is Array else []
+				now["attempts"].append({"attempt": 1, "why": "", "asked_at": at - ms, "ms": ms, "ok": ok, "problems": problems, "repairs": [], "error": "" if ok else "no answer"})
+				var place := str(line.get("place", ""))
+				now.merge({"meant": str(answer.get("reading", "")), "kind": str(line.get("ends", "")), "ok": ok, "ask_ms": ms, "raw": JSON.stringify(answer, " "), "problems": problems,
+					"made": "drawn, %s%s" % [str(line.get("ends", "")), " at " + place if place != "" else ""], "things": (answer.get("things", []) as Array).size() if answer.get("things", []) is Array else 0,
+					"done_thinking_at": at}, true)
+				now["marks"].append({"name": "ask", "at": at - ms})
+				now["marks"].append({"name": "story", "at": at})
+		"trained_look":
+			var looked := _by_said(str(line.get("text", "")))
+			if not looked.is_empty():
+				looked["second_look"] = {"movement": str(line.get("movement", "")), "agree": line.get("agree", true), "ms": int(line.get("ms", 0))}
+		"right":
+			var righted := _by_said(str(line.get("text", "")))
+			if not righted.is_empty():
+				righted["put_right"] = "%s (%s)" % [str(line.get("by", "the bigger storyteller")), str(line.get("how", ""))]
+		"design", "made":
+			var ms := int(line.get("ms", 0))
+			var ok: bool = line.get("ok", false)
+			var problems: Array = line.get("problems", []) if line.get("problems", []) is Array else []
+			var stopped := problems.has("stopped")
+			shapes.append({"word": str(line.get("what", "")), "instead_of": "a block", "asked": "", "maker": "the designer" if kind == "design" else "a picture, then TripoSR",
+				"tries": [{"try": 1, "ms": ms, "faces": int(line.get("parts", 0)), "problems": problems, "error": str(line.get("problem", "")) if not ok and kind == "made" else "", "reply": "", "passed": ok}],
+				"status": ("designed" if kind == "design" else "made") if ok else ("stopped" if stopped else "failed"), "narration": narrations.size(), "wanted_at": at - ms})
 
 
 ## parts: the game's share by what it's for, {"models", "whisper", "drawing"} in MB; ours_mb is their sum.

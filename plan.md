@@ -57,7 +57,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Small far things:** a hawk or geese far off are specks.
    - **What the traveller rides** (camels, a pony, a barge): drawn as a design it spoilt most pictures; try again with made shapes.
    - **The stand-in designs:** a third have parts floating loose (a lighthouse's top, a hut's roof), and tall things often come out lying flat: the design is told the size as "width, depth, height" but writes its parts as length, height, width. Say the size in words; measured, if designs stay the first thing seen.
-7. **The rest of the game brought over:** voice and the four suggestions are in (15 Dec; F5 plays the new game, its choices in its options). Left: looking round, the dashboard, the places's four more suggestions; then the old game's code goes and the new one is the main scene.
+7. **The rest of the game brought over:** voice, the four suggestions, looking round and the dashboard are in (15 Dec). Left: the story list above the box, places (four more suggestions there, walking to things), the saved world and going back, the game playing itself; then the old game's code goes and the new one is the main scene.
 
 A separate Claude checks each change against the golden rules.
 

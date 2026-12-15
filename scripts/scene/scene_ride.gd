@@ -30,6 +30,12 @@ const GOES_ON := 50.0
 ## Scenes kept behind the one the traveller's in.
 const KEEP_BEHIND := 3
 const STILL_TRAVELLING := "still travelling"
+## Looking round (the right stick, or the mouse with its right button held), as the old game: degrees
+## a second at full tilt, the most the head tilts, and how fast it eases back when recentred.
+const LOOK_TURN := 140.0
+const LOOK_TILT := 90.0
+const LOOK_MOST_PITCH := 80.0
+const LOOK_RECENTRE := 6.0
 
 var camera := Camera3D.new()
 ## How far along the whole way the traveller is, and the way so far (global points every STEP).
@@ -44,6 +50,11 @@ var scenes: Array = []
 
 ## The newest scene may yet be put right (fast then right): the traveller eases off.
 var unsure := false
+## The stick (or mouse) this frame, -1 to 1 each way; the head stays where it's left.
+var look_input := Vector2.ZERO
+## The head's turn and tilt from the way ahead (radians).
+var head := Vector2.ZERO
+var _recentring := false
 var _end := Vector3.ZERO
 var _heading := 0.0
 var _speed := SPEED
@@ -292,6 +303,35 @@ func step(delta: float) -> void:
 			on = Vector3(cos(deg_to_rad(_heading)), 0.0, sin(deg_to_rad(_heading)))
 		ahead = at + on.normalized() * look - Vector3.UP * drop
 	camera.look_at_from_position(at, ahead)
+	_turn_head(delta)
+	if head != Vector2.ZERO:
+		camera.global_basis = (Basis(Vector3.UP, head.x) * camera.global_basis * Basis(Vector3.RIGHT, head.y)).orthonormalized()
+
+
+## Turns the head by the stick (faster the further it's pushed), or eases it back to the way ahead.
+func _turn_head(delta: float) -> void:
+	if look_input != Vector2.ZERO:
+		_recentring = false
+		var rate := look_input * look_input.length()
+		head.x = wrapf(head.x - rate.x * deg_to_rad(LOOK_TURN) * delta, -PI, PI)
+		head.y = clampf(head.y - rate.y * deg_to_rad(LOOK_TILT) * delta, -deg_to_rad(LOOK_MOST_PITCH), deg_to_rad(LOOK_MOST_PITCH))
+	elif _recentring:
+		head = head.lerp(Vector2.ZERO, 1.0 - exp(-delta * LOOK_RECENTRE))
+		if head.length() < 0.002:
+			head = Vector2.ZERO
+			_recentring = false
+
+
+## Turns the head by so much (radians: the mouse), left and up for negative.
+func look_by(turn: Vector2) -> void:
+	_recentring = false
+	head.x = wrapf(head.x - turn.x, -PI, PI)
+	head.y = clampf(head.y - turn.y, -deg_to_rad(LOOK_MOST_PITCH), deg_to_rad(LOOK_MOST_PITCH))
+
+
+## Looks back at the way ahead (eased; turning the head again stops it).
+func recentre() -> void:
+	_recentring = true
 
 
 ## The point d metres along the whole way.

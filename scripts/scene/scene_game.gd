@@ -50,6 +50,12 @@ const VoiceInput = preload("res://scripts/voice/voice_input.gd")
 const WhisperBackend = preload("res://scripts/voice/whisper_backend.gd")
 const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
 const SceneIntro = preload("res://scripts/scene/scene_intro.gd")
+const Game = preload("res://scripts/game/game.gd")
+const SceneDash = preload("res://scripts/scene/scene_dash.gd")
+const Now = preload("res://scripts/dash/now.gd")
+const DashStyle = preload("res://scripts/dash/dash_style.gd")
+## The mouse, its right button held, looks round: radians a pixel.
+const MOUSE_LOOK := 0.004
 ## How long what was heard (or picked) shows in the box before it's sent (seconds).
 const SEND_AFTER := 1.5
 
@@ -96,6 +102,8 @@ var voice: VoiceInput
 var suggest_bar: SuggestBar
 ## The suggestions are asked on a backend of their own, so a narration can stop them.
 var suggester: Node
+## The testing dashboard (F1).
+var dash: SceneDash
 ## The design in flight was stopped for a narration: it's asked again.
 var _design_stopped := false
 
@@ -129,6 +137,8 @@ var _options: Dictionary = {}
 var _story: Array = []
 ## Heard or picked, in the box, sent at _send_at unless it's changed.
 var _pending := ""
+## When the narration being read was sent (the clock), for the seconds shown while it's read.
+var _reading_since := 0.0
 ## The title card while it gets ready (played, not tests or pictures).
 var _intro: SceneIntro
 var _send_at := INF
@@ -190,6 +200,11 @@ func _ready() -> void:
 	add_child(ride)
 	ride.camera.make_current()
 	_build_ui()
+	dash = SceneDash.new()
+	dash.game = self
+	dash.settings = settings
+	dash.playing = played
+	add_child(dash)
 	speaker = SceneSpeaker.new()
 	add_child(speaker)
 	if not fake and not mute:
@@ -263,10 +278,14 @@ func narrate(text: String) -> Dictionary:
 		return {}
 	if reading:
 		_waiting.append(text)
+		RunLog.write("queued", {"said": text})
 		_status.text = "Got it: next, once the one before is read."
 		return {"queued": true}
+	RunLog.write("sent", {"said": text, "scene": true, "state": {"time_of_day": state.get("time_of_day", "morning"), "weather": state.get("weather", "clear"),
+		"travel_mode": state.get("riding", ""), "where": state.get("where", "on the way")}})
 	reading = true
-	_heard.text = text
+	_reading_since = _clock
+	_heard.text = "\u201c%s\u201d" % text
 	_story.append(text)
 	_pending = ""
 	_send_at = INF
@@ -502,6 +521,14 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if is_instance_valid(_intro) and _status != null:
 		_intro.doing(_status.text)
+	ride.look_input = Game.look_stick()
+	if reading:
+		# Heard, and being read: said at once and counted, so the wait is never a silence.
+		var waiting := "  (%d more after it)" % _waiting.size() if not _waiting.is_empty() else ""
+		_status.text = "Heard. The storyteller is reading it... %d s%s" % [int(_clock - _reading_since), waiting]
+		_heard.modulate.a = 0.65 + 0.35 * cos(TAU * (_clock - _reading_since) / 1.6)
+	else:
+		_heard.modulate.a = 1.0
 	if _clock >= _send_at:
 		_send_at = INF
 		if _entry.text == _pending and _pending != "":
@@ -580,7 +607,7 @@ func _build_ui() -> void:
 	add_child(layer)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	box.offset_top = -110
+	box.offset_top = -130
 	box.offset_left = 16
 	box.offset_right = -16
 	box.offset_bottom = -12
@@ -588,6 +615,7 @@ func _build_ui() -> void:
 	_heard = Label.new()
 	_heard.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heard.add_theme_color_override("font_color", Color(1, 1, 0.85))
+	_heard.add_theme_font_size_override("font_size", 22)  # what was said, plain to see the moment it's sent
 	_heard.add_theme_color_override("font_outline_color", Color.BLACK)
 	_heard.add_theme_constant_override("outline_size", 6)
 	box.add_child(_heard)
@@ -634,6 +662,19 @@ func _input(event: InputEvent) -> void:
 	var options_key: bool = (event is InputEventKey and event.keycode == KEY_ESCAPE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
 	if options_key and event.is_pressed() and not event.is_echo():
 		_show_options(not _options["panel"].visible)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_RIGHT_STICK and event.pressed:
+		ride.recentre()
+		return
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
+		ride.look_by((event as InputEventMouseMotion).relative * MOUSE_LOOK)
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
+		ride.recentre()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1 and dash != null:
+		dash.toggle()
 		get_viewport().set_input_as_handled()
 		return
 	if not _options.is_empty() and _options["panel"].visible:
@@ -709,3 +750,50 @@ func at_place() -> bool:
 ## 1 to 8 pick a suggestion only with nothing typed and the options shut.
 func keys_free() -> bool:
 	return _entry.text == "" and (_options.is_empty() or not _options["panel"].visible)
+
+
+## For the dashboard's Now panel (now.gd): what each part is doing this moment.
+func now_rows(session: RefCounted) -> Array:
+	var rows := []
+	var ear := "off"
+	var ear_level := "off"
+	if voice.recorder != null and voice.recorder.is_listening():
+		ear = "LISTENING %.1f s" % voice.recorder.seconds()
+		ear_level = "busy"
+	elif voice.state == "ready":
+		ear = "ready (%s): hold Alt or Y" % voice.speech.describe()
+		ear_level = "good"
+	elif voice.state != "off":
+		ear = voice.state
+		ear_level = "warning" if voice.state not in ["starting", ""] else "busy"
+	rows.append({"what": "Voice (whisper)", "state": ear, "level": ear_level})
+	if reading:
+		rows.append({"what": "Storyteller", "state": "reading what was said… %s%s" % [DashStyle.ms((_clock - _reading_since) * 1000.0), "  · %d waiting" % _waiting.size() if not _waiting.is_empty() else ""], "level": "busy"})
+	else:
+		rows.append({"what": "Storyteller", "state": "ready (%s)" % (backend.describe() if backend != null else "starting"), "level": "good" if backend != null else "busy"})
+	rows.append({"what": "Our reader", "state": ("looking again at what was said…" if not _looking.is_empty() else "ready (%s, on the processor)" % trained.model) if trained != null else "not in use", "level": ("busy" if not _looking.is_empty() else "good") if trained != null else "off"})
+	rows.append(Now._suggestions(self))
+	var shaping := "designing (%d more)" % _to_design.size() if designing else ("%d to design" % _to_design.size() if not _to_design.is_empty() else "nothing to design")
+	rows.append({"what": "Designs", "state": shaping, "level": "busy" if designing else "good"})
+	var made := "off: %s" % maker.broken if maker != null and maker.broken != "" else ("making %s (%d more)" % [maker.making, _to_make.size()] if maker != null and maker.busy else "%d to make" % _to_make.size())
+	rows.append({"what": "Made from pictures", "state": made, "level": "off" if maker == null or maker.broken != "" else ("busy" if maker.busy else "good")})
+	rows.append({"what": "Journey", "state": "%s · %.0f m ridden%s" % [state.get("where", "on the way"), ride.along, " · stopping" if ride.stop_at < INF else ""], "level": "good"})
+	rows.append(Now._card(session))
+	rows.append(Now._speed())
+	return rows
+
+
+## The game's models in Ollama (the dashboard's share of the card).
+func model_names() -> Array:
+	var names := []
+	if backend != null and backend.get("model") != null:
+		names.append(str(backend.model))
+	if trained != null:
+		names.append(trained.model)
+	return names
+
+
+## The game's own share of the card, in MB: its models in Ollama, whisper, and Godot's drawing.
+func card_share() -> Dictionary:
+	return {"models": dash.models_mb if dash != null else 0, "whisper": 1200 if voice != null and voice.speech != null and voice.speech.started_here() else 0,
+		"drawing": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0)}

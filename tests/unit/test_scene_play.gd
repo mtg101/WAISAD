@@ -10,6 +10,8 @@ const SceneIntro = preload("res://scripts/scene/scene_intro.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const TestSceneGame = preload("res://tests/unit/test_scene_game.gd")
+const Session = preload("res://scripts/dash/session.gd")
+const Now = preload("res://scripts/dash/now.gd")
 
 
 func before_test() -> void:
@@ -25,6 +27,7 @@ func after_test() -> void:
 		DirAccess.remove_absolute(SceneMaker.fake_folder.path_join(f))
 	SceneMaker.fake_folder = "user://made_fake"
 	FakeBackend.language_answer = {}
+	FakeBackend.think_seconds = 0.0
 	FakeSpeech.heard = []
 	if FileAccess.file_exists(RunLog.path()):
 		DirAccess.remove_absolute(RunLog.path())
@@ -89,3 +92,54 @@ func test_the_title_card_writes_the_opening_then_dissolves() -> void:
 	assert_str(intro._words.text).is_equal("\"We set off along the road\"")  # whole, as the world comes
 	await get_tree().create_timer(SceneIntro.DISSOLVE_SECONDS + 1.0).timeout
 	assert_bool(is_instance_valid(intro)).is_false()  # dissolved and gone
+
+
+func test_the_stick_and_mouse_look_round_and_a_click_looks_ahead() -> void:
+	var game := await _game()
+	var ride: Node = game.ride
+	ride.look_input = Vector2(1, 0)
+	ride.step(0.5)
+	assert_float(ride.head.x).is_less(-0.5)  # turned right a good way
+	ride.look_input = Vector2.ZERO
+	var turned: float = ride.head.x
+	ride.step(0.5)
+	assert_float(ride.head.x).is_equal(turned)  # and stays there
+	ride.look_by(Vector2(0, 100))
+	assert_float(ride.head.y).is_less(0.0)  # the mouse looks down
+	ride.recentre()
+	for i in 60:
+		ride.step(0.1)
+	assert_vector(ride.head).is_equal(Vector2.ZERO)  # back to the way ahead
+
+
+func test_what_is_sent_shows_at_once_and_counts_while_it_is_read() -> void:
+	var game := await _game()
+	FakeBackend.think_seconds = 2.0
+	game.narrate("We pass a mill")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_str(game._heard.text).contains("We pass a mill")
+	assert_str(game._status.text).starts_with("Heard. The storyteller is reading it...")
+	FakeBackend.think_seconds = 0.0
+
+
+func test_the_dashboard_follows_what_is_said_and_what_everything_is_doing() -> void:
+	var game := await _game()
+	var session: RefCounted = game.dash.dashboard.session
+	assert_int(session.narrations.size()).is_equal(1)  # the opening
+	var opening: Dictionary = session.narrations[0]
+	assert_str(opening["said"]).is_equal(SceneGame.OPENING)
+	assert_int(opening["attempts"].size()).is_equal(1)
+	assert_str(opening["made"]).starts_with("drawn")
+	assert_int(Session.thinking_ms(opening)).is_greater_equal(0)
+	for i in 300:
+		if not session.shapes.is_empty():
+			break
+		await get_tree().process_frame
+	assert_bool(session.shapes.is_empty()).is_false()  # the post designed, on the dashboard
+	var rows: Array = Now.rows(game, session)
+	var what := rows.map(func(r): return r["what"])
+	assert_array(what).contains(["Voice (whisper)", "Storyteller", "Our reader", "Suggestions", "Designs", "Made from pictures", "Journey"])
+	game.dash.toggle()
+	assert_bool(game.dash.dashboard.visible).is_true()  # F1
+	game.dash.toggle()

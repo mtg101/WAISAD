@@ -141,6 +141,8 @@ func _sample_card() -> void:
 ## The game's own share of the card, in MB: its models in Ollama, whisper (if the game started it),
 ## and Godot's own drawing (textures, meshes, buffers).
 func game_share() -> Dictionary:
+	if game != null and game.has_method("card_share"):
+		return game.card_share()  # the new game says its own
 	var speech = game.get("speech") if game != null else null
 	return {"models": models.game_mb() if models != null else 0,
 		"whisper": int(Models.MODELS["speech"]["mb"]) if speech != null and speech.started_here() else 0,
@@ -458,6 +460,11 @@ class Chain:
 			out.append(line)
 		if n["fell_back"]:
 			out.append("  [color=#dc3c3d]✗[/color] The storyteller failed: built from the narration's keywords instead")
+		if n.has("second_look"):
+			var look: Dictionary = n["second_look"]
+			out.append("[b]Our reader[/b] looked again in %s: %s, %s" % [DashStyle.ms(look["ms"]), look["movement"], "agrees" if look["agree"] else "[color=#fbb315]disagrees[/color]"])
+		if n.has("put_right"):
+			out.append("  [color=#fbb315]▲[/color] Put right by %s" % n["put_right"])
 		if n["meant"] != "":
 			out.append("[b]It meant[/b]: \"%s\"%s" % [n["meant"], "" if n["meant"].strip_edges().to_lower() == n["said"].strip_edges().to_lower() else "  [color=%s](not what was said)[/color]" % QUIET])
 		if not n["spec"].is_empty():
