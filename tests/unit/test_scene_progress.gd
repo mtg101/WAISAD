@@ -45,7 +45,8 @@ func _game() -> SceneGame:
 	var game: SceneGame = auto_free(SceneGame.new())
 	game.start_fake = true
 	add_child(game)
-	for i in 200:
+	var started := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < 10000:  # by time, not frames: a fast machine's frames are short
 		if game.service != null and not game.reading and game.ride.scenes.size() > 0:
 			break
 		await get_tree().process_frame
@@ -67,7 +68,8 @@ func test_each_thing_said_shows_where_its_got_to() -> void:
 	var game := await _game()
 	assert_array(game.wanted_order).contains(["a post by the lane"])
 	var seen := {}
-	for i in 600:
+	var started := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < 20000:
 		var rows: Array = game.progress.rows(game)
 		if not rows.is_empty():
 			seen[rows[0]["stage"]] = true
