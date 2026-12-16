@@ -8,7 +8,6 @@ extends GdUnitTestSuite
 ## a moment unless it's changed.
 
 const Suggestions = preload("res://scripts/narration/suggestions.gd")
-const Game = preload("res://scripts/game/game.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Settings = preload("res://scripts/game/settings.gd")
 
@@ -69,78 +68,8 @@ func test_at_a_place_there_are_four_more() -> void:
 	assert_array(Suggestions.problems(options, here)).contains_exactly(["visit_3: names none of the place's things", "visit_new: the place already has the well"])
 
 
-func _start() -> Node3D:
-	RunLog.folder = ProjectSettings.globalize_path("user://test_game_log")
-	RunLog.new_file()
-	Game.start_fake = true
-	Game.world_path = ""
-	Game.heard_seconds = 0.2
-	Settings.path = ""
-	var game: Node3D = auto_free(load("res://scenes/game.tscn").instantiate())
-	add_child(game)
-	while game.service == null or not game._entry.editable or game.suggest_bar.doing != "ready":
-		await get_tree().process_frame
-	game.journey.threaded = false
-	return game
-
-
-func after() -> void:
-	Settings.path = "user://settings.cfg"
-	Game.heard_seconds = 1.5
-
-
 static func _key(keycode: Key) -> InputEventKey:
 	var event := InputEventKey.new()
 	event.keycode = keycode
 	event.pressed = true
 	return event
-
-
-func test_four_are_always_there_and_one_is_picked() -> void:
-	var game := await _start()
-	var bar: Node = game.suggest_bar
-	assert_bool(bar.visible).is_true()
-	assert_int(bar.options.size()).is_equal(4)
-	assert_str(bar._lines[3].text).contains("4").contains("elephant")
-	var first: Array = bar.options.map(func(o): return o["text"])
-	# 2 with the box empty: in the box, then sent.
-	bar._input(_key(KEY_2))
-	assert_str(game._entry.text).is_equal(first[1])
-	# Shown as picked, the rest gone, and nothing more to pick from this set.
-	assert_str(bar._lines[0].text).contains("✔").contains(first[1])
-	assert_bool(bar._lines[1].visible).is_false()
-	assert_dict(bar.option(0)).is_empty()
-	assert_str(game._status.text).contains("Picked")
-	for i in 120:
-		await get_tree().process_frame
-		if not game.last_result.is_empty():
-			break
-	assert_bool(game.last_result.is_empty()).override_failure_message("never narrated").is_false()
-	# After the narration, a new set.
-	for i in 120:
-		await get_tree().process_frame
-		if bar.doing == "ready" and bar.options.map(func(o): return o["text"]) != first:
-			break
-	assert_array(bar.options.map(func(o): return o["text"])).is_not_equal(first)
-	# With something typed, 1 is typing, not a pick; the d-pad picks anyway.
-	game._entry.text = "We"
-	bar._input(_key(KEY_1))
-	assert_str(game._entry.text).is_equal("We")
-	var pad := InputEventJoypadButton.new()
-	pad.button_index = JOY_BUTTON_DPAD_DOWN
-	pad.pressed = true
-	bar._input(pad)
-	assert_str(game._entry.text).is_equal(bar.options[2]["text"])
-	# Then, with the next set, a click on a line picks it.
-	var third: Array = bar.options.map(func(o): return o["text"])
-	for i in 240:
-		await get_tree().process_frame
-		if bar.doing == "ready" and bar.taken.is_empty() and bar.options.map(func(o): return o["text"]) != third:
-			break
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	bar._on_line_input(click, 3)
-	assert_str(game._entry.text).is_equal(bar.taken["text"])
-	assert_str(bar.taken["kind"]).is_equal("odd")
-	assert_int(bar._lines[3].mouse_default_cursor_shape).is_equal(Control.CURSOR_POINTING_HAND)

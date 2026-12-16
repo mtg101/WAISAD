@@ -76,7 +76,7 @@ const RIDE_WORDS := ["carriage", "coach", "cart", "wagon", "trap", "gig", "horse
 const INDEFINITE := ["a", "an", "another", "some", "two", "three", "four", "five", "several", "many", "other", "few", "more"]
 ## A journey's bridge segment is a bridge built on the way.
 const BRIDGE_ASSETS := ["bridge_stone", "bridge_wooden"]
-## What each scenery plants along the way (scripts/journey/scenery.gd's KINDS, and its cottages
+## What each scenery plants along the way (the old journey's sceneries, its cottages
 ## and field hedges), so "under the trees" through woods is built: the trees are the woods.
 const SCENERY_ASSETS := {
 	"woods": ["tree_oak", "tree_pine", "bush"], "meadow": ["tree_oak", "bush", "flowers"],

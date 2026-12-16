@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The game playing itself, for long tests: the storyteller plays the traveller on a quest and
-says what happens next, turn by turn, and the game builds it (scripts/scene/scene_autoplay.gd;
-the old game's with --old: scripts/game/autoplay.gd). Runs the game headless with the live model, then writes a report from the run log: each turn, what it
+says what happens next, turn by turn, and the game builds it (scripts/scene/scene_autoplay.gd,
+on scripts/game/autoplay.gd). Runs the game headless with the live model, then writes a report from the run log: each turn, what it
 became, how long it took to play out, what was designed, what was seen on the way, what was
 stood in for, problems, fallbacks, and anything that got stuck.
 
@@ -9,7 +9,6 @@ stood in for, problems, fallbacks, and anything that got stuck.
     python tools/autoplay.py --turns 30 --speed 4            # longer, the ride four times faster
     python tools/autoplay.py --quest "Carry the bishop's ring to the sea."
     python tools/autoplay.py --report logs/run_....jsonl     # just the report, from a run log
-    python tools/autoplay.py --old                           # the old game, till it goes
 
 The report goes to reports/autoplay/<time>.md, and the run log stays in logs/. The graphics card's
 checked first, as the bench does (--anyway to run regardless). Nothing's saved to your world.
@@ -37,7 +36,6 @@ def main():
     ap.add_argument("--seed", type=int, default=0, help="the model's seed for the run (else the game's own)")
     ap.add_argument("--report", default="", help="only write the report, from this run log")
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
-    ap.add_argument("--old", action="store_true", help="the old game (scenes/game.tscn), not the new one")
     ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
     args = ap.parse_args()
     if args.report:
@@ -55,7 +53,7 @@ def main():
     logs = ROOT / "logs"
     before = set(logs.glob("run_*.jsonl"))
     # The new game with our own reader beside the storyteller, as F5 plays it, and silent (headless).
-    scene = ["res://scenes/game.tscn", "--"] if args.old else ["res://scenes/scene_game.tscn", "--", "--pair", "--mute"]
+    scene = ["res://scenes/scene_game.tscn", "--", "--pair", "--mute"]
     cmd = [godot, "--headless", "--path", str(ROOT)] + scene + [f"--autoplay={args.turns}", f"--speed={args.speed}"]
     if args.quest:
         cmd.append(f"--quest={args.quest}")

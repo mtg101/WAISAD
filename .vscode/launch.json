@@ -6,7 +6,7 @@
     // "Play WAISAD" is the game (scenes/scene_game.tscn): what's said drawn from the storyteller's
     // answer, with our own trained reader checking each narration (--pair). Its choices (voice, the
     // storyteller speaking, things made from pictures) are in the game's options (Esc), not here.
-    // The rest are tools: the old game till the new one replaces it, the test rig, the narration
+    // The rest are tools: the test rig, the narration
     // console, and the sketch scenes (T the time of day, W the weather; in "a place", N the fixture, S the seed).
     "version": "0.2.0",
     "configurations": [
@@ -19,17 +19,6 @@
             "port": 6010,
             "scene": "res://scenes/scene_game.tscn",
             "additional_options": "-- --pair",
-            "preLaunchTask": "Import assets"
-        },
-        {
-            "name": "Old game (till the new one replaces it)",
-            "type": "godot",
-            "request": "launch",
-            "project": "${workspaceFolder}",
-            "address": "127.0.0.1",
-            "port": 6010,
-            "scene": "res://scenes/game.tscn",
-            "additional_options": "",
             "preLaunchTask": "Import assets"
         },
         {

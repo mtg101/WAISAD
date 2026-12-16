@@ -55,7 +55,6 @@ const VoiceInput = preload("res://scripts/voice/voice_input.gd")
 const WhisperBackend = preload("res://scripts/voice/whisper_backend.gd")
 const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
 const SceneIntro = preload("res://scripts/scene/scene_intro.gd")
-const Game = preload("res://scripts/game/game.gd")
 const SceneDash = preload("res://scripts/scene/scene_dash.gd")
 const Now = preload("res://scripts/dash/now.gd")
 const DashStyle = preload("res://scripts/dash/dash_style.gd")
@@ -65,6 +64,8 @@ const SceneAutoplay = preload("res://scripts/scene/scene_autoplay.gd")
 const SceneProgress = preload("res://scripts/scene/scene_progress.gd")
 ## The mouse, its right button held, looks round: radians a pixel.
 const MOUSE_LOOK := 0.004
+## How far the right stick must lean before it looks round.
+const LOOK_DEAD_ZONE := 0.2
 ## How long what was heard (or picked) shows in the box before it's sent (seconds).
 const SEND_AFTER := 1.5
 
@@ -581,7 +582,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if is_instance_valid(_intro) and _status != null:
 		_intro.doing(_status.text)
-	ride.look_input = Game.look_stick()
+	ride.look_input = look_stick()
 	_progress_due -= delta
 	if _progress_due <= 0.0 and _progress_text != null and service != null:
 		_progress_due = 0.25
@@ -946,3 +947,14 @@ func model_names() -> Array:
 func card_share() -> Dictionary:
 	return {"models": dash.models_mb if dash != null else 0, "whisper": 1200 if voice != null and voice.speech != null and voice.speech.started_here() else 0,
 		"drawing": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0)}
+
+
+## The controller's right stick, as a look-round direction (nothing inside its dead zone).
+static func look_stick() -> Vector2:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return Vector2.ZERO
+	var stick := Vector2(Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_X), Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_Y))
+	if stick.length() < LOOK_DEAD_ZONE:
+		return Vector2.ZERO
+	return stick.normalized() * minf(1.0, (stick.length() - LOOK_DEAD_ZONE) / (1.0 - LOOK_DEAD_ZONE))

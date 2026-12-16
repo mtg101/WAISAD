@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## After  --  on Godot's command line (tools/shot.py passes these):
 ##   --time=dusk --weather=rain   start in that look
-##   --sky=rainbow,aurora         sights in the sky (sky_sights.gd), where they can be seen
+##   --sky=rainbow,aurora         sights in the sky, where they can be seen
 ##   --shot=<file.png>            save one screenshot and quit
 ##   --looks=<folder>             save all 9 looks (time × weather), then a sheet of them, and quit
 

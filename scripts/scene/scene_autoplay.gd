@@ -1,6 +1,6 @@
 extends "res://scripts/game/autoplay.gd"
 # gdlint: disable=max-line-length
-## The new game playing itself (scene_game.gd, `--autoplay=<turns>`, tools/autoplay.py; --old the old game's): as
+## The new game playing itself (scene_game.gd, `--autoplay=<turns>`, tools/autoplay.py): as
 ## the old game's (autoplay.gd), the storyteller plays the traveller and each thing it says is
 ## narrated as if typed. A narration's played out once it's read and its way ridden: stopped, or
 ## the said way ridden to where the way goes on by itself.

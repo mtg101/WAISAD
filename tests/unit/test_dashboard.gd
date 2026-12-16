@@ -7,7 +7,6 @@ extends GdUnitTestSuite
 
 const Session = preload("res://scripts/dash/session.gd")
 const Dashboard = preload("res://scripts/dash/dashboard.gd")
-const Game = preload("res://scripts/game/game.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Settings = preload("res://scripts/game/settings.gd")
 
@@ -86,59 +85,3 @@ func test_shapes_their_tries_and_the_headline_numbers() -> void:
 	var words := Dashboard.Chain.describe(session.narrations[0], session.shapes)
 	for part in ["We arrive at a hamlet with a ruined tower", "Heard", "it left out the tower", "It meant", "ruined_tower (building_hut)", "tower → building_chapel", "Create a low poly 3D model of a ruined tower.", "took out a fog bank"]:
 		assert_str(words).contains(part)
-
-
-func test_in_the_game_every_narration_is_there_and_f1_shows_it() -> void:
-	RunLog.folder = ProjectSettings.globalize_path("user://test_game_log")
-	RunLog.new_file()
-	Game.start_fake = true
-	Game.world_path = ""
-	Settings.path = ""
-	var game: Node3D = auto_free(load("res://scenes/game.tscn").instantiate())
-	add_child(game)
-	while game.service == null or not game._entry.editable:
-		await get_tree().process_frame
-	game.journey.threaded = false
-	assert_bool(game.dashboard.visible).is_false()  # not in tests
-	await game.narrate("As night approached the carriage pulled into an inn, just as the rain started to fall.")
-	var dash: Dashboard = game.dashboard
-	assert_int(dash.session.narrations.size()).is_equal(1)
-	var n: Dictionary = dash.session.narrations[0]
-	assert_str(n["kind"]).is_equal("arrive")
-	assert_int(Session.thinking_ms(n)).is_greater_equal(0)
-	game.toggle_dashboard()
-	assert_bool(dash.visible).is_true()
-	dash.refresh()
-	assert_str(dash._chain.text).contains("carriage pulled into an inn").contains("It made")
-	assert_int(dash._understanding.bars.size()).is_equal(1)
-	# Now: what everything's doing, live, on one page with the rest.
-	var now: String = dash._now.text
-	for part in ["Voice (whisper)", "Storyteller", "Embedder", "Shape-maker", "Journey", "Graphics card", "Speed"]:
-		assert_str(now).contains(part)
-	game.recorder.start()
-	await get_tree().process_frame
-	dash.refresh()
-	assert_str(dash._now.text).contains("LISTENING")
-	game.recorder.stop()
-	# The chain, plain, for the clipboard.
-	assert_str(dash.picked_chain()).contains("carriage pulled into an inn").contains("Stages:").not_contains("[b]")
-	game.toggle_dashboard()
-	assert_bool(dash.visible).is_false()
-	# The testing buttons: say something from the dashboard; ride faster.
-	dash.controls.narrate.emit("We rode on past a shrine.")
-	for i in 120:
-		await get_tree().process_frame
-		if dash.session.narrations.size() == 2 and int(dash.session.narrations[1]["done_thinking_at"]) >= 0:
-			break
-	assert_int(dash.session.narrations.size()).is_equal(2)
-	dash.controls.speed.emit(4.0)
-	assert_float(Engine.time_scale).is_equal(4.0)
-	assert_str(dash.controls.said.text).contains("4×")
-	dash.controls.speed.emit(1.0)
-	dash.controls.shape_now.emit()
-	assert_str(dash.controls.said.text).is_not_empty()
-	Game.start_fake = false
-	Game.world_path = "user://world.json"
-	Settings.path = "user://settings.cfg"
-	RunLog.folder = ""
-	RunLog.new_file()

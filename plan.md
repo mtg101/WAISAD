@@ -13,11 +13,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-**Now: your next playtest** (what to look at: [below](#your-basic-test-what-to-look-at)), on F5, with the whole game in the new one.
+**Now: your next playtest** (what to look at: [below](#your-basic-test-what-to-look-at)), on F5.
 
-1. **The rest of the game brought over:** all in (15 Dec). Left:
-   - **The old game goes:** its code, scenes and F5 entry; the new one becomes the main scene. Moved to the new game first: tools/night_ride.py, shot.py (its example still opens game.tscn) and overnight.py (runs `autoplay.py --old`).
-2. **Testing the whole game, by the golden rules:** playtests and self-play (`tools/autoplay.py --turns 20`) find what's wrong.
+1. **Testing the whole game, by the golden rules:** playtests and self-play (`tools/autoplay.py --turns 20`) find what's wrong.
    - **Each finding fixed generically:** the asking, the model or its training, or a way to build; never a rule for one case or one word; measured before and after.
    - **One-offs noted, not chased;** a pattern seen again becomes the next fix.
    - **A round:** one playtest or a 20-turn self-play, its worst pattern fixed (one evening, kept only if measured better), then the next round. It stops when a round finds nothing that breaks a golden rule; then [after the PoC](#after-the-poc-two-stages).

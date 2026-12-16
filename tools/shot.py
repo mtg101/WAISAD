@@ -7,7 +7,7 @@ scripts/sketch/sketch.gd).
     python tools/shot.py --time=night --weather=rain       # it in that look
     python tools/shot.py --looks                           # it in all 9 looks, and a sheet of them
     python tools/shot.py res://scenes/sketch/catalogue_grid.tscn --view=small --looks
-    python tools/shot.py res://scenes/game.tscn --shots --every=2 --until=60 --fake "--say=..."
+    python tools/shot.py res://scenes/scene_game.tscn --shots --every=2 --until=60 --fake "--say=..."
                                                            # the game: a picture every 2 s, in reports/shots/game/
 
 One picture goes to reports/shots/<scene>.png (or --out); --looks go to reports/shots/looks/.

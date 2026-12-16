@@ -64,7 +64,7 @@ const WEATHER_LOOKS := {
 	"storm": {"gloom": 0.55, "overcast": 0.7, "cloud_cover": 1.0, "sun_dim": 0.2, "fog_add": 0.024, "fog_sky": 0.4, "mist": 0.0, "stars_seen": 0.0, "rain": 1.0, "wetness": 1.0, "wind": 1.0, "lightning": 1.0},
 	"fog": {"gloom": 0.1, "overcast": 0.55, "cloud_cover": 0.75, "sun_dim": 0.45, "fog_add": 0.045, "fog_sky": 0.85, "mist": 0.12, "stars_seen": 0.0, "rain": 0.0, "wetness": 0.3, "wind": 0.1, "lightning": 0.0},
 }
-## Moods (sky_sights.gd's MOODS) as changes to the look: eerie is grey-green, dim and misty;
+## Moods as changes to the look: eerie is grey-green, dim and misty;
 ## cheerful warm, bright and clear; bleak drained and grey. Multiplied in, so night stays night.
 const MOOD_LOOKS := {
 	"eerie": {"saturation": 0.6, "contrast": 1.1, "sun": 0.7, "fog": 2.2, "mist": 0.18, "tint": Color(0.82, 0.95, 0.88)},
@@ -82,7 +82,7 @@ const GREYED := ["sky_top", "sky_horizon", "sky_ground", "cloud_color", "cloud_s
 
 var time_of_day := "dusk"
 var weather := "clear"
-## Sights in the sky (sky_sights.gd: rainbow, aurora, shooting_stars, full_moon, red_sky), shown
+## Sights in the sky (rainbow, aurora, shooting_stars, full_moon, red_sky), shown
 ## when the time and weather let them be seen.
 var sights: Array = []
 ## Which way the rainbow is (level, in the world): set in front of the traveller as it appears.

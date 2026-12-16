@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-15: The old game's gone
+
+- **One game now:** the old one (the proof of concept, to 6 Dec) built from a list of kit pieces, with rules in code for journeys, ways of travelling, going back, walking round a place, sights in the sky and moods. It proved the idea felt good, but it was all rules, so it went: its scene, its game script, the journey and its route and scenery, going back by keywords, the sky's word lists, and their tests. 35 old word lists left the list register with it.
+- **The new game is the main scene**, and the self-play, overnight and screenshot tools run it. The few parts it shared (suggestions, push to talk, the dashboard) keep their own tests; the old game's in-game tests of them were already covered by the new game's.
+- **Not carried over:** letting the models go on quit (the old game unloaded them; now Ollama's keep-alive does).
+
 ## 2026-12-15: Knowing what it's making, and a forest that lasts
 
 - **The second playtest (12:19):** "really slow but clearly making things"; 30 s into "the road enters a forest and then there's a waterfall on the right", no trees and no waterfall, and the dashboard's many numbers didn't say when they'd come.
