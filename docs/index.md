@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-17: Playtest: a forest of leaves, then one giant tree
+
+- **"As we take a left turn, the scenery turns into a forest":** the reading said "a dense forest that immediately covers the ground on both sides", but the answer's things were empty: the forest was only leaves and pine needles scattered on the ground, the tiny bits seen. The second time the reading names what the answer leaves out (the waterfall was the first), so it's a pattern: the next fix, in the asking.
+- **Measured, the asking can't fix it:** on paper the 9B left nothing out (8 new narrations of forests, waterfalls and rows of trees, with a new check that the word is a thing, not only fallen needles). Asked the playtest's two sentences in the game's own context, 10 times each, it misses about 1 in 10: when its reading names a forest and a waterfall, the things keep one. Three drafts asking it differently (21 to 23) were no better, and draft 21 worse overall (117 of 160 against 125), so draft 19 stays.
+- **A second look, built and taken out:** after a scene's drawn, the storyteller was given its own reading and what it wrote down, and asked what was missing. On 50 saved answers (3 real misses): asked plainly, it caught 1 and added things already there to about 30 scenes (a second helicopter, a castle only remembered); asked to match each named thing first, it caught none and added none; thinking, it ran out of room every time after 33 s. Thinking with more room would hold the storyteller about a minute after every line, so shapes would wait: against "nobody waits", for 1 line in 10. So it came out; the miss stays a known weak part, for the model or its training.
+- **"The trees get taller":** now twelve "massive ancient trees" in a cluster 15 m wide, each about 28 m tall, straight ahead of the traveller. The drawer squeezed a cluster into half the width it was given, so the twelve stood in one spot as one giant tree on the road. Fixed: a cluster spreads as wide as said, thicker in its middle (a test keeps it).
+
 ## 2026-12-15: The old game's gone
 
 - **One game now:** the old one (the proof of concept, to 6 Dec) built from a list of kit pieces, with rules in code for journeys, ways of travelling, going back, walking round a place, sights in the sky and moods. It proved the idea felt good, but it was all rules, so it went: its scene, its game script, the journey and its route and scenery, going back by keywords, the sky's word lists, and their tests. 35 old word lists left the list register with it.

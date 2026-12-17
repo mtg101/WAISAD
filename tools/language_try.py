@@ -126,6 +126,10 @@ def check(item: dict, ans: dict) -> list:
     def thing(w):
         # A word's start, so "crow" isn't the scarecrow.
         return next((t for t in things if re.search(r"(?<![a-z])" + w, (t.get("what", "") + " " + t.get("id", "")).lower())), None)
+    for w in exp.get("stands", []):
+        # Among the things, not only the ground: a forest drawn as fallen needles has no trees.
+        if thing(w) is None:
+            problems.append("%s not a thing" % w)
     if "path" in exp:
         word, kind = exp["path"] if isinstance(exp["path"], list) else (exp["has"][0], exp["path"])
         t = thing(word)

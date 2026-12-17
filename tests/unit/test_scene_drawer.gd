@@ -81,6 +81,19 @@ func test_a_thing_is_as_many_and_about_as_big_as_said() -> void:
 	assert_float((group.get_child(0) as Node3D).position.distance_to((group.get_child(2) as Node3D).position)).is_equal_approx(20.0, 0.01)
 
 
+func test_a_cluster_spreads_as_wide_as_said() -> void:
+	# A playtest's forest: twelve trees in a cluster 15 m wide were drawn in half that, as one tree.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var widest := 0.0
+	for arrangement in ["cluster", "scattered"]:
+		for k in 40:
+			var v := SceneDrawer._arranged(arrangement, k, 40, 30.0, 0.0, rng)
+			assert_float(v.length()).is_less_equal(15.0)
+			widest = maxf(widest, v.length())
+	assert_float(widest).is_greater(12.0)
+
+
 func test_the_ground_is_what_each_side_says() -> void:
 	var way := SceneDrawer.way_points([{"length_m": 100, "turn_deg": 0, "climb_m": 0}])
 	var grounds: Array = ANSWER["ground"]

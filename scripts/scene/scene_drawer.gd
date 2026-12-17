@@ -348,10 +348,12 @@ static func _arranged(arrangement: String, k: int, count: int, extent: float, fa
 		var radius := extent if extent > 0.0 else count * 1.5
 		var a := TAU * k / count
 		return Vector3(cos(a), 0.0, sin(a)) * radius
+	# Both spread over the width said (extent_m is a cluster's or a scattering's width): a cluster
+	# thicker towards its middle, a scattering even.
 	var spread := extent if extent > 0.0 else sqrt(count) * 4.0
-	var reach := spread * (0.25 if arrangement == "cluster" else 0.5)
 	var a2 := rng.randf() * TAU
-	return Vector3(cos(a2), 0.0, sin(a2)) * reach * sqrt(rng.randf())
+	var out := rng.randf() if arrangement == "cluster" else sqrt(rng.randf())
+	return Vector3(cos(a2), 0.0, sin(a2)) * spread * 0.5 * out
 
 
 ## Scales a built design to the size the answer gave, keeping its shape: by the average (geometric

@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where).",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees).",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -228,6 +228,9 @@
    "expect": {
     "ends": "on the way",
     "has": [
+     "oak"
+    ],
+    "stands": [
      "oak"
     ]
    },
@@ -1116,6 +1119,9 @@
       "waterfall",
       "right"
      ]
+    ],
+    "stands": [
+     "waterfall"
     ]
    },
    "set": "held"
@@ -1156,6 +1162,148 @@
       "hut",
       "right"
      ]
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "birch_forest",
+   "where": "on the road across open heath",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Beyond the next bend the land turns to birch forest as far as we can see.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "birch"
+    ],
+    "stands": [
+     "birch"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "tall_falls",
+   "where": "on the road through the hills",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A tall waterfall drops from the hillside ahead of us, loud even from here.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "waterfall"
+    ],
+    "stands": [
+     "waterfall"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "apple_rows",
+   "where": "on a lane between farms",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We roll between rows of apple trees heavy with fruit.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "apple"
+    ],
+    "stands": [
+     "tree"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "redwood_road",
+   "where": "on the road into the mountains",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Giant redwoods line the road now, their trunks wider than the carriage.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "redwood"
+    ],
+    "stands": [
+     "redwood"
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "beech_wood",
+   "where": "on the road across the heath",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road leaves the heath and runs into a thick wood of beeches.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "beech"
+    ],
+    "stands": [
+     "beech"
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "ravine_falls",
+   "where": "on a track along a ravine",
+   "time": "day",
+   "weather": "clear",
+   "narration": "To our left, a stream tumbles over a waterfall into a ravine.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "waterfall"
+    ],
+    "stands": [
+     "waterfall"
+    ],
+    "sides": [
+     [
+      "waterfall",
+      "left"
+     ]
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "palm_shore",
+   "where": "on the coast road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Palm trees sway along the shore as we ride beside the bay.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "palm"
+    ],
+    "stands": [
+     "palm"
+    ]
+   },
+   "set": "held"
+  },
+  {
+   "id": "mushroom_forest",
+   "where": "on a forest track",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We ride into a forest of enormous mushrooms taller than houses.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "mushroom"
+    ],
+    "stands": [
+     "mushroom"
     ]
    },
    "set": "held"
