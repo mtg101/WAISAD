@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 19, 13 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 24, 18 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d19.py word for word, as measured there
+## paper. This is tools/language_drafts/d24.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema())
@@ -88,7 +88,7 @@ static func _thing() -> Dictionary:
 			"id": _words(),
 			"what": _described(_words(), "What it is, in a few plain words (it's designed from these)."),
 			"count": {"type": "integer"},
-			"size_m": {"type": "array", "items": _num(), "description": "width, depth, height of one"},
+			"size_m": {"type": "array", "items": _num(), "description": "width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one"},
 			"arrangement": {"type": "string", "enum": ["just one", "ring round", "in a line", "cluster", "scattered"],  # list-check: not content (the language's primitives: how anything is laid out)
 				"description": "how it's laid out: a wall or fence enclosing something, or stones in a circle, is one thing laid out as a ring round, not separate pieces"},
 			"extent_m": _described(_num(), "how far the arrangement spreads: a ring's radius, a line's length, a cluster's or a scattering's width; 0 for just one"),
@@ -207,7 +207,7 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 ## The prompt, as one user message (as the paper try asked it).
 ## state: {"time_of_day", "weather", "where" (optional), "riding" (optional: the last answer's),
 ## "been" (optional: the places been to, so going back to one names it as before: scene_world.gd)}.
-## Without "been" it's draft 19's prompt word for word (none of the measured narrations has any).
+## Without "been" it's draft 24's prompt word for word (none of the measured narrations has any).
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")

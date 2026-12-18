@@ -10,7 +10,7 @@ const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## Draft 19's prompt for this narration, from tools/language_drafts/d19.py.
-const PAPER := "res://tests/data/language_prompt_d19.txt"
+const PAPER := "res://tests/data/language_prompt_d24.txt"
 const ROAD := "The road winds down through the woods towards a river."
 
 var backend: Node

@@ -14,8 +14,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 **Now: our own storyteller, trained for the language.** The answer is where the game fails (a passed well scattered as a field of wells, rubble as tree-sized heaps, a tunnel left out), and asking differently stopped helping (about 80% on the bench since draft 14); training is what worked for our reader (75% to 98%). How long making takes waits until the map is right.
-   - **The answers to learn from:** Claude writes the language for over a thousand narrations, like play (autoplay's, playtests', freshly written; never the bench's held set), each checked.
-   - **Trained and measured:** a 4B or the 9B trained on them overnight on this PC (as our reader was), benched against the 9B, then played. Kept only if clearly better on the bench and in a playtest.
+   - **Trained and measured:** the 4B trained on Claude's 1,044 checked answers (`tools/language_train.py`), into Ollama, benched against the 9B (checks and blind-judged maps), then played. Kept only if clearly better on the bench and in a playtest; if not, the 9B trained the same way overnight.
    - **Done when** the trained storyteller is in the game and a playtest's map shows what's said; then back to making things faster.
 
 1. **Testing the whole game, by the golden rules:** playtests and self-play (`tools/autoplay.py --turns 20`) find what's wrong.

@@ -32,6 +32,8 @@ const MOST_SCATTER := 220
 ## What scatter not yet designed is drawn as, in metres: a low speck.
 const SPECK := [0.35, 0.2, 0.35]
 const MOST_PARTICLES := 2500
+## A thing at least this long (and three times as long as it is wide), lying along the way, is drawn in pieces that bend as the way bends.
+const BENDS := 20.0
 ## Ground nobody described: a plain grey, so a gap shows as a gap, not as some colour code chose.
 const UNSAID := Color(0.5, 0.5, 0.5)
 ## The field of view, in degrees (tools/scene_shots.gd uses it too).
@@ -327,13 +329,25 @@ static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: 
 	centre += _off_the_way(at, way, size, arrangement, extent, turned, heading)
 	# One thing that rings round (a town's wall): the ring is that thing, drawn in pieces all the way round.
 	var pieces := clampi(ceili(TAU * extent / maxf(size.y, 2.0)), 8, 48) if arrangement == "ring round" and count == 1 and extent > 0.0 else 0
-	for k in maxi(count, pieces):
+	# One long thing lying along the way (a wall, a hedge, a quay): it bends as the way bends, in pieces.
+	var lengthways: bool = count == 1 and pieces == 0 and size.y >= BENDS and size.y >= 3.0 * size.x and absf(sin(deg_to_rad(turned))) < 0.5 and way["points"].size() > 1
+	if lengthways:
+		# Only where the way turns beside it: on a straight way it lies whole.
+		var ends := [_along_way(at, way, -size.y * 0.5)[1], _along_way(at, way, size.y * 0.5)[1]]
+		lengthways = absf(float(ends[1]) - float(ends[0])) > 5.0
+	var along := clampi(ceili(size.y / (BENDS * 0.5)), 2, 60) if lengthways else 0
+	for k in maxi(count, maxi(pieces, along)):
 		var one := build_design(design, _colour(thing.get("colour", ""), UNSAID))
 		if pieces > 0:
 			var a := TAU * k / pieces
 			_fit(one, Vector3(size.x, TAU * extent / pieces, size.z))
 			one.position = centre + Vector3(cos(a), 0.0, sin(a)) * extent
 			one.rotation_degrees.y = -rad_to_deg(a) - 90.0
+		elif along > 0:
+			_fit(one, Vector3(size.x, size.y / along, size.z))
+			var piece := _along_way(at, way, size.y * ((k + 0.5) / along - 0.5))
+			one.position = piece[0] + _off_the_way(at, way, size, arrangement, extent, turned, piece[1])
+			one.rotation_degrees.y = -(float(piece[1]) + turned)
 		elif arrangement == "in a line":
 			# The language gives each one's facing, not a line's: a line runs along the way, bending as it bends.
 			_fit(one, size)

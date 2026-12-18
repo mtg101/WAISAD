@@ -30,7 +30,7 @@ The answer's fields:
   - id
   - what: What it is, in a few plain words (it's designed from these).
   - count
-  - size_m: width, depth, height of one; a list
+  - size_m: width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one; a list
   - arrangement: how it's laid out: a wall or fence enclosing something, or stones in a circle, is one thing laid out as a ring round, not separate pieces; one of: just one, ring round, in a line, cluster, scattered
   - extent_m: how far the arrangement spreads: a ring's radius, a line's length, a cluster's or a scattering's width; 0 for just one
   - facing_deg: which way its front or its length points, from the way ahead: 0 along the way, 90 across it

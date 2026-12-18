@@ -89,10 +89,21 @@ func test_a_long_thing_is_as_long_as_said_and_a_line_runs_along_the_way() -> voi
 		{"id": "r", "what": "r", "count": 4, "size_m": [8, 6, 5], "arrangement": "in a line", "extent_m": 60, "facing_deg": 90,
 			"at": {"stretch": 0, "along_m": 100, "bearing_deg": -90, "distance_m": 6, "height_m": 0}}]}
 	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}))
-	var hedge: Node3D = scene.find_child("h", true, false).get_child(0)
-	var box := hedge.transform * SceneDrawer.extent_of(hedge)
-	assert_float(box.size.x).is_equal_approx(80.0, 0.01)  # along the way, as it faces
-	assert_float(box.size.y).is_equal_approx(2.0, 0.01)
+	var length := 0.0
+	for piece in scene.find_child("h", true, false).get_children():
+		var box := (piece as Node3D).transform * SceneDrawer.extent_of(piece)
+		length += box.size.x  # along the way, as it faces
+		assert_float(box.size.y).is_equal_approx(2.0, 0.01)
+		assert_float((piece as Node3D).position.z).is_equal_approx(6.5, 0.01)  # its near side 6 m out
+	assert_float(length).is_equal_approx(80.0, 0.01)
+	# On a bending way, the hedge bends with it: every piece as far from the way.
+	answer["stretches"] = [{"length_m": 200, "turn_deg": 90, "climb_m": 0, "way_width_m": 4}]
+	var bent: Node3D = auto_free(SceneDrawer.draw(answer, {}))
+	var way: Array = bent.get_meta("way")["points"]
+	for piece in bent.find_child("h", true, false).get_children():
+		var p := (piece as Node3D).position
+		var nearest: float = way.map(func(w: Vector3) -> float: return Vector2(w.x - p.x, w.z - p.z).length()).min()
+		assert_float(nearest).is_between(5.5, 7.5)
 	var row: Node3D = scene.find_child("r", true, false)
 	var first: Vector3 = (row.get_child(0) as Node3D).position
 	var last: Vector3 = (row.get_child(3) as Node3D).position
