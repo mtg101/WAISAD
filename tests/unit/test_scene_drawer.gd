@@ -76,9 +76,62 @@ func test_a_thing_is_as_many_and_about_as_big_as_said() -> void:
 	var group: Node3D = scene.find_child("t", true, false)
 	assert_int(group.get_child_count()).is_equal(3)
 	var one: Node3D = group.get_child(0)
-	assert_float(SceneDrawer.extent_of(one).size.y * one.scale.y).is_equal_approx(6.0, 0.6)  # about: its shape kept, its size the average of the three it was asked
-	# In a line 20 m long: the first and last 20 m apart.
-	assert_float((group.get_child(0) as Node3D).position.distance_to((group.get_child(2) as Node3D).position)).is_equal_approx(20.0, 0.01)
+	assert_float(SceneDrawer.extent_of(one).size.y * one.scale.y).is_equal_approx(6.0, 0.01)  # the height said, whatever its design's shape
+	# In a line 20 m long, beside a way turning towards it: bent as the way bends, so its ends nearer than 20 m.
+	assert_float((group.get_child(0) as Node3D).position.distance_to((group.get_child(2) as Node3D).position)).is_between(8.0, 19.0)
+
+
+func test_a_long_thing_is_as_long_as_said_and_a_line_runs_along_the_way() -> void:
+	# Judged maps: an 80 m hedge came out a small square, and houses in a line facing the road ran across it.
+	var answer := {"stretches": [{"length_m": 200, "turn_deg": 0, "climb_m": 0, "way_width_m": 4}], "things": [
+		{"id": "h", "what": "h", "count": 1, "size_m": [1, 80, 2], "arrangement": "just one", "extent_m": 0, "facing_deg": 0,
+			"at": {"stretch": 0, "along_m": 100, "bearing_deg": 90, "distance_m": 6, "height_m": 0}},
+		{"id": "r", "what": "r", "count": 4, "size_m": [8, 6, 5], "arrangement": "in a line", "extent_m": 60, "facing_deg": 90,
+			"at": {"stretch": 0, "along_m": 100, "bearing_deg": -90, "distance_m": 6, "height_m": 0}}]}
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}))
+	var hedge: Node3D = scene.find_child("h", true, false).get_child(0)
+	var box := hedge.transform * SceneDrawer.extent_of(hedge)
+	assert_float(box.size.x).is_equal_approx(80.0, 0.01)  # along the way, as it faces
+	assert_float(box.size.y).is_equal_approx(2.0, 0.01)
+	var row: Node3D = scene.find_child("r", true, false)
+	var first: Vector3 = (row.get_child(0) as Node3D).position
+	var last: Vector3 = (row.get_child(3) as Node3D).position
+	assert_float(absf(last.x - first.x)).is_equal_approx(60.0, 0.01)
+	assert_float(last.z).is_equal_approx(first.z, 0.01)
+
+
+func test_what_is_beside_the_way_is_off_it_and_what_is_ahead_stays_on_it() -> void:
+	# Judged maps: a 30 m cliff said to be 5 m to the right straddled the way; a scattering spilled across it.
+	var answer := {"stretches": [{"length_m": 200, "turn_deg": 0, "climb_m": 0, "way_width_m": 6}], "things": [
+		{"id": "c", "what": "c", "count": 1, "size_m": [30, 20, 15], "arrangement": "just one", "extent_m": 0, "facing_deg": 0,
+			"at": {"stretch": 0, "along_m": 100, "bearing_deg": 90, "distance_m": 5, "height_m": 0}},
+		{"id": "s", "what": "s", "count": 30, "size_m": [1, 1, 1], "arrangement": "scattered", "extent_m": 40, "facing_deg": 0,
+			"at": {"stretch": 0, "along_m": 100, "bearing_deg": -90, "distance_m": 1, "height_m": 0}},
+		{"id": "a", "what": "a", "count": 1, "size_m": [8, 2, 6], "arrangement": "just one", "extent_m": 0, "facing_deg": 0,
+			"at": {"stretch": 0, "along_m": 150, "bearing_deg": 0, "distance_m": 0, "height_m": 0}}]}
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}))
+	var cliff: Node3D = scene.find_child("c", true, false).get_child(0)
+	var box := cliff.transform * SceneDrawer.extent_of(cliff)
+	assert_float(box.position.z).is_equal_approx(5.0, 0.01)  # its near side 5 m from the way, as said
+	for one in scene.find_child("s", true, false).get_children():
+		assert_float((one as Node3D).position.z).is_less(-3.0)  # all of it on the left, none on the way
+	assert_float((scene.find_child("a", true, false).get_child(0) as Node3D).position.z).is_equal_approx(0.0, 0.01)
+
+
+func test_one_thing_ringing_round_goes_all_the_way_round() -> void:
+	# Judged maps: a town's wall, one thing in a ring 30 m round, was a single small block.
+	var answer := {"stretches": [{"length_m": 100, "turn_deg": 0, "climb_m": 0, "way_width_m": 4}], "things": [
+		{"id": "w", "what": "w", "count": 1, "size_m": [2, 2, 8], "arrangement": "ring round", "extent_m": 30, "facing_deg": 0,
+			"at": {"stretch": -1, "along_m": 0, "bearing_deg": 0, "distance_m": 0, "height_m": 0}}]}
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}))
+	var wall: Node3D = scene.find_child("w", true, false)
+	assert_int(wall.get_child_count()).is_greater_equal(8)
+	var all_round := 0.0
+	for piece in wall.get_children():
+		var p := (piece as Node3D).position
+		assert_float(Vector2(p.x - 100.0, p.z).length()).is_equal_approx(30.0, 0.01)
+		all_round += (piece as Node3D).scale.x * SceneDrawer.extent_of(piece).size.x
+	assert_float(all_round).is_equal_approx(TAU * 30.0, 0.5)  # the pieces' lengths make up the ring
 
 
 func test_a_cluster_spreads_as_wide_as_said() -> void:
@@ -88,7 +141,7 @@ func test_a_cluster_spreads_as_wide_as_said() -> void:
 	var widest := 0.0
 	for arrangement in ["cluster", "scattered"]:
 		for k in 40:
-			var v := SceneDrawer._arranged(arrangement, k, 40, 30.0, 0.0, rng)
+			var v := SceneDrawer._arranged(arrangement, k, 40, 30.0, rng)
 			assert_float(v.length()).is_less_equal(15.0)
 			widest = maxf(widest, v.length())
 	assert_float(widest).is_greater(12.0)

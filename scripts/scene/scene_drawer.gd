@@ -140,13 +140,14 @@ static func wanted_designs(answer: Dictionary) -> Dictionary:
 
 ## The traveller's way as points every STEP metres: {"points": [Vector3], "headings": [deg],
 ## "stretch": [index of the stretch each point is on], "starts": [distance each stretch starts at],
-## "lengths": [each stretch's length]}. A stretch turns evenly and climbs evenly over its length.
+## "lengths": [each stretch's length], "widths": [each stretch's way's width]}. A stretch turns evenly and climbs evenly over its length.
 static func way_points(stretches: Array) -> Dictionary:
 	var points := [Vector3.ZERO]
 	var headings := [0.0]
 	var which := [0]
 	var starts := []
 	var lengths := []
+	var widths := []
 	var p := Vector3.ZERO
 	var h := 0.0
 	var gone := 0.0
@@ -157,6 +158,7 @@ static func way_points(stretches: Array) -> Dictionary:
 			length = BLANK_LENGTH
 		starts.append(gone)
 		lengths.append(length)
+		widths.append(maxf(0.5, _num(s.get("way_width_m", 4.0))))
 		var turn := _num(s.get("turn_deg", 0.0))
 		var climb := _num(s.get("climb_m", 0.0))
 		var steps := maxi(1, int(length / STEP))
@@ -169,7 +171,7 @@ static func way_points(stretches: Array) -> Dictionary:
 			headings.append(h)
 			which.append(i)
 		gone += length
-	return {"points": points, "headings": headings, "stretch": which, "starts": starts, "lengths": lengths}
+	return {"points": points, "headings": headings, "stretch": which, "starts": starts, "lengths": lengths, "widths": widths}
 
 
 ## The answer as the scene shows it. A way longer than SHOWN ("six days on the road") is ridden
@@ -320,30 +322,85 @@ static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: 
 	var facing := heading + _num(thing.get("facing_deg", 0.0))
 	var size := _vec(thing.get("size_m", []), Vector3(1, 1, 1))
 	var arrangement := str(thing.get("arrangement", ""))
-	for k in count:
+	var at := _dict(thing.get("at", {}))
+	var turned := facing - heading
+	centre += _off_the_way(at, way, size, arrangement, extent, turned, heading)
+	# One thing that rings round (a town's wall): the ring is that thing, drawn in pieces all the way round.
+	var pieces := clampi(ceili(TAU * extent / maxf(size.y, 2.0)), 8, 48) if arrangement == "ring round" and count == 1 and extent > 0.0 else 0
+	for k in maxi(count, pieces):
 		var one := build_design(design, _colour(thing.get("colour", ""), UNSAID))
-		_fit(one, size)
-		var spot := centre + _arranged(arrangement, k, count, extent, facing, rng)
-		one.position = spot
-		one.rotation_degrees.y = -facing
-		if arrangement == "ring round":
+		if pieces > 0:
+			var a := TAU * k / pieces
+			_fit(one, Vector3(size.x, TAU * extent / pieces, size.z))
+			one.position = centre + Vector3(cos(a), 0.0, sin(a)) * extent
+			one.rotation_degrees.y = -rad_to_deg(a) - 90.0
+		elif arrangement == "in a line":
+			# The language gives each one's facing, not a line's: a line runs along the way, bending as it bends.
+			_fit(one, size)
+			var length := extent if extent > 0.0 else count * 4.0
+			var here := _along_way(at, way, length * (float(k) / maxi(count - 1, 1) - 0.5) if count > 1 else 0.0)
+			one.position = here[0] + _off_the_way(at, way, size, arrangement, extent, turned, here[1])
+			one.rotation_degrees.y = -(float(here[1]) + turned)
+		else:
+			_fit(one, size)
+			one.position = centre + _arranged(arrangement, k, count, extent, rng)
 			# Round a ring, each one faces along it.
-			one.rotation_degrees.y = -facing - 360.0 * k / count
+			one.rotation_degrees.y = -facing - (360.0 * k / count if arrangement == "ring round" else 0.0)
 		group.add_child(one)
 	group.set_meta("centre", centre)
 	group.set_meta("reach", maxf(maxf(size.x, maxf(size.y, size.z)), extent))
 	return group
 
 
-## Where the k-th of `count` goes, from the arrangement's middle. A line runs along `facing`, a
-## ring goes round, a cluster bunches, a scattering spreads; anything else stands at the middle.
-static func _arranged(arrangement: String, k: int, count: int, extent: float, facing: float, rng: RandomNumberGenerator) -> Vector3:
+## Where `at` says, moved `offset` metres along the way (following its bends; past either end, straight
+## on): [position, heading of the way there].
+static func _along_way(at: Dictionary, way: Dictionary, offset: float) -> Array:
+	var points: Array = way["points"]
+	var stretch := int(_num(at.get("stretch", -1)))
+	var gone := (points.size() - 1) * STEP
+	if stretch >= 0 and stretch < way["starts"].size():
+		gone = float(way["starts"][stretch]) + clampf(_num(at.get("along_m", 0.0)), 0.0, float(way["lengths"][stretch]))
+	gone += offset
+	var index := clampi(int(gone / STEP), 0, points.size() - 1)
+	var heading: float = way["headings"][index]
+	var h := deg_to_rad(heading)
+	var base: Vector3 = points[index] + Vector3(cos(h), 0.0, sin(h)) * (gone - index * STEP)
+	var bearing := deg_to_rad(heading + _num(at.get("bearing_deg", 0.0)))
+	var spot := base + Vector3(cos(bearing), 0.0, sin(bearing)) * maxf(0.0, _num(at.get("distance_m", 0.0)))
+	spot.y = base.y + maxf(0.0, _num(at.get("height_m", 0.0)))
+	return [spot, heading]
+
+
+## How far out from where `at` says a thing beside the way must move so that all of it is beside the
+## way: distance_m is how far it is from the way, so its nearest edge is that far (and never on the
+## way itself). Something ahead or behind, or up in the air, stays where it was said to be.
+static func _off_the_way(at: Dictionary, way: Dictionary, size: Vector3, arrangement: String, extent: float, turned: float, heading: float) -> Vector3:
+	var bearing := deg_to_rad(_num(at.get("bearing_deg", 0.0)))
+	if absf(sin(bearing)) < 0.5 or _num(at.get("height_m", 0.0)) > 0.0:
+		return Vector3.ZERO
+	# How far one reaches across the way, turned as it faces, and how far its arrangement spreads across.
+	var t := deg_to_rad(turned)
+	var across := (absf(sin(t)) * size.y + absf(cos(t)) * size.x) * 0.5
+	if arrangement == "ring round":
+		across += extent
+	elif arrangement == "cluster" or arrangement == "scattered":
+		across += extent * 0.5
+	var stretch := int(_num(at.get("stretch", -1)))
+	var widths: Array = way.get("widths", [])
+	var half := 2.0 if widths.is_empty() else float(widths[clampi(stretch, 0, widths.size() - 1) if stretch >= 0 else -1]) * 0.5
+	var said := maxf(0.0, _num(at.get("distance_m", 0.0)))
+	# Out from where it was put, along the side it's on, until its nearest edge is as far as said.
+	var out := maxf(said, half + 0.5) + across - said
+	var side := deg_to_rad(heading + (90.0 if sin(bearing) > 0.0 else -90.0))
+	return Vector3(cos(side), 0.0, sin(side)) * out * absf(sin(bearing))
+
+
+## Where the k-th of `count` goes, from the arrangement's middle (a line is laid along the way:
+## `_along_way`). A ring goes round, a cluster bunches, a scattering spreads; anything else stands at
+## the middle.
+static func _arranged(arrangement: String, k: int, count: int, extent: float, rng: RandomNumberGenerator) -> Vector3:
 	if count <= 1:
 		return Vector3.ZERO
-	var along := Vector3(cos(deg_to_rad(facing)), 0.0, sin(deg_to_rad(facing)))
-	if arrangement == "in a line":
-		var length := extent if extent > 0.0 else count * 4.0
-		return along * (length * (float(k) / (count - 1) - 0.5))
 	if arrangement == "ring round":
 		var radius := extent if extent > 0.0 else count * 1.5
 		var a := TAU * k / count
@@ -356,20 +413,18 @@ static func _arranged(arrangement: String, k: int, count: int, extent: float, fa
 	return Vector3(cos(a2), 0.0, sin(a2)) * spread * 0.5 * out
 
 
-## Scales a built design to the size the answer gave, keeping its shape: by the average (geometric
-## mean) of how much each side must grow. The answer's size is width, depth, height; a design's
-## sides are length (x, front to back, so the answer's depth), height (y) and width (z).
+## Scales a built design to the size the answer gave, side by side: the answer says how big it is
+## (an 80 m hedge is 80 m long, whatever shape its design was drawn at). The answer's size is width,
+## depth, height; a design's sides are length (x, front to back, so the answer's depth), height (y)
+## and width (z). A side the answer gives no size, or the design none, keeps its scale.
 static func _fit(node: Node3D, size: Vector3) -> void:
 	var box := extent_of(node)
 	var wanted := Vector3(size.y, size.z, size.x)
-	var product := 1.0
-	var sides := 0
+	var scale := Vector3.ONE
 	for i in 3:
 		if box.size[i] > 0.001 and wanted[i] > 0.0:
-			product *= wanted[i] / box.size[i]
-			sides += 1
-	if sides > 0:
-		node.scale = Vector3.ONE * pow(product, 1.0 / sides)
+			scale[i] = wanted[i] / box.size[i]
+	node.scale = scale
 
 
 ## The ground: a strip along the way, MARGIN either side, each row at the height of its point of the
@@ -586,6 +641,7 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	var places := []
 	for k in wanted:
 		places.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), spots[k]))
+	group.set_meta("places", places)  # where each lies (tools/scene_map.gd: without a window, a MultiMesh keeps no transforms)
 	var proto := build_design(design)
 	for part in proto.get_children():
 		if not part is MeshInstance3D:

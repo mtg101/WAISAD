@@ -22,6 +22,7 @@ Every prompt or schema change is measured on the **bench** (`python tools/bench.
 | `gemma4:12b`, thinking on | 71% | 89% | 5.4 |
 | `llama3.1:8b` | 35% | 73% | 0.4 |
 
+- **The language's ceiling** (18 Dec): blind Claude subagents, given draft 19's prompt for the bench's 82 narrations, pass 82 of 82 checks against the 9B's 122 of 164 (74%, two seeds); drawn as maps (`tools/scene_map.py`) and judged blind, Claude's beat the 9B's in 68 of 82 (marks 6.3 against 4.0; the 9B under 5 in 52). The gap is the understanding, not the drawing (fixed since: [devlog](docs/index.md)), so training a storyteller on Claude's answers is next.
 - **llama3.1:8b can't read a narration asked plainly:** it says "leaving" for almost anything, and its own-words reading just copied the narration. The bench's 98% was the rules, examples, checks and lists standing in for understanding it hasn't got.
 - **The new models' misses are mostly our categories:** leaving against travelling on, staying against arriving (walking to the watermill on a green "arrives"), which end in the same state. The blind reader's two misses were labels from the engine's categories too (a pass "reached at last" isn't a place to the engine; "take a train to get there").
 - **Thinking isn't worth it:** Gemma's gained 3 points for six times the wait; Qwen's ran to 3,800 tokens without answering on one narration (it thinks by default, so the game turns it off).

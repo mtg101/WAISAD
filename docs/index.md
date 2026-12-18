@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-18: Can a better answer draw a better map?
+
+- **The playtest:** loose rubble came out tree-sized (its design was a heap, scattered at the heap's size); a stone arch was made from its picture after it had been passed; a tunnel was left out; and "we pass a well" became a field of wells (the well was both a thing and scattered on the ground). The stages each work on their own, but the map of what's said is wrong too often. So: train our own storyteller for the language, as our reader was trained (75% to 98%).
+- **The ceiling first:** Claude answered the bench's 82 narrations blind, from the same prompt as the 9B: 82 of 82 on the checks, against the 9B's 74%. Two new checks came from the playtest (a thing named is a thing, not only scattered; nothing is both), and two new narrations (a well passed, a bridge and a tunnel).
+- **Judging whole scenes:** the checks look at single facts, so a new tool draws each answer as a top-down map with the game's own drawer (`tools/scene_map.py`) and Claude agents judge pairs blind. Claude's maps beat the 9B's in 68 of 82 (marks 6.3 against 4.0). Training is worth trying.
+- **But Claude's own maps showed the drawing's faults:** an 80 m hedge drawn as a small square (sizes were fitted by their average), houses "in a line" running across the road (a line ran the way each one faced), a cliff said to be 5 m to the right straddling the road, and a town wall, one thing in a ring, drawn as a single block. Fixed generally: sizes side by side, a line along the way and bending with it, something beside the way kept off it with its near edge as far as said, and one thing in a ring drawn all the way round. Redrawn and judged blind: better in 37 maps, worse in 1 (marks 5.5 to 6.4); then the walls, better in 3, worse in none.
+- **What's left is the answers':** rows said on one side when the words say both, palms standing in the bay, a train or a barge left out, a river nobody said. That's what the training answers are for: next, Claude writes the language for over a thousand narrations.
+
 ## 2026-12-17: Playtest: a forest of leaves, then one giant tree
 
 - **"As we take a left turn, the scenery turns into a forest":** the reading said "a dense forest that immediately covers the ground on both sides", but the answer's things were empty: the forest was only leaves and pine needles scattered on the ground, the tiny bits seen. The second time the reading names what the answer leaves out (the waterfall was the first), so it's a pattern: the next fix, in the asking.

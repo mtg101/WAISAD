@@ -126,6 +126,11 @@ def check(item: dict, ans: dict) -> list:
     def thing(w):
         # A word's start, so "crow" isn't the scarecrow.
         return next((t for t in things if re.search(r"(?<![a-z])" + w, (t.get("what", "") + " " + t.get("id", "")).lower())), None)
+    for s in [s for g in ans.get("ground", []) if isinstance(g, dict) for s in g.get("scatter", []) if isinstance(s, dict)]:
+        # Nothing both a thing and scattered: a well passed came as one well and a field of them.
+        sw = str(s.get("what", "")).lower().strip()
+        if sw and any(sw in str(t.get("what", "")).lower() for t in things if isinstance(t, dict)):
+            problems.append("%s both a thing and scattered" % sw)
     for w in exp.get("stands", []):
         # Among the things, not only the ground: a forest drawn as fallen needles has no trees.
         if thing(w) is None:

@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees).",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells).",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -1307,6 +1307,44 @@
     ]
    },
    "set": "held"
+  },
+  {
+   "id": "well_passed",
+   "where": "on the way",
+   "time": "day",
+   "weather": "clear",
+   "narration": "we pass a well on the left",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "well"
+    ],
+    "stands": [
+     "well"
+    ],
+    "sides": [
+     [
+      "well",
+      "left"
+     ]
+    ]
+   },
+   "set": "dev"
+  },
+  {
+   "id": "bridge_and_tunnel",
+   "where": "on the way",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We rolled past a broken bridge and into a dark tunnel.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "bridge",
+     "tunnel"
+    ]
+   },
+   "set": "dev"
   }
  ]
 }

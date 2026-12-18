@@ -3,3 +3,4 @@
 #   .venv\Scripts\pip install -r tools/requirements.txt   (Windows)
 # Dependabot keeps these up to date.
 gdtoolkit==4.5.0
+pillow==13.0.0
