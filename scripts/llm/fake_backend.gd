@@ -134,7 +134,8 @@ func suggestions(messages: Array = []) -> Dictionary:
 			"odd": "We passed an elephant standing by the water, watching us go by."}
 	var content := str(messages[-1].get("content", ""))
 	var at := content.find(Suggestions.THINGS)
-	var things := content.substr(at + Suggestions.THINGS.length()).get_slice("\n", 0).trim_suffix(".").split(", ", false) if at >= 0 else PackedStringArray(["yard"])
+	var listed := content.substr(at + Suggestions.THINGS.length()).get_slice("\n", 0).trim_suffix(".")
+	var things := listed.split(", ", false) if at >= 0 else PackedStringArray(["yard"])
 	var out := {"leave": "We leave and set off along the road again.", "visit_new": "Let's go to the forge.",
 		"change": "Night falls while we're here, and lamps are lit in the windows.", "odd": "An elephant wanders in and stands watching us.",
 		"move_on": pick.call(arrivals, _suggested)}

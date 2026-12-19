@@ -21,7 +21,7 @@ extends RefCounted
 ## On the way.
 const KINDS := ["journey", "arrive", "change", "odd"]
 ## Stopped at a place: 1 to 4 on the d-pad, 5 to 8 with the left shoulder held.
-const PLACE_KINDS := ["visit_1", "visit_2", "visit_3", "leave", "visit_new", "change", "odd", "move_on"]
+const PLACE_KINDS := ["visit_1", "visit_2", "visit_3", "leave", "visit_new", "change", "odd", "move_on"]  # list-check: not content (the schema's field names, as KINDS)
 
 const INTRO := """You suggest what a player might say next in a storybook travel game. The player narrates a journey out loud and the world is built from their words: the way travelled (by road, river, rail or sea) and what is passed on it, and the places stopped at (an inn, a hamlet, a river crossing or a forest clearing), at a time of day and in some weather.
 
@@ -78,7 +78,7 @@ static func at_place(context: Dictionary) -> bool:
 
 
 static func messages(context: Dictionary) -> Array:
-	return [{"role": "system", "content": PLACE_RULES if at_place(context) else RULES}, {"role": "user", "content": user_message(context)}]
+	return [{"role": "system", "content": PLACE_RULES if at_place(context) else RULES}, {"role": "user", "content": user_message(context)}]  # list-check: not content (a chat message's keys)
 
 
 static func user_message(context: Dictionary) -> String:

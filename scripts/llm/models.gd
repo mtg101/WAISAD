@@ -21,7 +21,7 @@ const Card = preload("res://scripts/llm/card.gd")
 
 ## Each model the game uses: its Ollama model ("" if it isn't Ollama's), and roughly how much of the
 ## card it takes (MB; replaced by what Ollama says once it's been loaded).
-const MODELS := {
+const MODELS := {  # list-check: not content (the models the game loads, by name)
 	"storyteller": {"ollama": "waisad-storyteller", "mb": 3500, "what": "the storyteller"},
 	"embedder": {"ollama": "embeddinggemma", "mb": 700, "what": "the meaning-matcher"},
 	"speech": {"ollama": "", "mb": 1200, "what": "the ears (whisper)"},

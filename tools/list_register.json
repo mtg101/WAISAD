@@ -32,7 +32,6 @@
   "scripts/layout/terrain.gd: RIVER_BRIDGED": 2,
   "scripts/layout/terrain.gd: RIVER_OPEN": 2,
   "scripts/layout/terrain.gd: ROAD_WIDTH": 2,
-  "scripts/llm/models.gd: MODELS": 19,
   "scripts/llm/ollama_backend.gd: EMBED_PREFIXES": 6,
   "scripts/look/atmosphere.gd: MOOD_LOOKS": 21,
   "scripts/look/atmosphere.gd: TIMES_OF_DAY": 3,
