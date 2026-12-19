@@ -1,14 +1,14 @@
 extends PanelContainer
 # gdlint: disable=max-line-length
 ## What could happen next, always on the game's screen while it's being tried out (typing's a
-## pain, and speaking isn't always possible): four short narrations the storyteller writes from
-## where the traveller is (suggestions.gd), made again after each narration, when the storyteller's
-## free. 1 to 4 (with the box empty), the d-pad (up, right, down, left) or a click picks one: `picked`, and
-## the game puts it in the box and sends it after a moment, as it does what whisper heard, unless
-## it's changed. The one picked is shown picked, the rest go, and nothing more can be picked until
-## the next set. At a place (M10), four more (5 to 8, or the left shoulder button held with the
-## d-pad): three of its things to go to, and one it might have. Logged: `suggested` (each set, its
-## time and its problems) and `suggestion_picked`.
+## pain, and speaking isn't always possible): short narrations the storyteller writes from where
+## the traveller is (suggestions.gd), made again after each narration, when the storyteller's free:
+## four on the way, eight stopped at a place (5 to 8 with the left shoulder button held with the
+## d-pad). 1 to 8 (with the box empty), the d-pad (up, right, down, left) or a click picks one:
+## `picked`, and the game puts it in the box and sends it after a moment, as it does what whisper
+## heard, unless it's changed. The one picked is shown picked, the rest go, and nothing more can be
+## picked until the next set; a set made for where the traveller no longer is isn't shown. Logged:
+## `suggested` (each set, its time and its problems) and `suggestion_picked`.
 
 signal picked(text: String)
 
@@ -25,6 +25,8 @@ const KEYS := [[KEY_1, KEY_KP_1], [KEY_2, KEY_KP_2], [KEY_3, KEY_KP_3], [KEY_4, 
 var game: Node
 ## The latest set: [{"kind", "text"}] (in Suggestions' order; at a place, eight).
 var options: Array = []
+## Whether the latest set was made stopped at a place.
+var here := false
 ## "" (none yet), "thinking", "ready", or what went wrong.
 var doing := ""
 ## How long the last set took (ms).
@@ -87,16 +89,18 @@ func refresh() -> void:
 	doing = "thinking"
 	_show()
 	var context: Dictionary = game.suggest_context()
+	var at := Suggestions.at_place(context)
 	var started := Time.get_ticks_msec()
-	var reply: Dictionary = await game.suggest_backend().ask_json(Suggestions.messages(context), Suggestions.schema(Suggestions.at_place(context)))
+	var reply: Dictionary = await game.suggest_backend().ask_json(Suggestions.messages(context), Suggestions.schema(at))
 	took_ms = Time.get_ticks_msec() - started
-	var got := Suggestions.parse(str(reply.get("text", ""))) if reply.get("ok", false) else []
+	var got := Suggestions.parse(str(reply.get("text", "")), at) if reply.get("ok", false) else []
 	RunLog.write("suggested", {"ok": not got.is_empty(), "ms": took_ms, "options": got.map(func(o): return o["text"]), "problems": Suggestions.problems(got, context),
 		"error": str(reply.get("error", "")), "context": context})
 	if got.is_empty():
 		doing = "couldn't: %s" % (reply.get("error", "") if str(reply.get("error", "")) != "" else "nothing usable came back")
 	else:
 		options = got
+		here = at
 		taken = {}
 		doing = "ready"
 	_show()
@@ -119,10 +123,11 @@ static func context_of(the_game: Node) -> Dictionary:
 	return context
 
 
-## The suggestion on line i (1 to 8 is 0 to 7): {} if there's none, or it's for a place you've left.
+## The suggestion on line i (1 to 8 is 0 to 7): {} if there's none, or the set was made for where
+## the traveller no longer is (at a place since left, or on the way before arriving).
 func option(i: int) -> Dictionary:
-	var kinds: Array = Suggestions.KINDS + Suggestions.HERE_KINDS
-	if not taken.is_empty() or i < 0 or i >= kinds.size() or (i >= Suggestions.KINDS.size() and (game == null or not game.at_place())):
+	var kinds: Array = Suggestions.kinds_for(here)
+	if not taken.is_empty() or i < 0 or i >= kinds.size() or (game != null and game.at_place() != here):
 		return {}
 	for each in options:
 		if each["kind"] == kinds[i]:
@@ -170,7 +175,6 @@ func _show() -> void:
 	if _title == null:
 		return
 	var status: String = {"": "", "thinking": "  · thinking of more…", "ready": ""}.get(doing, "  · " + doing)
-	var here: bool = game != null and game.at_place()
 	if not taken.is_empty():
 		_title.text = "Picked, and on its way: new suggestions once the storyteller's done%s" % status
 		for i in _lines.size():
@@ -178,7 +182,7 @@ func _show() -> void:
 			_lines[i].visible = i == 0
 			_lines[i].modulate = Color(1.0, 0.85, 0.35) if i == 0 else Color.WHITE
 		return
-	_title.text = "What happens next? Click, 1-4 or the d-pad%s%s" % ["; round the place, 5-8 or LB and the d-pad" if here else "", status]
+	_title.text = "What happens next? Click, 1-4 or the d-pad%s%s" % ["; 5-8 or LB and the d-pad" if here else "", status]
 	for i in _lines.size():
 		var each := option(i)
 		_lines[i].text = "%s   %s" % [MARKS[i], each["text"]] if not each.is_empty() else ""

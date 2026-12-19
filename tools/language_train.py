@@ -3,11 +3,13 @@
 Teaches Qwen 3.5 (the 4B by default, --base for another) to answer the language: the game's own
 question (tools/language_data.py writes them, with Claude's checked answers, to
 reports/train/language/train.jsonl) and the answer as the game gets it, its fields in the schema's
-order (the reading first, as Ollama writes it). LoRA on the model loaded in 4 bits (QLoRA), as
-tools/reader_train.py trains our reader; runs on .venv-train (toolchain.md). A tenth is held back.
+order (the reading first, as Ollama writes it). And the game's suggestions beside it, asked as the
+game asks them (tools/suggest_data.py, reports/train/suggest/train.jsonl). LoRA on the model
+loaded in 4 bits (QLoRA), as tools/reader_train.py trains our reader; runs on .venv-train (toolchain.md). A tenth is held back.
 
     .venv-train\\Scripts\\python tools/language_train.py smoke       # a few steps: does it fit and run?
     .venv-train\\Scripts\\python tools/language_train.py train       # -> reports/train/language/lora_<stamp>
+    .venv-train\\Scripts\\python tools/language_train.py train --top-up <adapter> --epochs 1   # carried on: the suggestions
 
 Then into Ollama (tools/reader_to_ollama.py --adapter <it> --name waisad-storyteller) and benched as
 any model is: python tools/language_try.py --draft d24 --model waisad-storyteller, and drawn as maps.
@@ -55,6 +57,7 @@ import language_data  # noqa: E402
 import language_try  # noqa: E402
 
 OUT = language_data.OUT
+SUGGEST = OUT.parent / "suggest" / "train.jsonl"  # suggestion sets (tools/suggest_data.py), learned beside
 BASE = "Qwen/Qwen3.5-4B"
 MAX_LEN = 3072  # the question is about 1,600 tokens, an answer about 400: longer ones are left out, not cut
 
@@ -82,25 +85,41 @@ def load(base: str, adapter: str = ""):
 
 
 def examples(tok, rows: list, schema: dict) -> list:
+    """A language answer is asked as one message, its fields in the schema's order; a suggestion set
+    (tools/suggest_data.py) as the game asks it, with its own system message, its kinds in order."""
     out = []
     for r in rows:
-        question = tok.apply_chat_template([{"role": "user", "content": r["prompt"]}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        chat = r["messages"] if "messages" in r else [{"role": "user", "content": r["prompt"]}]
+        answer = r["answer"] if "messages" in r else in_order(r["answer"], schema)
+        question = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         p = tok(question, add_special_tokens=False)["input_ids"]
-        a = tok(json.dumps(in_order(r["answer"], schema)) + "<|im_end|>", add_special_tokens=False)["input_ids"]
+        a = tok(json.dumps(answer) + "<|im_end|>", add_special_tokens=False)["input_ids"]
         if len(p) + len(a) <= MAX_LEN:
             out.append((p + a, a))
     return out
 
 
-def train(base: str, steps: int = 0, epochs: int = 2, accumulate: int = 8, rate: float = 2e-4, name: str = "") -> str:
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+def train(base: str, steps: int = 0, epochs: int = 2, accumulate: int = 8, rate: float = 2e-4, name: str = "",
+          top_up: str = "", language: int = 0) -> str:
+    """top_up: an adapter to carry on training (on the suggestion sets, with `language` of its language
+    answers mixed in so it keeps them) rather than starting again."""
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
     rows = [json.loads(line) for line in (OUT / "train.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     random.Random(1).shuffle(rows)
-    held, rows = rows[:len(rows) // 10], rows[len(rows) // 10:]
+    held, rows = rows[:len(rows) // 10], rows[len(rows) // 10:]  # the language's held back as before
+    sets = [json.loads(line) for line in SUGGEST.read_text(encoding="utf-8").splitlines() if line.strip()] if SUGGEST.exists() else []
+    random.Random(1).shuffle(sets)
+    held, rows = held + sets[:len(sets) // 10], rows + sets[len(sets) // 10:]
+    if top_up:
+        said = [r for r in rows if "messages" not in r]
+        rows = [r for r in rows if "messages" in r] + random.Random(2).sample(said, min(language, len(said)))
     schema = language_try.draft(language_data.DRAFT).schema(True)
     tok, model = load(base)
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
-    model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM"))
+    if top_up:
+        model = PeftModel.from_pretrained(model, top_up, is_trainable=True)
+    else:
+        model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
     data = examples(tok, rows, schema)
     print("training on %d answers (%d too long, left out), %d held back" % (len(data), len(rows) - len(data), len(held)), flush=True)
@@ -152,12 +171,14 @@ def main() -> None:
     p.add_argument("--base", default=BASE)
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--name", default="", help="added to the adapter's folder name")
+    p.add_argument("--top-up", default="", help="an adapter to carry on training, on the suggestion sets")
+    p.add_argument("--language", type=int, default=280, help="with --top-up: language answers mixed in")
     a = p.parse_args()
     if a.what == "smoke":
         train(a.base, steps=6, accumulate=2)
         print("smoke ok")
     else:
-        train(a.base, epochs=a.epochs, name=a.name)
+        train(a.base, epochs=a.epochs, name=a.name, top_up=a.top_up, language=a.language)
 
 
 if __name__ == "__main__":

@@ -13,28 +13,27 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-**Now: our own storyteller, trained for the language.** The answer is where the game fails (a passed well scattered as a field of wells, rubble as tree-sized heaps, a tunnel left out), and asking differently stopped helping (about 80% on the bench since draft 14); training is what worked for our reader (75% to 98%). How long making takes waits until the map is right.
-   - **Played:** the trained 4B (`waisad-storyteller`, clearly better than the 9B on the bench and in blind-judged maps) in a playtest, `-- --fast=waisad-storyteller`. Kept as the game's storyteller only if the playtest agrees; if not, the 9B trained the same way overnight.
-     - **Watch:** the storyteller also answers the meaning reader's question when our own reader isn't there, and the 4B wasn't trained on that one.
-   - **Done when** the trained storyteller is in the game and a playtest's map shows what's said; then back to making things faster.
+1. **Now: better suggestions, quickly.** The trained 4B writes "none" in about 1 set in 6. A short top-up of its training on Claude's suggestion sets (`tools/suggest_data.py`, 312 checked), with some of its language answers mixed in so it keeps them (about half an hour, not a full run); kept if the game's checks pass more held-back sets and the language bench stays about 142.
+2. **Then: playtesting the storyteller** (F5): what it gets wrong goes into its training.
+   - **Done when** a playtest's map shows what's said.
+3. **Then: improving, from what's noted.**
+   - **The storyteller:** one retrain for everything the playtests find. Its untrained questions (designs, picture prompts) checked.
+   - **Rendering:**
+     - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
+     - **Faster:** made in stages, every waiting thing roughly first, then each better in turn.
+     - **The scene right:** detail in [plan-details.md](plan-details.md).
+   - **Done when** made things sit on the ground and come in good time; then [after the PoC](#after-the-poc-two-stages).
 
-1. **Testing the whole game, by the golden rules:** playtests and self-play (`tools/autoplay.py --turns 20`) find what's wrong.
-   - **Each finding fixed generically:** the asking, the model or its training, or a way to build; never a rule for one case or one word; measured before and after.
-   - **One-offs noted, not chased;** a pattern seen again becomes the next fix.
-   - **A round:** one playtest or a 20-turn self-play, its worst pattern fixed (one evening, kept only if measured better), then the next round. It stops when a round finds nothing that breaks a golden rule; then [after the PoC](#after-the-poc-two-stages).
-   - **Known weak parts, for a test to pick** (detail in [plan-details.md](plan-details.md)): things stay plain blocks, giant groups, the light sticking (the scene right); the 9B slowing while things are made (things made from pictures); a reading naming two big things keeping one, about 1 in 10 (17 Dec; the asking and a second look both failed: next, the model or its training); walking to a place's thing draws it again; going back untried live (does the 9B name a place been to the same?).
+Anything found along the way is noted under "Then: improving", not fixed then; when it's fixed, generically (the asking, the model or its training, or a way to build), measured before and after.
 
 A separate Claude checks each change against the golden rules.
 
-## Your basic test: what to look at
+## When you test
 
-In the game (F5 "Play WAISAD"), with the live model: say it (hold Alt), type it or pick a suggestion (1 to 4; at a place 5 to 8). Anything that looks wrong goes to the round above.
-- **Does it show what you said?** Things, ground, the way, the light and weather, each narration in turn.
-- **The wait:** does it show it heard you at once? Does the riding hide the rest?
-- **Blocks becoming shapes:** does it read as the world being made, or as things popping?
-- **The ride:** the way going on when you say nothing, scenes joining up, a stop halting where you said.
-- **Places and going back:** stop somewhere, go to its things, leave, go back; quit and play again (it carries on).
-- **[What the language must manage](plan-details.md#what-the-language-must-manage)**, when you want to push it.
+In the game (F5), with the live model. Say it (hold Alt), type it or pick a suggestion. Anything wrong is noted under "Then: improving".
+- **Soon: the storyteller,** once the suggestions are topped up: does the map show what you said? At a place, do the suggestions make sense?
+- **Later: made things,** once they're asked at eye level: do they sit on the ground?
+- **Any time,** to push the language: [what it must manage](plan-details.md#what-the-language-must-manage).
 
 ## After the PoC: two stages
 
@@ -49,15 +48,6 @@ The main plan is the AI engine making the world. In this order; everything in th
 
 ### Stage 2: Adding NPCs
 - **People in places:** the people a narration puts there, as LLM agents with goals, secrets and memories (short text with embeddings, the relevant ones pulled into the prompt).
-- **Talking to people:** by voice, with Piper voices.
+- **Talking to people:** by voice, with Piper voices. Open: how narrating and speaking to someone are told apart (two buttons, or inferred from how it's phrased).
 - **A director** that stirs things up: arrivals, clashing goals, grudges and promises.
 - **Returning home to changes:** places have moved on, and people remember you.
-
-### Whenever it's needed
-- **NobodyWho** (llama.cpp inside Godot) instead of Ollama.
-- **Releases**, once there's a way to ship or point at the model.
-
-## Open questions (from the concept)
-
-- Is there a goal: creative toy, storytelling game, or a journey with a destination?
-- How will narrating and speaking to someone be told apart once people exist?

@@ -91,7 +91,7 @@ The kit sets the limit. If the player asks for a hovercraft or a tent:
 ## Technology
 
 - **Engine:** Godot 4.7, GDScript.
-- **LLM:** local, through Ollama (qwen3.5:9b; llama3.1:8b to start). Later option: embed it with NobodyWho (llama.cpp inside Godot) as a second backend.
+- **LLM:** local, through Ollama (qwen3.5:9b; llama3.1:8b to start).
 - **Assets:** CC0 / free kit packs first; Blender for fixes and scripted generation.
 - **Voice (later):** Whisper (whisper.cpp) for speech to text, Piper for NPC voices, all running locally.
 - **Habits carried over from KTBT:** tests with a fake AI and seeded randomness, an offline canned mode, logging everything so the logs can confirm what was built where, docs kept up to date.
@@ -116,7 +116,7 @@ If the reveal feels flat, find out why before building anything else.
 - **People in places** as LLM agents with their own goals, secrets and memory of you.
 - **Fellow passengers** to talk to on trains and boats.
 - **A director:** agents alone get dull. Like KTBT's PD and RimWorld's storytellers, something has to stir things up: clashing goals, new arrivals, events, and grudges or promises that come back later.
-- **Talking to people:** by voice, with separate modes for narrating and speaking to someone (two buttons, or inferred from how it's phrased).
+- **Talking to people:** by voice. Open: how narrating and speaking to someone are told apart (two buttons, or inferred from how it's phrased).
 
 ## Later: payoffs
 
@@ -125,13 +125,15 @@ If the reveal feels flat, find out why before building anything else.
 - **Returning home** to find things have changed while you were away.
 - Going back along old routes to places you narrated weeks ago, where people remember you.
 
+## No goal
+
+There's no goal (19 Dec 2026): you narrate, and see it come to life. A creative toy, not a game to win or a journey with somewhere to get to.
+
 ## Open questions
 
 - What's the setting? Rustic pastoral, early railway, light fantasy?
 - How much should the world push back before it stops feeling like *your* story?
-- What's the goal, if any? A creative toy, a storytelling game, or a journey with somewhere to get to?
 - How quickly does generation need to happen to feel instant, and what's the fallback when it's slow?
-- How are narrating and speaking to someone told apart once there are people?
 
 ## Parked ideas
 

@@ -23,7 +23,7 @@ from run_tests import ROOT, godot_binary  # noqa: E402
 import card  # noqa: E402
 
 # The game's own models: the only ones that may be loaded while the bench runs.
-OWN = ["qwen3.5:9b", "embeddinggemma"]
+OWN = ["waisad-storyteller", "embeddinggemma"]
 
 
 def main():
@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
     ap.add_argument("--suggestions", action="store_true",
                     help="the suggestions bench (data/suggest_situations.json) instead of the narrations")
+    ap.add_argument("--model", default="", help="the storyteller to ask (default the game's)")
     ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
     args = ap.parse_args()
     why = card.busy(own=OWN)
@@ -51,6 +52,8 @@ def main():
            "--seeds", seeds, "--label", args.label]
     if args.only:
         cmd += ["--only", args.only]
+    if args.model:
+        cmd += ["--model", args.model]
     done = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8", errors="replace",
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     keep = False

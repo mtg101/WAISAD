@@ -34,6 +34,8 @@ func _run() -> void:
 	if not only.is_empty():
 		cases = cases.filter(func(c): return only.has(c["id"]))
 	var backend: Node = OllamaBackend.new()
+	if str(args.get("model", "")) != "":
+		backend.model = str(args["model"])
 	root.add_child(backend)
 	var warm: Dictionary = await backend.warm_up()
 	if not warm["ok"]:
@@ -47,8 +49,9 @@ func _run() -> void:
 		var context: Dictionary = case["context"]
 		for s in seeds:
 			backend.options = {"temperature": 0.7, "seed": s}
-			var reply: Dictionary = await backend.ask_json(Suggestions.messages(context), Suggestions.schema(Suggestions.at_place(context)))
-			var got := Suggestions.parse(str(reply.get("text", ""))) if reply["ok"] else []
+			var here := Suggestions.at_place(context)
+			var reply: Dictionary = await backend.ask_json(Suggestions.messages(context), Suggestions.schema(here))
+			var got := Suggestions.parse(str(reply.get("text", "")), here) if reply["ok"] else []
 			var run := {"id": case["id"], "seed": s, "ms": reply["ms"], "problems": Suggestions.problems(got, context), "suggestions": []}
 			print("  %-14s seed %d  %5d ms  %s" % [case["id"], s, reply["ms"], "no problems" if run["problems"].is_empty() else "; ".join(PackedStringArray(run["problems"]))])
 			for option in got:

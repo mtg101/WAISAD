@@ -13,7 +13,6 @@ The hard question: what the narration makes happen. Built: `--pair` asks our own
 The model learns our language, not just reads a prompt about it: golden rule 4's "or its training". The first pass is kept (98% on what happens; [training.md](training.md) explains it).
 - **Next it learns, if the 9B gets it wrong:** the place, in plain words (what the next narration's told about where the traveller is). Measured first: Claude labels the exam narrations' places blind and the 9B's are scored against them. (Somewhere new now decides going back: if going back goes wrong in plays, the 9B's is measured against Claude's blind labels first.)
 - **What it learns from:** Claude's blind labels of real play (4,283 so far; narrations written to order made it worse); Russell's narrations and his corrections in playtests; never the test narrations, nor anything written from them.
-- **The 9B trained**, only if the 4B can't learn a question (under 8 points better than the 9B after two nights) (it fits beside the storyteller; the 9B also reads pictures, which a text-only training may break).
 - **Stops** when a question's reader isn't 8 points better after two nights: what was learned goes in the devlog.
 
 ## The storyteller's reading spoken
@@ -33,6 +32,7 @@ The agreed pipeline, in the new game:
   - Qwen's check of each picture (whole, plain background, shows what was said), measured against Claude's before a "no" paints it again.
   - Scenes with made shapes judged blind by Claude against the designs' round; paint from s11's own answers first (only 9 of its scenes share words with the m2 pictures).
   - Which way a made shape faces: the picture's three-quarter view may turn it; checked in the pictures.
+  - Tipped: TripoSR builds a shape as if its picture were taken from level, so a picture painted looking down (as now) comes out tipped towards the camera, and stands on one corner. Measured as the tilt of its flat base from level (the 13 made by 19 Dec: 4° to 67°, about 15° typical; the inn in the playtest 18°).
   - TRELLIS.2 and Stable Fast 3D tried against TripoSR, if TripoSR isn't good enough.
 - **In the game, measured live:**
   - What's said never waits on painting, over a longer ride than the first 4 sentences.
@@ -89,7 +89,7 @@ The aim: autoplay overnight is the teacher. It plays, and by morning the game is
 
 | Risk | Mitigation |
 |---|---|
-| The 9B model can't write the language well enough | It gets 81% on paper and 75% on what happens (blind Claude 96%); bigger local models were no better (the 35B, Gemma 4 12B). Our own reader, trained on Claude's labels, gets 98% on what happens (the 4B, on this PC); next, the other hard questions. The game never calls Claude. |
+| The storyteller can't write the language well enough | The 9B got 79% on the bench, and bigger local models were no better (the 35B, Gemma 4 12B). Training is the way: our reader, the 4B trained on Claude's labels, gets 98% on what happens, and the storyteller, the 4B trained on Claude's answers, 87%. The game never calls Claude. |
 | Training doesn't pay | It paid for what happens (98%). A trained reader may still learn habits that aren't play's (narrations written to order made it worse: 53%) or meet players who say things otherwise: the exam is never trained on, live rides check it, and two nights is the limit for each new question before we stop and write up why. |
 | A big model left running (fast then right, parked) | `llama-server`, started by the game, is stopped when the game ends; if the game crashes it keeps about 4 GB of the card and much of the PC's memory till the next game reuses it or it's stopped by hand. A check on start for one left over (and saying so), if it happens. |
 | Making things overwhelms the PC | The card filled (11.8 of 12 GB) while pictures were painted beside the storyteller, and video stuttered; our reader (about 3 GB) now shares the card too, and if Ollama lets the 9B go to fit it, every narration waits for the 9B to load again (watched in the card log on the next ride): one model on the card at a time, the processor's share watched too, things made ahead (overnight or while idle) and kept if it can't be gentle enough. |

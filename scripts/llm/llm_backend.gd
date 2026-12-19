@@ -18,7 +18,7 @@ func stop() -> void:
 	pass
 
 
-## A short name for logs and the console ("ollama qwen3.5:9b", "fake").
+## A short name for logs and the console ("ollama waisad-storyteller", "fake").
 func describe() -> String:
 	return "none"
 

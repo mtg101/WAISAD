@@ -48,22 +48,31 @@ func test_the_checks_catch_bad_suggestions() -> void:
 	assert_array(Suggestions.problems([{"kind": "odd", "text": "A camel."}], {})).contains(["odd: too short (2 words)"])
 
 
-func test_at_a_place_there_are_four_more() -> void:
-	var here := CONTEXT.merged({"things": ["chapel", "well", "market_stall"], "been_to": ["well"]})
-	assert_array(Suggestions.schema(true)["required"]).is_equal(["journey", "arrive", "change", "odd", "visit_1", "visit_2", "visit_3", "visit_new"])
+func test_stopped_at_a_place_they_are_for_being_there() -> void:
+	var here := CONTEXT.merged({"here": true, "place": "at the mill, looking round", "things": ["chapel", "well", "market_stall"], "been_to": ["well"]})
+	assert_array(Suggestions.schema(true)["required"]).is_equal(["visit_1", "visit_2", "visit_3", "leave", "visit_new", "change", "odd", "move_on"])
 	var chat := Suggestions.messages(here)
-	assert_str(chat[0]["content"]).contains("visit_new")
-	assert_str(chat[1]["content"]).contains("The place's things: chapel, well, market_stall.").contains("They have been to: well.")
-	assert_str(Suggestions.messages(CONTEXT)[0]["content"]).not_contains("visit_new")
+	assert_str(chat[0]["content"]).contains(Suggestions.STOPPED).contains("leave:").contains("move_on:").not_contains("journey:")
+	assert_str(chat[1]["content"]).contains("at the mill, looking round").contains("The place's things: chapel, well, market_stall.").contains("They have been to: well.")
+	assert_str(Suggestions.messages(CONTEXT)[0]["content"]).not_contains("visit_new").not_contains(Suggestions.STOPPED)
+	# Stopped somewhere whose things aren't known: still the place's set, the visits to what such a place has.
+	assert_bool(Suggestions.at_place({"here": true})).is_true()
+	assert_str(Suggestions.messages({"here": true, "place": "at the inn, looking round"})[1]["content"]).not_contains(Suggestions.THINGS)
+	assert_array(Suggestions.problems([{"kind": "visit_1", "text": "Let's go round to the stable yard."}], {"here": true})).is_equal(["only 1 of 8"])
+	# The new game's things are its words: a visit names one by any word of them.
+	var railing := {"here": true, "things": ["stone balcony railing"]}
+	assert_array(Suggestions.problems([{"kind": "visit_1", "text": "We lean on the stone railing and look down."}], railing)).is_equal(["only 1 of 8"])
+	var reply := '{"visit_1": "Let us wander over to the chapel door.", "journey": "We rowed on.", "leave": "We leave the mill and take the lane north."}'
+	assert_array(Suggestions.parse(reply, true).map(func(o): return o["kind"])).is_equal(["visit_1", "leave"])
 	var options := [
-		{"kind": "journey", "text": "We rowed on under a stone bridge and round a slow bend."},
-		{"kind": "arrive", "text": "At last we came to a ferry crossing with a hut and a rope."},
-		{"kind": "change", "text": "The rain stopped and the moon came out over the reeds."},
-		{"kind": "odd", "text": "A camel stood on the bank, chewing and watching us pass."},
 		{"kind": "visit_1", "text": "Let's wander over to the chapel door."},
 		{"kind": "visit_2", "text": "We stroll across to the market stalls."},
 		{"kind": "visit_3", "text": "We sit down on the grass for a while."},
+		{"kind": "leave", "text": "We leave the mill and take the lane north into the hills."},
 		{"kind": "visit_new", "text": "We look for the well behind the houses."},
+		{"kind": "change", "text": "The rain stops while we're here and the moon comes out."},
+		{"kind": "odd", "text": "A camel wanders in and drinks from the millpond."},
+		{"kind": "move_on", "text": "We walk on down to a ferry crossing with a hut and a rope."},
 	]
 	assert_array(Suggestions.problems(options, here)).contains_exactly(["visit_3: names none of the place's things", "visit_new: the place already has the well"])
 

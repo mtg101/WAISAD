@@ -120,22 +120,26 @@ func designed(step: String) -> Dictionary:
 
 
 ## Suggestions for what happens next: the fixtures' own narrations (so a picked one is understood),
-## a journey's for carrying on and for a change, an arrival's for arriving, and an elephant. At a
-## place, going to its first three things, and to a forge.
+## a journey's for carrying on and for a change, an arrival's for arriving, and an elephant. Stopped
+## at a place: going to its first three things (or the yard), leaving, a forge, night falling, the
+## elephant turning up, and an arrival's for going on somewhere new.
 func suggestions(messages: Array = []) -> Dictionary:
 	var journeys := fixtures.filter(func(f): return str(f["spec"].get("kind", "")) != "arrive")
 	var arrivals := fixtures.filter(func(f): return str(f["spec"].get("kind", "")) == "arrive")
 	_suggested += 1
 	var pick := func(from: Array, n: int) -> String: return str(from[n % from.size()]["narration"]) if not from.is_empty() else ""
-	var out := {"journey": pick.call(journeys, _suggested), "arrive": pick.call(arrivals, _suggested), "change": pick.call(journeys, _suggested + 1),
-		"odd": "We passed an elephant standing by the water, watching us go by."}
-	var content := str(messages[-1].get("content", "")) if not messages.is_empty() else ""
+	var system := str(messages[0].get("content", "")) if not messages.is_empty() else ""
+	if not system.contains(Suggestions.STOPPED):
+		return {"journey": pick.call(journeys, _suggested), "arrive": pick.call(arrivals, _suggested), "change": pick.call(journeys, _suggested + 1),
+			"odd": "We passed an elephant standing by the water, watching us go by."}
+	var content := str(messages[-1].get("content", ""))
 	var at := content.find(Suggestions.THINGS)
-	if at >= 0:
-		var things := content.substr(at + Suggestions.THINGS.length()).get_slice("\n", 0).trim_suffix(".").split(", ", false)
-		for i in 3:
-			out["visit_%d" % (i + 1)] = "Let's go to the %s." % things[i % things.size()].replace("_", " ")
-		out["visit_new"] = "Let's go to the forge."
+	var things := content.substr(at + Suggestions.THINGS.length()).get_slice("\n", 0).trim_suffix(".").split(", ", false) if at >= 0 else PackedStringArray(["yard"])
+	var out := {"leave": "We leave and set off along the road again.", "visit_new": "Let's go to the forge.",
+		"change": "Night falls while we're here, and lamps are lit in the windows.", "odd": "An elephant wanders in and stands watching us.",
+		"move_on": pick.call(arrivals, _suggested)}
+	for i in 3:
+		out["visit_%d" % (i + 1)] = "Let's go to the %s." % things[i % things.size()].replace("_", " ")
 	return out
 
 

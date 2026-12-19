@@ -872,6 +872,7 @@ func suggest_context() -> Dictionary:
 	var context := {"time_of_day": state.get("time_of_day", "morning"), "weather": state.get("weather", "clear"), "travel_mode": state.get("riding", ""),
 		"where": state.get("where", "on the way"), "recent": _story.slice(-3)}
 	if at_place():
+		context["here"] = true
 		context["place"] = "at %s, looking round" % str(state["where"])
 		context["things"] = things_here()
 	return context
@@ -881,10 +882,11 @@ func suggest_backend() -> Node:
 	return suggester
 
 
-## Stopped at a place the storyteller put things round: 5 to 8 go to them.
+## Stopped at a place (the newest scene stops, and somewhere's named): the suggestions are for
+## being there.
 func at_place() -> bool:
 	var last := ride.newest_said() if ride != null else -1
-	return last >= 0 and Language.stops(ride.scenes[last]["answer"]) and not things_here().is_empty()
+	return last >= 0 and Language.stops(ride.scenes[last]["answer"]) and not str(state.get("where", "on the way")) in ["", "on the way"]
 
 
 ## The things kept round the place the traveller's at, in the storyteller's words.

@@ -129,7 +129,10 @@ func test_at_a_place_its_things_are_suggested() -> void:
 		if game.suggest_bar.doing == "ready" and not game.suggest_bar.option(4).is_empty():
 			break
 		await get_tree().process_frame
-	assert_dict(game.suggest_bar.option(4)).is_not_empty()  # 5 to 8: round the place
+	assert_dict(game.suggest_bar.option(4)).is_not_empty()  # 5 to 8 as well
+	var kinds := range(8).map(func(i): return str(game.suggest_bar.option(i).get("kind", "")))
+	assert_array(kinds).is_equal(["visit_1", "visit_2", "visit_3", "leave", "visit_new", "change", "odd", "move_on"])  # nothing passed on a way
+	assert_str(str(game.suggest_bar.option(0)["text"])).contains("stone watermill")
 
 
 func test_the_game_plays_itself() -> void:
