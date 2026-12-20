@@ -250,7 +250,7 @@ func test_a_design_of_other_proportions_still_comes_out_about_the_size_said() ->
 	assert_float(one.scale.x).is_equal_approx(1.0, 0.001)
 
 
-## Scatter beside the way only, on its own ground; a speck till it's designed; once made, its made shape at its design's size.
+## Scatter beside the way only, on its own ground; a speck till it's designed; once made, its made shape at its design's size; at the answer's height when it gives one.
 func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
 	var answer := {
 		"stretches": [{"length_m": 60, "turn_deg": 0, "climb_m": 0, "way_width_m": 20}],
@@ -281,6 +281,20 @@ func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
 	var parts: Node3D = auto_free(SceneDrawer.build_design(DESIGN))
 	var sized := SceneDrawer.extent_of(parts).size
 	assert_float(maxf(own.x, maxf(own.y, own.z))).is_equal_approx(maxf(sized.x, maxf(sized.y, sized.z)), 0.05)
+	# A like thing standing in: the same, at its design's size, not the metre or so it was made at.
+	var standing := DESIGN.duplicate(true)
+	standing["stand_in"] = ProjectSettings.globalize_path("res://tests/data/made_post.glb")
+	var stood: Node3D = auto_free(SceneDrawer.draw(answer, {"s": standing})).find_child("Scatter", true, false)
+	var its := (stood.get_child(0) as MultiMeshInstance3D).multimesh.mesh.get_aabb().size * float(stood.get_meta("scale", 1.0))
+	assert_float(maxf(its.x, maxf(its.y, its.z))).is_equal_approx(maxf(sized.x, maxf(sized.y, sized.z)), 0.05)
+	# The answer says how tall one is: drawn that tall, designed or made.
+	var told := answer.duplicate(true)
+	told["ground"][0]["scatter"][0]["height_m"] = 0.5
+	var low: Node3D = auto_free(SceneDrawer.draw(told, {"s": DESIGN})).find_child("Scatter", true, false)
+	assert_float(sized.y * float(low.get_meta("scale", 1.0))).is_equal_approx(0.5, 0.01)
+	var low_made: Node3D = auto_free(SceneDrawer.draw(told, {"s": made})).find_child("Scatter", true, false)
+	var tall_made := (low_made.get_child(0) as MultiMeshInstance3D).multimesh.mesh.get_aabb().size.y * float(low_made.get_meta("scale", 1.0))
+	assert_float(tall_made).is_equal_approx(0.5, 0.01)
 
 
 func test_an_answer_of_the_wrong_shape_still_draws() -> void:

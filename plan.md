@@ -13,43 +13,41 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: things the right size** (asked 20 Dec): made trees and their stand-ins come out far smaller than trees should be (seen more than once, again 20 Dec), and other things likely have the same trouble. First because every later playtest shows it, and the ride and the expected (more trees, bushes, animals) need it right.
-   - **Measured first:** every made thing's size in the play logs against how big one usually is, to find which come out wrong and where the size goes wrong (the storyteller's answer, the design, the made shape's scaling, the stand-in's).
-   - **Fixed where it goes wrong,** for all things at once, never a size for trees (golden rule 3).
-   - **Done when** the measure finds no kind of thing more than twice off, and in a playtest trees stand taller than a cottage.
-2. **Next: what you ride in, seen** (asked 20 Dec): today in a carriage nothing of it shows, and a train drawn at a station stays behind when you leave in it.
+1. **Now: what you ride in, seen** (asked 20 Dec): today in a carriage nothing of it shows, and a train drawn at a station stays behind when you leave in it.
    - **Third person to start:** the view behind and above what you ride in, which goes with you; first person, inside the train or carriage, waits for going inside an inn ([Stage 1](#stage-1-improving-the-uninhabited-world)).
    - **Made like anything else:** from the answer's own `riding` words ("in a horse-drawn carriage", "aboard a barge"), designed and made from a picture, a block till then. Static, not animated: fine for a carriage, train or boat; on foot it's the traveller themselves, a figure floating in a T-pose for now.
    - **Done when** in a playtest you see the carriage you ride, a forest's trees tower over it, and changing to a boat ("we board a barge") changes it.
-3. **Then: the ground in places, basic** (asked 20 Dec): a place's things stand on bare ground; roads, fences and gardens would be great, but something simple and quick to start.
+   - **Sizes, checked in that playtest:** trees stand taller than a cottage, scattered things (stones, reeds, undergrowth) at their own size; a scattered stand-in was drawn about a metre tall, and scattered things now take the storyteller's height (draft 36).
+2. **Then: the ground in places, basic** (asked 20 Dec): a place's things stand on bare ground; roads, fences and gardens would be great, but something simple and quick to start.
    - **One prompt draft for the ground, weather and sound:** all three are new words in the storyteller's answer, so one draft and one bench run measure them together, made here; if the bench drops, the draft is split to find which.
    - **To start:** the storyteller says what's round each thing in its own words ("a vegetable garden", "a cobbled yard") and whether a path leads to it; code draws a flat patch of ground painted from those words round it, and a strip of path to the way (golden rule 4: the model decides, code lays it out).
    - **Later, not now:** fences, walls and hedges (lines of a made thing), greens and squares, streets between houses: [Stage 1](#stage-1-improving-the-uninhabited-world).
    - **Done when** in a playtest a cottage has its garden round it and a path to the road, and an inn its yard.
-4. **Then: weather** (seen 20 Dec): rain was made as 3D things; weather should be the scene's own, falling and in the light, not something placed.
+3. **Then: weather** (seen 20 Dec): rain was made as 3D things; weather should be the scene's own, falling and in the light, not something placed.
    - **The storyteller says the weather** in the answer, in its own words, as the sky is now ("a light drizzle", "snow falling thickly"); code draws it as falling specks and haze (golden rule 4). Measured with the draft, including the language's "snow falling; a sandstorm; an ash-grey sky".
    - **Done when** in a playtest "it starts to rain" brings rain over the whole scene and no rain-shaped things on the ground.
-5. **Then: basic sound and music** (asked 20 Dec): the world is silent today. Simple and quick first; the fuller version is in [Stage 1](#stage-1-improving-the-uninhabited-world). After the ground and weather: its own system, and the folder of sounds to gather first.
+4. **Then: basic sound and music** (asked 20 Dec): the world is silent today. Simple and quick first; the fuller version is in [Stage 1](#stage-1-improving-the-uninhabited-world). After the ground and weather: its own system, and the folder of sounds to gather first.
    - **The storyteller says what's heard,** in its own words in the answer ("wind in the reeds, a distant bell", "a slow fiddle tune"), like everything else; code only plays it (golden rules 3 and 4). Measured with the draft.
    - **From a folder of free (CC0) sounds and tunes** (Russell, 20 Dec), each picked by the nearest meaning to the words (embeddings, as the stand-ins are): quick, costs no card, nothing to wait for; it's data the model's words find, not a list in code. Sound made by AI is after the PoC ([Stage 1](#stage-1-improving-the-uninhabited-world)).
    - **Three layers:** the place's background (wind, birds, water), what you ride (hooves, oars, rails), and music; each fades into the next when the narration changes them.
    - **Done when** in a playtest a river sounds like a river, the carriage clatters, and "a fiddler strikes up a jig" brings music.
-6. **Then: the expected filled in** (asked 20 Dec): what's said is only the part worth saying; the scene should hold what anyone would expect round it. Last before the retrain: the biggest, and it looks right only with sizes and ground in.
+5. **Then: the expected filled in** (asked 20 Dec): what's said is only the part worth saying; the scene should hold what anyone would expect round it. Last before the retrain: the biggest, and it looks right only with sizes and ground in.
    - **Roads:** junctions, turns and side roads, not one straight road with nothing joining it.
    - **Places:** a village "with an inn and a church" also has houses, maybe a square with a fountain, or a pond with a bench.
    - **Country:** a forest of tall trees also has smaller ones, bushes, flowers, the odd small animal.
    - **The model fills it in, not code** (golden rules 3 and 4): the storyteller (or a specialised AI after it) is asked for the unsaid but expected, in the language; never a list of what a village or forest holds. Kept apart from what was said, so it never contradicts the narration (golden rule 1). A prompt change: measured first.
    - **Done when** in a playtest a village has more than what was named, a road has side roads, and a forest isn't one kind of tree.
-7. **Then: the retrain**, after sizes, the ride, the ground, weather, sound and the expected (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
+6. **Then: the retrain**, after the ride, the ground, weather, sound and the expected (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
    - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
    - **The way back:** told each place's way back (draft 29), the storyteller still rides back in one stretch of its own, and reads "we head back to the mill" as still on the way: training answers that go back the way they came, arriving.
+   - **Scattered things' heights:** draft 36's `height_m` on each scattered thing in the training answers (untrained, every one sensible on the dev set: trees 12 to 18 m, heather 0.6 m, reeds 1.5 m).
    - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
    - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
    - **Its untrained questions** (designs, picture prompts, stand-ins: 7 of 30 wrong, a goat as the cowshed) checked.
    - **Done when** in a playtest the river stays put, the church isn't drawn again, and a change to something there (sails turning, a light coming on) happens to the one in view. The stand-in stays as the net meanwhile.
-8. **Then: improving, from what's noted.**
+7. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The scene right:** what's still wrong in what's drawn, in [plan-details.md](plan-details.md#the-scene-right).
    - **Done when** a playtest after the retrain finds nothing here worth doing before the stages; then [after the PoC](#after-the-poc-two-stages).

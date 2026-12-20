@@ -26,6 +26,7 @@ The answer's fields:
   - scatter: a list
     - what
     - per_100_m2
+    - height_m: how tall one of them is, in metres, at its real size
 - things: only what's there now, not the traveller's own ride; a list
   - id
   - what: What it is, in a few plain words (it's designed from these).

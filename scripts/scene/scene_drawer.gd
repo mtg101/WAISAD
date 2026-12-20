@@ -672,8 +672,8 @@ static func _way(stretches: Array, way: Dictionary) -> MeshInstance3D:
 
 
 ## What lies scattered on a ground: as many as its density says over the ground's area (up to
-## MOST_SCATTER), each built from its design at the design's own size (its made shape, once there is
-## one, at that size), at seeded spots on it.
+## MOST_SCATTER), each built from its design (its made shape, once there is one) at the height the
+## answer gives it, else at the design's own size, at seeded spots on it.
 static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, design: Dictionary, stretches: Array, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var group := Node3D.new()
 	group.name = "Scatter"
@@ -681,14 +681,19 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	var per := maxf(0.0, _num(scatter.get("per_100_m2", 0.0)))
 	if per <= 0.0:
 		return group
-	# A made shape has no size of its own: it's drawn at its design's size (the parts' longest side), so
-	# till it's designed it isn't drawn made.
-	var made_too := str(design.get("made", "")) if not _list(design.get("parts", [])).is_empty() and _made_mesh(str(design.get("made", ""))) else ""
+	# A made shape, or a like thing's standing in, has no size of its own (they're all about a metre
+	# across): it's drawn at its design's size (the parts' longest side), so till it's designed it isn't
+	# drawn made. (Drawn as it came, a stand-in forest's trees were a metre tall: playtest, 20 Dec.)
+	var shape := str(design.get("made", design.get("stand_in", "")))
+	var made_too := shape if not _list(design.get("parts", [])).is_empty() and _made_mesh(shape) else ""
 	design = design.duplicate()
 	design.erase("made")
+	design.erase("stand_in")
 	# Not designed yet: a low speck a little darker than the ground, so something's there at once
 	# without saying what (a block the size of one unknown thing would be wrong a hundred times over).
+	var tall := maxf(0.0, _num(scatter.get("height_m", 0.0)))
 	if _list(design.get("parts", [])).is_empty():
+		tall = 0.0
 		var under := _colour(_dict(ground.get("surface", {})).get("colour", ""), UNSAID).darkened(0.35)
 		design = {"parts": [{"shape": "sphere", "size_m": SPECK, "at_m": [0, 0, 0], "colour": "#" + under.to_html(false)}]}
 	# Where this ground is, by trying spots round the way: its share of the tries is its share of
@@ -731,7 +736,11 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 		proto = build_design({"made": made_too})
 		var own := extent_of(proto).size
 		proto.scale = Vector3.ONE * maxf(sized.x, maxf(sized.y, sized.z)) / maxf(0.01, maxf(own.x, maxf(own.y, own.z)))
-		group.set_meta("scale", proto.scale.x)  # (as places: without a window a MultiMesh keeps no transforms)
+	# The storyteller's height for one, from draft 36: it knows the scene, where the designer had only
+	# the words, and guessed gravel 2 m tall and rocks 6 m (logs, 20 Dec).
+	if tall > 0.0:
+		proto.scale = Vector3.ONE * tall / maxf(0.01, extent_of(proto).size.y)
+	group.set_meta("scale", proto.scale.x)  # (as places: without a window a MultiMesh keeps no transforms)
 	for part in proto.get_children():
 		if not part is MeshInstance3D:
 			continue

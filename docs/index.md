@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-20: Things the right size: scattered things the storyteller's height; stand-ins at their design's size
+
+- **Measured first** (`tools/size_try.py`, the play logs' answers): the storyteller's heights, which things are drawn at, were right to within twice but for one leaning signpost (0.1 m); the designer's were often far off (a 50 m stone church, a 0.8 m tall hedge), and scattered things had only the designer's (gravel 2 m, rocks 6 m).
+- **The tiny trees were the drawer's:** a scattered thing with a like thing standing in was drawn at the stand-in's own size, about a metre. Now a stand-in is scaled to its design's size, as a made shape is.
+- **Scattered things get the storyteller's height** (draft 36: `height_m` on each): trees 12 to 18 m, heather 0.6 m, reeds 1.5 m on the dev set, the score the same (79%, against 80%). The drawer draws one that tall.
+- **Learned:** the storyteller sizes well; the designer, asked with only the words, doesn't, so a size comes from whoever knows the scene. Trees taller than a cottage is checked in the next playtest, with the ride.
+
 ## 2026-12-20: Plan: the ride, then sound, ground, sizes, weather and the expected; a village's cottages no longer added by code
 
 - **The plan's new order:** after what you ride in come basic sound and music (CC0 sounds picked by meaning; sound made by AI waits till after the PoC), the ground in places (gardens, yards, a path to each thing), things the right size, weather as the scene's own, and the expected filled in (side roads, a village's other houses, a forest's undergrowth, asked of the model), then one retrain for them all.

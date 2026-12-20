@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 32, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 36, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d32.py word for word, as measured there
+## paper. This is tools/language_drafts/d36.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -130,7 +130,8 @@ static func _ground() -> Dictionary:
 			"where": {"type": "string", "enum": ["everywhere", "left", "right", "ahead", "around the place"]},  # list-check: not content (the language's primitives: where ground lies)
 			"stretch": _described({"type": "integer"}, "the traveller's stretch it's beside, or -1 for the place"),
 			"surface": _surface(),
-			"scatter": {"type": "array", "items": {"type": "object", "properties": {"what": _words(), "per_100_m2": _num()}, "required": ["what", "per_100_m2"]}},
+			"scatter": {"type": "array", "items": {"type": "object", "properties": {"what": _words(), "per_100_m2": _num(),
+				"height_m": _described(_num(), "how tall one of them is, in metres, at its real size")}, "required": ["what", "per_100_m2", "height_m"]}},  # list-check: not content (the answer's field names)
 		},
 		"required": ["where", "stretch", "surface", "scatter"],  # list-check: not content (the answer's field names)
 	}

@@ -51,7 +51,7 @@ The agreed pipeline, in the new game:
 
 ## The scene right
 
-What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Sizes and weather have their own steps there. Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
+What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Weather has its own step there. Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
 - **The light sticks:** once dusk is said, the storyteller's told the sun's height and keeps it, even for "bright sunlight" (seen with the 9B on 15 Dec; checked again with the trained 4B before anything's done).
 - **What the answer leaves out or misplaces** (seen with the 9B; checked again on the trained 4B's bench answers first): a walled town as two lengths of wall, a doorway inside the inn, "on a ridge" 45 m in the air, "over the bridge and on along the river" with no river. Things said to be on the right went left about 1 time in 3.
 - **The reading names what the answer leaves out:** "a dense forest on both sides" came as only leaves on the ground (17 Dec), the waterfall before it; for the retrain's answers.

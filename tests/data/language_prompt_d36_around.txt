@@ -26,6 +26,7 @@ The answer's fields:
   - scatter: a list
     - what
     - per_100_m2
+    - height_m: how tall one of them is, in metres, at its real size
 - things: only what's there now, not the traveller's own ride; a list
   - id
   - already_there: if it's one of those already round them, which one, word for word as listed; '' if it's new. One already there stays where it is: give it as it is now, with what the narration changes; one of: ""; "the way, a road"; "a stone inn on the right"; "an oak tree on the left"
