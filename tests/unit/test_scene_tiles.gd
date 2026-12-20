@@ -87,8 +87,7 @@ func test_things_and_tiles_take_turns() -> void:
 	await get_tree().process_frame
 	tile.call("second ground")
 	thing.call("a thing")
-	for i in 200:
-		if done.size() == 3:
-			break
+	var until := Time.get_ticks_msec() + 10000  # by the clock, not frames: GitHub's machine is slower
+	while done.size() < 3 and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	assert_array(done).is_equal(["first ground", "a thing", "second ground"])
