@@ -28,6 +28,8 @@ static var sighted: Array = []
 static var language_ends := ""
 ## A test's own language answer (the scene game's), in place of the empty one; "ends" as above.
 static var language_answer := {}
+## The name a place is given when asked (scene_place_names.gd): "", none, by default.
+static var place_name := ""
 ## The last language prompt asked (tests read what the storyteller was told).
 static var asked_language := ""
 ## Our own reader's answer, when asked the movement (trained_reader.gd): on the way unless a test says.
@@ -54,6 +56,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	var title := str(schema.get("title", ""))
 	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
+	if title == "place name":
+		text = JSON.stringify({"name": place_name})  # "": the place keeps its words
 	if title == Language.TITLE:
 		text = JSON.stringify(_shaped(language(messages), schema), "", false)
 	if title == "movement":

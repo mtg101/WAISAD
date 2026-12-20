@@ -4,7 +4,7 @@ The answer's fields:
 - reading: First, in two or three short sentences of your own: how the traveller moves, what's there and where.
 - ends: Where the traveller is when the narration ends. The journey goes on unless the narration says the traveller stops, arrives or stays: still travelling, passing things by, whatever else happens around them. stopped or staying: they've reached or entered somewhere and are there now, stopped, or were already somewhere and haven't left. Weather, the light, and seeing something ahead or far off don't stop them.; one of: still travelling, stopped or staying
 - somewhere_new: Has the traveller reached somewhere new, a place of its own with things to build round them? No if they're still travelling, or have only halted by the way, or were already there.
-- place: the place, in plain words, if the traveller ends at one, else ''
+- place: if the traveller ends at a place, its own name: the name the narration gives it, else a name you make up that suits it (a name, like Almondberry or Kettlewick, not what it is: that shows in its things); else ''
 - riding: how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things
 - stretches: the traveller's way during the narration, in order (none if they don't move); a list
   - length_m: how far it goes; if the narration doesn't say, as far as it takes to pass what it describes

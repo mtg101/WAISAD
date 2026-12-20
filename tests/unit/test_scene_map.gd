@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 # gdlint: disable=max-line-length
 ## The map of where you've been (scene_map.gd), in the new game on the fake AI: the mini-map always
 ## there and the trail kept as you ride; the full map opened with Tab; a place on it a way to say
-## something, never to move: a click puts "We go back to …" in the box, a right click puts its words
+## something, never to move: a click says "We arrive back at …" at once, a right click puts its words
 ## in what's typed and tells the next reading what was there, then forgets it.
 
 const SceneGame = preload("res://scripts/scene/scene_game.gd")
@@ -28,6 +28,7 @@ func after_test() -> void:
 	SceneMaker.fake_folder = "user://made_fake"
 	SceneMaker.fake_seconds = 0.2
 	FakeBackend.language_answer = {}
+	FakeBackend.place_name = ""
 
 
 func _game() -> SceneGame:
@@ -89,7 +90,7 @@ func test_tab_opens_the_full_map_and_a_click_says_go_back_at_once() -> void:
 	FakeBackend.language_answer = TestSceneGame.ANSWER
 	await game.map.go_back("the mill")
 	assert_bool(game.map.full).is_false()
-	assert_str(str(game._story[-1])).is_equal("We go back to the mill.")  # said at once, as if typed and sent
+	assert_str(str(game._story[-1])).is_equal("We arrive back at the mill.")  # said at once, as if typed and sent
 
 
 func test_pointing_at_a_place_tells_the_next_reading_what_was_there() -> void:
@@ -105,3 +106,17 @@ func test_pointing_at_a_place_tells_the_next_reading_what_was_there() -> void:
 	await get_tree().process_frame
 	assert_bool(game.state.has("pointed")).is_false()  # only for that narration
 	assert_array(game.map.pointed).is_empty()
+
+
+func test_a_place_reached_is_asked_its_own_name() -> void:
+	FakeBackend.place_name = "Millbury"
+	var game := await _game()
+	await _at_the_mill(game)
+	var until := Time.get_ticks_msec() + 5000
+	while not game.world.data["places"].has("millbury") and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	assert_bool(game.world.data["places"].has("millbury")).is_true()
+	assert_str(str(game.world.place("Millbury")["was"])).is_equal("the mill")
+	assert_str(str(game.state["where"])).is_equal("Millbury")  # what the storyteller's told next
+	assert_array(game.map.places().map(func(p): return p["called"])).is_equal(["Millbury"])
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains("\"event\":\"place_named\"")

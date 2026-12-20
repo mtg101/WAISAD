@@ -1742,6 +1742,68 @@
     "named": ""
    },
    "set": "names"
+  },
+  {
+   "id": "arrive_back_at_the_mill",
+   "where": "the market town",
+   "time": "day",
+   "weather": "clear",
+   "been": [
+    {
+     "called": "the mill",
+     "back": [
+      "a river towpath",
+      "a lane"
+     ]
+    },
+    {
+     "called": "a ford",
+     "back": [
+      "a lane"
+     ]
+    }
+   ],
+   "narration": "We arrive back at the mill.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "mill"
+    ],
+    "ways": [
+     "towpath",
+     "lane"
+    ],
+    "back_again": true
+   },
+   "set": "return"
+  },
+  {
+   "id": "arrive_back_at_the_harbour",
+   "where": "on the road through moorland",
+   "time": "dusk",
+   "weather": "rain",
+   "been": [
+    {
+     "called": "the harbour",
+     "back": [
+      "a causeway",
+      "a coast road"
+     ]
+    }
+   ],
+   "narration": "We arrive back at the harbour.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "harbour"
+    ],
+    "ways": [
+     "causeway",
+     "coast road"
+    ],
+    "back_again": true
+   },
+   "set": "return"
   }
  ]
 }

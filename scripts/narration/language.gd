@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 29, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 32, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d29.py word for word, as measured there
+## paper. This is tools/language_drafts/d32.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -191,7 +191,8 @@ static func schema(around := []) -> Dictionary:
 			+ "haven't left. Weather, the light, and seeing something ahead or far off don't stop them.")}
 	props["somewhere_new"] = {"type": "boolean", "description": ("Has the traveller reached somewhere new, a place of its own with things to build round them? "
 		+ "No if they're still travelling, or have only halted by the way, or were already there.")}
-	props["place"] = _described(_words(), "the place, in plain words, if the traveller ends at one, else ''")
+	props["place"] = _described(_words(), ("if the traveller ends at a place, its own name: the name the narration gives it, else a name you make up "
+		+ "that suits it (a name, like Almondberry or Kettlewick, not what it is: that shows in its things); else ''"))
 	props["riding"] = _described(_words(), "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things")
 	props["stretches"] = {"type": "array", "items": _stretch(), "description": "the traveller's way during the narration, in order (none if they don't move)"}
 	props["ground"] = {"type": "array", "items": _ground()}
@@ -233,7 +234,7 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 ## back to one names it as before and goes back the way it came: scene_world.gd),
 ## "around" (optional: what's round the traveller, as around_of gives it)}.
 ## "pointed" (optional: places pointed at on the map, [{"called", "things"}], scene_map.gd).
-## As draft 29 asked them; without "been", draft 27's word for word; without "around" too, draft 24's.
+## As draft 32 asked them (draft 29's sentences); without either, the measured prompt's unchanged.
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")

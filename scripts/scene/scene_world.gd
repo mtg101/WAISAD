@@ -6,11 +6,13 @@ extends RefCounted
 ## and numbers). Next play carries on from the last place.
 ##
 ## Going back: the storyteller's told the places been to (`been`, in Language.prompt), so it can
-## name one again; an answer that stops at a place kept before, coming from somewhere else, and
-## that the storyteller says isn't somewhere new, has the place's kept things round its end beside
+## name one again; an answer that stops at a place kept before, by its name, coming from somewhere
+## else, has the place's kept things round its end beside
 ## its own (`back_to`): what it draws this time stays (the inn burned down, a crowd outside), and a
 ## kept thing it drew again (the same id) is drawn once, as it drew it now. Nothing in code decides
-## it's a return: the storyteller does.
+## it's a return: the storyteller does, by naming a place been to (places have names of their own,
+## scene_place_names.gd). Its "somewhere new" isn't asked here: being back, it said new in 4 of 6
+## (Russell's call, 20 Dec: go by the name).
 ##
 ##   var world := SceneWorld.open(SceneWorld.path)   # "" keeps nothing (tests, --say, --shots)
 ##   answer = world.back_to(answer, where_before); world.after(text, answer, state)
@@ -104,6 +106,33 @@ func ways_back(key: String) -> Array:
 	return ways.slice(0, WAYS_BACK)
 
 
+## The place's own name (asked on its own, scene_place_names.gd): it's called that from now on, in
+## the world, on the map and to the storyteller, its old words kept as "was". Nothing changes if the
+## name's empty, the same, or another place's; either way it's been named. The old words, or "".
+func rename(key: String, name: String) -> String:
+	var kept: Dictionary = data["places"].get(key, {})
+	if kept.is_empty():
+		return ""
+	kept["named"] = true
+	var new_key := key_of(name)
+	if name.strip_edges() == "" or new_key == key or data["places"].has(new_key):
+		save()
+		return ""
+	var was := str(kept["called"])
+	kept["called"] = name.strip_edges()
+	kept["was"] = was
+	data["places"].erase(key)
+	data["places"][new_key] = kept
+	for leg in data["legs"]:
+		if str(leg.get("from", "")) == key:
+			leg["from"] = new_key
+	if str(data["last"]) == was:
+		data["last"] = kept["called"]
+	RunLog.write("place_named", {"was": was, "name": kept["called"]})
+	save()
+	return was
+
+
 ## Where the traveller is now, on the map (x, z): a point on the trail every TRAIL_EVERY m; the place
 ## they've stopped at, if it has no spot yet, gets this one.
 func mark(at: Vector2, stopped: bool) -> void:
@@ -141,7 +170,7 @@ func after(text: String, answer: Dictionary, state: Dictionary) -> void:
 	var called := str(answer.get("place", "")).strip_edges()
 	if Language.stops(answer) and called != "":
 		var key := key_of(called)
-		var kept: Dictionary = data["places"].get(key, {"called": called, "things": [], "ground": []})
+		var kept: Dictionary = data["places"].get(key, {"called": called, "things": [], "ground": [], "said": text})
 		var round_it := around(answer)
 		for thing in round_it["things"]:
 			var id := str(thing.get("id", ""))
@@ -190,13 +219,13 @@ func set_off_from(answer: Dictionary) -> Dictionary:
 		"particles": [], "light": answer.get("light", {}), "only_mentioned": []}
 
 
-## Going back: an answer that stops at a kept place, coming from somewhere else (where_before), and
-## not somewhere new by the storyteller's word, has the place's kept things round its end beside its
+## Going back: an answer that stops at a kept place, by its name, coming from somewhere else
+## (where_before), has the place's kept things round its end beside its
 ## own (those it drew again, by id, as it drew them now), and the kept ground if it gave none there
 ## ("back_to": the place's words). Any other answer comes back as it was.
 func back_to(answer: Dictionary, where_before: String) -> Dictionary:
 	var called := str(answer.get("place", "")).strip_edges()
-	if not Language.stops(answer) or called == "" or bool(answer.get("somewhere_new", false)) or key_of(called) == key_of(where_before):
+	if not Language.stops(answer) or called == "" or key_of(called) == key_of(where_before):
 		return answer
 	var kept := place(called)
 	if kept.is_empty():

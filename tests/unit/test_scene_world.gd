@@ -90,13 +90,13 @@ func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
 	assert_bool(SceneWorld.open("").set_off_from(TestSceneGame.ANSWER).is_empty()).is_true()  # nowhere left: nothing first
 
 
-func test_staying_or_somewhere_new_isnt_going_back() -> void:
+func test_staying_isnt_going_back_but_the_name_is() -> void:
 	var world: RefCounted = SceneWorld.open("")
 	world.after("We came to the mill.", MILL, {"where": "the mill"})
 	var stay := MILL.duplicate(true)
 	stay["somewhere_new"] = false
 	assert_bool(world.back_to(stay, "the mill").has("back_to")).is_false()  # already there
-	assert_bool(world.back_to(MILL, "on the way").has("back_to")).is_false()  # the storyteller says it's new
+	assert_bool(world.back_to(MILL, "on the way").has("back_to")).is_true()  # named as one been to: that one, though it says new
 	var going := TestSceneGame.ANSWER.duplicate(true)
 	assert_bool(world.back_to(going, "the mill").has("back_to")).is_false()  # still travelling
 	assert_bool(FileAccess.file_exists(FILE)).is_false()  # "": nothing written
@@ -106,10 +106,10 @@ func test_the_storyteller_hears_the_places_been_to() -> void:
 	var without := Language.prompt("We go on.", {"time_of_day": "dusk", "weather": "rain"})
 	assert_str(without).not_contains("Places they've been")
 	var been := [{"called": "the mill", "back": ["a river towpath", "a lane"]}, {"called": "a ford", "back": []}]
-	var with_them := Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain", "been": been})
+	var with_them := Language.prompt("We arrive back at the mill.", {"time_of_day": "dusk", "weather": "rain", "been": been})
 	var said := " Places they've been before (if they go back to one, call it the same, and go back the way they came unless the narration says another way): the mill (the way back to it: a river towpath, then a lane); a ford."
 	assert_str(with_them).contains(said)
-	assert_str(with_them.replace(said, "")).is_equal(Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain"}))
+	assert_str(with_them.replace(said, "")).is_equal(Language.prompt("We arrive back at the mill.", {"time_of_day": "dusk", "weather": "rain"}))
 	var pointing := Language.prompt("A church like the mill's.", {"been": been, "pointed": [{"called": "the mill", "things": ["a stone watermill", "a millpond"]}]})
 	assert_str(pointing).contains(said + " The player points at places they've been, and what was there: the mill: a stone watermill, a millpond.")
 
@@ -130,6 +130,10 @@ func test_the_ways_between_places_are_kept_for_the_way_back() -> void:
 	world.mark(Vector2(5, 30), true)
 	assert_int(world.data["trail"].size()).is_equal(2)
 	assert_array(world.place("the mill")["at"]).is_equal([5.0, 30.0])  # stopped there: its spot on the map
+	assert_str(world.rename("mill", "Millbury")).is_equal("the mill")
+	assert_bool(world.place("Millbury")["named"]).is_true()
+	assert_array(world.ways_back("millbury")).is_equal(["a river towpath", "a lane"])  # its ways go with it
+	assert_str(world.rename("millbury", "Millbury")).is_equal("")  # the same: named, nothing changed
 
 
 func test_the_story_list_says_what_came_of_each() -> void:

@@ -8,7 +8,7 @@ extends CanvasLayer
 ## scene, the whole of it, every place named. Kept between plays (SceneWorld's legs and each place's spot).
 ##
 ## A place on the full map is a way to say something about it, never a way to move (golden rule 6):
-## a click (A on the pad) says "We go back to the mill." at once, as if typed and sent; a right click
+## a click (A on the pad) says "We arrive back at the mill." at once, as if typed and sent; a right click
 ## (B) puts the place's words in what you're typing and points at it, so the reading is told what
 ## was there (Language.prompt's "pointed", for the next narration only). LB and RB pick a place.
 ##
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_full.draw.connect(_draw_full)
 	_full.gui_input.connect(_on_click)
 	add_child(_full)
+	add_child(load("res://scripts/scene/scene_place_names.gd").new())  # each place stopped at asked its own name
 	var trail: Array = game.world.data["trail"]
 	if not trail.is_empty():
 		_offset = Vector2(trail[-1][0], trail[-1][1])  # this play's way carries on from where the last ended
@@ -176,11 +177,11 @@ func _on_click(event: InputEvent) -> void:
 		point_at(spot["called"])
 
 
-## "We go back to the mill." said at once, as if typed and sent: the map closes.
+## "We arrive back at the mill." said at once, as if typed and sent: the map closes.
 func go_back(called: String) -> void:
 	if full:
 		toggle()
-	game.narrate("We go back to %s." % _with_the(called))
+	game.narrate("We arrive back at %s." % _with_the(called))
 
 
 ## The place's words in what's being typed, and it's pointed at: the next reading's told what was there.

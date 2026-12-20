@@ -247,6 +247,8 @@ def check(item: dict, ans: dict) -> list:
     if exp.get("hazy") and float((ans.get("light") or {}).get("haze", 0) or 0) < 0.5 and not any(
             w in _words(ans, "things", "particles", "ground") for w in ["fog", "mist"]):
         problems.append("not hazy, no fog or mist")
+    if exp.get("back_again") and ans.get("somewhere_new"):
+        problems.append("somewhere new, though it's back at a place been to")
     if "somewhere_new" in ans:
         if exp.get("no_place") and ans["somewhere_new"]:
             problems.append("somewhere new, for a halt by the way or where it already was")

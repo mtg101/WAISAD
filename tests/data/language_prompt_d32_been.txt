@@ -4,7 +4,7 @@ The answer's fields:
 - reading: First, in two or three short sentences of your own: how the traveller moves, what's there and where.
 - ends: Where the traveller is when the narration ends. The journey goes on unless the narration says the traveller stops, arrives or stays: still travelling, passing things by, whatever else happens around them. stopped or staying: they've reached or entered somewhere and are there now, stopped, or were already somewhere and haven't left. Weather, the light, and seeing something ahead or far off don't stop them.; one of: still travelling, stopped or staying
 - somewhere_new: Has the traveller reached somewhere new, a place of its own with things to build round them? No if they're still travelling, or have only halted by the way, or were already there.
-- place: the place, in plain words, if the traveller ends at one, else ''
+- place: if the traveller ends at a place, its own name: the name the narration gives it, else a name you make up that suits it (a name, like Almondberry or Kettlewick, not what it is: that shows in its things); else ''
 - riding: how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things
 - stretches: the traveller's way during the narration, in order (none if they don't move); a list
   - length_m: how far it goes; if the narration doesn't say, as far as it takes to pass what it describes
@@ -28,6 +28,7 @@ The answer's fields:
     - per_100_m2
 - things: only what's there now, not the traveller's own ride; a list
   - id
+  - already_there: if it's one of those already round them, which one, word for word as listed; '' if it's new. One already there stays where it is: give it as it is now, with what the narration changes; one of: ""; "the way, a road"; "an oak tree on the left"
   - what: What it is, in a few plain words (it's designed from these).
   - count
   - size_m: width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one; a list
@@ -61,6 +62,6 @@ The answer's fields:
   - haze: 0 to 1: mist, fog, dust in the air
 - only_mentioned: things named that aren't there now (remembered, left behind, passed up, hoped for): these go here, not in things; a list
 
-Where the traveller is before the narration: on a road through fields, travelling in a horse-drawn carriage. It is dusk, and the weather is rain.
+Where the traveller is before the narration: on the road through farmland, travelling in a horse-drawn carriage. It is day, and the weather is clear. Places they've been before (if they go back to one, call it the same, and go back the way they came unless the narration says another way): the mill (the way back to it: a river towpath, then a lane); a ford. The player points at places they've been, and what was there: the mill: a stone watermill, a millpond. Already round them, and already drawn: the way, a road; an oak tree on the left. Leave these out of the answer unless the narration is about one of them; then it is the same one: call it by the same words, and keep it on the same side.
 
-Narration: "A kite hangs over the hedge as we roll on."
+Narration: "We pass a church built like the one at the mill."
