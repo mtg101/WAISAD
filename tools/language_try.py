@@ -15,7 +15,9 @@ for reading, with a loose check of what a right reading has.
 
 Each draft of the language is a file in tools/language_drafts/ (dN.py: its schema(reading) and
 INSTRUCTIONS). The narrations come in two sets: "dev", which drafts are written against, and
-"held", written at the same time and only ever scored, so a draft can't just learn the test.
+"held", written at the same time and only ever scored, so a draft can't just learn the test; and
+"back" (20 Dec), narrations about what's already round the traveller (their "around", given from
+draft 25: does what's there keep its words and its side?).
 Results in reports/language_try/: each run's answers and checks, history.jsonl, and the
 comparison.
 """
@@ -43,9 +45,26 @@ def draft(name: str):
     return module
 
 
-def _asked(item: dict) -> dict:
-    """A narration's fields for the prompt: what the traveller rides, a horse-drawn carriage if not said."""
-    return {"riding": "in a horse-drawn carriage", **item}
+def _asked(item: dict, lang=None) -> dict:
+    """A narration's fields for the prompt: what the traveller rides, a horse-drawn carriage if not said;
+    what's round them (from d25: the draft's AROUND, '' if the narration has none)."""
+    around = item.get("around", [])
+    said = getattr(lang, "AROUND", "")
+    return {"riding": "in a horse-drawn carriage", **item,
+            "around": said % "; ".join(around) if around and said else ""}
+
+
+def _prompt(lang, item: dict) -> str:
+    """The prompt for a narration: from d27 the field guide depends on what's round the traveller."""
+    if hasattr(lang, "instructions"):
+        return lang.instructions(item.get("around", [])).format(**_asked(item, lang))
+    return lang.INSTRUCTIONS.format(**_asked(item, lang))
+
+
+def _schema(lang, item: dict, reading: bool) -> dict:
+    if hasattr(lang, "instructions"):
+        return lang.schema(reading, item.get("around", []))
+    return lang.schema(reading)
 
 
 def narrations() -> list:
@@ -169,6 +188,27 @@ def check(item: dict, ans: dict) -> list:
             return _moves(x.get("path", {})) == "spin"
         if t and not any(spins(x) for x in [t] + parts):
             problems.append("%s doesn't turn" % exp["spins"])
+    marks = any("already_there" in t for t in things)  # from d27, a thing says which one already round them it is
+    for words in exp.get("same", []):
+        # Already there, so the same one: every thing named for it keeps its words ("a stone church", not
+        # "a church with tall windows", which would be made again); from d27, it's marked as that one
+        # (then the game keeps the one drawn, whatever it's called now).
+        head = words.split()[-1]
+        for t in things:
+            named = str(t.get("what", "")).lower().strip()
+            if not re.search(r"(?<![a-z])" + head, named):
+                continue
+            if marks:
+                if words not in str(t.get("already_there", "")).lower():
+                    problems.append("%s drawn again as %s (already there: '%s')" % (words, named, t.get("already_there", "")))
+            elif re.sub(r"^(a|an|the) ", "", named) != words:
+                problems.append("%s named again as %s" % (words, named))
+    if marks and item.get("around"):
+        for w in exp.get("has", []):
+            # New, so not one already there.
+            t = thing(w)
+            if t and str(t.get("already_there", "")):
+                problems.append("%s marked as already there (%s)" % (w, t["already_there"]))
     for word, hand in exp.get("sides", []):
         # A thing by its bearing from the way ahead (-90 left, 90 right); a ground by its where.
         t, got = thing(word), None
@@ -246,11 +286,13 @@ def summarise(label: str, items: list, answers: dict, times: list) -> dict:
         return sum(len(checks[k]) for k in ids)
     dev = [it["id"] for it in items if it.get("set", "dev") == "dev"]
     held = [it["id"] for it in items if it.get("set") == "held"]
+    back = [it["id"] for it in items if it.get("set") == "back"]
     n = of(checks)
     chars = sorted(len(json.dumps(a)) for v in answers.values() for a in v if "error" not in a)
     summary = {"label": label, "when": time.strftime("%Y-%m-%d %H:%M"), "passed": passed(checks), "of": n,
                "pct": round(100 * passed(checks) / max(1, n), 1),
                "dev": "%d of %d" % (passed(dev), of(dev)), "held": "%d of %d" % (passed(held), of(held)) if held else "",
+               "back": "%d of %d" % (passed(back), of(back)) if back else "",
                "no_ends": "%d of %d" % (passed(checks, lambda p: not p.startswith("ends ")), n),
                "ran_out": sum(1 for v in answers.values() for a in v if "error" in a),
                "median_s": round(sorted(times)[len(times) // 2], 1) if times else None,
@@ -273,16 +315,19 @@ def main() -> None:
     p.add_argument("--compare", nargs="+")
     p.add_argument("--set", default="", help="only this set of narrations (dev or held)")
     p.add_argument("--only", default="", help="only these narrations (ids, comma-separated)")
+    p.add_argument("--around", default="", help="what's round the traveller, for narrations that don't say ('; '-separated): from draft 25")
     a = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     items = [it for it in narrations() if (not a.set or it.get("set", "dev") == a.set) and (not a.only or it["id"] in a.only.split(","))]
+    if a.around:
+        items = [{"around": a.around.split("; "), **it} for it in items]
     if a.compare:
         compare(a.compare)
         return
     lang = draft(a.draft)
     reading = not a.no_reading
     if a.prompts:
-        qs = [{"id": it["id"], "prompt": lang.INSTRUCTIONS.format(**_asked(it))} for it in items]
+        qs = [{"id": it["id"], "prompt": _prompt(lang, it)} for it in items]
         path = OUT / ("prompts_%s.json" % a.draft)
         path.write_text(json.dumps({"schema": lang.schema(True), "questions": qs}, indent=1), encoding="utf-8")
         print("%d questions and the schema in %s" % (len(qs), path))
@@ -299,7 +344,7 @@ def main() -> None:
         label = a.label or "%s %s%s%s" % (a.model, a.draft, "" if reading else " no-reading", " think" if a.think else "")
         for it in items:
             for seed in range(a.first_seed, a.first_seed + a.seeds):
-                ans, secs = ask(a.model, lang.INSTRUCTIONS.format(**_asked(it)), lang.schema(reading), seed, a.think)
+                ans, secs = ask(a.model, _prompt(lang, it), _schema(lang, it, reading), seed, a.think)
                 times.append(secs)
                 answers.setdefault(it["id"], []).append(ans)
             print(it["id"], "%.1fs" % times[-1], flush=True)

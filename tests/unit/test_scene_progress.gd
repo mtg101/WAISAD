@@ -61,6 +61,7 @@ func test_a_steps_time_is_guessed_then_measured() -> void:
 	assert_float(progress.usual("design")).is_equal(6.0)
 	assert_str(SceneProgress._countdown(2.0, 6.0)).is_equal("2 s, about 4 s left")
 	assert_str(SceneProgress._countdown(9.0, 6.0)).is_equal("9 s (longer than the usual 6 s)")
+	assert_str(SceneProgress._countdown(0.004, 0.003)).is_equal("0 s, about 0 s left")  # as shown, not "longer than the usual 0 s"
 
 
 func test_each_thing_said_shows_where_its_got_to() -> void:

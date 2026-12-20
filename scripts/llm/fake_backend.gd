@@ -28,6 +28,8 @@ static var sighted: Array = []
 static var language_ends := ""
 ## A test's own language answer (the scene game's), in place of the empty one; "ends" as above.
 static var language_answer := {}
+## The last language prompt asked (tests read what the storyteller was told).
+static var asked_language := ""
 ## Our own reader's answer, when asked the movement (trained_reader.gd): on the way unless a test says.
 static var movement := "travelling_on"
 
@@ -53,7 +55,7 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 	# Suggestions and sightings come first, so a test's scripted narrations aren't used up by them.
 	var text := JSON.stringify(suggestions(messages)) if title == "suggestions" else (JSON.stringify({"things": sighted}) if title == "sightings" else "")
 	if title == Language.TITLE:
-		text = JSON.stringify(language(messages), "", false)
+		text = JSON.stringify(_shaped(language(messages), schema), "", false)
 	if title == "movement":
 		text = JSON.stringify({"movement": movement})
 	if title == "design":
@@ -83,6 +85,7 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 ## (an arrival stops), and nothing built yet.
 func language(messages: Array) -> Dictionary:
 	var narration := Language.narration_in(messages)
+	asked_language = str(messages[-1].get("content", "")) if not messages.is_empty() else ""
 	var ends := language_ends
 	if ends == "":
 		var next: Dictionary = best_fixture(narration).get("spec", {})
@@ -101,6 +104,19 @@ func language(messages: Array) -> Dictionary:
 	return {"reading": narration, "ends": ends, "somewhere_new": ends == Language.STOPPED, "place": "", "riding": Language.FIRST_RIDE,
 		"stretches": [], "ground": [], "things": [], "particles": [],
 		"light": {"sun_height_deg": 40, "sky_colour": "#87ceeb", "cloud": 0.2, "haze": 0.1}, "only_mentioned": []}
+
+
+## A language answer as Ollama shapes it to the schema: told what's round them (draft 27), every
+## thing has already_there, '' (new) where the answer scripted doesn't say.
+static func _shaped(answer: Dictionary, schema: Dictionary) -> Dictionary:
+	var thing: Dictionary = schema.get("properties", {}).get("things", {}).get("items", {})
+	if not thing.get("properties", {}).has("already_there") or not answer.get("things", []) is Array:
+		return answer
+	var out := answer.duplicate(true)
+	for t in out["things"]:
+		if t is Dictionary and not t.has("already_there"):
+			t["already_there"] = ""
+	return out
 
 
 ## A scene's thing designed (SceneDesigns.ask): a post with a ball on top.

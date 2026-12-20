@@ -39,6 +39,7 @@ const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const SceneDesigns = preload("res://scripts/scene/scene_designs.gd")
 const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
+const SceneAlready = preload("res://scripts/scene/scene_already.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const SceneSpeaker = preload("res://scripts/scene/scene_speaker.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
@@ -369,9 +370,12 @@ func narrate(text: String) -> Dictionary:
 		state.erase("been")
 	else:
 		state["been"] = world.been()
+	var last := ride.newest_said()
+	state["around"] = Language.around_of(ride.scenes[last]["answer"]) if last >= 0 else []  # what's there, kept: its words, its side
 	var asked_with := state.duplicate(true)
 	var where_before := str(state.get("where", ""))
 	var read: Dictionary = await service.read_language(text, state)
+	state.erase("around")  # only for this reading: what's round them changes as they go
 	reading = false
 	var answer: Dictionary = world.back_to(read["answer"], where_before)
 	progress.took("read", _clock - _reading_since)
@@ -385,6 +389,7 @@ func narrate(text: String) -> Dictionary:
 			_want(left_from, text)
 			ride.add(left_from)
 		_want(answer, text)
+		answer = SceneAlready.keep(ride, answer)  # one already there is changed where it is, not drawn again ahead
 		var node := ride.add(answer)
 		_after(answer)
 		world.after(text, answer, state)

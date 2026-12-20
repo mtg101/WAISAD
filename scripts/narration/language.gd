@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 24, 18 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 27, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,10 +10,10 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d24.py word for word, as measured there
+## paper. This is tools/language_drafts/d27.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
-##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema())
+##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
 
 const TITLE := "language"
 ## The traveller's two states at the end of a narration (the answer's "ends").
@@ -21,6 +21,17 @@ const STILL_TRAVELLING := "still travelling"
 const STOPPED := "stopped or staying"
 ## How the traveller travels before the first narration, as the words after "travelling".
 const FIRST_RIDE := "in a horse-drawn carriage"
+## What's round the traveller (draft 26): told, the storyteller keeps it, its words and its side; not
+## told, a river on the left was redrawn on the right, a church named again was made again (20 Dec).
+## On 6 narrations about what's there, 10 of 12 checks against draft 24's 3; on 51 ordinary ones
+## told a farmhouse was there, 41 passed (42 untold) and 6 drew it again (draft 25's wording: 23).
+## Each thing then says which of those it is (draft 27: `already_there`), so the one drawn is changed,
+## not drawn again ahead (SceneAlready): 11 of 12, 42 of 51, and the 5 farmhouses all marked as there.
+const AROUND := " Already round them, and already drawn: %s. Leave these out of the answer unless the narration is about one of them; then it is the same one: call it by the same words, and keep it on the same side."
+## The most things told round the traveller: the nearest first.
+const AROUND_THINGS := 8
+## A ground's where (the schema's own choices), as said round the traveller.
+const SIDE_SAID := {"left": "on the left", "right": "on the right", "everywhere": "on both sides", "ahead": "ahead"}  # list-check: not content (the language's own where choices, in words)
 
 const INSTRUCTIONS := "You turn a player's narration into a world a game will build. The player narrates a journey, and whatever they narrate happens. Write what the narration makes happen, in the answer's building blocks: the traveller's way (stretches that turn and climb), the ground beside it, the things there (where each is, how it moves), particles, and the light. Take the narration literally, however strange: whatever it says is so, exactly as it says. Nothing is chosen from a list of kinds: say in plain words what each thing or surface is, and give its numbers. Be brief: leave out anything the narration and the scene don't need. Sizes in metres, colours as #rrggbb.\n\nThe answer's fields:\n"
 const NARRATION_MARK := "Narration: \""
@@ -78,14 +89,19 @@ static func _path() -> Dictionary:
 	}
 
 
-static func _thing() -> Dictionary:
+## A thing; told what's round the traveller (draft 27), it says which of those it is, word for word.
+static func _thing(around: Array) -> Dictionary:
+	var props := {"id": _words()}
+	if not around.is_empty():
+		props["already_there"] = {"type": "string", "enum": [""] + around,
+			"description": ("if it's one of those already round them, which one, word for word as listed; '' if it's new. "
+				+ "One already there stays where it is: give it as it is now, with what the narration changes")}
 	return {
 		"type": "object",
 		"description": ("Anything there now: a building, a creature, a boat, a wall, a tree, a flock. Made from its words. One entry for "
 			+ "each kind of thing: many of a kind is one entry with a count and an arrangement, and somewhere big is its parts "
 			+ "(its buildings, its wall, its square), not one thing."),
-		"properties": {
-			"id": _words(),
+		"properties": props.merged({
 			"what": _described(_words(), "What it is, in a few plain words (it's designed from these)."),
 			"count": {"type": "integer"},
 			"size_m": {"type": "array", "items": _num(), "description": "width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one"},
@@ -97,8 +113,8 @@ static func _thing() -> Dictionary:
 			"at": _at(),
 			"path": _path(),
 			"colour": _described(_words(), "#rrggbb"),
-		},
-		"required": ["id", "what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "hangs_on", "at", "path", "colour"],
+		}),
+		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "hangs_on", "at", "path", "colour"],
 	}
 
 
@@ -159,7 +175,9 @@ static func _light() -> Dictionary:
 
 ## The answer's schema, sent as Ollama's `format`. Its keys are in the order the model should
 ## think in: its own reading first, then where the traveller ends.
-static func schema() -> Dictionary:
+## Told what's round the traveller (around_of), each thing says whether it's one of those (draft 27);
+## with nothing round them it's draft 24's schema.
+static func schema(around := []) -> Dictionary:
 	var props := {}
 	props["reading"] = _described(_words(), "First, in two or three short sentences of your own: how the traveller moves, what's there and where.")
 	props["ends"] = {"type": "string", "enum": [STILL_TRAVELLING, STOPPED],
@@ -173,7 +191,7 @@ static func schema() -> Dictionary:
 	props["riding"] = _described(_words(), "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things")
 	props["stretches"] = {"type": "array", "items": _stretch(), "description": "the traveller's way during the narration, in order (none if they don't move)"}
 	props["ground"] = {"type": "array", "items": _ground()}
-	props["things"] = {"type": "array", "items": _thing(), "description": "only what's there now, not the traveller's own ride"}
+	props["things"] = {"type": "array", "items": _thing(around), "description": "only what's there now, not the traveller's own ride"}
 	props["particles"] = {"type": "array", "items": _particles()}
 	props["light"] = _light()
 	props["only_mentioned"] = {"type": "array", "items": _words(),
@@ -194,7 +212,8 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 		if said != "":
 			bits.append(said)
 		if item.has("enum"):
-			bits.append("one of: " + ", ".join(PackedStringArray(item["enum"])))
+			var plain: bool = item["enum"].all(func(e): return str(e) != "" and not str(e).contains(", "))  # choices that are the answer's own words run together
+			bits.append("one of: " + (", ".join(PackedStringArray(item["enum"])) if plain else "; ".join(PackedStringArray(item["enum"].map(func(e): return "\"%s\"" % e)))))
 		if sub.get("type", "") == "array":
 			bits.append("a list")
 		var text := "; ".join(PackedStringArray(bits))
@@ -206,17 +225,50 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 
 ## The prompt, as one user message (as the paper try asked it).
 ## state: {"time_of_day", "weather", "where" (optional), "riding" (optional: the last answer's),
-## "been" (optional: the places been to, so going back to one names it as before: scene_world.gd)}.
-## Without "been" it's draft 24's prompt word for word (none of the measured narrations has any).
+## "been" (optional: the places been to, so going back to one names it as before: scene_world.gd),
+## "around" (optional: what's round the traveller, as around_of gives it)}.
+## Without "been" it's draft 27's prompt word for word (none of the measured narrations has any);
+## without "around" too, draft 24's.
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
 	var been: Array = state.get("been", []) if state.get("been", []) is Array else []
-	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema())))
-		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.%s\n\n" % [
+	var around: Array = state.get("around", []) if state.get("around", []) is Array else []
+	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema(around))))
+		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.%s%s\n\n" % [
 			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, state.get("time_of_day", "day"), state.get("weather", "clear"),
-			(" Places they've been before (if they go back to one, call it the same): %s." % "; ".join(PackedStringArray(been))) if not been.is_empty() else ""]
+			(" Places they've been before (if they go back to one, call it the same): %s." % "; ".join(PackedStringArray(been))) if not been.is_empty() else "",
+			AROUND % "; ".join(PackedStringArray(around)) if not around.is_empty() else ""]
 		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
+
+
+## What's round the traveller, from an answer (the scene just drawn), in its own words: its way
+## ("the way, a lane"), its grounds by side ("a river on the left", "fields on both sides"), and its
+## things by the hand they're on ("a stone church on the right"), the nearest first. [] if none.
+static func around_of(answer: Dictionary) -> Array:
+	var told := []
+	var stretches: Array = answer.get("stretches", []) if answer.get("stretches", []) is Array else []
+	if not stretches.is_empty() and stretches[-1] is Dictionary and stretches[-1].get("way", {}) is Dictionary:
+		var way := str(stretches[-1]["way"].get("what", "")).strip_edges()
+		if way != "":
+			told.append("the way, %s" % way)
+	for g in answer.get("ground", []) if answer.get("ground", []) is Array else []:
+		var what := str(g.get("surface", {}).get("what", "")).strip_edges() if g is Dictionary and g.get("surface", {}) is Dictionary else ""
+		if what != "":
+			var where := str(g.get("where", ""))
+			told.append("%s %s" % [what, SIDE_SAID.get(where, "round the place")])
+	var things: Array = (answer.get("things", []) if answer.get("things", []) is Array else []).filter(func(t): return t is Dictionary and str(t.get("what", "")).strip_edges() != "" and str(t.get("hangs_on", "")) == "")
+	things.sort_custom(func(a, b): return float(a.get("at", {}).get("distance_m", 0.0)) < float(b.get("at", {}).get("distance_m", 0.0)))
+	for t in things.slice(0, AROUND_THINGS):
+		told.append(told_as(t))
+	return told
+
+
+## A thing as the storyteller's told of it round the traveller: its words and the hand it's on.
+static func told_as(thing: Dictionary) -> String:
+	var at: Dictionary = thing.get("at", {}) if thing.get("at", {}) is Dictionary else {}
+	var bearing := wrapf(float(at.get("bearing_deg", 0.0)), -180.0, 180.0)
+	return "%s %s" % [str(thing.get("what", "")).strip_edges(), "on the right" if bearing >= 15.0 and bearing <= 165.0 else ("on the left" if bearing <= -15.0 and bearing >= -165.0 else "ahead")]
 
 
 static func messages(narration: String, state: Dictionary) -> Array:

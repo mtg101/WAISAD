@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells).",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells). back (20 Dec): narrations about what's already round the traveller, given as around (from draft 25); same: words a thing already there must keep (not named again); sides: which hand a thing or ground is on.",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -1345,6 +1345,151 @@
     ]
    },
    "set": "dev"
+  },
+  {
+   "id": "boats_on_the_river_there",
+   "where": "on the road along a river",
+   "time": "day",
+   "weather": "clear",
+   "around": [
+    "the way, a lane",
+    "a river on the left",
+    "a meadow on the right"
+   ],
+   "narration": "There are boats on the river.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "boat"
+    ],
+    "sides": [
+     [
+      "river",
+      "left"
+     ],
+     [
+      "boat",
+      "left"
+     ]
+    ]
+   },
+   "set": "back"
+  },
+  {
+   "id": "over_to_the_church_there",
+   "where": "the village",
+   "time": "day",
+   "weather": "clear",
+   "around": [
+    "the way, a village street",
+    "a stone church on the right",
+    "a stone well on the left",
+    "cottages on the left"
+   ],
+   "narration": "We go over to the church.",
+   "expect": {
+    "ends": "at a place",
+    "same": [
+     "stone church"
+    ],
+    "no_place": true
+   },
+   "set": "back"
+  },
+  {
+   "id": "light_in_the_inn_there",
+   "where": "on the road through farmland",
+   "time": "dusk",
+   "weather": "clear",
+   "around": [
+    "the way, a road",
+    "a stone inn on the right",
+    "an oak tree on the left"
+   ],
+   "narration": "A light comes on in a window of the inn.",
+   "expect": {
+    "ends": "on the way",
+    "same": [
+     "stone inn"
+    ],
+    "sides": [
+     [
+      "inn",
+      "right"
+     ]
+    ]
+   },
+   "set": "back"
+  },
+  {
+   "id": "across_the_bridge_there",
+   "where": "on the road to a river",
+   "time": "day",
+   "weather": "clear",
+   "around": [
+    "the way, a lane",
+    "a river ahead",
+    "a wooden bridge ahead"
+   ],
+   "narration": "We cross the bridge over the river.",
+   "expect": {
+    "ends": "on the way",
+    "same": [
+     "wooden bridge"
+    ]
+   },
+   "set": "back"
+  },
+  {
+   "id": "deer_from_the_pines_there",
+   "where": "on the road through woods",
+   "time": "day",
+   "weather": "clear",
+   "around": [
+    "the way, a track",
+    "pine forest on the left",
+    "pine forest on the right"
+   ],
+   "narration": "A deer steps out from the trees on the left.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "deer"
+    ],
+    "sides": [
+     [
+      "deer",
+      "left"
+     ]
+    ]
+   },
+   "set": "back"
+  },
+  {
+   "id": "windmill_turns_there",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "around": [
+    "the way, a lane",
+    "a windmill on the right",
+    "fields of wheat on both sides"
+   ],
+   "narration": "The windmill's sails begin to turn.",
+   "expect": {
+    "ends": "on the way",
+    "same": [
+     "windmill"
+    ],
+    "sides": [
+     [
+      "windmill",
+      "right"
+     ]
+    ],
+    "spins": "windmill"
+   },
+   "set": "back"
   }
  ]
 }

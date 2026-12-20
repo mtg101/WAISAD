@@ -124,6 +124,13 @@ func test_the_story_list_says_what_came_of_each() -> void:
 	assert_str(SceneStory.made_of({})).contains("not caught")
 
 
+
+func test_the_storyteller_is_told_whats_round_them() -> void:
+	var game := await _game()
+	await game.narrate("We ride on along the lane.")
+	assert_str(FakeBackend.asked_language).contains(" Already round them, and already drawn: the way, a lane; a field on both sides; a post by the lane on the right. ")
+	assert_bool(game.state.has("around")).is_false()  # only for that reading, not kept
+
 func test_at_a_place_its_things_are_suggested() -> void:
 	var game := await _game()
 	assert_bool(game.at_place()).is_false()

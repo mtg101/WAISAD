@@ -189,12 +189,12 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 ## doesn't fit the schema, "ms"}. Logged as "language".
 func read_language(narration: String, state: Dictionary) -> Dictionary:
 	stage.emit("reading", "")
-	var reply: Dictionary = await backend.ask_json(Language.messages(narration, state), Language.schema())
+	var reply: Dictionary = await backend.ask_json(Language.messages(narration, state), Language.schema(_around(state)))
 	var answer := {}
 	var problems := []
 	if reply.get("ok", false):
 		var parsed = JSON.parse_string(str(reply.get("text", "")))
-		problems = SchemaCheck.problems(parsed, Language.schema()) if parsed is Dictionary else ["the reply must be a single JSON object"]
+		problems = SchemaCheck.problems(parsed, Language.schema(_around(state))) if parsed is Dictionary else ["the reply must be a single JSON object"]
 		if problems.is_empty():
 			answer = parsed
 	else:
@@ -202,6 +202,11 @@ func read_language(narration: String, state: Dictionary) -> Dictionary:
 	RunLog.write("language", {"ms": int(reply.get("ms", 0)), "ok": not answer.is_empty(), "problems": problems.slice(0, 5),
 		"ends": str(answer.get("ends", "")), "place": str(answer.get("place", "")), "answer": answer})
 	return {"answer": answer, "ms": int(reply.get("ms", 0))}
+
+
+## What's round the traveller, as the prompt tells it (Language.around_of): each thing's already_there is one of these.
+static func _around(state: Dictionary) -> Array:
+	return state.get("around", []) if state.get("around", []) is Array else []
 
 
 ## At a place, a narration that doesn't leave it isn't "travel": it goes to something there, or

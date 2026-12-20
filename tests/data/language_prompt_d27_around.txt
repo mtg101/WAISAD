@@ -1,0 +1,67 @@
+You turn a player's narration into a world a game will build. The player narrates a journey, and whatever they narrate happens. Write what the narration makes happen, in the answer's building blocks: the traveller's way (stretches that turn and climb), the ground beside it, the things there (where each is, how it moves), particles, and the light. Take the narration literally, however strange: whatever it says is so, exactly as it says. Nothing is chosen from a list of kinds: say in plain words what each thing or surface is, and give its numbers. Be brief: leave out anything the narration and the scene don't need. Sizes in metres, colours as #rrggbb.
+
+The answer's fields:
+- reading: First, in two or three short sentences of your own: how the traveller moves, what's there and where.
+- ends: Where the traveller is when the narration ends. The journey goes on unless the narration says the traveller stops, arrives or stays: still travelling, passing things by, whatever else happens around them. stopped or staying: they've reached or entered somewhere and are there now, stopped, or were already somewhere and haven't left. Weather, the light, and seeing something ahead or far off don't stop them.; one of: still travelling, stopped or staying
+- somewhere_new: Has the traveller reached somewhere new, a place of its own with things to build round them? No if they're still travelling, or have only halted by the way, or were already there.
+- place: the place, in plain words, if the traveller ends at one, else ''
+- riding: how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things
+- stretches: the traveller's way during the narration, in order (none if they don't move); a list
+  - length_m: how far it goes; if the narration doesn't say, as far as it takes to pass what it describes
+  - turn_deg: the whole change of direction over the stretch, - left, + right: a right-angle bend is 90, a bend that doubles back on itself 180
+  - climb_m: how far it rises (- falls)
+  - way: What a ground, a way or a thing's skin is: in plain words, its main colour, and whether it's water.
+    - what
+    - colour: #rrggbb
+    - water: true if it's water (a sea, lake, river, pond): flat, and boats float on it
+  - way_width_m
+  - hides_what_follows: does it end out of sight of what's next (a crest, a bend, a tunnel, fog)?
+- ground: A stretch of ground: where, what it is, and what grows or lies scattered on it.; a list
+  - where: one of: everywhere, left, right, ahead, around the place
+  - stretch: the traveller's stretch it's beside, or -1 for the place
+  - surface: What a ground, a way or a thing's skin is: in plain words, its main colour, and whether it's water.
+    - what
+    - colour: #rrggbb
+    - water: true if it's water (a sea, lake, river, pond): flat, and boats float on it
+  - scatter: a list
+    - what
+    - per_100_m2
+- things: only what's there now, not the traveller's own ride; a list
+  - id
+  - already_there: if it's one of those already round them, which one, word for word as listed; '' if it's new. One already there stays where it is: give it as it is now, with what the narration changes; one of: ""; "the way, a road"; "a stone inn on the right"; "an oak tree on the left"
+  - what: What it is, in a few plain words (it's designed from these).
+  - count
+  - size_m: width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one; a list
+  - arrangement: how it's laid out: a wall or fence enclosing something, or stones in a circle, is one thing laid out as a ring round, not separate pieces; one of: just one, ring round, in a line, cluster, scattered
+  - extent_m: how far the arrangement spreads: a ring's radius, a line's length, a cluster's or a scattering's width; 0 for just one
+  - facing_deg: which way its front or its length points, from the way ahead: 0 along the way, 90 across it
+  - hangs_on: the id of the thing it's part of or hangs from, or ''
+  - at: Where it is. stretch: the number of the traveller's stretch it's beside (0 first), or -1 around where the traveller is when the narration ends, whether they've stopped there or are still going. along_m: how many metres along that stretch. bearing_deg: which hand it's on, for the traveller looking along the way ahead: on their right hand is positive (90 beside them on the right), on their left hand negative (-90 beside them on the left), 0 straight ahead, 180 behind. distance_m from the traveller's way. height_m: how far its bottom is above the ground or water under it: 0 for anything standing or floating on the surface, above 0 for anything in the air. A part (hangs_on set) has its whole's stretch, along_m, bearing and distance, and height_m is how far up the whole it is.
+    - stretch
+    - along_m
+    - bearing_deg
+    - distance_m
+    - height_m
+  - path: How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own).
+    - kind: one of: still, flying or going round in circles, passing across and away, following the traveller, spinning in place
+    - speed_m_s
+    - heading_deg
+    - for_m
+    - what_spins
+  - colour: #rrggbb
+- particles: Only what's seen moving through the air: rain, snow, smoke, sparks, dust, falling leaves. Not the air, wind or light; birds and bats are things.; a list
+  - what
+  - colour
+  - per_m3
+  - fall_m_s: - rises
+  - where: 'everywhere', or the id of the thing it comes from
+- light
+  - sun_height_deg
+  - sky_colour
+  - cloud: 0 to 1
+  - haze: 0 to 1: mist, fog, dust in the air
+- only_mentioned: things named that aren't there now (remembered, left behind, passed up, hoped for): these go here, not in things; a list
+
+Where the traveller is before the narration: on the road through farmland, travelling in a horse-drawn carriage. It is dusk, and the weather is clear. Already round them, and already drawn: the way, a road; a stone inn on the right; an oak tree on the left. Leave these out of the answer unless the narration is about one of them; then it is the same one: call it by the same words, and keep it on the same side.
+
+Narration: "A light comes on in a window of the inn."

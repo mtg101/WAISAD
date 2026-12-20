@@ -14,15 +14,14 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: what's already there.** The storyteller is told where the traveller is, how they travel, the time and weather, never what's round them, so it can't keep it: with a river on the left, "there are boats on the river" redrew the river on the right; with a church in the village, "we go over to the church" got a new "church with tall windows", designed and made again (both seen 20 Dec). Golden rule 4: the fix is the asking, measured, not a rule in code. In this order:
-   1. **Told what's round them:** a short "around you now" with each narration, from the scene being ridden through: the way and what's on each side ("a river on the left, a meadow on the right"), the things near by their own words; and to use a thing's own words and keep it where it is when the narration means something already there.
-   2. **Measured on the bench, before and after:** new cases that refer back (boats on a river already on the left; going over to a church already there), checked for the river kept on its side, the thing's own words, nothing added twice.
-   3. **If the trained storyteller stumbles on it** (it was trained without that section): it goes into the next retrain's prompts.
-   - **Done when** the bench's referring-back cases pass, and in a playtest the river stays put and the church isn't made again. The stand-in stays as the net meanwhile.
+   1. **Into the next retrain:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
+   - **Done when** in a playtest the river stays put, the church isn't drawn again, and a change to something there (sails turning, a light coming on) happens to the one in view. The stand-in stays as the net meanwhile.
    - **That playtest also checks** what's not yet tried in play: the names over things (X), the view moved in and out (left stick), made things standing level, and wrong stand-ins noticed.
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts, stand-ins: 7 of 30 wrong, a goat as the cowshed) checked.
      - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
      - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
+   - **Going to one already there:** "we go over to the church" now keeps the church where it is, but the traveller still stops at the end of a new way ahead, not by it (seen on the bench, 20 Dec).
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **Rendering:**
      - **Trees come out tiny:** made trees (and their stand-ins) are drawn far smaller than trees should be (seen more than once, again 20 Dec).
@@ -37,7 +36,7 @@ A separate Claude checks each change against the golden rules.
 ## When you test
 
 In the game (F5), with the live model. Say it (hold Alt), type it or pick a suggestion. Anything wrong is noted under "Then: improving".
-- **Now: what's already there:** say something about what's in view ("there are boats on the river", "we go over to the church"): does it stay where it was, and is it the same thing, not made again?
+- **Now: what's already there:** say something about what's in view ("there are boats on the river", "we go over to the church", "the windmill's sails begin to turn"): does it stay where it was, is it the same thing, not drawn again ahead, and does the change happen to the one you see?
 - **Any playtest, the storyteller:** does the map show what you said? At a place, do the suggestions make sense?
 - **Made things:** do they stand level on the ground (asked at eye level and levelled since 20 Dec), and does a like thing stand in till each is made?
 - **Any time,** to push the language: [what it must manage](plan-details.md#what-the-language-must-manage).

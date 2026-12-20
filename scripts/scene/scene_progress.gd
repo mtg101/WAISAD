@@ -112,9 +112,10 @@ static func _nth(i: int) -> String:
 
 
 ## "8 s (usually 12)", or "20 s (longer than the usual 12)".
+## Compared as shown, in whole seconds: never "0 s (longer than the usual 0 s)" when steps take no time.
 static func _countdown(spent: float, usually: float) -> String:
-	if spent <= usually:
-		return "%d s, about %d s left" % [int(spent), ceili(usually - spent)]
+	if int(spent) <= roundi(usually):
+		return "%d s, about %d s left" % [int(spent), maxi(0, ceili(usually - spent))]
 	return "%d s (longer than the usual %d s)" % [int(spent), roundi(usually)]
 
 

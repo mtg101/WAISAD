@@ -42,6 +42,22 @@ func test_the_prompt_is_the_one_measured_on_paper() -> void:
 	assert_str(ours).is_equal(paper)
 
 
+func test_told_whats_round_them_it_is_draft_27_on_paper() -> void:
+	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d27_around.txt")
+	var ours := Language.prompt("A light comes on in a window of the inn.", {"where": "on the road through farmland", "time_of_day": "dusk", "weather": "clear",
+		"around": ["the way, a road", "a stone inn on the right", "an oak tree on the left"]})
+	assert_str(ours).is_equal(paper)
+
+
+func test_whats_round_them_is_read_from_the_scene() -> void:
+	var answer := {"stretches": [{"way": {"what": "a lane"}}, {"way": {"what": "a towpath"}}],
+		"ground": [{"where": "left", "surface": {"what": "a river"}}, {"where": "everywhere", "surface": {"what": "meadow"}}],
+		"things": [{"what": "a stone church", "at": {"bearing_deg": 60, "distance_m": 30}}, {"what": "a well", "at": {"bearing_deg": -90, "distance_m": 8}},
+			{"what": "its bell", "hangs_on": "church", "at": {"bearing_deg": 60, "distance_m": 30}}, {"what": "a hill", "at": {"bearing_deg": 0, "distance_m": 300}}]}
+	assert_array(Language.around_of(answer)).is_equal(["the way, a towpath", "a river on the left", "meadow on both sides", "a well on the left", "a stone church on the right", "a hill ahead"])  # nearest first, parts left out
+	assert_array(Language.around_of({})).is_empty()
+
+
 func test_every_field_is_required_and_in_the_guide() -> void:
 	var schema := Language.schema()
 	assert_array(schema["required"]).contains_exactly(schema["properties"].keys())
@@ -51,6 +67,15 @@ func test_every_field_is_required_and_in_the_guide() -> void:
 	# The guide carries what the schema alone can't show the model: the descriptions and choices.
 	assert_str(guide).contains("one of: still travelling, stopped or staying")
 	assert_str(guide).contains("along_m: how many metres")
+
+
+func test_told_whats_round_them_each_thing_says_which_it_is() -> void:
+	var plain: Dictionary = Language.schema()["properties"]["things"]["items"]
+	assert_bool(plain["properties"].has("already_there")).is_false()  # nothing round them: draft 24's schema
+	var told: Dictionary = Language.schema(["the way, a lane", "a windmill on the right"])["properties"]["things"]["items"]
+	assert_array(told["properties"]["already_there"]["enum"]).is_equal(["", "the way, a lane", "a windmill on the right"])
+	assert_array(told["required"]).contains(["already_there"])
+	assert_str(Language.told_as({"what": "a windmill", "at": {"bearing_deg": 90}})).is_equal("a windmill on the right")
 
 
 func test_the_narration_is_found_in_the_prompt() -> void:
