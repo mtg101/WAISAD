@@ -37,7 +37,11 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Country:** a forest of tall trees also has smaller ones, bushes, flowers, the odd small animal.
    - **The model fills it in, not code** (golden rules 3 and 4): the storyteller (or a specialised AI after it) is asked for the unsaid but expected, in the language; never a list of what a village or forest holds. Kept apart from what was said, so it never contradicts the narration (golden rule 1). A prompt change: measured first.
    - **Done when** in a playtest a village has more than what was named, a road has side roads, and a forest isn't one kind of tree.
-6. **Then: the retrain**, after the ride, the ground, weather, sound and the expected (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
+6. **Then: a long run overnight** (asked 20 Dec): tests and playtests are short; a long journey grows the kept world, the made things and the save, and nothing yet shows whether the game slows, fills the card or runs out of memory as they pile up (golden rule 7).
+   - **One long journey:** `tools/night_ride.py`'s way of playing the game (in a window kept behind), but one journey of a few hundred narrations, logging the game's memory, the card's, the frame rate and the save's size every minute.
+   - **A morning page:** each of them against the narrations so far, with anything that only climbs called out.
+   - **Done when** a night's run gives that page, and anything that climbs is noted under "Then: improving".
+7. **Then: the retrain**, after the ride, the ground, weather, sound and the expected (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
    - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
@@ -48,7 +52,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
    - **Its untrained questions** (designs, picture prompts, stand-ins: 7 of 30 wrong, a goat as the cowshed) checked.
    - **Done when** in a playtest the river stays put, the church isn't drawn again, and a change to something there (sails turning, a light coming on) happens to the one in view. The stand-in stays as the net meanwhile.
-7. **Then: improving, from what's noted.**
+8. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The scene right:** what's still wrong in what's drawn, in [plan-details.md](plan-details.md#the-scene-right).
    - **Done when** a playtest after the retrain finds nothing here worth doing before the stages; then [after the PoC](#after-the-poc-two-stages).

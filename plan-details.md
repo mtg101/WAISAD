@@ -106,6 +106,7 @@ Built 20 Dec (the embedder shortlists, the storyteller picks; the stand-in stays
 | Too slow to hide | The journey goes on until the place is built; things appear as stand-ins at once and are made better in view. |
 | Too long a reply for the context | The language kept short, and its guide in the prompt: about 1,200 characters an answer since, none running out. |
 | A kept world carried on wrong | The world's kept between plays (user://scene_world.json): a wrong or stale place goes on being drawn and told to the storyteller. Esc's "Start a new journey" (or `--fresh`) forgets it; what's kept is in the run log (`scene_world`, `back_to`). |
+| The private backup outgrows the LFS allowance | Every adapter trained is backed up (about 125 MB each, through LFS, kept for ever, sharing the account's 10 GB with this repo's models): 496 MB on 20 Dec. The `Backup:` line shows what's stored; past about 2 GB, back up only the adapters the game or a comparison still uses. |
 
 ## Set aside for later
 

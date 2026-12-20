@@ -187,6 +187,8 @@ def main():
     print(summary)
     # Git LFS use and what the next push would add (tools/lfs_size.py): shown, never a test failure.
     subprocess.run([sys.executable, str(ROOT / "tools" / "lfs_size.py")], cwd=ROOT)
+    # What can't be remade, to the private backup (tools/backup.py): shown, never a test failure.
+    subprocess.run([sys.executable, str(ROOT / "tools" / "backup.py")], cwd=ROOT)
     with open(RUN_LOG, "a", encoding="utf-8") as f:
         f.write("%s  %s%s%s\n" % (time.strftime("%Y-%m-%d %H:%M"), summary, "  [llm]" if args.llm else "",
                                   "  [" + " ".join(args.files) + "]" if args.files else ""))

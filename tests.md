@@ -11,7 +11,7 @@ The model decides **what** is there; code checks it, and later decides **where**
 
 ## Running them
 
-- **`python tools/run_tests.py`** (or VS Code's Run Test Task): lint (`gdlint`), Godot's asset import, then every gdUnit4 test headless with the fake AI. One PASSED or FAILED at the end with the failures, a line in `reports/test_runs.log`, then the Git LFS line (`tools/lfs_size.py`).
+- **`python tools/run_tests.py`** (or VS Code's Run Test Task): lint (`gdlint`), Godot's asset import, then every gdUnit4 test headless with the fake AI. One PASSED or FAILED at the end with the failures, a line in `reports/test_runs.log`, then the Git LFS line (`tools/lfs_size.py`) and the private backup's line (`tools/backup.py`; neither ever fails the tests).
   - `--llm` adds the live tests against local Ollama; test file names run just those files.
   - `--golden` saves the golden plans and the footprints file afresh instead of checking them (see the Golden layer).
   - It takes about a minute, most of it measuring the kit's models for the layout tests.

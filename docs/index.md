@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-20: What can't be remade, backed up privately; others shown how to make their own
+
+- **What was at risk:** Claude's labels and checked answers, the trained adapters and the play logs were only on this PC, in folders git ignores. A disk failure would have lost the trained storyteller and everything it was trained on.
+- **A private backup:** `tools/backup.py` copies them (and the bench's history) into a clone of a private GitHub repo, commits and pushes, and never deletes from it. The adapters go through LFS. The first run took 2,240 files, 496 MB of them adapters; a fresh clone from GitHub matched this PC byte for byte. The tests, the training tools and the night tools run it at their end. The 38 GB of merged models aren't backed up: they're remade from an adapter in minutes.
+- **Nothing of ours is shared:** the trained models, the logs and Claude's answers stay private. The README now says how anyone else gets a storyteller: start with the untrained 4B under the storyteller's name, play, and train their own from their own logs, answered by a model they trust.
+- **The repo's page** has a description, the devlog as its homepage, and topics; its unused wiki and projects are off (planning lives in Markdown here).
+
 ## 2026-12-20: What you ride in, seen from behind
 
 - **Third person:** what the traveller rides goes along the way under the camera, which follows behind and above it; it was never drawn before, so a carriage ride showed nothing of the carriage.

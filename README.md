@@ -2,93 +2,108 @@
 
 > You tell the story of a journey, and the world builds itself around the next corner.
 
-WAISAD is a narrative world-building game. You are both the traveller and the storyteller: you describe where you are and where you go next ("the road winds down to a river", "as night falls the carriage pulls into an inn, just as the rain starts"), and a painterly 3D world appears to match. Whatever is made stays canon: it remains on the map and you can go back to it.
+WAISAD is a narrative world-building game. You are both the traveller and the storyteller: you say where you are and where you go next ("the road winds down to a river", "as night falls the carriage pulls into an inn, just as the rain starts"), and a painterly 3D world appears to match. What's made stays: it's on the map, and you can go back to it.
 
 Your words decide **what** is there. The world decides **what's going on** there, so it can still surprise you.
 
-## Status
+Everything runs on your own PC: the AI models that read what you say, design what's in it and make it in 3D are all local, so playing costs nothing and needs no account.
 
-The first goal was a **proof of concept** that shows the world only (no people) and answers one question: does going round the corner into a place you just described feel good? It does (5 Dec 2026).
+## Where it's got to
 
-**Where it's got to** (15 Dec 2026): the game is the new one, and the old one has gone. The old one (to 6 Dec, the proof of concept) built places from a list of kit pieces, with rules in code for journeys, arrivals, going back and walking round a place; it showed the idea felt good, but it was all rules, so it went (15 Dec). Now the storyteller writes each narration in a language of its own (the way, the ground, the things, the light), with no list of what may be built, and the scene is drawn from it where the road has got to. Things come as plain blocks at once, take a designed shape, then are made from a picture (painted by FLUX.2 Klein, shaped by TripoSR) and kept. The storyteller's reading is **spoken aloud** by Kokoro. Built and parked: **fast then right** (`-- --right --fast=qwen3.5:4b` on the command line), a quick model drawing each scene at once and a bigger one putting it right in view (the bigger one tried, Qwen3.5-35B-A3B, was no better than the 9B).
+A personal exploration, built with Claude Code; progress, with pictures, is in the [devlog](https://mtg101.github.io/WAISAD/).
 
-**To see it:** F5 in VS Code ("Play WAISAD") starts the game: hold Alt (Y on a controller) and say what happens next, type it and press Enter, or pick a suggestion with 1 to 4, a click or the d-pad; the right stick (or the mouse, right button held) looks round, its click looking ahead again; the left stick (or the mouse wheel) moves the view in and out, its click putting it back; X (or F3) shows each thing's name above it; F1 the testing dashboard (it opens on what it's doing, what's next and when; "Show all the stats" for the rest); Esc the options (voice, the storyteller speaking, things made from pictures, starting a new journey). Stopped at a place, 5 to 8 (or LB and the d-pad) go to its things; the world's kept, so the next play sets off again from the last place, and you can go back to places you've been. The story so far sits above the box. `python tools/autoplay.py --turns 20` lets the game play itself (the storyteller plays a traveller on a quest) and writes a report of how it coped. "Make anything (the test rig)" in Run and Debug is for testing what the storyteller designs: type or pick something to make, watch each step, turn the result round and give it a verdict (1, 2 and 3; on a controller, Y, X and B). "Console" in Run and Debug shows the spec for a narration beside a 3D view; "Look: a place" shows the fixtures' places (N for the next, S for another layout, T for the time of day, W for the weather). Screenshots are in the [devlog](https://mtg101.github.io/WAISAD/).
-
-
-**Next:** our own reader, trained on this PC on Claude's labels, says what happens 98% right (the storyteller 75%); the game asks it every narration (`--pair`). Everything in the game runs locally: playing never calls Claude. What's left: [plan.md](plan.md).
+- **The proof of concept** (5 Dec 2026) answered its one question: going round the corner into a place you've just described feels good. It built places from a list of kit pieces with rules in code, so it was rebuilt without lists (15 Dec).
+- **Now** (20 Dec 2026), whatever you say is drawn, not just what a list has:
+  - Our own **storyteller** (Qwen 3.5 4B, trained on this PC) writes each narration in the game's own language: the way, the ground, the things and where they are, their sizes, the light.
+  - Each thing appears at once as a block, then as a like thing already made, then as its own: **painted** by FLUX.2 Klein and **shaped** by TripoSR, about 6 seconds a thing, and kept.
+  - The ground and the road are painted from their own words; what you ride in is made and seen from behind; places have names, a map of where you've been, and you can go back.
+  - You can narrate aloud (whisper.cpp), and the storyteller's reading is **spoken** (Kokoro).
+- **Next:** ground round each thing (gardens, yards, paths), weather as part of the scene, sound and music, the expected filled in (a village's other houses, a forest's undergrowth), then a retrain on everything learned: [plan.md](plan.md).
 
 ## How it works
 
-1. **Narrate.** Say or type what happens next, or pick a suggestion.
-2. **Read.** The storyteller (a local LLM) writes it in the game's language: the way, the ground, the things and where they are, the light. Our own small reader checks what happens.
-3. **Draw.** Code lays the scene out from that, where the road has got to; every thing named comes at once as a block.
-4. **Make.** Each block is designed into a shape, then made from a picture, and kept.
-5. **Ride on.** The way goes on when nothing's said; a stop stops; a place is kept and can be gone back to.
+1. **Narrate.** Say or type what happens next, or pick one of four suggestions.
+2. **Read.** The storyteller writes it in the game's language. It decides everything that's there; code never adds or corrects content ([golden rules](golden-rules.md)).
+3. **Draw.** Code lays the scene out from that answer where the road has got to, every thing named as a block at once.
+4. **Make.** Each block is designed, painted and shaped into its own 3D thing while you watch, and kept.
+5. **Ride on.** The way goes on until you say otherwise; a stop stops; a place is kept and can be gone back to.
 
-## Tech
+## Playing
 
-| Area | Choice |
-|---|---|
-| Golden rules | [golden-rules.md](golden-rules.md): whatever is narrated happens; the model decides, code only builds |
-| Setting | Rustic pastoral with a light early-railway edge: villages, inns, rivers, carriages, the odd steam train |
-| Engine | Godot 4.7, GDScript |
-| LLM | Local via [Ollama](https://ollama.com): our own storyteller (`waisad-storyteller`, Qwen 3.5 4B trained on Claude's answers); `qwen3.5:9b` for tools and the AI eye; llama.cpp's `llama-server` for try-outs (Qwen3.5-35B-A3B, a mixture of experts) |
-| Embeddings | `embeddinggemma` via Ollama, for NPC memory later |
-| Assets | [Quaternius](https://quaternius.com) (CC0): the free Medieval Village, Fantasy Props and Stylized Nature MegaKits, plus recipes that build houses and other things from their parts |
-| Look | Painterly: three shared shaders (buildings and props, plants, glass) with soft banded light, plus Godot's fog, colour grade and bloom |
-| Things made from pictures | FLUX.2 Klein 4B through ComfyUI paints a thing; TripoSR shapes it |
-| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`small.en` on the processor, leaving the graphics card to making things) for speech to text, push to talk; Kokoro 82M on the processor speaks the storyteller's reading, in a voice picked in the options (British or American, a man or a woman) |
+| To | Keyboard and mouse | Controller |
+|---|---|---|
+| Say what happens next | hold Alt and speak, or type and press Enter | hold Y and speak |
+| Pick a suggestion | 1 to 4, or click | d-pad |
+| Look round / look ahead again | right mouse button held / its click | right stick / its click |
+| Move the view in and out / put it back | mouse wheel | left stick / its click |
+| Show each thing's name | F3 | X |
+| At a place, go to one of its things | 5 to 8 | LB and the d-pad |
+| The map of where you've been | Tab (click a place to go back there) | View |
+| The testing dashboard | F1 | |
+| Options (voice, speaking, making things, a new journey) | Esc | Start |
 
-Everything runs locally. A **fake AI mode** with canned specs and seeded randomness lets the whole pipeline run and be tested without a GPU.
+The world is kept between plays: the next one sets off again from the last place. Esc, "Start a new journey", forgets it.
+
+## What you need
+
+- **Windows** with an **NVIDIA card with 12 GB** (built on an RTX 3080 Ti). The storyteller, the painter and the shape-maker take turns on it.
+- [Godot 4.7](https://godotengine.org) (standard build), [Ollama](https://ollama.com), Python, and VS Code with the Godot Tools extension.
+- To make things from pictures: ComfyUI with FLUX.2 Klein, and TripoSR (in [toolchain.md](toolchain.md#setting-up)). Without them, things stay as blocks and stand-ins.
+- No card at all? The game falls back to a **fake AI** (canned answers from `data/canned/`) and says so; the tests use it too.
 
 ## Getting started
 
-1. Install [Godot 4.7](https://godotengine.org) (standard build, not .NET) and put the full path of its `.exe` in `tools/godot_path.txt` (one line; not in git).
-2. Install [Ollama](https://ollama.com) and pull the models:
+1. Install Godot and put the full path of its `.exe` in `tools/godot_path.txt` (one line; not in git).
+2. `git lfs install`, then clone, so the 3D models arrive as real files.
+3. Pull the models:
    ```sh
    ollama pull qwen3.5:9b
    ollama pull embeddinggemma
    ```
-   The game's storyteller is our own trained model, `waisad-storyteller`, made as in [toolchain.md](toolchain.md#setting-up) ("Training our own reader").
-3. For narrating out loud: install whisper.cpp and its `small.en` model (see [toolchain.md](toolchain.md#setting-up)); the game starts it when it needs it. Without it, you type.
-4. For linting: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
-5. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That starts the game: you're on the road; say or type what happens next.
-6. No GPU or Ollama? The game uses the **fake AI** (answers from the fixtures in `data/canned/`) when Ollama doesn't answer, and says so; the console has a choice of the two.
+4. **The storyteller** is a model called `waisad-storyteller`. Ours is trained on this PC and isn't shared: neither the trained models nor the play logs and answers they're trained on. Start with the untrained 4B under that name:
+   ```sh
+   ollama pull qwen3.5:4b
+   ollama cp qwen3.5:4b waisad-storyteller
+   ```
+   It answers in the game's language, only less often right. Then train your own from your own play ([toolchain.md](toolchain.md#setting-up), "Training our own reader"): your narrations are kept in `logs/`; `tools/language_data.py` picks them and writes them out to be answered (we had Claude answer them, on our own account; any model you trust will do); `tools/language_train.py` trains the 4B on the answers; `tools/reader_to_ollama.py` puts it into Ollama as `waisad-storyteller`.
+5. Python tools: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
+6. Optional: whisper.cpp for narrating aloud, Kokoro for the spoken reading, ComfyUI and TripoSR for things made from pictures: all in [toolchain.md](toolchain.md#setting-up). The game starts each itself when it needs it.
+7. In VS Code set `godotTools.editorPath.godot4` in `.vscode/settings.json`, then press **F5**. You're on the road: say what happens next.
+
+Assets are imported automatically before play and tests; there's no need to open Godot's editor.
 
 ## Development
 
-A solo project: work is committed to `main` and synced from VS Code. Tests run locally before committing, and on GitHub after every push.
+A solo project: work goes straight on `main`; tests run locally before each commit and on GitHub after each push.
 
-- **Run the tests locally:** `python tools/run_tests.py` (or VS Code's Run Test Task). It lints, imports the assets, and runs every test headless with the fake AI, so no GPU is needed.
-- **Include the real LLM:** add `--llm` to also run the live tests against local Ollama (a schema-valid spec in time, embeddings, each of the four place types built from live narration) and whisper.cpp (a recording heard word for word, in time).
-- **Play:** F5 in VS Code (Godot Tools extension) or the "Play WAISAD (no debugger)" task starts the game. The world is saved as you go (`scene_world.json` in Godot's user folder, `%APPDATA%/Godot/app_userdata/WAISAD/` on Windows) and carried on next time; Esc, "Start a new journey" starts again. "Console" in Run and Debug opens the narration console instead (the spec beside a 3D view; Tab hides the console). For the sketch scenes, pick "Look: a place", "Look: the inn" or "Look: the catalogue" (in "a place", N shows the next fixture and S another seed; T changes the time of day, W the weather). Assets are imported first automatically, for tests and play alike.
-- **Bench the prompt:** `python tools/bench.py` runs every narration in `data/test_narrations.json` through the live model (seeds 1, 2, 3) and scores each against what it should contain. The summary goes in `reports/bench/`. `--only id,id`, `--seeds 1` and `--label name` narrow it down.
-- **Fixtures:** in the console, **Save as fixture** keeps the model's last reply in `data/canned/`, so the fake AI replays what the real model said.
-- **Git LFS:** models, textures and other large files go through Git LFS (see `.gitattributes`). `python tools/lfs_size.py` (also run after the tests) shows how much is stored of the account's free 10 GB and how much the next push would add, and warns before a big one.
-- **Asset requests:** things players ask for that the kit hasn't got are logged in `logs/substitutions.jsonl`. `python tools/file_asset_requests.py` shows the `asset-wanted` issues it would open; `--apply` opens or updates them.
-- **GitHub Actions** runs the same script on every push to `main`.
-- **Dependabot** opens a weekly grouped pull request when GitHub Actions or Python tools have updates; these are the only pull requests. When their tests pass they're merged and their branches deleted: update and move on, trusting the tests.
-- **Docs change with code:** the docs below are updated in the same commit as the code they describe. More on testing in [tests.md](tests.md), and on setup, the repo and GitHub in [toolchain.md](toolchain.md).
+- **Tests:** `python tools/run_tests.py` lints, imports the assets and runs every test headless with the fake AI, so no card is needed. `--llm` adds the live tests against Ollama and whisper.cpp. More in [tests.md](tests.md).
+- **The bench:** every change to what the AI is asked is measured before and after, on narrations it's never trained on (`tools/bench.py`, and `tools/language_try.py` for the language); results in [llm-tuning.md](llm-tuning.md).
+- **Self-play:** `python tools/autoplay.py --turns 20` lets the game play itself and reports how it coped; `tools/night_ride.py` rides whole journeys overnight for judging blind in the morning.
+- **Other views** in VS Code's Run and Debug: "Make anything (the test rig)" to watch one thing designed and made, and "Console" for an answer beside a 3D view.
+- **Git LFS:** models and textures go through LFS; `python tools/lfs_size.py` (also after the tests) shows what's stored of the free 10 GB and warns before a big push.
+- **Dependabot** opens the only pull requests; they're merged when their tests pass.
+- **The docs change with the code,** in the same commit.
 
 ## Documents
 
-- [concept.md](concept.md): the idea, core loop, art direction and open questions.
-- [plan.md](plan.md): what's left to build: the two stages after the proof of concept and the open questions; each part's detail and the risks in [plan-details.md](plan-details.md).
-- [Devlog](https://mtg101.github.io/WAISAD/) ([source](docs/index.md)): what's been built and learned, newest first, with screenshots and clips.
-- [architecture.md](architecture.md): how it works and where things are: the narration pipeline, the spec, the catalogue and kit, the look, laying out and building places, decisions made.
-- [llm-tuning.md](llm-tuning.md): what we've learned about the model's replies, open and fixed.
+- [concept.md](concept.md): the idea, the core loop and the art direction.
+- [golden-rules.md](golden-rules.md): what every change is checked against.
+- [plan.md](plan.md): what's left to build, in order, and the two stages after; each part's detail and the risks in [plan-details.md](plan-details.md).
+- [Devlog](https://mtg101.github.io/WAISAD/) ([source](docs/index.md)): what's been built and learned, newest first.
+- [architecture.md](architecture.md): how it works and where things are.
+- [llm-tuning.md](llm-tuning.md): what we've learned about the models' answers.
 - [tests.md](tests.md): how it's tested, the bench and fixtures.
 - [toolchain.md](toolchain.md): the tools, setting up, the repo and GitHub.
 
-## Roadmap
+## After the proof of concept
 
-- **Proof of concept (done, 5 Dec 2026):** typed narration → world, four place types (inn, river crossing, hamlet, forest clearing), road journeys then river, train and boat, weather and time of day, hidden generation, canon and revisiting.
-- **Then, in two stages:** (1) a richer world with no people yet: what you name gets made without a list for everything (matched by meaning, variations, recipes of parts, generated shapes), going inside buildings, wilderness and events, a hand-drawn map and a storybook; (2) people as LLM agents with memory and voices, and a director that stirs things up.
+1. **A fuller world with nobody in it:** places laid out (streets, walls, greens), going inside buildings, time passing, sound placed and made by AI, a storybook of the journey with a hand-drawn map.
+2. **People:** the people a narration puts there, as AI characters with goals, secrets and memories; talking to them by voice; and a director that stirs things up.
 
 ## Licence
 
 WAISAD is free and open source, under share-alike licences:
 
 - **Code** (GDScript, scenes, project files, tools): [GNU General Public License v3.0](LICENSE). You can use, modify and share it, including commercially, but any distributed version must also be released under the GPL with its source.
-- **Docs and original creative work** (documentation, prompts, catalogue descriptions, test narrations, later art): [CC BY-SA 4.0](LICENSE-ASSETS.md).
+- **Docs and original creative work** (documentation, prompts, test narrations, later art): [CC BY-SA 4.0](LICENSE-ASSETS.md).
 - **Third-party code, models and assets** keep their own licences, listed in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).

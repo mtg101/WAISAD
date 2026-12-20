@@ -167,3 +167,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+    import backup  # what can't be remade, to the private backup
+    backup.run()
