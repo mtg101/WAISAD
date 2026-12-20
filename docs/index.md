@@ -43,6 +43,13 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-20: The long run, built
+
+- **Split from running it** (Russell): first what a long overnight run needs, then the night itself.
+- **The game logs its health** once a minute (`health`): its memory, the video memory, the frame rate, objects and orphans, narrations told, scenes kept, the save's size and the made things.
+- **`tools/long_run.py`:** the game plays itself on a new journey, muted, in a window kept behind; every minute the card's memory and use and the game's own memory are noted from outside; then a morning page with each figure over the run, and anything that only climbs called out.
+- **Freesound** (Russell's free API key, on this PC only): 38 CC0 recordings for the library's gaps, carriage wheels first, found by `tools/freesound_find.py`; the library is 121 sounds. Enough for now (Russell): the big playtest's step is done, every fix seen in play.
+
 ## 2026-12-20: The sound library, from 23 to 83
 
 - **60 more CC0 sounds** from OpenGameArt, Kenney and Wikimedia, found by two research agents with each page's licence read: footsteps, a horse trotting, steam trains and their whistle, church bells, a helicopter, a clock, markets, a dog, sheep, gulls, rain on a roof, and 31 tunes (shanties, a choir, bagpipes, a flute jig, winter, desert, night, a castle town).

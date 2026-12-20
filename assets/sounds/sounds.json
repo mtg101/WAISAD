@@ -662,5 +662,309 @@
   "layer": "music",
   "page": "https://opengameart.org/content/castle-town",
   "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_horse_carriage_538438.ogg",
+  "about": "a horse-drawn carriage rolling along a road, hooves and wheels",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/bruno.auzet/sounds/538438/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_horse_carriage_137843.ogg",
+  "about": "a horse-drawn carriage rolling along a road, hooves and wheels",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/thefilmbakery/sounds/137843/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_horse_carriage_124132.ogg",
+  "about": "a horse-drawn carriage rolling along a road, hooves and wheels",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/MarkThai/sounds/124132/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_horse_cart_wheels_437078.ogg",
+  "about": "a horse and cart rattling along a lane, wheels creaking",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/craigsmith/sounds/437078/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_carriage_cobblestones_549882.ogg",
+  "about": "carriage wheels rattling over cobbles",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/guynoland/sounds/549882/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_carriage_cobblestones_437103.ogg",
+  "about": "carriage wheels rattling over cobbles",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/craigsmith/sounds/437103/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_rowing_boat_oars_588307.ogg",
+  "about": "oars dipping and pulling, a rowing boat on the water",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/Fenodyrie/sounds/588307/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_rowing_boat_oars_588308.ogg",
+  "about": "oars dipping and pulling, a rowing boat on the water",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/Fenodyrie/sounds/588308/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_wooden_boat_creaking_31574.ogg",
+  "about": "a wooden boat creaking on the water, ropes straining",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Walter_Odington/sounds/31574/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_wind_pine_trees_181801.ogg",
+  "about": "wind in pine trees",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/keweldog/sounds/181801/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_wind_pine_trees_390740.ogg",
+  "about": "wind in pine trees",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/FunWithSound/sounds/390740/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_wind_leaves_trees_517042.ogg",
+  "about": "wind rustling the leaves of the trees",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/sonidosreales245/sounds/517042/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_wind_leaves_trees_459981.ogg",
+  "about": "wind rustling the leaves of the trees",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/florianreichelt/sounds/459981/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_wind_reeds_grass_250815.ogg",
+  "about": "wind in the reeds and long grass",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/the_very_Real_Horst/sounds/250815/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_waves_beach_412308.ogg",
+  "about": "waves breaking on a beach",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/straget/sounds/412308/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_waves_beach_531015.ogg",
+  "about": "waves breaking on a beach",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Noted451/sounds/531015/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_waves_rocks_cliffs_648860.ogg",
+  "about": "waves crashing on rocks below the cliffs",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/emainta/sounds/648860/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_lake_shore_lapping_326097.ogg",
+  "about": "water lapping gently at a lake shore",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/kvgarlic/sounds/326097/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_stream_brook_433589.ogg",
+  "about": "a brook babbling over stones",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/jackthemurray/sounds/433589/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_water_mill_wheel_535013.ogg",
+  "about": "a water mill's wheel turning, water splashing",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/phonoflora/sounds/535013/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_church_bell_distant_266525.ogg",
+  "about": "a church bell ringing in the distance",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/ivolipa/sounds/266525/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_church_bell_distant_758785.ogg",
+  "about": "a church bell ringing in the distance",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Garuda1982/sounds/758785/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_rain_window_indoors_398741.ogg",
+  "about": "rain against the window, heard from inside",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Anthousai/sounds/398741/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_rain_window_indoors_648529.ogg",
+  "about": "rain against the window, heard from inside",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/nicoproson/sounds/648529/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_tavern_pub_ambience_695295.ogg",
+  "about": "an inn full of people: talk, laughter, cups clinking",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/brunoboselli/sounds/695295/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_tavern_pub_ambience_690595.ogg",
+  "about": "an inn full of people: talk, laughter, cups clinking",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Talitha5/sounds/690595/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_drizzle_light_rain_167034.ogg",
+  "about": "a light drizzle falling",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/soundrecorder7/sounds/167034/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_farmyard_animals_59151.ogg",
+  "about": "a farmyard: hens, a cockerel, cows and sheep",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/f_ilippo/sounds/59151/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_farmyard_animals_784317.ogg",
+  "about": "a farmyard: hens, a cockerel, cows and sheep",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Vrymaa/sounds/784317/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_village_ambience_578072.ogg",
+  "about": "a village: distant voices, a dog, birds",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/ramonmineiro/sounds/578072/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_village_ambience_759738.ogg",
+  "about": "a village: distant voices, a dog, birds",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/Garuda1982/sounds/759738/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_town_square_ambience_119934.ogg",
+  "about": "a town square: people talking, footsteps, a cart passing",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/ftpalad/sounds/119934/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_flag_flapping_wind_154794.ogg",
+  "about": "flags flapping in the wind",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/felix.blume/sounds/154794/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_forest_night_owl_475376.ogg",
+  "about": "a forest at night, an owl calling",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/thom_cookes/sounds/475376/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_autumn_leaves_rustling_walking_708045.ogg",
+  "about": "dry autumn leaves crunching and rustling",
+  "loop": true,
+  "layer": "background",
+  "page": "https://freesound.org/people/mycompasstv/sounds/708045/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_steam_train_interior_133099.ogg",
+  "about": "riding in a steam train, wheels clattering",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://freesound.org/people/allh/sounds/133099/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_fiddle_jig_819225.ogg",
+  "about": "a lively jig played on a fiddle",
+  "loop": true,
+  "layer": "music",
+  "page": "https://freesound.org/people/studioste/sounds/819225/",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fs_fair_carousel_organ_644832.ogg",
+  "about": "a fairground organ playing",
+  "loop": true,
+  "layer": "music",
+  "page": "https://freesound.org/people/Breviceps/sounds/644832/",
+  "licence": "CC0"
  }
 ]

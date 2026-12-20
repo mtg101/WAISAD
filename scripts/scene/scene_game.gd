@@ -317,7 +317,7 @@ func _ready() -> void:
 	if _no_make:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
-	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd")]: add_child(part.new())  # tiles; sound; expected
+	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd")]: add_child(part.new())  # and health, logged
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
 	if stand_ins.backend is OllamaBackend:

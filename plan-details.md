@@ -58,7 +58,7 @@ What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#
 - **The same ground kept the same:** the storyteller isn't told the ground so far, so grass said again may come back another green. Tell it, measured over two narrations in a row.
 - **Indoors:** an inn's or a castle's rooms show the open road; till going inside ([Stage 1](plan.md#stage-1-improving-the-uninhabited-world)), at least arriving at the door.
 - **Small far things:** a hawk or geese far off are specks; painted backdrops or billboards ([specialised AIs](#specialised-ais-to-try)) may answer it.
-- **Busy places look empty:** a town or a market shows a few things; the expected filled in (built 20 Dec) adds some; the big playtest says how many more are wanted.
+- **Busy places look empty:** a town or a market shows a few things; the expected filled in (built 20 Dec) adds some; the next playtest says how many more are wanted.
 
 ## What the language must manage
 
@@ -66,7 +66,7 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
 - **Ground:** "the ground either side of the road is paved with concrete, not a sign of green in sight"; cobbled streets; a flagstone square; sand, mud, snow, ash.
 - **Movement:** "a helicopter follows us for a while"; "we pass under a low flying helicopter"; geese crossing the sky; a hawk circling high above.
 - **The road:** a hairpin bend up a hillside; a switchback; a long straight.
-- **Sky and weather:** a sandstorm; an ash-grey sky (snow falling goes through the weather since draft 39: check it in the big playtest).
+- **Sky and weather:** a sandstorm; an ash-grey sky (snow falling goes through the weather since draft 39: check it in the next playtest).
 - **Places:** a harbour on the sea, the shore along one side; a town by a lake; a walled town, and a castle you arrive inside; a floating island on a lake; paths and fences.
 - **Things:** a balloon with its basket hanging under it (not designed as two things, the basket aloft on its own); sails and rotors that turn; a graveyard with a wall round it; a river lock.
 
