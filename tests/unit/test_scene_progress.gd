@@ -71,7 +71,7 @@ func test_each_thing_said_shows_where_its_got_to() -> void:
 	var seen := {}
 	var started := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - started < 20000:
-		var rows: Array = game.progress.rows(game)
+		var rows: Array = game.progress.rows(game).filter(func(row: Dictionary) -> bool: return row.get("what", "") == "a post by the lane")
 		if not rows.is_empty():
 			seen[rows[0]["stage"]] = true
 		if rows.size() > 0 and rows[0]["stage"] == "made":

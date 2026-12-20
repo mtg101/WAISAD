@@ -149,6 +149,10 @@ static func wanted_designs(answer: Dictionary) -> Dictionary:
 			var words := str(sc.get("what", "")).strip_edges()
 			if words != "" and not wanted.has(words):
 				wanted[words] = "Many of these lie scattered on %s: make one, at its real size." % str(_dict(ground.get("surface", {})).get("what", "the ground"))
+	# What the traveller rides in, in the answer's own words (SceneVehicle draws it, under the camera).
+	var riding := str(answer.get("riding", "")).strip_edges()
+	if riding != "" and not wanted.has(riding):
+		wanted[riding] = "The traveller travels %s: make what carries them (on foot, the traveller themselves), at its real size." % riding
 	return wanted
 
 

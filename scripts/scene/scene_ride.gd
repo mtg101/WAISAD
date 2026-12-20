@@ -1,7 +1,8 @@
 extends Node3D
 # gdlint: disable=max-line-length
 ## The traveller's ride through scenes drawn from the language: each narration's scene is drawn
-## where the last one's way ends, facing on, and the camera rides along the ways in turn. Still
+## where the last one's way ends, facing on, and what the traveller rides in goes along the ways in
+## turn, the camera behind and above it (third person: inside waits for going inside an inn). Still
 ## travelling and nothing more said, the way goes on (the last scene's ground and way, nothing
 ## else); stopped, the traveller brakes to a halt at the way's end and waits for what's said next.
 ##
@@ -15,6 +16,7 @@ extends Node3D
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Grow = preload("res://scripts/scene/grow.gd")
+const SceneVehicle = preload("res://scripts/scene/scene_vehicle.gd")
 
 const SPEED := 10.0
 const BRAKE := 2.0
@@ -22,6 +24,10 @@ const BRAKE := 2.0
 ## much of SPEED: easing off so a stop it finds late can still be made (fast then right).
 const CAUTION := 0.6
 const EYE := 2.4
+## The camera behind what's ridden: back from its back by this and half again its height, and up
+## above its top by this (a carriage seen whole, a train's length ahead of it).
+const FOLLOW_BACK := 2.0
+const FOLLOW_UP := 2.5
 const LOOK_AHEAD := 16.0
 ## Stopped, the traveller looks at the ground this far ahead (from EYE up, about 17° down).
 const STOPPED_LOOK := 8.0
@@ -49,6 +55,8 @@ const VIEW_MOST_IN := 20.0
 const VIEW_MOST_OUT := 80.0
 
 var camera := Camera3D.new()
+## What the traveller rides in, on the way under the camera.
+var vehicle := SceneVehicle.new()
 ## How far along the whole way the traveller is, and the way so far (global points every STEP).
 var along := 0.0
 var path: Array = []
@@ -80,6 +88,8 @@ func _ready() -> void:
 	camera.fov = 70.0
 	camera.far = 4000.0
 	add_child(camera)
+	vehicle.name = "Vehicle"
+	add_child(vehicle)
 	path = [Vector3.ZERO]
 
 
@@ -93,6 +103,10 @@ func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
 	var heading_before := _heading
 	if not filler and not scenes.is_empty():
 		answer = carried(scenes[-1]["answer"], answer)
+	var riding := str(answer.get("riding", "")).strip_edges()
+	var riding_size := SceneDrawer._vec(answer.get("riding_size_m", []), Vector3.ZERO)
+	if not filler and riding != "" and (riding != vehicle.words or riding_size != vehicle.said):
+		vehicle.show_for(riding, designs, riding_size)  # what they ride now (boarding a barge, the barge), at its size
 	var said_m := _said_length(answer)
 	answer = SceneDrawer.in_sight(answer)  # a long journey ridden off-screen, its last part shown
 	if said_m > SceneDrawer.SHOWN:
@@ -281,6 +295,10 @@ func _cut_from(i: int) -> void:
 ## A scene's things drawn again, with the designs there are now; the things with these words (the
 ## design or made shape that came) grow in, the rest just as they were.
 func redraw(node: Node3D, grown := "") -> void:
+	if node == vehicle:
+		vehicle.show_for(vehicle.words, designs, vehicle.said)
+		Grow.grow_in(vehicle.get_node("Ride"))
+		return
 	for each in scenes:
 		if each["node"] == node:
 			SceneDrawer.redraw_made(node, each["answer"], designs, each["seed"])
@@ -291,12 +309,16 @@ func redraw(node: Node3D, grown := "") -> void:
 
 ## The scenes still on the way that want a design for these words.
 func wanting(words: String) -> Array:
+	if words == vehicle.words:
+		return [vehicle]  # what's ridden, not the scenes: they don't draw it
 	return scenes.filter(func(each): return SceneDrawer.wanted_designs(each["answer"]).has(words)).map(func(each): return each["node"])
 
 
 ## How far ahead of the traveller the nearest scene with these words begins: 0 for the one they're
 ## in, INF if every scene with them is behind them (or gone).
 func ahead_of(words: String) -> float:
+	if words == vehicle.words:
+		return 0.0  # ridden in now
 	var nearest := INF
 	var way_end := (path.size() - 1) * SceneDrawer.STEP
 	for i in scenes.size():
@@ -335,24 +357,37 @@ func step(delta: float) -> void:
 		_speed = move_toward(_speed, wanted, BRAKE * delta)  # easing off: gently
 	var end := (path.size() - 1) * SceneDrawer.STEP
 	along = minf(along + _speed * delta, end)
-	var at := point_at(along) + Vector3.UP * EYE
+	# What's ridden stands on the way, facing along it; the camera's behind it and above.
+	var here := point_at(along)
+	var facing := _facing()
+	vehicle.position = here
+	vehicle.rotation.y = atan2(-facing.z, facing.x)
+	var span := vehicle.span
+	var at := here - facing * (span.x * 0.5 + FOLLOW_BACK + span.y * 1.5) + Vector3.UP * (span.y + FOLLOW_UP)
 	# Slowing, the traveller looks nearer and lower, at what's round where they halt.
 	var still := clampf(1.0 - _speed / SPEED, 0.0, 1.0)
 	var look := lerpf(LOOK_AHEAD, STOPPED_LOOK, still)
 	var drop := lerpf(0.4, EYE, still)
 	var ahead := point_at(along + look) + Vector3.UP * (EYE - drop)
 	if along + look > end:
-		var from := maxf(0.0, end - 1.0)
-		var on := point_at(from + 1.0) - point_at(from)
-		if on.length() < 0.01:
-			on = Vector3(cos(deg_to_rad(_heading)), 0.0, sin(deg_to_rad(_heading)))
-		ahead = at + on.normalized() * look - Vector3.UP * drop
+		ahead = here + facing * look + Vector3.UP * (EYE - drop)
 	camera.look_at_from_position(at, ahead)
 	_turn_head(delta)
 	if head != Vector2.ZERO:
 		camera.global_basis = (Basis(Vector3.UP, head.x) * camera.global_basis * Basis(Vector3.RIGHT, head.y)).orthonormalized()
 	move_view(view_input * VIEW_RATE * delta)
 	camera.global_position += camera.global_basis.z * view_back  # the camera looks down -z: back is +z
+
+
+## Which way the way goes where the traveller is (flat): along it, or at its end the last heading.
+func _facing() -> Vector3:
+	var on := point_at(along + 1.0) - point_at(along)
+	if on.length() < 0.01:
+		on = point_at(along) - point_at(along - 1.0)
+	on.y = 0.0
+	if on.length() < 0.01:
+		on = Vector3(cos(deg_to_rad(_heading)), 0.0, sin(deg_to_rad(_heading)))
+	return on.normalized()
 
 
 ## Moves the view back (m; less than 0 forward), within its limits.

@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 36, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 37, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d36.py word for word, as measured there
+## paper. This is tools/language_drafts/d37.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -195,6 +195,7 @@ static func schema(around := []) -> Dictionary:
 	props["place"] = _described(_words(), ("if the traveller ends at a place, its own name: the name the narration gives it, else a name you make up "
 		+ "that suits it (a name, like Almondberry or Kettlewick, not what it is: that shows in its things); else ''"))
 	props["riding"] = _described(_words(), "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things")
+	props["riding_size_m"] = {"type": "array", "items": _num(), "description": "how big what carries them is (on foot, the traveller themselves): width (side to side), depth (front to back), height"}
 	props["stretches"] = {"type": "array", "items": _stretch(), "description": "the traveller's way during the narration, in order (none if they don't move)"}
 	props["ground"] = {"type": "array", "items": _ground()}
 	props["things"] = {"type": "array", "items": _thing(around), "description": "only what's there now, not the traveller's own ride"}

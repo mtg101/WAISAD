@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-20: What you ride in, seen from behind
+
+- **Third person:** what the traveller rides goes along the way under the camera, which follows behind and above it; it was never drawn before, so a carriage ride showed nothing of the carriage.
+- **Made like anything else:** the answer's own `riding` words are designed, made from a picture and stood in for as any thing is, first in the queue; a block till then. Static: on foot it's a figure standing still.
+- **Its size from the storyteller** (draft 37, `riding_size_m`): the designer drew a carriage 7.6 m wide and a mule 40 m wide; the storyteller said a carriage 2.4 by 5 by 2.4 m, on foot 1.7 m tall, the score unchanged (81 of 102).
+- **Boarding changes it:** new `riding` words build it again ("we board a barge", the barge).
+- **Not yet:** a train drawn at a station still stays behind when you leave in it (the one ridden is drawn afresh under the camera).
+
 ## 2026-12-20: Things the right size: scattered things the storyteller's height; stand-ins at their design's size
 
 - **Measured first** (`tools/size_try.py`, the play logs' answers): the storyteller's heights, which things are drawn at, were right to within twice but for one leaning signpost (0.1 m); the designer's were often far off (a 50 m stone church, a 0.8 m tall hedge), and scattered things had only the designer's (gravel 2 m, rocks 6 m).

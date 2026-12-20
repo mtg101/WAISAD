@@ -105,18 +105,21 @@ func language(messages: Array) -> Dictionary:
 		if language_ends != "" or not given.has("ends"):
 			given["ends"] = ends
 		return given
-	return {"reading": narration, "ends": ends, "somewhere_new": ends == Language.STOPPED, "place": "", "riding": Language.FIRST_RIDE,
+	return {"reading": narration, "ends": ends, "somewhere_new": ends == Language.STOPPED, "place": "", "riding": Language.FIRST_RIDE, "riding_size_m": [],
 		"stretches": [], "ground": [], "things": [], "particles": [],
 		"light": {"sun_height_deg": 40, "sky_colour": "#87ceeb", "cloud": 0.2, "haze": 0.1}, "only_mentioned": []}
 
 
-## A language answer as Ollama shapes it to the schema: told what's round them (draft 27), every
-## thing has already_there, '' (new) where the answer scripted doesn't say.
+## A language answer as Ollama shapes it to the schema: the ride's size there (draft 37), none
+## where the answer scripted doesn't say; told what's round them (draft 27), every thing has
+## already_there, '' (new) where the answer scripted doesn't say.
 static func _shaped(answer: Dictionary, schema: Dictionary) -> Dictionary:
-	var thing: Dictionary = schema.get("properties", {}).get("things", {}).get("items", {})
-	if not thing.get("properties", {}).has("already_there") or not answer.get("things", []) is Array:
-		return answer
 	var out := answer.duplicate(true)
+	if schema.get("properties", {}).has("riding_size_m") and not out.has("riding_size_m"):
+		out["riding_size_m"] = []
+	var thing: Dictionary = schema.get("properties", {}).get("things", {}).get("items", {})
+	if not thing.get("properties", {}).has("already_there") or not out.get("things", []) is Array:
+		return out
 	for t in out["things"]:
 		if t is Dictionary and not t.has("already_there"):
 			t["already_there"] = ""

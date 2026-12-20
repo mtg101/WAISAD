@@ -14,8 +14,8 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: what you ride in, seen** (asked 20 Dec): today in a carriage nothing of it shows, and a train drawn at a station stays behind when you leave in it.
-   - **Third person to start:** the view behind and above what you ride in, which goes with you; first person, inside the train or carriage, waits for going inside an inn ([Stage 1](#stage-1-improving-the-uninhabited-world)).
-   - **Made like anything else:** from the answer's own `riding` words ("in a horse-drawn carriage", "aboard a barge"), designed and made from a picture, a block till then. Static, not animated: fine for a carriage, train or boat; on foot it's the traveller themselves, a figure floating in a T-pose for now.
+   - **Built, to try in play:** the camera behind and above what you ride in (first person, inside, waits for going inside an inn: [Stage 1](#stage-1-improving-the-uninhabited-world)); made from the answer's own `riding` words like any thing, a block till then, at the storyteller's size (draft 37); static, so on foot a figure standing still.
+   - **The one boarded stays behind:** a train drawn at a station, then boarded, is left there and the one ridden drawn afresh; the storyteller saying which thing is boarded (as `already_there` says which is there) would let the one there be the ride. Measured first, if the playtest shows it matters.
    - **Done when** in a playtest you see the carriage you ride, a forest's trees tower over it, and changing to a boat ("we board a barge") changes it.
    - **Sizes, checked in that playtest:** trees stand taller than a cottage, scattered things (stones, reeds, undergrowth) at their own size; a scattered stand-in was drawn about a metre tall, and scattered things now take the storyteller's height (draft 36).
 2. **Then: the ground in places, basic** (asked 20 Dec): a place's things stand on bare ground; roads, fences and gardens would be great, but something simple and quick to start.
@@ -42,6 +42,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
    - **The way back:** told each place's way back (draft 29), the storyteller still rides back in one stretch of its own, and reads "we head back to the mill" as still on the way: training answers that go back the way they came, arriving.
+   - **The ride's size:** draft 37's `riding_size_m` in the training answers (untrained: a carriage 2.4 by 5 by 2.4 m, on foot 1.7 m tall).
    - **Scattered things' heights:** draft 36's `height_m` on each scattered thing in the training answers (untrained, every one sensible on the dev set: trees 12 to 18 m, heather 0.6 m, reeds 1.5 m).
    - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
    - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
