@@ -250,6 +250,7 @@ func test_a_design_of_other_proportions_still_comes_out_about_the_size_said() ->
 	assert_float(one.scale.x).is_equal_approx(1.0, 0.001)
 
 
+## Scatter beside the way only, on its own ground; a speck till it's designed; once made, its made shape at its design's size.
 func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
 	var answer := {
 		"stretches": [{"length_m": 60, "turn_deg": 0, "climb_m": 0, "way_width_m": 20}],
@@ -269,6 +270,17 @@ func test_scatter_keeps_off_a_wide_way_and_off_other_ground() -> void:
 	for p: Vector3 in scatter.get_meta("spots"):
 		assert_float(p.x).is_between(-SceneDrawer.STEP, 60.0 + SceneDrawer.STEP)  # beside the way, not past its ends
 		assert_float(p.z).is_greater(10.0)  # right of the way and off it: the left is the other ground's
+	# Made from a picture: drawn as its made shape, at its design's size (the longest side).
+	var made := DESIGN.duplicate(true)
+	made["made"] = ProjectSettings.globalize_path("res://tests/data/made_post.glb")
+	var drawn: Node3D = auto_free(SceneDrawer.draw(answer, {"s": made}))
+	var pieces: Node3D = drawn.find_child("Scatter", true, false)
+	assert_int(pieces.get_child_count()).is_equal(1)  # the made shape, not the design's parts
+	var multi: MultiMesh = (pieces.get_child(0) as MultiMeshInstance3D).multimesh
+	var own := multi.mesh.get_aabb().size * float(pieces.get_meta("scale", 1.0))
+	var parts: Node3D = auto_free(SceneDrawer.build_design(DESIGN))
+	var sized := SceneDrawer.extent_of(parts).size
+	assert_float(maxf(own.x, maxf(own.y, own.z))).is_equal_approx(maxf(sized.x, maxf(sized.y, sized.z)), 0.05)
 
 
 func test_an_answer_of_the_wrong_shape_still_draws() -> void:

@@ -253,6 +253,7 @@ func _ready() -> void:
 	add_child(dash)
 	speaker = SceneSpeaker.new()
 	speaker.voice = str(settings.get_value("scene", "storyteller_voice"))
+	speaker.player.volume_linear = float(settings.get_value("scene", "storyteller_volume"))
 	add_child(speaker)
 	if not fake and not mute:
 		speaker.start()  # ready in a few seconds: readings before then aren't said
@@ -307,6 +308,7 @@ func _ready() -> void:
 	if _no_make:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
+	add_child(preload("res://scripts/scene/scene_tiles.gd").new())  # each ground's own tile, painted between things
 	if not maker.fake and maker.broken == "":
 		maker.get_ready()  # ComfyUI and the shape server started behind the title card, not on the first thing
 	service = NarrationService.new(backend)
@@ -388,7 +390,7 @@ func _want(answer: Dictionary, text: String) -> void:
 	for words in _things(answer) + wanted.keys():
 		if not wanted_order.has(words):
 			wanted_order.append(words)
-	for words in _things(answer):
+	for words in _things(answer) + wanted.keys():  # things and what's scattered, each made from a picture
 		if maker.kept.has(words) and not designs.get(words, {}).has("made"):
 			designs[words] = designs.get(words, {}).merged({"made": maker.kept[words]})  # made before: drawn made at once
 		elif not maker.kept.has(words) and not _to_make.has(words) and maker.making != words:
@@ -685,7 +687,6 @@ func _make_next() -> void:
 		_status.text = "Made: %s.%s" % [words, "  (%d more)" % _to_make.size() if not _to_make.is_empty() else ""]
 
 
-
 ## The waiting thing to make next: the nearest ahead (in the scene being ridden through, or the next
 ## to come), the newest of those as near. Things whose scenes are all behind the traveller wait in
 ## _made_later, made (newest first) only when nothing ahead is waiting, so they're kept for next time.
@@ -779,22 +780,18 @@ func _build_ui() -> void:
 	layer.add_child(suggest_bar)
 	_options = OptionsPanel.build(layer, _set_voice)
 	var column: VBoxContainer = _options["column"]
-	_toggle(column, "Storyteller speaks its reading aloud (from the next play)", "spoken")
+	OptionsPanel.toggle(column, "Storyteller speaks its reading aloud (from the next play)", bool(settings.get_value("scene", "spoken")), func(on: bool) -> void: _keep("spoken", on))
 	_options["storyteller_voice"] = OptionsPanel.voice_row(column, func(id: String) -> void:
 		speaker.voice = id
-		settings.set_value("scene", "storyteller_voice", id)
-		Settings.save_to(settings)
-		RunLog.write("settings", {"storyteller_voice": id})
+		_keep("storyteller_voice", id)
 		speaker.say("This is how your journey will be told."))
-	_toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", "make")
-	var anew := Button.new()
-	anew.text = "Start a new journey (forgets the places been to)"
-	anew.add_theme_font_size_override("font_size", 16)
-	anew.pressed.connect(func() -> void:
+	OptionsPanel.volume_row(column, float(settings.get_value("scene", "storyteller_volume")), func(loud: float) -> void:
+		speaker.player.volume_linear = loud
+		_keep("storyteller_volume", loud))
+	OptionsPanel.toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", bool(settings.get_value("scene", "make")), func(on: bool) -> void: _keep("make", on))
+	OptionsPanel.button(column, "Start a new journey (forgets the places been to)", func() -> void:
 		world.forget()
 		get_tree().reload_current_scene())
-	column.add_child(anew)
-	column.move_child(anew, column.get_child_count() - 2)
 	_show_voice()
 
 
@@ -874,18 +871,11 @@ func _show_voice() -> void:
 	_options["note"].text = voice.note()
 
 
-## An option that's on or off, kept in settings' [scene] section.
-func _toggle(column: VBoxContainer, words: String, key: String) -> void:
-	var check := CheckButton.new()
-	check.text = words
-	check.add_theme_font_size_override("font_size", 16)
-	check.button_pressed = bool(settings.get_value("scene", key))
-	check.toggled.connect(func(on: bool) -> void:
-		settings.set_value("scene", key, on)
-		Settings.save_to(settings)
-		RunLog.write("settings", {key: on}))
-	column.add_child(check)
-	column.move_child(check, column.get_child_count() - 2)  # above the line on closing
+## An option kept in settings' [scene] section, and logged.
+func _keep(key: String, value: Variant) -> void:
+	settings.set_value("scene", key, value)
+	Settings.save_to(settings)
+	RunLog.write("settings", {key: value})
 
 
 ## The basics for playtesting (the dashboard's first view): what's being made, what's next, when.

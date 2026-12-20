@@ -36,8 +36,17 @@ const MOST_PARTICLES := 2500
 const BENDS := 20.0
 ## Ground nobody described: a plain grey, so a gap shows as a gap, not as some colour code chose.
 const UNSAID := Color(0.5, 0.5, 0.5)
+## The ground's look: its colour with its own painted tile over it (shaders/ground_tiles.gdshader).
+const GROUND_SHADER := preload("res://shaders/ground_tiles.gdshader")
+## Tiles a ground strip can show: its first four grounds' (more are drawn in their colour).
+const TILE_SLOTS := 4
+## How much ground one tile covers, in metres (the shader's tile_m).
+const TILE_M := 6.0
 ## The field of view, in degrees (tools/scene_shots.gd uses it too).
 const FOV := 60.0
+## {a ground's words: {"texture", "mean" (its mean colour, linear)}}: the tiles painted so far
+## (scene_tiles.gd fills it), shown on every ground drawn with those words.
+static var tiles := {}
 ## A ground strip's triangles (corners by index), by its number of rows: the same every time.
 static var _triangles := {}
 ## A made shape's mesh (a design's "made": a .glb made from a picture), by its file: loaded once.
@@ -479,6 +488,8 @@ static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary,
 	var verts := PackedVector3Array()
 	var colours := PackedColorArray()
 	var painted := {}  # a colour's words read once
+	var weights := PackedFloat32Array()
+	var slots: Array = []  # the grounds' words with a tile slot here, in order
 	# Away from where the traveller ends, "around the place" never applies: without it, a ground is the
 	# same all along a row's side.
 	var plain := grounds.filter(func(g): return not (g is Dictionary and str(g.get("where", "")) == "around the place"))
@@ -501,6 +512,12 @@ static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary,
 			if not painted.has(said):
 				painted[said] = _colour(said, UNSAID)
 			colours.append(painted[said])
+			var words := str(surface.get("what", "")).strip_edges()
+			if words != "" and not slots.has(words) and slots.size() < TILE_SLOTS:
+				slots.append(words)
+			var slot := slots.find(words) if words != "" else -1
+			for k in TILE_SLOTS:
+				weights.append(1.0 if k == slot else 0.0)
 	# Built straight from arrays (each corner once, its triangles by index): a scene's ground is
 	# thousands of corners, and drawn as the ride goes on it mustn't make a hitch.
 	var normals := PackedVector3Array()
@@ -528,17 +545,46 @@ static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary,
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_COLOR] = colours
+		arrays[Mesh.ARRAY_CUSTOM0] = weights
 		arrays[Mesh.ARRAY_INDEX] = indices
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		inst.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true  # the answer's colours are as seen (#rrggbb), not linear
-	mat.roughness = 0.95
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	inst.material_override = mat
+	inst.material_override = _tiled()
+	inst.set_meta("tile_words", slots)
+	for words in slots:
+		if tiles.has(words):
+			show_tile(inst, words, 0.0)
 	return inst
+
+
+## The ground's and way's material: their colour, with up to four tiles to come.
+static func _tiled() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = GROUND_SHADER
+	mat.set_shader_parameter("shown", Vector4.ZERO)  # a shader's own defaults aren't read back
+	mat.set_shader_parameter("tile_m", TILE_M)
+	return mat
+
+
+## A tile shown on a ground strip that has a slot for its words: at once, or fading in over fade seconds.
+static func show_tile(strip: MeshInstance3D, words: String, fade: float) -> void:
+	var slot: int = (strip.get_meta("tile_words", []) as Array).find(words)
+	if slot < 0 or not tiles.has(words):
+		return
+	var mat := strip.material_override as ShaderMaterial
+	mat.set_shader_parameter("tile%d" % slot, tiles[words]["texture"])
+	var mean: Color = tiles[words]["mean"]
+	mat.set_shader_parameter("mean%d" % slot, Vector3(mean.r, mean.g, mean.b))
+	var shown: Vector4 = mat.get_shader_parameter("shown")
+	if fade <= 0.0 or not strip.is_inside_tree():
+		shown[slot] = 1.0
+		mat.set_shader_parameter("shown", shown)
+		return
+	strip.create_tween().tween_method(func(t: float) -> void:
+		var now: Vector4 = mat.get_shader_parameter("shown")
+		now[slot] = t
+		mat.set_shader_parameter("shown", now), shown[slot], 1.0, fade)
 
 
 ## Which of the answer's grounds is at v ({} if none): one beside the way's stretch on that side,
@@ -575,39 +621,56 @@ static func ground_at(v: Vector3, grounds: Array, way: Dictionary, near := -1) -
 	return found if not found.is_empty() else everywhere
 
 
-## The way itself: a strip along its points, as wide as each stretch says, in its surface's colour.
+## The way itself: a strip along its points, as wide as each stretch says, in its surface's colour,
+## with its own painted tile running along it (as the ground's, shaders/ground_tiles.gdshader).
 static func _way(stretches: Array, way: Dictionary) -> MeshInstance3D:
 	var points: Array = way["points"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var slots: Array = []
+	var gone := 0.0  # metres along the way, for the tile
 	for i in points.size() - 1:
 		var s: Dictionary = stretches[way["stretch"][i + 1]]
 		var half := maxf(0.5, _num(s.get("way_width_m", 4.0))) * 0.5
 		var colour := _colour(_dict(s.get("way", {})).get("colour", ""), UNSAID)
+		var words := str(_dict(s.get("way", {})).get("what", "")).strip_edges()
+		if words != "" and not slots.has(words) and slots.size() < TILE_SLOTS:
+			slots.append(words)
+		var slot := slots.find(words) if words != "" else -1
+		var weight := Color(1.0 if slot == 0 else 0.0, 1.0 if slot == 1 else 0.0, 1.0 if slot == 2 else 0.0, 1.0 if slot == 3 else 0.0)
+		var next: float = gone + (points[i + 1] as Vector3).distance_to(points[i])
+		var across := half / TILE_M
 		var a: Vector3 = points[i] + Vector3.UP * 0.08
 		var b: Vector3 = points[i + 1] + Vector3.UP * 0.08
 		var ha := deg_to_rad(float(way["headings"][i]))
 		var hb := deg_to_rad(float(way["headings"][i + 1]))
 		var ra := Vector3(-sin(ha), 0.0, cos(ha)) * half
 		var rb := Vector3(-sin(hb), 0.0, cos(hb)) * half
-		for v in [a - ra, a + ra, b + rb, a - ra, b + rb, b - rb]:
+		var uvs := [Vector2(-across, gone / TILE_M), Vector2(across, gone / TILE_M), Vector2(across, next / TILE_M), Vector2(-across, gone / TILE_M), Vector2(across, next / TILE_M), Vector2(-across, next / TILE_M)]
+		var corners := [a - ra, a + ra, b + rb, a - ra, b + rb, b - rb]
+		for k in corners.size():
 			st.set_color(colour)
-			st.add_vertex(v)
+			st.set_uv(uvs[k])
+			st.set_custom(0, weight)
+			st.add_vertex(corners[k])
+		gone = next
 	st.generate_normals()
 	var inst := MeshInstance3D.new()
 	inst.name = "Way"
 	inst.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true  # the answer's colours are as seen (#rrggbb), not linear
-	mat.roughness = 0.9
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	inst.material_override = mat
+	inst.material_override = _tiled()
+	inst.set_meta("tile_words", slots)
+	(inst.material_override as ShaderMaterial).set_shader_parameter("along_way", true)
+	for words in slots:
+		if tiles.has(words):
+			show_tile(inst, words, 0.0)
 	return inst
 
 
 ## What lies scattered on a ground: as many as its density says over the ground's area (up to
-## MOST_SCATTER), each built from its design at the design's own size, at seeded spots on it.
+## MOST_SCATTER), each built from its design at the design's own size (its made shape, once there is
+## one, at that size), at seeded spots on it.
 static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, design: Dictionary, stretches: Array, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var group := Node3D.new()
 	group.name = "Scatter"
@@ -615,7 +678,9 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	var per := maxf(0.0, _num(scatter.get("per_100_m2", 0.0)))
 	if per <= 0.0:
 		return group
-	# Scatter is drawn from its design's parts at their own size: a made shape has no size of its own yet.
+	# A made shape has no size of its own: it's drawn at its design's size (the parts' longest side), so
+	# till it's designed it isn't drawn made.
+	var made_too := str(design.get("made", "")) if not _list(design.get("parts", [])).is_empty() and _made_mesh(str(design.get("made", ""))) else ""
 	design = design.duplicate()
 	design.erase("made")
 	# Not designed yet: a low speck a little darker than the ground, so something's there at once
@@ -657,6 +722,13 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 		places.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), spots[k]))
 	group.set_meta("places", places)  # where each lies (tools/scene_map.gd: without a window, a MultiMesh keeps no transforms)
 	var proto := build_design(design)
+	if made_too != "":
+		var sized := extent_of(proto).size
+		proto.free()
+		proto = build_design({"made": made_too})
+		var own := extent_of(proto).size
+		proto.scale = Vector3.ONE * maxf(sized.x, maxf(sized.y, sized.z)) / maxf(0.01, maxf(own.x, maxf(own.y, own.z)))
+		group.set_meta("scale", proto.scale.x)  # (as places: without a window a MultiMesh keeps no transforms)
 	for part in proto.get_children():
 		if not part is MeshInstance3D:
 			continue

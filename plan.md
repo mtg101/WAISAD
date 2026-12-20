@@ -13,17 +13,16 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: making things faster.** About 6 s a thing in a short try, from 75-90 s; not yet played properly. In this order:
-   1. **The storyteller's voice as an option** (Esc): British and American, men and women, a sample when picked, remembered. *Built; tests running.*
-   2. **A playtest,** checking what's built but not yet played: the painter starting behind the title card, passed things made later, the card's memory with TripoSR on it (about 11.6 of 12 GB while painting), and the voice option.
-   - **Done when** in a playtest's first 5 minutes every thing said is made before the traveller passes it, with nothing spilling off the card.
-   - Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
+1. **Now: ground with texture, not plain colour.** The biggest thing missing in play (20 Dec): the ground is often one flat colour. Each ground's own words ("wet meadow grass", "cracked flagstones") painted once by Klein as a repeating tile; no list of grounds. In this order:
+   1. **A playtest,** checking: the storyteller's volume (Esc), grounds and ways listed with the things being made, scattered things (corn, trees) made, each ground and road painted once and fading in, its ruts along the road, soft edges where grounds meet, things still coming in good time, the card not spilling.
+   - **Done when** in a playtest the ground reads as grass, mud, sand or stone at a glance, and painting tiles doesn't hold up the things.
+   - Detail: [surfaces from an image model](plan-details.md#specialised-ais-to-try).
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts) checked.
+     - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
    - **Rendering:**
      - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
-     - **Ground with texture, not plain colour:** a tile of each ground painted once by Klein and repeated, so it feels real without lots of tiny 3D plants; see [surfaces from an image model](plan-details.md#specialised-ais-to-try) (seen 20 Dec).
-     - **Scatter made too:** scattered things (corn in "cornfields either side") are only ever designed; one made from a picture and scattered (seen 20 Dec).
+     - **Weather isn't a thing:** rain was made as 3D things; it should be the scene's weather, not something placed (seen 20 Dec).
      - **Made in stages,** once there's a slower, better maker: every waiting thing roughly first, then each made better in turn.
      - **A like thing stands in:** "a broken well" shows the well already made until its own is ready; [detail](plan-details.md#a-like-thing-stands-in).
      - **The scene right:** detail in [plan-details.md](plan-details.md).
@@ -36,7 +35,7 @@ A separate Claude checks each change against the golden rules.
 ## When you test
 
 In the game (F5), with the live model. Say it (hold Alt), type it or pick a suggestion. Anything wrong is noted under "Then: improving".
-- **Now: making things faster:** are things made before you reach them? Does the PC stay smooth?
+- **Now: ground with texture:** does the ground read as what was said? Do things still come in good time?
 - **Any playtest, the storyteller:** does the map show what you said? At a place, do the suggestions make sense?
 - **Later: made things,** once they're asked at eye level: do they sit on the ground?
 - **Any time,** to push the language: [what it must manage](plan-details.md#what-the-language-must-manage).

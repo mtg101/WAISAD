@@ -12,6 +12,7 @@ extends Node
 ##
 ##   var prompt := await maker.picture_prompt(backend, words, about, narration)   # "" if stopped or failed
 ##   var glb := await maker.paint_and_shape(words, prompt)                        # "" if it failed
+##   var png := await maker.paint_tile(words)   # a ground's own words painted as a repeating tile (kept in tiles); "" if it failed
 
 ## ComfyUI and the shape server are up (or couldn't be started: broken says why).
 signal got_ready
@@ -25,6 +26,8 @@ The thing: %s
 It's in this scene: "%s"
 
 The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+## A ground's tile: its own words (the storyteller's, "wet meadow grass") in a frame that makes a texture; tools/ground_try.py's, word for word.
+const TILE_ASK := "A seamless tileable texture of %s, seen from directly above, filling the whole frame edge to edge. Flat, even daylight with no shadows, no horizon, no sky, no objects standing on it, no border, no text. Photographic, detailed."
 const COMFY := "http://127.0.0.1:8188"
 const SHAPES := "http://127.0.0.1:8199"
 const WORKFLOW := "res://tools/made/klein_api.json"
@@ -51,6 +54,10 @@ var busy := false
 var making := ""
 ## {words: .glb path}: every shape made, kept between runs.
 var kept := {}
+## {words: .png path}: every ground tile painted, kept between runs.
+var tiles := {}
+## Tiles waiting for their turn: they go before the next thing, as the ground's always in view.
+var tiles_waiting := 0
 ## Why making can't go on ("" while it can): ComfyUI or the shape server wouldn't start.
 var broken := ""
 
@@ -64,11 +71,24 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	if not fake:
 		_stop_leftovers()
-	var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("kept.json"))) if FileAccess.file_exists(folder.path_join("kept.json")) else null
+	kept = _kept_list("kept.json")
+	tiles = _kept_list("tiles.json")
+
+
+func _kept_list(file: String) -> Dictionary:
+	var out := {}
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file))) if FileAccess.file_exists(folder.path_join(file)) else null
 	if saved is Dictionary:
 		for words in saved:
 			if FileAccess.file_exists(str(saved[words])):
-				kept[words] = str(saved[words])
+				out[words] = str(saved[words])
+	return out
+
+
+func _keep(file: String, list: Dictionary) -> void:
+	var out := FileAccess.open(folder.path_join(file), FileAccess.WRITE)
+	out.store_string(JSON.stringify(list, " "))
+	out.close()
 
 
 func _exit_tree() -> void:
@@ -111,6 +131,8 @@ func picture_prompt(backend: Node, words: String, about: String, narration: Stri
 
 ## The picture painted and made into a shape: the .glb's path, or "" if it failed.
 func paint_and_shape(words: String, prompt: String) -> String:
+	while busy or tiles_waiting > 0:  # one picture at a time, tiles first
+		await get_tree().process_frame
 	busy = true
 	making = words
 	var stem := _file_name(words)
@@ -141,10 +163,46 @@ func paint_and_shape(words: String, prompt: String) -> String:
 	if not ok:
 		return ""
 	kept[words] = glb
-	var file := FileAccess.open(folder.path_join("kept.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify(kept, " "))
-	file.close()
+	_keep("kept.json", kept)
 	return glb
+
+
+## A ground's own words painted as a texture seen from above and made to repeat (the shape server's
+## /tile): the .png's path, or "" if it failed. Kept in tiles, found again by its words.
+func paint_tile(words: String) -> String:
+	tiles_waiting += 1
+	while busy:
+		await get_tree().process_frame
+	tiles_waiting -= 1
+	busy = true
+	making = words
+	var png := ProjectSettings.globalize_path(folder.path_join("tile_" + _file_name(words) + ".png"))
+	var started := Time.get_ticks_msec()
+	var problem := ""
+	if fake:
+		await get_tree().create_timer(fake_seconds).timeout
+		var made := Image.create(8, 8, false, Image.FORMAT_RGB8)
+		made.fill(Color(0.4, 0.6, 0.3))
+		made.save_png(png)
+	else:
+		problem = await get_ready()
+		var painted := png.get_basename() + "_painted.png"
+		if problem == "":
+			problem = await _paint(TILE_ASK % words, painted)
+		if problem == "":
+			var asked := await _ask(HTTPClient.METHOD_POST, SHAPES + "/tile", JSON.stringify({"picture": painted, "out": png}), 60.0)
+			var reply = JSON.parse_string(asked.get("body", PackedByteArray()).get_string_from_utf8()) if asked["ok"] else null
+			if not (reply is Dictionary and reply.get("ok", false)):
+				problem = "the tile: %s" % (str(reply.get("error", "")) if reply is Dictionary else str(asked.get("error", "")))
+	busy = false
+	making = ""
+	var ok := problem == "" and FileAccess.file_exists(png)
+	RunLog.write("tile", {"what": words, "ok": ok, "ms": Time.get_ticks_msec() - started, "problem": problem, "png": png if ok else ""})
+	if not ok:
+		return ""
+	tiles[words] = png
+	_keep("tiles.json", tiles)
+	return png
 
 
 static func _file_name(words: String) -> String:

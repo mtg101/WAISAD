@@ -106,7 +106,7 @@ func test_the_options_are_kept() -> void:
 
 
 ## The storyteller's voice choice: greyed until the speaker has the voices, then each said plainly,
-## the kept one (or the server's own, "") picked, and picking one hands back its id.
+## the kept one (or the server's own, "") picked, and picking one hands back its id; its volume slider set as kept and handing back each change.
 func test_the_storytellers_voice_choice_fills_from_the_voices_found() -> void:
 	var column := VBoxContainer.new()
 	column.add_child(Label.new())
@@ -122,4 +122,9 @@ func test_the_storytellers_voice_choice_fills_from_the_voices_found() -> void:
 	assert_int(pick.selected).is_equal(2)
 	pick.item_selected.emit(1)
 	assert_array(picked).is_equal(["bf_emma"])
+	var heard := []
+	var slider := OptionsPanel.volume_row(column, 0.6, func(loud: float) -> void: heard.append(loud))
+	assert_float(slider.value).is_equal_approx(0.6, 0.001)
+	slider.value_changed.emit(1.5)
+	assert_float(heard[-1]).is_equal_approx(1.5, 0.001)
 	column.free()

@@ -68,6 +68,51 @@ static func voice_row(column: VBoxContainer, on_pick: Callable) -> OptionButton:
 	return pick
 
 
+## An option that's on or off; on_toggled(on) when it's changed.
+static func toggle(column: VBoxContainer, words: String, on: bool, on_toggled: Callable) -> CheckButton:
+	var check := CheckButton.new()
+	check.text = words
+	check.add_theme_font_size_override("font_size", 16)
+	check.button_pressed = on
+	check.toggled.connect(func(now: bool) -> void: on_toggled.call(now))
+	column.add_child(check)
+	column.move_child(check, column.get_child_count() - 2)  # above the line on closing
+	return check
+
+
+## A button in the options; on_press() when it's pressed.
+static func button(column: VBoxContainer, words: String, on_press: Callable) -> Button:
+	var made := Button.new()
+	made.text = words
+	made.add_theme_font_size_override("font_size", 16)
+	made.pressed.connect(func() -> void: on_press.call())
+	column.add_child(made)
+	column.move_child(made, column.get_child_count() - 2)  # above the line on closing
+	return made
+
+
+## The storyteller's volume: a slider from silent to twice as loud (1 as made); on_change(loudness) as it moves.
+static func volume_row(column: VBoxContainer, now: float, on_change: Callable) -> HSlider:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var words := label(16, Color(0.92, 0.92, 0.9))
+	words.text = "Storyteller's volume"
+	words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(words)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 2.0
+	slider.step = 0.1
+	slider.value = now
+	slider.custom_minimum_size = Vector2(260, 0)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(func(loud: float) -> void: on_change.call(loud))
+	row.add_child(slider)
+	column.add_child(row)
+	column.move_child(row, column.get_child_count() - 2)  # above the line on closing
+	return slider
+
+
 ## Fills the voice row once, from the voices the speaker found ("bf_emma" shown as "Emma (British woman)"); now "" is the server's own.
 static func fill_voices(pick: OptionButton, voices: Array, now: String) -> void:
 	if not pick.disabled or voices.is_empty():

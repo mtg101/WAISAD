@@ -9,9 +9,10 @@ extends RefCounted
 ##   progress.rows(game)                    # [{"what", "stage", "when"}], newest said first
 
 ## How long each step's guessed to take before it's been done once this play (seconds).
-const GUESS := {"read": 12.0, "design": 12.0, "make": 90.0}  # list-check: not content (the game's steps)
-## How many things are shown.
+const GUESS := {"read": 12.0, "design": 12.0, "make": 90.0, "tile": 10.0}  # list-check: not content (the game's steps)
+## How many things are shown, and how many grounds after them.
 const SHOWN := 8
+const GROUNDS_SHOWN := 4
 
 ## {step: [seconds, ...]}: each step's times this play.
 var times := {}
@@ -43,6 +44,9 @@ func doing(game: Node) -> Array:
 		out.append("Shaping %s: %s" % [game.shaping, _countdown(clock - game.shaping_since, usual("design"))])
 	if game.making != "":
 		out.append("Making %s from a picture: %s" % [game.making, _countdown(clock - game.making_since, usual("make"))])
+	var tiles: Node = game.get_node_or_null("Tiles")
+	if tiles != null and tiles.painting != "":
+		out.append("Painting the ground, %s: %s" % [tiles.painting, _countdown(clock - tiles.painting_since, usual("tile"))])
 	if out.is_empty():
 		out.append("Riding on: nothing being made. Say what happens next.")
 	return out
@@ -60,7 +64,25 @@ func rows(game: Node) -> Array:
 	var said: Array = game.wanted_order
 	for i in range(said.size() - 1, maxi(-1, said.size() - 1 - SHOWN), -1):
 		out.append(_row(game, str(said[i]), left))
+	var tiles: Node = game.get_node_or_null("Tiles")
+	if tiles != null:
+		var grounds: Array = tiles.order
+		for i in range(grounds.size() - 1, maxi(-1, grounds.size() - 1 - GROUNDS_SHOWN), -1):
+			out.append(_ground_row(game, tiles, str(grounds[i])))
 	return out
+
+
+## A ground's tile: painted ("made"), being painted, or waiting its turn (each before the next thing).
+func _ground_row(game: Node, tiles: Node, words: String) -> Dictionary:
+	var what := "the ground: %s" % words
+	if game.maker.tiles.has(words):
+		return {"what": what, "stage": "made", "when": ""}
+	if tiles.painting == words:
+		return {"what": what, "stage": "being painted", "when": "about %d s" % ceili(maxf(0.0, usual("tile") - (game._clock - tiles.painting_since)))}
+	var waiting: int = tiles.to_paint.find(words)
+	if waiting >= 0 and game.can_make():
+		return {"what": what, "stage": "%s to be painted" % _nth(waiting), "when": "in about %d s" % ceili((waiting + 1) * usual("tile"))}
+	return {"what": what, "stage": "a colour", "when": ""}
 
 
 func _row(game: Node, words: String, left: Dictionary) -> Dictionary:

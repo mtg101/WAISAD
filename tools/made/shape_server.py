@@ -3,6 +3,7 @@
     .venv-3d/Scripts/python tools/made/shape_server.py [--port 8199] [--card]
 
 POST /shape {"picture": <png path>, "out": <glb path>} -> {"ok": true, "seconds": s, "faces": n}
+POST /tile {"picture": <png path>, "out": <png path>} -> {"ok": true}: a painted ground made to repeat (tile.py)
 GET /ready -> {"ok": true}
 
 The game runs it with --card --half: on the graphics card at half precision, about 0.6 s a shape and 1.9 GB, its
@@ -21,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shape  # noqa: E402  (this folder's shape.py: TripoSR and its stand-ins)
+import tile  # noqa: E402  (ground tiles made to repeat)
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -134,7 +136,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         try:
             asked = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128))))
+            if self.path == "/tile":
+                self._reply(tile.make_tile(asked["picture"], asked["out"]))
+            else:
+                self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128))))
         except Exception as e:  # anything wrong goes back as the reply, and the server carries on
             self._reply({"ok": False, "error": "%s: %s" % (type(e).__name__, e)})
 

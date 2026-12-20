@@ -325,4 +325,6 @@ func test_the_painting_workflow_goes_out_with_whole_numbers() -> void:
 
 func test_the_picture_asking_is_the_try_outs_word_for_word() -> void:
 	assert_str(FileAccess.get_file_as_string("res://tools/made_try.py")).contains(SceneMaker.PROMPT_ASK)
+	assert_str(FileAccess.get_file_as_string("res://tools/ground_try.py")).contains(SceneMaker.TILE_ASK)
+
 
