@@ -1804,6 +1804,225 @@
     "back_again": true
    },
    "set": "return"
+  },
+  {
+   "id": "cottage_garden",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop at a small cottage with a vegetable garden round it and a gravel path up to its door.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "cottage"
+    ],
+    "round": [
+     "cottage",
+     "garden"
+    ],
+    "path_to": "cottage"
+   },
+   "set": "senses"
+  },
+  {
+   "id": "inn_yard",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We pull into the cobbled yard of a coaching inn.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "inn"
+    ],
+    "round": [
+     "inn",
+     "yard"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "farm_track",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A farmhouse stands back from the road among its apple trees, a muddy track leading up to it.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "farmhouse"
+    ],
+    "path_to": "farmhouse"
+   },
+   "set": "senses"
+  },
+  {
+   "id": "chapel_lawn",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "On the right a little chapel sits in a neat square of lawn behind a hedge.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "chapel"
+    ],
+    "round": [
+     "chapel",
+     "lawn"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "drizzle",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A fine drizzle starts as we roll on.",
+   "expect": {
+    "ends": "on the way",
+    "particles": [
+     "rain",
+     "drizzle"
+    ],
+    "no_thing": [
+     "rain",
+     "drizzle"
+    ],
+    "weather": [
+     "drizzle",
+     "rain"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "hail",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Hail rattles down around us for a minute, bouncing on the road.",
+   "expect": {
+    "ends": "on the way",
+    "particles": [
+     "hail"
+    ],
+    "no_thing": [
+     "hail"
+    ],
+    "weather": [
+     "hail"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "clearing_up",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The rain stops and the clouds break up into a pale blue sky.",
+   "expect": {
+    "ends": "on the way",
+    "no_particles": [
+     "rain"
+    ],
+    "weather": [
+     "clear",
+     "fair",
+     "bright",
+     "blue",
+     "dry",
+     "sun"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "fiddler",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We draw up in the village square, where a fiddler strikes up a jig.",
+   "expect": {
+    "ends": "at a place",
+    "music": true,
+    "heard": [
+     "fiddle",
+     "jig",
+     "violin"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "pine_wind",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We ride on through a silent pine wood, only the wind moving in the branches.",
+   "expect": {
+    "ends": "on the way",
+    "music": false,
+    "heard": [
+     "wind"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "bells",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Church bells ring out across the valley as we go.",
+   "expect": {
+    "ends": "on the way",
+    "heard": [
+     "bell"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "rushing_river",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road runs on beside a rushing river.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "river"
+    ],
+    "heard": [
+     "river",
+     "water",
+     "rush"
+    ]
+   },
+   "set": "senses"
+  },
+  {
+   "id": "market_noise",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We arrive at a busy market, stallholders shouting their wares.",
+   "expect": {
+    "ends": "at a place",
+    "heard": [
+     "shout",
+     "voice",
+     "crowd",
+     "bustle",
+     "chatter",
+     "call"
+    ]
+   },
+   "set": "senses"
   }
  ]
 }

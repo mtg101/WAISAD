@@ -1,0 +1,112 @@
+{
+ "narration": "We come to a crossroads with an inn, elms along the meadow.",
+ "answer": {
+  "ends": "still travelling",
+  "somewhere_new": false,
+  "place": "",
+  "riding": "in a cart",
+  "weather": "clear and still",
+  "stretches": [
+   {
+    "length_m": 80,
+    "turn_deg": 0,
+    "climb_m": 0,
+    "way": {
+     "what": "a lane",
+     "colour": "#806040",
+     "water": false
+    },
+    "way_width_m": 3,
+    "hides_what_follows": false
+   }
+  ],
+  "ground": [
+   {
+    "where": "left",
+    "stretch": 0,
+    "surface": {
+     "what": "a meadow",
+     "colour": "#50a040",
+     "water": false
+    },
+    "scatter": [
+     {
+      "what": "buttercups",
+      "per_100_m2": 30,
+      "height_m": 0.2
+     }
+    ]
+   },
+   {
+    "where": "right",
+    "stretch": 0,
+    "surface": {
+     "what": "a field",
+     "colour": "#60a030",
+     "water": false
+    },
+    "scatter": []
+   }
+  ],
+  "things": [
+   {
+    "id": "inn",
+    "what": "an inn",
+    "count": 1,
+    "size_m": [
+     10,
+     8,
+     7
+    ],
+    "arrangement": "just one",
+    "extent_m": 0,
+    "facing_deg": 90,
+    "hangs_on": "",
+    "at": {
+     "stretch": 0,
+     "along_m": 40,
+     "bearing_deg": 80,
+     "distance_m": 12,
+     "height_m": 0
+    },
+    "path": {
+     "kind": "still"
+    },
+    "colour": "#a08060"
+   },
+   {
+    "id": "elms",
+    "what": "an elm",
+    "count": 3,
+    "size_m": [
+     8,
+     8,
+     14
+    ],
+    "arrangement": "in a line",
+    "extent_m": 20,
+    "facing_deg": 0,
+    "hangs_on": "",
+    "at": {
+     "stretch": 0,
+     "along_m": 20,
+     "bearing_deg": -70,
+     "distance_m": 9,
+     "height_m": 0
+    },
+    "path": {
+     "kind": "still"
+    },
+    "colour": "#406030"
+   }
+  ],
+  "particles": [],
+  "light": {
+   "sun_height_deg": 30,
+   "sky_colour": "#a0c0e0",
+   "cloud": 0.2,
+   "haze": 0.1
+  },
+  "only_mentioned": []
+ }
+}

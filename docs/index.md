@@ -23,6 +23,28 @@ What changed, what was learned, what's next.
 - **Nothing of ours is shared:** the trained models, the logs and Claude's answers stay private. The README now says how anyone else gets a storyteller: start with the untrained 4B under the storyteller's name, play, and train their own from their own logs, answered by a model they trust.
 - **The repo's page** has a description, the devlog as its homepage, and topics; its unused wiki and projects are off (planning lives in Markdown here).
 
+## 2026-12-20: What anyone would expect, filled in
+
+- **After each scene settles,** the storyteller is asked what anyone would expect there that wasn't said, told the narration and what was drawn: other things (a village's houses, a watermill's footbridge), what's scattered, and side ways, lanes and tracks leaving the road at an angle. They're added to the scene where it stands, and made like anything said.
+- **Never in the way:** it's asked only when nothing's being read and no second look is to come, and stopped the moment something new is said.
+- **12 of 20 on paper with the second of three drafts;** the third, asking for more, piled on more of what was there. Stopped at three, as planned.
+- **Learned:** the model keeps adding more of what's already drawn (more oaks round a glade of oaks), and copies examples; that's for the retrain, not a fourth draft.
+
+## 2026-12-20: Sound and music, from a folder of free sounds
+
+- **23 CC0 sounds and tunes** from OpenGameArt (birds, wind, a river, rain, a thunderstorm, a crowd, crickets, a fire; hooves, a steam engine, water lapping at a boat; lute dances, tavern tunes, a harp, Celtic and Scottish folk), each page's licence read and kept beside it, cut to 45 s loops and 90 s tunes: 9.6 MB (`tools/gather_sounds.py`, `data/sound_sources.json`).
+- **Three layers:** what's heard round the traveller and the music, from the answer's `heard`; what they ride, from its words; each fades into its new sound.
+- **The storyteller picks each sound** from the embedder's five nearest, or none: about 6 of 112 heard words wrong, against about 20 by meaning alone, where the right and wrong scored too alike for any cut-off.
+- **Learned:** what's missing matters more than how it's picked: no CC0 church bells, cart wheels, carriage, train, oars or footsteps were found as single files; they're the next sounds to find.
+
+## 2026-12-20: The ground round things and the weather, from one draft that also hears
+
+- **One draft for the ground, the weather and sound** (draft 39), measured on 12 new narrations: the ground round a thing 6 of 8, the weather and what's heard 16 of 16; the dev set within its spread (79 of 102), answers about a fifth longer.
+- **A thing's own ground:** a garden round a cottage, an inn's cobbled yard, a lawn round a chapel, drawn as a patch round it, and a path to the road when one leads there. First tried as grounds saying which thing they lie round: 0 of 8, as the grounds come before the things in the answer and their ids weren't written yet.
+- **The weather falls round the traveller:** what falls everywhere is drawn round the camera as it goes, not a still box over one scene, and keeps falling till the weather's words change; the storyteller's told the weather in those words ("a fine drizzle"), not cloud and haze numbers.
+- **What's heard is in the answer** ("wind in the reeds", music "a fiddler's jig"), waiting for the sounds to play it.
+- **The fake AI fills the schema:** every field asked for is there, empty where a test's answer doesn't say, as Ollama's shaping does, so a new field no longer breaks the tests' answers.
+
 ## 2026-12-20: What you ride in, seen from behind
 
 - **Third person:** what the traveller rides goes along the way under the camera, which follows behind and above it; it was never drawn before, so a carriage ride showed nothing of the carriage.

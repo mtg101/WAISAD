@@ -169,7 +169,10 @@ func test_the_whole_scene_is_drawn_with_a_view() -> void:
 	var scene: Node3D = auto_free(SceneDrawer.draw(ANSWER, {"a tall box": DESIGN, "a stone": DESIGN}))
 	assert_object(scene.find_child("Ground", false, false)).is_not_null()
 	assert_object(scene.find_child("Way", false, false)).is_not_null()
-	assert_object(scene.find_child("Particles", true, false)).is_not_null()
+	assert_object(scene.find_child("Particles", true, false)).is_null()  # falling everywhere is the weather's, round the traveller (SceneWeather)
+	var smoke := ANSWER.duplicate(true)
+	smoke["particles"][0]["where"] = "t"
+	assert_object(auto_free(SceneDrawer.draw(smoke, {})).find_child("Particles", true, false)).is_not_null()  # rising from a thing: the scene's
 	assert_bool(scene.has_meta("camera_at") and scene.has_meta("look_at")).is_true()
 	assert_int(scene.find_child("Scatter", true, false).get_meta("spots").size()).is_greater(0)
 

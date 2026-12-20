@@ -15,6 +15,8 @@ extends RefCounted
 ## (-sin h, 0, cos h), as in route.gd. Up is +y.
 
 const SeededRng = preload("res://scripts/util/seeded_rng.gd")
+const ScenePatch = preload("res://scripts/scene/scene_patch.gd")
+const SceneParticles = preload("res://scripts/scene/scene_particles.gd")
 
 const STEP := 2.0
 ## A way the answer gives no length goes this far (the journey's to fill: llm-tuning.md, d11).
@@ -96,6 +98,11 @@ static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> No
 	root.add_child(_ground(grounds, way))
 	if way["points"].size() > 1:
 		root.add_child(_way(stretches, way))
+	for sw in _dicts(answer.get("side_ways", [])):  # what's expected: lanes and tracks joining the way, at the angle they leave at
+		var leaves: Array = _along_way({"stretch": sw.get("stretch", 0), "along_m": sw.get("along_m", 0)}, way, 0.0)
+		var turn := clampf(_num(sw.get("angle_deg", 90.0)), 10.0, 170.0) * (-1.0 if str(sw.get("side", "")) == "left" else 1.0)
+		root.add_child(ScenePatch.side_way(leaves[0], float(leaves[1]) + turn, _num(sw.get("length_m", 30.0)), _num(sw.get("width_m", 3.0)),
+			_paint(_colour(sw.get("colour", ""), UNSAID))))
 	var made := draw_made(answer, designs, way, world_seed)
 	root.add_child(made)
 	_frame(root, way, made.get_meta("placed"))
@@ -122,8 +129,21 @@ static func draw_made(answer: Dictionary, designs: Dictionary, way: Dictionary, 
 		group.set_meta("what", str(thing.get("what", "")).strip_edges())
 		made.add_child(group)
 		placed.append(group)
+	# A thing's own ground (from draft 39: a garden round a cottage, a yard by an inn): a patch round
+	# it where it stands, and a path to the way if one leads there.
+	for i in things.size():
+		var own := _dict(things[i].get("own_ground", {}))
+		if str(own.get("what", "")).strip_edges() != "" and _num(things[i].get("count", 1)) <= 1.0:
+			var patch := ScenePatch.disc(placed[i], _num(own.get("reach_m", 0.0)))
+			var points: Array = way["points"]
+			var near := _nearest(Vector3(patch.x, patch.y, patch.z), points)
+			var on: int = way["stretch"][near]
+			var path_colour := _colour(_dict(_dict(stretches[on]).get("way", {})).get("colour", ""), UNSAID) if on < stretches.size() else UNSAID
+			made.add_child(ScenePatch.build(str(placed[i].name), patch, _paint(_colour(own.get("colour", ""), UNSAID)),
+				points[near] if own.get("path_to_way", false) == true else null, _paint(path_colour)))
 	for p in _dicts(answer.get("particles", [])):
-		made.add_child(_particles(p, things, placed, way, rng))
+		if str(p.get("where", "")).strip_edges() != "everywhere":  # what falls everywhere is the weather's (SceneWeather), round the traveller
+			made.add_child(_particles(p, things, placed, way, rng))
 	made.set_meta("placed", placed)
 	return made
 
@@ -763,38 +783,16 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	return group
 
 
-## Particles as a still picture: little specks through the air (or rising from the thing they
-## come from), streaked as fast as they fall.
+## Particles as a still picture (SceneParticles): through the air, or rising from the thing they come from.
 static func _particles(p: Dictionary, things: Array, placed: Array, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
-	var node := MultiMeshInstance3D.new()
-	node.name = "Particles"
-	var colour := _colour(p.get("colour", ""), UNSAID)
-	var fall := _num(p.get("fall_m_s", 0.0))
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.06, clampf(0.06 + absf(fall) * 0.06, 0.06, 0.8), 0.06)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = colour
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = mat
 	var source := Vector3.INF
 	var from := str(p.get("where", ""))
 	for i in things.size():
 		if str(things[i].get("id", "")) == from and from != "":
 			source = placed[i].get_meta("centre")
 	var points: Array = way["points"]
-	var middle: Vector3 = points[int(points.size() / 2.0)]
-	var box := Vector3(120.0, 30.0, 120.0) if source == Vector3.INF else Vector3(8.0, 25.0, 8.0)
-	var centre := middle + Vector3(0.0, 12.0, 0.0) if source == Vector3.INF else source + Vector3(0.0, 14.0, 0.0)
-	var count := clampi(int(_num(p.get("per_m3", 0.0)) * box.x * box.y * box.z), 0, MOST_PARTICLES)
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = mesh
-	multi.instance_count = count
-	for k in count:
-		var at := centre + Vector3(rng.randf_range(-0.5, 0.5) * box.x, rng.randf_range(-0.5, 0.5) * box.y, rng.randf_range(-0.5, 0.5) * box.z)
-		multi.set_instance_transform(k, Transform3D(Basis(), at))
-	node.multimesh = multi
-	return node
+	return SceneParticles.still(_colour(p.get("colour", ""), UNSAID), _num(p.get("fall_m_s", 0.0)), _num(p.get("per_m3", 0.0)), source,
+		points[int(points.size() / 2.0)], MOST_PARTICLES, rng)
 
 
 ## The light: the sun at its height, the sky's colour, cloud dimming it, haze as fog.

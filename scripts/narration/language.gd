@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 37, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 39, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d37.py word for word, as measured there
+## paper. This is tools/language_drafts/d39.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -117,8 +117,22 @@ static func _thing(around: Array) -> Dictionary:
 			"at": _at(),
 			"path": _path(),
 			"colour": _described(_words(), "#rrggbb"),
+			"own_ground": _own_ground(),
 		}),
-		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "hangs_on", "at", "path", "colour"],
+		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "hangs_on", "at", "path", "colour", "own_ground"],  # list-check: not content (the answer's field names)
+	}
+
+
+## The ground right round a thing as its own patch (draft 39): a garden, a yard, a lawn; drawn round it
+## where it stands (ScenePatch), with a path to the way if one leads there.
+static func _own_ground() -> Dictionary:
+	return {
+		"type": "object",
+		"description": "the ground right round it as its own patch (a vegetable garden round a cottage, a cobbled yard by an inn, a lawn round a chapel); what '' for none, as for most things out in the country",
+		"properties": {"what": _words(), "colour": _described(_words(), "#rrggbb"),
+			"reach_m": _described(_num(), "how far it reaches out past the thing's sides"),
+			"path_to_way": _described({"type": "boolean"}, "true if a path leads from the thing to the traveller's way")},
+		"required": ["what", "colour", "reach_m", "path_to_way"],  # list-check: not content (the answer's field names)
 	}
 
 
@@ -157,7 +171,7 @@ static func _particles() -> Dictionary:
 	return {
 		"type": "object",
 		"description": ("Only what's seen moving through the air: rain, snow, smoke, sparks, dust, falling leaves. Not the air, wind "
-			+ "or light; birds and bats are things."),
+			+ "or light; birds and bats are things. Rain, snow or hail falling is the weather's: here, everywhere, never a thing."),
 		"properties": {
 			"what": _words(), "colour": _words(), "per_m3": _num(),
 			"fall_m_s": _described(_num(), "- rises"),
@@ -201,6 +215,11 @@ static func schema(around := []) -> Dictionary:
 	props["things"] = {"type": "array", "items": _thing(around), "description": "only what's there now, not the traveller's own ride"}
 	props["particles"] = {"type": "array", "items": _particles()}
 	props["light"] = _light()
+	props["weather"] = _described(_words(), "the weather now, in a few words (clear and still, a fine drizzle, snow falling thickly): the same as before unless the narration changes it")
+	props["heard"] = {"type": "object", "description": "what the traveller hears now",
+		"properties": {"around": _described(_words(), "the sounds round them, in a few words (wind in the reeds, a distant bell, the wheels on the stones)"),
+			"music": _described(_words(), "any music playing or sung, in a few words (a fiddler's jig, a drover's song), else ''")},
+		"required": ["around", "music"]}  # list-check: not content (the answer's field names)
 	props["only_mentioned"] = {"type": "array", "items": _words(),
 		"description": "things named that aren't there now (remembered, left behind, passed up, hoped for): these go here, not in things"}
 	return {"title": TITLE, "type": "object", "properties": props, "required": props.keys()}

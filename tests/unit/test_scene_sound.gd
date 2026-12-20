@@ -1,0 +1,78 @@
+extends GdUnitTestSuite
+# gdlint: disable=max-line-length
+## What's heard, played (SceneSound, from draft 39's heard), in the game with the fake AI: each layer
+## the sound nearest its words by meaning from the list (the test's three sounds), none when nothing
+## is near enough, and a layer fading out when its words go.
+
+const SceneGame = preload("res://scripts/scene/scene_game.gd")
+const SceneSound = preload("res://scripts/scene/scene_sound.gd")
+const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const RunLog = preload("res://scripts/util/run_log.gd")
+
+const HEARD := {
+	"ends": "still travelling", "somewhere_new": false, "place": "", "riding": "aboard a boat", "weather": "clear and still",
+	"heard": {"around": "wind in the reeds", "music": "a fiddler playing a jig"},
+	"stretches": [{"length_m": 60, "turn_deg": 0, "climb_m": 0, "way": {"what": "a lane", "colour": "#806040", "water": false}, "way_width_m": 3, "hides_what_follows": false}],
+	"ground": [{"where": "everywhere", "stretch": -1, "surface": {"what": "a field", "colour": "#50a040", "water": false}, "scatter": []}],
+	"things": [], "particles": [], "light": {"sun_height_deg": 30, "sky_colour": "#a0b0c0", "cloud": 0.2, "haze": 0.1}, "only_mentioned": [],
+}
+
+
+func before_test() -> void:
+	SceneSound.list_path = "res://tests/data/sounds/sounds.json"
+	RunLog.folder = ProjectSettings.globalize_path("user://test_scene_sound_log")
+	RunLog.new_file()
+
+
+func after_test() -> void:
+	SceneSound.list_path = "res://assets/sounds/sounds.json"
+	FakeBackend.language_answer = {}
+	if FileAccess.file_exists(RunLog.path()):
+		DirAccess.remove_absolute(RunLog.path())
+	RunLog.folder = ""
+	RunLog.new_file()
+
+
+func _game() -> SceneGame:
+	FakeBackend.language_answer = HEARD
+	var game: SceneGame = auto_free(SceneGame.new())
+	game.start_fake = true
+	add_child(game)
+	for i in 200:
+		if game.service != null and not game.reading and game.ride.scenes.size() > 0:
+			break
+		await get_tree().process_frame
+	return game
+
+
+func _sound(game: SceneGame) -> SceneSound:
+	for child in game.get_children():
+		if child is SceneSound:
+			return child
+	return null
+
+
+func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() -> void:
+	var game := await _game()
+	var sound := _sound(game)
+	assert_int(sound.sounds.size()).is_equal(3)
+	for i in 300:
+		if sound.picked.has("around") and sound.picked.has("music") and sound.picked.has("ride") and not sound.busy:
+			break
+		await get_tree().process_frame
+	assert_str(sound.picked.get("around", "")).is_equal("wind blowing in the reeds")
+	assert_str(sound.picked.get("music", "")).is_equal("a fiddler playing a lively jig")
+	assert_str(sound.picked.get("ride", "")).is_equal("")  # aboard a boat: nothing in the list near enough, so silence
+	assert_object(sound.get_node_or_null("Sound_around")).is_not_null()
+	assert_object(sound.get_node_or_null("Sound_ride")).is_null()
+	# The music stops: it fades out.
+	var quiet := HEARD.duplicate(true)
+	quiet["heard"]["music"] = ""
+	FakeBackend.language_answer = quiet
+	await game.narrate("The fiddler stops.")
+	for i in 300:
+		if sound.picked.get("music", "x") == "" and not sound.busy:
+			break
+		await get_tree().process_frame
+	assert_str(sound.picked.get("music", "x")).is_equal("")
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"sound"')

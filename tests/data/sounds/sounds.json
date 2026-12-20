@@ -1,0 +1,17 @@
+[
+ {
+  "file": "res://tests/data/sounds/wind.wav",
+  "about": "wind blowing in the reeds",
+  "loop": true
+ },
+ {
+  "file": "res://tests/data/sounds/wheels.wav",
+  "about": "carriage wheels rolling on a road",
+  "loop": true
+ },
+ {
+  "file": "res://tests/data/sounds/jig.wav",
+  "about": "a fiddler playing a lively jig",
+  "loop": true
+ }
+]

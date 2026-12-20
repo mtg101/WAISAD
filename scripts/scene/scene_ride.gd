@@ -17,6 +17,7 @@ const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Grow = preload("res://scripts/scene/grow.gd")
 const SceneVehicle = preload("res://scripts/scene/scene_vehicle.gd")
+const SceneWeather = preload("res://scripts/scene/scene_weather.gd")
 
 const SPEED := 10.0
 const BRAKE := 2.0
@@ -57,6 +58,8 @@ const VIEW_MOST_OUT := 80.0
 var camera := Camera3D.new()
 ## What the traveller rides in, on the way under the camera.
 var vehicle := SceneVehicle.new()
+## The weather, falling round the camera.
+var weather := SceneWeather.new()
 ## How far along the whole way the traveller is, and the way so far (global points every STEP).
 var along := 0.0
 var path: Array = []
@@ -90,6 +93,8 @@ func _ready() -> void:
 	add_child(camera)
 	vehicle.name = "Vehicle"
 	add_child(vehicle)
+	weather.name = "Weather"
+	add_child(weather)
 	path = [Vector3.ZERO]
 
 
@@ -107,6 +112,8 @@ func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
 	var riding_size := SceneDrawer._vec(answer.get("riding_size_m", []), Vector3.ZERO)
 	if not filler and riding != "" and (riding != vehicle.words or riding_size != vehicle.said):
 		vehicle.show_for(riding, designs, riding_size)  # what they ride now (boarding a barge, the barge), at its size
+	if not filler:
+		weather.show_for(answer)
 	var said_m := _said_length(answer)
 	answer = SceneDrawer.in_sight(answer)  # a long journey ridden off-screen, its last part shown
 	if said_m > SceneDrawer.SHOWN:
@@ -372,6 +379,7 @@ func step(delta: float) -> void:
 	if along + look > end:
 		ahead = here + facing * look + Vector3.UP * (EYE - drop)
 	camera.look_at_from_position(at, ahead)
+	weather.position = at
 	_turn_head(delta)
 	if head != Vector2.ZERO:
 		camera.global_basis = (Basis(Vector3.UP, head.x) * camera.global_basis * Basis(Vector3.RIGHT, head.y)).orthonormalized()

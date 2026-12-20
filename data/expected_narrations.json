@@ -1,0 +1,15 @@
+{
+ "note": "Narrations for the expected filled in (tools/expected_try.py): each first read in the language, then asked what anyone would expect there that wasn't said. Checks: new (at least this many new things), kinds (at least this many different new things), side_ways (at least this many side roads or tracks), none (words no new thing may have: what the narration rules out).",
+ "narrations": [
+  {"id": "village_inn_church", "narration": "We roll into a village with an inn and a church.", "expect": {"new": 2, "kinds": 2}},
+  {"id": "pine_forest", "narration": "The road enters a forest of tall pines.", "expect": {"kinds": 2}},
+  {"id": "between_fields", "narration": "The road runs on between wide fields.", "expect": {"side_ways": 1}},
+  {"id": "market_town", "narration": "We arrive in a market town.", "expect": {"new": 3, "kinds": 3}},
+  {"id": "fishing_harbour", "narration": "We come down to a little fishing harbour.", "expect": {"new": 2, "kinds": 2}},
+  {"id": "hamlet", "narration": "We pass through a hamlet of a few cottages.", "expect": {"new": 1, "side_ways": 1}},
+  {"id": "empty_moor", "narration": "We cross an empty moor, nothing but heather for miles.", "expect": {"none": ["house", "cottage", "building", "barn", "inn", "church", "farm", "tree", "wall", "fence"]}},
+  {"id": "lone_chapel", "narration": "A lone chapel stands on a hill to our left, nothing else in sight.", "expect": {"none": ["house", "cottage", "building", "barn", "inn", "farm", "shop", "tower"]}},
+  {"id": "watermill", "narration": "We pass a watermill on the river.", "expect": {"new": 1}},
+  {"id": "oak_glade", "narration": "We stop in a glade in an oak wood.", "expect": {"kinds": 2}}
+ ]
+}

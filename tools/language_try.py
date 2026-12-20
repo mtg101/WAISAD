@@ -262,6 +262,33 @@ def check(item: dict, ans: dict) -> list:
         problems.append("the ride (%s) is a thing too" % ans.get("riding"))
     if "riding" in exp and not any(re.search(r"(?<![a-z])" + w, str(ans.get("riding", "")).lower()) for w in exp["riding"]):
         problems.append("riding %s, not %s" % (ans.get("riding", "nothing"), " or ".join(exp["riding"])))
+    # The senses (from d38): the ground round a thing, the weather, what's heard.
+    grounds = [g for g in ans.get("ground", []) if isinstance(g, dict)]
+    def round_of(word):
+        # A ground round the thing: one saying it's round it (d38), or the thing's own (from d39).
+        t = thing(word)
+        own = (t or {}).get("own_ground")
+        mine = [{"surface": own, "path_to_way": own.get("path_to_way")}] if isinstance(own, dict) and str(own.get("what", "")).strip() else []
+        return mine + [g for g in grounds if t and str(g.get("round", "")).strip() and str(g.get("round", "")).strip() == str(t.get("id", "")).strip()]
+    if "round" in exp:
+        word, ground_word = exp["round"]
+        if not any(ground_word in json.dumps(g.get("surface", "")).lower() for g in round_of(word)):
+            problems.append("no %s round the %s" % (ground_word, word))
+    if "path_to" in exp and not any(g.get("path_to_way") for g in round_of(exp["path_to"])):
+        problems.append("no path to the %s" % exp["path_to"])
+    for w in exp.get("no_thing", []):
+        if any(re.search(r"(?<![a-z])" + w, str(t.get("what", "")).lower()) for t in things if isinstance(t, dict)):
+            problems.append("%s is a thing" % w)
+    for w in exp.get("no_particles", []):
+        if w in _words(ans, "particles"):
+            problems.append("still particles of %s" % w)
+    if "weather" in exp and not any(w in json.dumps(ans.get("weather", "")).lower() for w in exp["weather"]):
+        problems.append("weather %r, not %s" % (ans.get("weather", ""), " or ".join(exp["weather"])))
+    heard = ans.get("heard") if isinstance(ans.get("heard"), dict) else {}
+    if "heard" in exp and not any(w in json.dumps(heard).lower() for w in exp["heard"]):
+        problems.append("heard %r, not %s" % (heard, " or ".join(exp["heard"])))
+    if "music" in exp and bool(str(heard.get("music", "")).strip()) != exp["music"]:
+        problems.append("music %r, though %s" % (heard.get("music", ""), "there's music" if exp["music"] else "there's none"))
     stretches = ans.get("stretches", [])
     if exp.get("sharp_turn") and not any(abs(float(s.get("turn_deg", 0))) >= 120 for s in stretches):
         problems.append("no turn of 120 degrees or more")

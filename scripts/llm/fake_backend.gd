@@ -32,6 +32,8 @@ static var language_answer := {}
 static var place_name := ""
 ## The last language prompt asked (tests read what the storyteller was told).
 static var asked_language := ""
+## What's expected round a scene, when asked (scene_expected.gd): nothing unless a test says.
+static var expected := {}
 ## Our own reader's answer, when asked the movement (trained_reader.gd): on the way unless a test says.
 static var movement := "travelling_on"
 
@@ -66,6 +68,10 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		text = JSON.stringify(scene_design(), "", false)
 	if title == "stand in":
 		text = JSON.stringify({"stand_in": schema["properties"]["stand_in"]["enum"][0]})
+	if title == "expected":
+		text = JSON.stringify(_shaped(expected, schema), "", false)
+	if title == "sound":
+		text = JSON.stringify({"sound": schema["properties"]["sound"]["enum"][0]})  # the nearest on the shortlist
 	if title == "picture prompt":
 		text = JSON.stringify({"prompt": "a plain wooden post, whole, on a white background"})
 	if title == "traveller":
@@ -110,20 +116,37 @@ func language(messages: Array) -> Dictionary:
 		"light": {"sun_height_deg": 40, "sky_colour": "#87ceeb", "cloud": 0.2, "haze": 0.1}, "only_mentioned": []}
 
 
-## A language answer as Ollama shapes it to the schema: the ride's size there (draft 37), none
-## where the answer scripted doesn't say; told what's round them (draft 27), every thing has
-## already_there, '' (new) where the answer scripted doesn't say.
-static func _shaped(answer: Dictionary, schema: Dictionary) -> Dictionary:
-	var out := answer.duplicate(true)
-	if schema.get("properties", {}).has("riding_size_m") and not out.has("riding_size_m"):
-		out["riding_size_m"] = []
-	var thing: Dictionary = schema.get("properties", {}).get("things", {}).get("items", {})
-	if not thing.get("properties", {}).has("already_there") or not out.get("things", []) is Array:
+## A language answer as Ollama shapes it to the schema: every field the schema asks for is there, an
+## empty one where the answer scripted doesn't say ('' for words, 0, false, none), down through
+## its things and grounds (already_there from draft 27, the ride's size from 37, own_ground, the
+## weather and what's heard from 39).
+static func _shaped(answer: Variant, schema: Dictionary) -> Variant:
+	if answer is Dictionary and schema.get("type", "") == "object":
+		var out: Dictionary = (answer as Dictionary).duplicate(true)
+		var props: Dictionary = schema.get("properties", {})
+		for key in schema.get("required", []):
+			if not out.has(key) and props.has(key):
+				out[key] = _empty(props[key])
+		for key in out:
+			if props.has(key):
+				out[key] = _shaped(out[key], props[key])
 		return out
-	for t in out["things"]:
-		if t is Dictionary and not t.has("already_there"):
-			t["already_there"] = ""
-	return out
+	if answer is Array and schema.get("type", "") == "array" and schema.get("items", {}) is Dictionary:
+		return (answer as Array).map(func(each: Variant) -> Variant: return _shaped(each, schema["items"]))
+	return answer
+
+
+static func _empty(schema: Dictionary) -> Variant:
+	match str(schema.get("type", "")):
+		"object":
+			return _shaped({}, schema)
+		"array":
+			return []
+		"number", "integer":
+			return 0
+		"boolean":
+			return false
+	return schema["enum"][0] if schema.get("enum", []) is Array and not schema.get("enum", []).is_empty() else ""  # one of the choices: the first
 
 
 ## A scene's thing designed (SceneDesigns.ask): a post with a ball on top.

@@ -1,0 +1,51 @@
+A player narrates a journey and a game builds what they say. A narration says only what's worth saying; the rest anyone would expect is left unsaid. Below is a narration and what the game drew for it. Say what else anyone would expect to see there that wasn't said, so the scene looks right and full:
+- other kinds of thing, not more of what's drawn: a town with a castle has streets of houses, a market cross, a horse trough; a beech wood has holly, brambles and saplings of other kinds under the beeches, a fallen bough; a railway station has a signal, a water tower, benches.
+- side ways: a road through farmland or a village has lanes and tracks joining it, to a farm, between houses, into a field; give one or two unless it's wild country.
+- what's scattered on the ground, if it's not there yet.
+Never anything the narration rules out: "empty", "lone", "nothing else" or "nothing but" mean nothing more is there. Nothing already drawn, nothing far-fetched: only the ordinary and expected. Sizes in metres, colours as #rrggbb.
+
+The answer's fields:
+- things: other things anyone would expect there, not said and not drawn; a list
+  - id
+  - what: What it is, in a few plain words (it's designed from these).
+  - count
+  - size_m: width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one; a list
+  - arrangement: how it's laid out: a wall or fence enclosing something, or stones in a circle, is one thing laid out as a ring round, not separate pieces; one of: just one, ring round, in a line, cluster, scattered
+  - extent_m: how far the arrangement spreads: a ring's radius, a line's length, a cluster's or a scattering's width; 0 for just one
+  - facing_deg: which way its front or its length points, from the way ahead: 0 along the way, 90 across it
+  - hangs_on: the id of the thing it's part of or hangs from, or ''
+  - at: Where it is. stretch: the number of the traveller's stretch it's beside (0 first), or -1 around where the traveller is when the narration ends, whether they've stopped there or are still going. along_m: how many metres along that stretch. bearing_deg: which hand it's on, for the traveller looking along the way ahead: on their right hand is positive (90 beside them on the right), on their left hand negative (-90 beside them on the left), 0 straight ahead, 180 behind. distance_m from the traveller's way. height_m: how far its bottom is above the ground or water under it: 0 for anything standing or floating on the surface, above 0 for anything in the air. A part (hangs_on set) has its whole's stretch, along_m, bearing and distance, and height_m is how far up the whole it is.
+    - stretch
+    - along_m
+    - bearing_deg
+    - distance_m
+    - height_m
+  - path: How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own).
+    - kind: one of: still, flying or going round in circles, passing across and away, following the traveller, spinning in place
+    - speed_m_s
+    - heading_deg
+    - for_m
+    - what_spins
+  - colour: #rrggbb
+  - own_ground: the ground right round it as its own patch (a vegetable garden round a cottage, a cobbled yard by an inn, a lawn round a chapel); what '' for none, as for most things out in the country
+    - what
+    - colour: #rrggbb
+    - reach_m: how far it reaches out past the thing's sides
+    - path_to_way: true if a path leads from the thing to the traveller's way
+- scatter: something many of lie scattered on the ground; a list
+  - where: one of: everywhere, left, right, around the place
+  - what
+  - per_100_m2
+  - height_m: how tall one of them is, in metres, at its real size
+- side_ways: a road, lane or track joining the traveller's way; a list
+  - stretch: the traveller's stretch it joins (0 first)
+  - along_m: how many metres along that stretch
+  - side: one of: left, right
+  - angle_deg: the angle it leaves at, from the way ahead: 90 straight off to the side
+  - length_m
+  - width_m
+  - what: what it is, in a few words (a farm track, a cobbled lane)
+  - colour: #rrggbb
+
+Narration: "We come to a crossroads with an inn, elms along the meadow."
+What's drawn: the way: a lane 80m; the ground: a meadow (left), with buttercups scattered; a field (right); things: an inn at 40m along stretch 0, right, 12m off; an elm x3 at 20m along stretch 0, left, 9m off; the traveller ends still travelling.

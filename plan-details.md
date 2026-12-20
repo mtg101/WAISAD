@@ -51,14 +51,14 @@ The agreed pipeline, in the new game:
 
 ## The scene right
 
-What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Weather has its own step there. Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
+What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
 - **The light sticks:** once dusk is said, the storyteller's told the sun's height and keeps it, even for "bright sunlight" (seen with the 9B on 15 Dec; checked again with the trained 4B before anything's done).
 - **What the answer leaves out or misplaces** (seen with the 9B; checked again on the trained 4B's bench answers first): a walled town as two lengths of wall, a doorway inside the inn, "on a ridge" 45 m in the air, "over the bridge and on along the river" with no river. Things said to be on the right went left about 1 time in 3.
 - **The reading names what the answer leaves out:** "a dense forest on both sides" came as only leaves on the ground (17 Dec), the waterfall before it; for the retrain's answers.
 - **The same ground kept the same:** the storyteller isn't told the ground so far, so grass said again may come back another green. Tell it, measured over two narrations in a row.
 - **Indoors:** an inn's or a castle's rooms show the open road; till going inside ([Stage 1](plan.md#stage-1-improving-the-uninhabited-world)), at least arriving at the door.
 - **Small far things:** a hawk or geese far off are specks; painted backdrops or billboards ([specialised AIs](#specialised-ais-to-try)) may answer it.
-- **Busy places look empty:** a town or a market shows a few things; part of the expected filled in, in [the plan](plan.md#do-next-in-order).
+- **Busy places look empty:** a town or a market shows a few things; the expected filled in (built 20 Dec) adds some; the big playtest says how many more are wanted.
 
 ## What the language must manage
 
@@ -66,7 +66,7 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
 - **Ground:** "the ground either side of the road is paved with concrete, not a sign of green in sight"; cobbled streets; a flagstone square; sand, mud, snow, ash.
 - **Movement:** "a helicopter follows us for a while"; "we pass under a low flying helicopter"; geese crossing the sky; a hawk circling high above.
 - **The road:** a hairpin bend up a hillside; a switchback; a long straight.
-- **Sky and weather:** snow falling; a sandstorm; an ash-grey sky.
+- **Sky and weather:** a sandstorm; an ash-grey sky (snow falling goes through the weather since draft 39: check it in the big playtest).
 - **Places:** a harbour on the sea, the shore along one side; a town by a lake; a walled town, and a castle you arrive inside; a floating island on a lake; paths and fences.
 - **Things:** a balloon with its basket hanging under it (not designed as two things, the basket aloft on its own); sails and rotors that turn; a graveyard with a wall round it; a river lock.
 

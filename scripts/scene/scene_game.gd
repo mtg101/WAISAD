@@ -317,7 +317,7 @@ func _ready() -> void:
 	if _no_make:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
-	add_child(preload("res://scripts/scene/scene_tiles.gd").new())  # each ground's own tile, painted between things
+	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd")]: add_child(part.new())  # tiles; sound; expected
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
 	if stand_ins.backend is OllamaBackend:
@@ -592,7 +592,7 @@ func _after(answer: Dictionary) -> void:
 	var light: Dictionary = answer.get("light", {}) if answer.get("light", {}) is Dictionary else {}
 	if not light.is_empty():
 		state["time_of_day"] = "a time when the sun is %d° above the horizon and the sky is %s" % [int(float(light.get("sun_height_deg", 30))), str(light.get("sky_colour", ""))]
-		state["weather"] = "cloud over %d%% of the sky and haze %d%%" % [int(float(light.get("cloud", 0)) * 100), int(float(light.get("haze", 0)) * 100)]
+		state["weather"] = str(answer.get("weather", "")).strip_edges() if str(answer.get("weather", "")).strip_edges() != "" else "cloud over %d%% of the sky and haze %d%%" % [int(float(light.get("cloud", 0)) * 100), int(float(light.get("haze", 0)) * 100)]
 
 
 ## The things' words in an answer (what gets made from a picture; scatter keeps its designs).

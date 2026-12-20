@@ -53,3 +53,6 @@ desktop.ini
 # The 3D models' own Python (tools/made_try.py)
 /.venv-3d/
 /.venv-train/
+
+# Sounds as fetched, before cutting (tools/gather_sounds.py): only the cut loops are kept
+/downloads/
