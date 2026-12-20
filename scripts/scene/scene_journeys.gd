@@ -14,6 +14,7 @@ signal picked(file: String)
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneWorld = preload("res://scripts/scene/scene_world.gd")
+const SceneDash = preload("res://scripts/scene/scene_dash.gd")
 
 ## Where journeys are kept (tests their own), and the old single save, moved in once.
 static var folder := "user://journeys"
@@ -22,6 +23,9 @@ static var old_save := "user://scene_world.json"
 
 var _list := VBoxContainer.new()
 var _asking := ""
+var _rows: Array = []  # the buttons, a row each: [new], [carry on, delete], ...
+var _at := Vector2i.ZERO  # (column, row) of the one chosen with the pad or keys
+var _stick := Vector2i.ZERO  # where the left stick was pushed, so one push moves one step
 
 
 ## The journey to play: --journey's, or the player's choice (shown over the game while the
@@ -45,7 +49,14 @@ static func choose(game: Node, played: bool) -> String:
 	layer.layer = 5
 	layer.add_child(picker)
 	game.add_child(layer)
+	if SceneDash.by_you():  # in front at once, as the game would be (its dashboard, which does it, comes after the choice)
+		var window := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, game.get_window().get_window_id())
+		game.get_tree().create_timer(1.5).timeout.connect(func() -> void: SceneDash.front([str(window)]))  # once VS Code's debugger has attached
+	game.set_process(false)  # the game isn't built yet (no ride) while they choose: its frames and keys wait
+	game.set_process_input(false)
 	var file: String = await picker.picked
+	game.set_process(true)
+	game.set_process_input(true)
 	layer.queue_free()
 	warm.queue_free()
 	RunLog.write("journey", {"file": file, "chosen": true})
@@ -120,6 +131,11 @@ func _ready() -> void:
 	hint.text = "Carry on a journey, or begin a new one. (The storyteller's getting ready meanwhile.)"
 	hint.modulate = Color(0.8, 0.8, 0.78)
 	column.add_child(hint)
+	var help := Label.new()
+	help.text = "Up and down (d-pad, left stick or arrow keys) to choose, right for its Delete; A or Enter to press it. Or click."
+	help.modulate = Color(0.65, 0.65, 0.62)
+	help.add_theme_font_size_override("font_size", 15)
+	column.add_child(help)
 	_list.add_theme_constant_override("separation", 8)
 	column.add_child(_list)
 	_fill()
@@ -131,6 +147,7 @@ func _fill() -> void:
 		child.queue_free()
 	var fresh := _button("Begin a new journey", func() -> void: picked.emit(new_journey()))
 	_list.add_child(fresh)
+	_rows = [[fresh]]
 	for each in journeys():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -142,7 +159,48 @@ func _fill() -> void:
 		var gone := _button("Delete" if _asking != file else "Delete for good?", func() -> void: _delete_pressed(file))
 		row.add_child(gone)
 		_list.add_child(row)
-	fresh.call_deferred("grab_focus")  # the pad and the keys move through the list
+		_rows.append([go, gone])
+	_move(Vector2i.ZERO)  # the one chosen kept (on its Delete after a first press, so a second confirms)
+
+
+## The pad and the keys, handled here (Godot's own focus moving missed the pad): move, and press.
+func _input(event: InputEvent) -> void:
+	var step := Vector2i.ZERO
+	if event is InputEventJoypadMotion:
+		var pushed := Vector2i(roundi(Input.get_joy_axis(event.device, JOY_AXIS_LEFT_X) / 0.6), roundi(Input.get_joy_axis(event.device, JOY_AXIS_LEFT_Y) / 0.6)).clamp(-Vector2i.ONE, Vector2i.ONE)
+		step = pushed if pushed != _stick else Vector2i.ZERO
+		_stick = pushed
+	elif event.is_pressed() and not event.is_echo():
+		step = _step(event)
+		if (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A) or (event is InputEventKey and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+			get_viewport().set_input_as_handled()
+			(_rows[_at.y][_at.x] as Button).pressed.emit()
+			return
+	if step != Vector2i.ZERO:
+		get_viewport().set_input_as_handled()
+		_move(step)
+
+
+static func _step(event: InputEvent) -> Vector2i:
+	if event is InputEventJoypadButton:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP: return Vector2i.UP
+			JOY_BUTTON_DPAD_DOWN: return Vector2i.DOWN
+			JOY_BUTTON_DPAD_LEFT: return Vector2i.LEFT
+			JOY_BUTTON_DPAD_RIGHT: return Vector2i.RIGHT
+	elif event is InputEventKey:
+		match event.keycode:
+			KEY_UP: return Vector2i.UP
+			KEY_DOWN: return Vector2i.DOWN
+			KEY_LEFT: return Vector2i.LEFT
+			KEY_RIGHT: return Vector2i.RIGHT
+	return Vector2i.ZERO
+
+
+func _move(step: Vector2i) -> void:
+	var row := clampi(_at.y + step.y, 0, _rows.size() - 1)
+	_at = Vector2i(clampi(_at.x + step.x, 0, _rows[row].size() - 1), row)
+	(_rows[_at.y][_at.x] as Button).call_deferred("grab_focus")
 
 
 ## Deleting asks again first: a second press deletes.

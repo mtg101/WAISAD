@@ -43,6 +43,15 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-20: Forks, joins and crossroads along the journey, unsaid
+
+- **Asked by Russell:** ways meeting the road when narrated (draft 41), and as expecteds along the way too.
+- **The expected now adds a mix:** a crossroads, a fork at a slant, a lane joining, a brook under a bridge, wherever people live or farm; none in wild country (expected draft 6).
+- **8 of 10 lived-in scenes get one on paper, none of the wild ones;** draft 2 gave 4 of 10, all lanes off to one side.
+- **Learned:** asked for a mix, the model put crossings at 0 degrees (along the road) until told how the angle goes, and still gives a right turn a negative angle now and then: for the retrain.
+- **Also:** F5 stopped at the start once journeys came in (the game ran its frames before it was built while the picker waited); the game now waits while a journey is chosen. The journey list comes to the front as the game used to (F5), takes the pad and the keys (up and down, right for Delete, A or Enter) and says so on screen.
+- **The sound library's measure:** the storyteller's pick nearly always picks something (92% of heard things got a sound), so a second question judges each: fits, rough or wrong. By that, the 23 sounds fit 81 of 277 heard things (29%), the rest mostly rough (carriage wheels as hooves, hail as a windstorm). That's what the new sounds are measured by.
+
 ## 2026-12-20: What anyone would expect, filled in
 
 - **After each scene settles,** the storyteller is asked what anyone would expect there that wasn't said, told the narration and what was drawn: other things (a village's houses, a watermill's footbridge), what's scattered, and side ways, lanes and tracks leaving the road at an angle. They're added to the scene where it stands, and made like anything said.

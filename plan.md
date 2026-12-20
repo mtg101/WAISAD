@@ -15,14 +15,13 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 1. **Now: the big playtest** (Russell, 20 Dec): the jobs below built, then one long playtest of everything since the first, before the long run and the retrain.
    - **Before it, in order:**
-     - **Ways meeting the way, expected too** (Russell, 20 Dec): forks, joins and crossroads along the journey even unsaid. The expected's side ways become the language's own (both sides for a crossing; by land or water), and its asking says ways meet wherever people live, none in wild country. Measured on `tools/expected_try.py`, at most 3 drafts; done when the lived-in narrations get one and the wild ones none.
      - **A bigger CC0 sound library:** the 23 sounds are too few. Aimed at coverage, with 250 as the ceiling: how many heard phrases (`tools/sound_try.py`) get a sound that fits. Biggest gaps first (footsteps, bells, wheels, a steam train, oars, the sea, dogs, farm animals). Done at about 9 in 10, or when CC0 sources run dry.
      - **GitHub's sound test:** fails only on GitHub (every pick times out; GitHub draws about 10 frames a second). The test now prints the sound's state when it fails: read it on the next push.
    - **To check in the playtest** (built since the first, not yet seen):
      - **Sound:** quieter, with a level each for what's round you, the ride and music in the options.
      - **The ride:** a boat made from a picture faces along the way.
      - **The frame rate:** on the progress line and in the log (`frames`, every 10 s).
-     - **Ways meeting the way, said** (draft 41): a crossroads, a fork, a lane, a brook joining, a railway crossing, at the road's height (each logged in `side_ways_drawn`).
+     - **Ways meeting the way:** said (draft 41: a crossroads, a fork, a lane, a brook joining, a railway crossing) and expected along the way wherever people live, none in wild country (expected draft 6), at the road's height (each logged in `side_ways_drawn`).
      - **The ground:** a garden or yard round each of a group (a village's cottages); a cottage's path to the road (the miss on paper) and its colour (always the road's).
      - **Journeys:** carry on one or begin a new one at the start, the storyteller loading meanwhile; Delete asks twice; the old save is the first journey.
      - **The map:** M or a click on the mini-map opens it; back at a place, you're on its dot; places kept with no way to them are lone dots.
@@ -39,7 +38,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **The way back:** told each place's way back (draft 29), the storyteller still rides back in one stretch of its own, and reads "we head back to the mill" as still on the way: training answers that go back the way they came, arriving.
    - **The ride's size:** draft 37's `riding_size_m` in the training answers (untrained: a carriage 2.4 by 5 by 2.4 m, on foot 1.7 m tall).
    - **The ground, the weather, what's heard:** draft 39's `own_ground`, `weather` and `heard` in the training answers, kept short (`own_ground` '' for most things: its answers are a fifth longer, and the hairpin ran out of tokens).
-   - **The expected:** expected answers that add other kinds, never more of what's drawn, and ways meeting the way wherever people live (untrained, draft 2: 12 of 20; three drafts couldn't stop the repeats).
+   - **The expected:** expected answers that add other kinds, never more of what's drawn, and ways meeting the way wherever people live, their angles always 10 to 170 (expected draft 6 gives a right turn a negative angle 4 times in 28; untrained, draft 2: 12 of 20; three drafts couldn't stop the repeats).
    - **Scattered things' heights:** draft 36's `height_m` on each scattered thing in the training answers (untrained, every one sensible on the dev set: trees 12 to 18 m, heather 0.6 m, reeds 1.5 m).
    - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
    - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).

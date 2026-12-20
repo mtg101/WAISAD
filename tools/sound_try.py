@@ -4,7 +4,8 @@ Takes the heard words and rides from language try-out answers (draft 39 on: `hea
 sounds in assets/sounds/sounds.json nearest each by meaning (embeddinggemma), and has the storyteller
 pick from the shortlist as the game asks it (scene_sound.gd's ASK), or none. Judge the list by eye:
 does each sound pass for what's heard? reports/sound_try/latest.txt. Coverage, the library's measure (plan: a
-bigger sound library): how many heard things get a sound at all, kept in reports/sound_try/history.jsonl.
+bigger sound library): how many heard things get a sound that fits (a second question judges each pick:
+fits, rough or wrong, as the pick alone nearly always picks something), kept in reports/sound_try/history.jsonl.
 
     python tools/sound_try.py [answers ...]     # default: every language try-out answer from draft 39 on
 """
@@ -33,6 +34,20 @@ emb = lambda t: post("/api/embed", {"model": "embeddinggemma", "input": t, "opti
 cos = lambda a, b: sum(x*y for x, y in zip(a, b)) / math.sqrt(sum(x*x for x in a) * sum(y*y for y in b))
 words = sorted(words)
 missed = []
+JUDGE = ("A game plays a recorded sound for what its story says is heard. Would a listener, told what's heard, take this "
+         "recording for it? fits: yes, it passes for it (the main sound in it is there, even if not every part); rough: "
+         "the same family but plainly not it (a river for a waterfall); wrong: something else.")
+
+
+def judge(heard, sound):
+    """A second question, apart from the pick (which nearly always picks something): does it pass?"""
+    schema = {"type": "object", "properties": {"verdict": {"type": "string", "enum": ["fits", "rough", "wrong"]}}, "required": ["verdict"]}
+    msg = [{"role": "system", "content": JUDGE}, {"role": "user", "content": "Heard: %s\nThe recording: %s" % (heard, sound)}]
+    rep = post("/api/chat", {"model": "waisad-storyteller", "messages": msg, "stream": False, "think": False, "format": schema,
+                             "options": {"temperature": 0, "seed": 1}})
+    return json.loads(rep["message"]["content"])["verdict"]
+
+
 va = emb(abouts); vw = emb(words)
 for w, v in zip(words, vw):
     near = sorted(((cos(v, b), a) for a, b in zip(abouts, va)), reverse=True)
@@ -43,12 +58,13 @@ for w, v in zip(words, vw):
     msg = [{"role": "system", "content": ASK}, {"role": "user", "content": "Heard: %s\nSounds: %s" % (w, "; ".join(short))}]
     rep = post("/api/chat", {"model": "waisad-storyteller", "messages": msg, "stream": False, "think": False, "format": schema, "options": {"temperature": 0, "seed": 1}})
     picked = json.loads(rep["message"]["content"])["sound"]
-    lines.append("%-60s -> %s" % (w[:60], picked))
-    if picked == "none":
+    verdict = "none" if picked == "none" else judge(w, picked)
+    lines.append("%-60s -> %s  [%s]" % (w[:60], picked, verdict))
+    if verdict != "fits":
         missed.append(w)
 out = ROOT / "reports" / "sound_try"
 out.mkdir(parents=True, exist_ok=True)
-summary = "%d sounds: %d of %d heard things get one (%d%%)" % (len(sounds), len(words) - len(missed), len(words), round(100 * (len(words) - len(missed)) / max(1, len(words))))
+summary = "%d sounds: %d of %d heard things get one that fits (%d%%)" % (len(sounds), len(words) - len(missed), len(words), round(100 * (len(words) - len(missed)) / max(1, len(words))))
 lines.append(summary)
 with open(out / "history.jsonl", "a", encoding="utf-8") as f:
     f.write(json.dumps({"sounds": len(sounds), "heard": len(words), "missed": len(missed)}) + "\n")

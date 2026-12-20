@@ -67,6 +67,9 @@ def check(item: dict, said: dict, ans: dict) -> list:
         problems.append("%d side ways, not %d" % (len(ans.get("side_ways", [])), exp["side_ways"]))
     if len(ans.get("side_ways", [])) > exp.get("most_side_ways", 99):
         problems.append("%d side ways in wild country" % len(ans.get("side_ways", [])))
+    for sw in ans.get("side_ways", []):
+        if isinstance(sw, dict) and not 10 <= float(sw.get("angle_deg", 90) or 0) <= 170:
+            problems.append("%s at %s degrees" % (sw.get("what", "a side way"), sw.get("angle_deg")))
     for w in exp.get("none", []):
         if any(re.search(r"(?<![a-z])" + w, x) for x in whats):
             problems.append("%s, though the narration rules it out" % w)
@@ -132,6 +135,10 @@ def main() -> None:
                 "; ".join(str(s.get("what")) for s in e.get("scatter", []) if isinstance(s, dict)),
                 "; ".join(str(s.get("what")) for s in e.get("side_ways", []) if isinstance(s, dict)), "; ".join(r["problems"]) or "ok"))
     (OUT / ("%s.md" % label)).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    ways = [w for runs in out.values() for r in runs for w in r["expected"].get("side_ways", []) if isinstance(w, dict)]
+    print("side ways: %d (%d crossing, %d water, %d at a slant under 50 degrees)" % (
+        len(ways), sum(w.get("side") == "both" for w in ways), sum(w.get("water") is True for w in ways),
+        sum(10 <= float(w.get("angle_deg", 90) or 90) < 50 for w in ways)))
     print("%s: %d of %d, median %.1fs" % (label, passed, total, sorted(times)[len(times) // 2]))
 
 

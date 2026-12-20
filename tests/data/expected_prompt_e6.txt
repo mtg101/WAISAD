@@ -1,6 +1,6 @@
 A player narrates a journey and a game builds what they say. A narration says only what's worth saying; the rest anyone would expect is left unsaid. Below is a narration and what the game drew for it. Say what else anyone would expect to see there that wasn't said, so the scene looks right and full:
 - other kinds of thing, not more of what's drawn: a town with a castle has streets of houses, a market cross, a horse trough; a beech wood has holly, brambles and saplings of other kinds under the beeches, a fallen bough; a railway station has a signal, a water tower, benches.
-- side ways: a road through farmland or a village has lanes and tracks joining it, to a farm, between houses, into a field; give one or two unless it's wild country.
+- side ways: wherever people live or farm, other ways meet the road now and then, each its own kind: one crosses it (side both: a crossroads, a stream under a bridge), one bears off at a slant (a fork), one joins from a side (a drove road, a sunken lane), and water is a way too (a ditch, a brook, a mill race). A village or town has its streets meeting the road. Give one or two along the way; none in wild country, where nobody goes. Its angle is how far it turns from the way ahead, always from 10 to 170, whichever side it goes: a crossroads 90, a fork 25, never 0 (that runs along the road) and never below 0.
 - what's scattered on the ground, if it's not there yet.
 Never anything the narration rules out: "empty", "lone", "nothing else" or "nothing but" mean nothing more is there. Nothing already drawn, nothing far-fetched: only the ordinary and expected. Sizes in metres, colours as #rrggbb.
 
@@ -37,15 +37,16 @@ The answer's fields:
   - what
   - per_100_m2
   - height_m: how tall one of them is, in metres, at its real size
-- side_ways: a road, lane or track joining the traveller's way; a list
-  - stretch: the traveller's stretch it joins (0 first)
+- side_ways: a list
+  - stretch: the traveller's stretch it meets (0 first)
   - along_m: how many metres along that stretch
-  - side: one of: left, right
-  - angle_deg: the angle it leaves at, from the way ahead: 90 straight off to the side
+  - side: the side it goes off on; both for one that crosses the way; one of: left, right, both
+  - angle_deg: the angle it leaves at, from the way ahead: 90 straight off to the side, small for one that bears away
   - length_m
   - width_m
-  - what: what it is, in a few words (a farm track, a cobbled lane)
+  - what: what it is, in a few words (a holloway, a mill leat, a sunken lane)
   - colour: #rrggbb
+  - water: true for a river, stream or canal
 
 Narration: "We come to a crossroads with an inn, elms along the meadow."
 What's drawn: the way: a lane 80m; the ground: a meadow (left), with buttercups scattered; a field (right); things: an inn at 40m along stretch 0, right, 12m off; an elm x3 at 20m along stretch 0, left, 9m off; the traveller ends still travelling.

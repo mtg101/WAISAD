@@ -1,7 +1,7 @@
 extends Node
 # gdlint: disable=max-line-length
-## What's expected filled in (from expected draft 2, tools/expected_drafts/e2.py): what anyone would expect round a scene that
-## wasn't said (a village's other houses, a wood's undergrowth, lanes joining the road), asked of the
+## What's expected filled in (from expected draft 6, tools/expected_drafts/e6.py): what anyone would expect round a scene that
+## wasn't said (a village's other houses, a wood's undergrowth, lanes, forks, crossroads and brooks meeting the road), asked of the
 ## storyteller after the scene's own reading, with the narration and a short account of what was
 ## drawn. Kept apart from the reading (the measured prompt stays as it is) and it only adds: other
 ## things in the language's own thing, scatter on the ground beside the way, and side ways (drawn by
@@ -19,7 +19,7 @@ const Language = preload("res://scripts/narration/language.gd")
 const TITLE := "expected"
 const ASK := """A player narrates a journey and a game builds what they say. A narration says only what's worth saying; the rest anyone would expect is left unsaid. Below is a narration and what the game drew for it. Say what else anyone would expect to see there that wasn't said, so the scene looks right and full:
 - other kinds of thing, not more of what's drawn: a town with a castle has streets of houses, a market cross, a horse trough; a beech wood has holly, brambles and saplings of other kinds under the beeches, a fallen bough; a railway station has a signal, a water tower, benches.
-- side ways: a road through farmland or a village has lanes and tracks joining it, to a farm, between houses, into a field; give one or two unless it's wild country.
+- side ways: wherever people live or farm, other ways meet the road now and then, each its own kind: one crosses it (side both: a crossroads, a stream under a bridge), one bears off at a slant (a fork), one joins from a side (a drove road, a sunken lane), and water is a way too (a ditch, a brook, a mill race). A village or town has its streets meeting the road. Give one or two along the way; none in wild country, where nobody goes. Its angle is how far it turns from the way ahead, always from 10 to 170, whichever side it goes: a crossroads 90, a fork 25, never 0 (that runs along the road) and never below 0.
 - what's scattered on the ground, if it's not there yet.
 Never anything the narration rules out: "empty", "lone", "nothing else" or "nothing but" mean nothing more is there. Nothing already drawn, nothing far-fetched: only the ordinary and expected. Sizes in metres, colours as #rrggbb.
 
@@ -108,21 +108,10 @@ static func schema() -> Dictionary:
 			"what": {"type": "string"}, "per_100_m2": {"type": "number"},
 			"height_m": {"type": "number", "description": "how tall one of them is, in metres, at its real size"}},
 		"required": ["where", "what", "per_100_m2", "height_m"]}  # list-check: not content (the answer's field names)
-	var side_way := {"type": "object", "description": "a road, lane or track joining the traveller's way",
-		"properties": {
-			"stretch": {"type": "integer", "description": "the traveller's stretch it joins (0 first)"},
-			"along_m": {"type": "number", "description": "how many metres along that stretch"},
-			"side": {"type": "string", "enum": ["left", "right"]},  # list-check: not content (the two sides of the way)
-			"angle_deg": {"type": "number", "description": "the angle it leaves at, from the way ahead: 90 straight off to the side"},
-			"length_m": {"type": "number"},
-			"width_m": {"type": "number"},
-			"what": {"type": "string", "description": "what it is, in a few words (a farm track, a cobbled lane)"},
-			"colour": {"type": "string", "description": "#rrggbb"}},
-		"required": ["stretch", "along_m", "side", "angle_deg", "length_m", "width_m", "what", "colour"]}  # list-check: not content (the answer's field names)
 	return {"title": TITLE, "type": "object", "properties": {
 		"things": {"type": "array", "items": Language._thing([]), "description": "other things anyone would expect there, not said and not drawn"},
 		"scatter": {"type": "array", "items": scatter},
-		"side_ways": {"type": "array", "items": side_way}},
+		"side_ways": {"type": "array", "items": Language._side_way()}},
 		"required": ["things", "scatter", "side_ways"]}  # list-check: not content (the answer's field names)
 
 

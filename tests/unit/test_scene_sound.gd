@@ -61,10 +61,12 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 		if sound.picked.has("around") and sound.picked.has("music") and sound.picked.has("ride") and not sound.busy:
 			break
 		await get_tree().process_frame
-	if not sound.picked.has("around"):  # (on GitHub only, the picks never came: what it was doing, for the log)
-		prints("SOUND STATE", "busy", sound.busy, "reading", game.reading, "playing", sound.playing, "wanted", sound.wanted, "picked", sound.picked,
-			"asker", sound.asker, "stopped", sound.get("_stopped"), "think", FakeBackend.think_seconds, "nearest", await sound.nearest("wind in the reeds"))
-	assert_str(sound.picked.get("around", "")).is_equal("wind blowing in the reeds")
+	var state := ""
+	if not sound.picked.has("around"):  # (on GitHub only, the picks never came: what it was doing, in the failure's report, as printing isn't shown there)
+		state = "SOUND STATE: busy %s, reading %s, playing %s, wanted %s, picked %s, asker %s, stopped %s, think %s, nearest %s" % [
+			sound.busy, game.reading, sound.playing, sound.wanted, sound.picked, sound.asker, sound.get("_stopped"), FakeBackend.think_seconds,
+			await sound.nearest("wind in the reeds")]
+	assert_str(sound.picked.get("around", "")).override_failure_message(state).is_equal("wind blowing in the reeds")
 	assert_str(sound.picked.get("music", "")).is_equal("a fiddler playing a lively jig")
 	assert_str(sound.picked.get("ride", "")).is_equal("")  # aboard a boat: nothing in the list near enough, so silence
 	assert_object(sound.get_node_or_null("Sound_around")).is_not_null()

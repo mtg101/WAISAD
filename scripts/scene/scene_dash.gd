@@ -50,7 +50,7 @@ func _ready() -> void:
 	_connect_buttons()
 	RunLog.watchers.append(_on_logged)
 	show_it(playing and bool(settings.get_value("dashboard", "open", true)))
-	if playing and (EngineDebugger.is_active() or OS.get_cmdline_user_args().has("--front")):
+	if playing and by_you():
 		get_tree().create_timer(1.5).timeout.connect(_to_front)  # once VS Code's debugger has attached
 
 
@@ -62,6 +62,16 @@ func _to_front() -> void:
 	if dashboard.visible:
 		handles.append(str(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, dashboard.get_window_id())))
 	handles.append(str(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window().get_window_id())))
+	front(handles)
+
+
+## Started by you (F5 with its debugger, or --front): never for autoplay or tests.
+static func by_you() -> bool:
+	return EngineDebugger.is_active() or OS.get_cmdline_user_args().has("--front")
+
+
+## The windows (native handles) brought in front, the last with the keys (tools/to_front.ps1).
+static func front(handles: Array) -> void:
 	OS.create_process("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ProjectSettings.globalize_path("res://tools/to_front.ps1")] + handles, false)
 
 
