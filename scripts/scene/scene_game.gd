@@ -252,6 +252,7 @@ func _ready() -> void:
 	dash.playing = played
 	add_child(dash)
 	speaker = SceneSpeaker.new()
+	speaker.voice = str(settings.get_value("scene", "storyteller_voice"))
 	add_child(speaker)
 	if not fake and not mute:
 		speaker.start()  # ready in a few seconds: readings before then aren't said
@@ -779,6 +780,12 @@ func _build_ui() -> void:
 	_options = OptionsPanel.build(layer, _set_voice)
 	var column: VBoxContainer = _options["column"]
 	_toggle(column, "Storyteller speaks its reading aloud (from the next play)", "spoken")
+	_options["storyteller_voice"] = OptionsPanel.voice_row(column, func(id: String) -> void:
+		speaker.voice = id
+		settings.set_value("scene", "storyteller_voice", id)
+		Settings.save_to(settings)
+		RunLog.write("settings", {"storyteller_voice": id})
+		speaker.say("This is how your journey will be told."))
 	_toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", "make")
 	var anew := Button.new()
 	anew.text = "Start a new journey (forgets the places been to)"
@@ -845,6 +852,7 @@ func _notification(what: int) -> void:
 func _show_options(on: bool) -> void:
 	_options["panel"].visible = on
 	_show_voice()
+	OptionsPanel.fill_voices(_options["storyteller_voice"], speaker.voices, speaker.voice)
 	if on:
 		_options["choice"].grab_focus()
 	elif _entry.editable:

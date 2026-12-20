@@ -6,7 +6,8 @@ toolchain.md), started by the game (scripts/scene/scene_speaker.gd) with no wind
 
     <kokoro>/python/pythonw.exe tools/speak_server.py [--port 8198]
 
-GET /health answers "ok" once the model's loaded. POST /say {"text", "voice", "speed"} answers the
+GET /health answers "ok" once the model's loaded. GET /voices lists Kokoro's English voices (JSON: American
+"a..." and British "b..." ids; "f" a woman, "m" a man). POST /say {"text", "voice", "speed"} answers the
 line as a WAV (16-bit, 24 kHz, one channel). Lines and their times go to logs/speak_server.log. It
 stops itself if nobody's asked it anything (health included) for IDLE seconds: the game's gone.
 """
@@ -75,7 +76,7 @@ def wav(samples, rate: int) -> bytes:
 def say(text: str, voice: str = VOICE, speed: float = 1.0) -> bytes:
     started = time.monotonic()
     with lock:  # one line at a time
-        samples, rate = kokoro.create(text, voice=voice, speed=speed, lang=LANG)
+        samples, rate = kokoro.create(text, voice=voice, speed=speed, lang="en-us" if voice.startswith("a") else LANG)
     log("said %.1fs in %.2fs: %s" % (len(samples) / rate, time.monotonic() - started, text))
     return wav(samples, rate)
 
@@ -93,6 +94,9 @@ class Handler(BaseHTTPRequestHandler):
         last_asked = time.monotonic()
         if self.path == "/health" and kokoro is not None:
             self._answer(200, b"ok", "text/plain")
+        elif self.path == "/voices" and kokoro is not None:
+            english = [v for v in kokoro.get_voices() if v[:1] in ("a", "b") and v[1:2] in ("f", "m")]
+            self._answer(200, json.dumps(sorted(english)).encode("utf-8"), "application/json")
         else:
             self._answer(503, b"loading", "text/plain")
 

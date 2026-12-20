@@ -49,6 +49,45 @@ static func build(layer: CanvasLayer, on_voice: Callable) -> Dictionary:
 	return {"panel": panel, "choice": choice, "note": note, "column": column}
 
 
+## The storyteller's voice row, waiting (greyed) until fill_voices has Kokoro's voices; picking one calls on_pick(id).
+static func voice_row(column: VBoxContainer, on_pick: Callable) -> OptionButton:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var words := label(16, Color(0.92, 0.92, 0.9))
+	words.text = "Storyteller's voice"
+	words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(words)
+	var pick := OptionButton.new()
+	pick.add_theme_font_size_override("font_size", 16)
+	pick.add_item("(ready once the voice has started)")
+	pick.disabled = true
+	pick.item_selected.connect(func(i: int) -> void: on_pick.call(str(pick.get_item_metadata(i))))
+	row.add_child(pick)
+	column.add_child(row)
+	column.move_child(row, column.get_child_count() - 2)  # above the line on closing
+	return pick
+
+
+## Fills the voice row once, from the voices the speaker found ("bf_emma" shown as "Emma (British woman)"); now "" is the server's own.
+static func fill_voices(pick: OptionButton, voices: Array, now: String) -> void:
+	if not pick.disabled or voices.is_empty():
+		return
+	pick.clear()
+	for id in voices:
+		pick.add_item(voice_label(str(id)))
+		pick.set_item_metadata(pick.item_count - 1, str(id))
+		if str(id) == (now if now != "" else "bm_fable"):
+			pick.select(pick.item_count - 1)
+	pick.disabled = false
+
+
+## A Kokoro voice's id said plainly: "a"/"b" American/British, "f"/"m" woman/man, then the name.
+static func voice_label(id: String) -> String:
+	var accent := "American" if id.begins_with("a") else "British"
+	var who := "woman" if id.substr(1, 1) == "f" else "man"
+	return "%s (%s %s)" % [id.get_slice("_", 1).capitalize(), accent, who]
+
+
 ## A label in the game's style: words over the world, with a shadow.
 static func label(font_size: int, colour: Color) -> Label:
 	var made := Label.new()

@@ -10,6 +10,7 @@ const SpeechBackend = preload("res://scripts/voice/speech_backend.gd")
 const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
 const Settings = preload("res://scripts/game/settings.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const OptionsPanel = preload("res://scripts/game/options_panel.gd")
 
 
 static func _key(keycode: Key, pressed: bool, ctrl := false) -> InputEventKey:
@@ -102,3 +103,23 @@ func test_the_options_are_kept() -> void:
 	Settings.save_to(settings, at)
 	assert_str(Settings.load_from(at).get_value("voice", "narration")).is_equal("push")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(at))
+
+
+## The storyteller's voice choice: greyed until the speaker has the voices, then each said plainly,
+## the kept one (or the server's own, "") picked, and picking one hands back its id.
+func test_the_storytellers_voice_choice_fills_from_the_voices_found() -> void:
+	var column := VBoxContainer.new()
+	column.add_child(Label.new())
+	var picked := []
+	var pick := OptionsPanel.voice_row(column, func(id: String) -> void: picked.append(id))
+	assert_bool(pick.disabled).is_true()
+	OptionsPanel.fill_voices(pick, [], "")
+	assert_bool(pick.disabled).is_true()
+	OptionsPanel.fill_voices(pick, ["af_heart", "bf_emma", "bm_fable"], "")
+	assert_bool(pick.disabled).is_false()
+	assert_str(pick.get_item_text(0)).is_equal("Heart (American woman)")
+	assert_str(pick.get_item_text(2)).is_equal("Fable (British man)")
+	assert_int(pick.selected).is_equal(2)
+	pick.item_selected.emit(1)
+	assert_array(picked).is_equal(["bf_emma"])
+	column.free()

@@ -13,12 +13,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: making things faster.** About 22 s a thing once running; the 20 Dec playtest still felt like 60 s, and things passed before their turn stayed blocks. In this order:
-   1. **Painter and shape-maker started behind the title card,** not on the first thing (it took 77 s). *Done, not yet tested.*
-   2. **The quick cut-out copes with a shaded background:** 2 of 5 fell back to the slow one (15-20 s more). *Done: all 6 tried, 0.35 s each.*
-   3. **Passed things made later,** when nothing's waiting, not dropped. *Done, not yet tested.*
-   4. **TripoSR on the card, by shrinking ComfyUI:** TripoSR shapes in 1 s on the card against 15 on the processor, but painting takes about 6 GB and leaves no room. Klein and its encoder taking turns on the card, pictures at 512 px, TripoSR at half precision; one guarded test. *Done, not yet tested: about 6 s a thing; painting peaks the card at about 11.6 of 12 GB with the game.*
-   5. **A playtest.**
+1. **Now: making things faster.** About 6 s a thing in a short try, from 75-90 s; not yet played properly. In this order:
+   1. **The storyteller's voice as an option** (Esc): British and American, men and women, a sample when picked, remembered. *Built; tests running.*
+   2. **A playtest,** checking what's built but not yet played: the painter starting behind the title card, passed things made later, the card's memory with TripoSR on it (about 11.6 of 12 GB while painting), and the voice option.
    - **Done when** in a playtest's first 5 minutes every thing said is made before the traveller passes it, with nothing spilling off the card.
    - Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
 2. **Then: improving, from what's noted.**

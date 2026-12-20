@@ -47,6 +47,17 @@ func _ready() -> void:
 	_connect_buttons()
 	RunLog.watchers.append(_on_logged)
 	show_it(playing and bool(settings.get_value("dashboard", "open", true)))
+	if playing:
+		_to_front.call_deferred()
+		get_tree().create_timer(1.5).timeout.connect(_to_front)  # again, once VS Code's debugger has attached
+
+
+## Played (F5): both windows in front, the game last so it has the keys.
+func _to_front() -> void:
+	if dashboard.visible:
+		dashboard.move_to_foreground()
+	get_window().move_to_foreground()
+	get_window().grab_focus()
 
 
 func _exit_tree() -> void:

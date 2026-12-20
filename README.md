@@ -37,7 +37,7 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 | Assets | [Quaternius](https://quaternius.com) (CC0): the free Medieval Village, Fantasy Props and Stylized Nature MegaKits, plus recipes that build houses and other things from their parts |
 | Look | Painterly: three shared shaders (buildings and props, plants, glass) with soft banded light, plus Godot's fog, colour grade and bloom |
 | Things made from pictures | FLUX.2 Klein 4B through ComfyUI paints a thing; TripoSR shapes it |
-| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`small.en` on the processor, leaving the graphics card to making things) for speech to text, push to talk; Kokoro 82M on the processor speaks the storyteller's reading |
+| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`small.en` on the processor, leaving the graphics card to making things) for speech to text, push to talk; Kokoro 82M on the processor speaks the storyteller's reading, in a voice picked in the options (British or American, a man or a woman) |
 
 Everything runs locally. A **fake AI mode** with canned specs and seeded randomness lets the whole pipeline run and be tested without a GPU.
 

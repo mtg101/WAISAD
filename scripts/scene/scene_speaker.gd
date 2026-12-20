@@ -17,6 +17,9 @@ const SAY_SECONDS := 30.0
 
 ## "off", "starting", "ready" or "failed".
 var state := "off"
+## The voice each sentence is said in ("": the server's own), and the voices Kokoro has (filled when ready).
+var voice := ""
+var voices: Array = []
 var player := AudioStreamPlayer.new()
 ## Sentences waiting to be said, oldest first.
 var waiting: Array = []
@@ -42,6 +45,7 @@ func start() -> void:
 	state = "starting"
 	if await _healthy():
 		state = "ready"
+		_get_voices()
 		return
 	var folder := FileAccess.get_file_as_string(PATH_FILE).strip_edges() if FileAccess.file_exists(PATH_FILE) else ""
 	var python := folder.path_join("python").path_join("pythonw.exe")
@@ -55,6 +59,7 @@ func start() -> void:
 		if await _healthy():
 			state = "ready"
 			RunLog.write("speaker_ready", {"ms": Time.get_ticks_msec() - began})
+			_get_voices()
 			return
 	_fail("Kokoro didn't answer in %d s" % START_SECONDS)
 
@@ -94,7 +99,8 @@ func _make_next() -> void:
 	http.timeout = SAY_SECONDS
 	add_child(http)
 	var began := Time.get_ticks_msec()
-	http.request(URL + "/say", PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify({"text": line}))
+	var asked := {"text": line, "voice": voice} if voice != "" else {"text": line}
+	http.request(URL + "/say", PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify(asked))
 	var result: Array = await http.request_completed
 	http.queue_free()
 	_making = false
@@ -116,6 +122,18 @@ func _play_next() -> void:
 		return
 	player.stream = _made.pop_front()
 	player.play()
+
+
+## Asks the server which voices it has.
+func _get_voices() -> void:
+	var http := HTTPRequest.new()
+	http.timeout = 5.0
+	add_child(http)
+	http.request(URL + "/voices")
+	var result: Array = await http.request_completed
+	http.queue_free()
+	var listed = JSON.parse_string(result[3].get_string_from_utf8()) if result[0] == HTTPRequest.RESULT_SUCCESS and int(result[1]) == 200 else null
+	voices = listed if listed is Array else []
 
 
 func _healthy() -> bool:
