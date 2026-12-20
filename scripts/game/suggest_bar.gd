@@ -3,8 +3,9 @@ extends PanelContainer
 ## What could happen next, always on the game's screen while it's being tried out (typing's a
 ## pain, and speaking isn't always possible): short narrations the storyteller writes from where
 ## the traveller is (suggestions.gd), made again after each narration, when the storyteller's free:
-## four on the way, eight stopped at a place (5 to 8 with the left shoulder button held with the
-## d-pad). 1 to 8 (with the box empty), the d-pad (up, right, down, left) or a click picks one:
+## four, on the way or stopped at a place (where it's asked for eight, the first four shown: one
+## for each way of the d-pad, so the box stays narrow). 1 to 4 (with the box empty), the d-pad
+## (up, right, down, left) or a click picks one:
 ## `picked`, and the game puts it in the box and sends it after a moment, as it does what whisper
 ## heard, unless it's changed. The one picked is shown picked, the rest go, and nothing more can be
 ## picked until the next set; a set made for where the traveller no longer is isn't shown. Logged:
@@ -16,12 +17,12 @@ const Suggestions = preload("res://scripts/narration/suggestions.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const OptionsPanel = preload("res://scripts/game/options_panel.gd")
 const PADS := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT]
-const MARKS := ["1  ▲", "2  ▶", "3  ▼", "4  ◀", "5  LB ▲", "6  LB ▶", "7  LB ▼", "8  LB ◀"]
-const KEYS := [[KEY_1, KEY_KP_1], [KEY_2, KEY_KP_2], [KEY_3, KEY_KP_3], [KEY_4, KEY_KP_4], [KEY_5, KEY_KP_5], [KEY_6, KEY_KP_6], [KEY_7, KEY_KP_7], [KEY_8, KEY_KP_8]]
+const MARKS := ["1  ▲", "2  ▶", "3  ▼", "4  ◀"]
+const KEYS := [[KEY_1, KEY_KP_1], [KEY_2, KEY_KP_2], [KEY_3, KEY_KP_3], [KEY_4, KEY_KP_4]]
 
 ## The game it suggests for. Set before it's added. It answers: can_suggest() (the storyteller's
 ## free to ask), suggest_context() (Suggestions' context), suggest_backend() (who to ask),
-## at_place() (round a place: 5 to 8 too) and keys_free() (1 to 8 aren't being typed).
+## at_place() (round a place: its own kinds) and keys_free() (1 to 4 aren't being typed).
 var game: Node
 ## The latest set: [{"kind", "text"}] (in Suggestions' order; at a place, eight).
 var options: Array = []
@@ -123,11 +124,11 @@ static func context_of(the_game: Node) -> Dictionary:
 	return context
 
 
-## The suggestion on line i (1 to 8 is 0 to 7): {} if there's none, or the set was made for where
+## The suggestion on line i (1 to 4 is 0 to 3): {} if there's none, or the set was made for where
 ## the traveller no longer is (at a place since left, or on the way before arriving).
 func option(i: int) -> Dictionary:
 	var kinds: Array = Suggestions.kinds_for(here)
-	if not taken.is_empty() or i < 0 or i >= kinds.size() or (game != null and game.at_place() != here):
+	if not taken.is_empty() or i < 0 or i >= mini(kinds.size(), MARKS.size()) or (game != null and game.at_place() != here):
 		return {}
 	for each in options:
 		if each["kind"] == kinds[i]:
@@ -143,13 +144,11 @@ func _input(event: InputEvent) -> void:
 				n = i
 	elif event is InputEventJoypadButton and event.pressed:
 		n = PADS.find((event as InputEventJoypadButton).button_index)
-		if n >= 0 and Input.is_joy_button_pressed(event.device, JOY_BUTTON_LEFT_SHOULDER):
-			n += PADS.size()
 	if pick(n):
 		get_viewport().set_input_as_handled()
 
 
-## Picks the suggestion on line n (0 to 7), if there's one to pick. Returns whether it did.
+## Picks the suggestion on line n (0 to 3), if there's one to pick. Returns whether it did.
 func pick(n: int) -> bool:
 	var chosen := option(n)
 	if chosen.is_empty():
@@ -182,7 +181,7 @@ func _show() -> void:
 			_lines[i].visible = i == 0
 			_lines[i].modulate = Color(1.0, 0.85, 0.35) if i == 0 else Color.WHITE
 		return
-	_title.text = "What happens next? Click, 1-4 or the d-pad%s%s" % ["; 5-8 or LB and the d-pad" if here else "", status]
+	_title.text = "What happens next? Click, 1-4 or the d-pad%s" % status
 	for i in _lines.size():
 		var each := option(i)
 		_lines[i].text = "%s   %s" % [MARKS[i], each["text"]] if not each.is_empty() else ""

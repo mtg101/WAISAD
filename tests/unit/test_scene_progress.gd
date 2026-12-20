@@ -93,12 +93,6 @@ func test_reading_and_what_waits_show_with_a_countdown() -> void:
 	var text := game.progress_text()
 	assert_str(text).contains("Reading what you said: 0 s, about")
 	assert_str(text).contains("1 more said, waiting to be read")
-	game.progress_panel.visible = true
-	var f2 := InputEventKey.new()
-	f2.keycode = KEY_F2
-	f2.pressed = true
-	game._input(f2)
-	assert_bool(game.progress_panel.visible).is_false()
 
 
 func test_a_group_goes_on_down_the_road() -> void:

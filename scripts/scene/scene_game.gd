@@ -64,6 +64,8 @@ const SceneAutoplay = preload("res://scripts/scene/scene_autoplay.gd")
 const SceneProgress = preload("res://scripts/scene/scene_progress.gd")
 ## The mouse, its right button held, looks round: radians a pixel.
 const MOUSE_LOOK := 0.004
+## How far one notch of the mouse wheel moves the view in or out (m).
+const WHEEL_STEP := 3.0
 ## How far the right stick must lean before it looks round.
 const LOOK_DEAD_ZONE := 0.2
 ## How long what was heard (or picked) shows in the box before it's sent (seconds).
@@ -116,6 +118,8 @@ var suggest_bar: SuggestBar
 var suggester: Node
 ## The testing dashboard (F1).
 var dash: SceneDash
+## Each thing's words above it, X on the pad or F3 turning them on and off.
+var thing_names := preload("res://scripts/scene/scene_names.gd").new()
 ## The world kept between plays: its places, for going back.
 var world: RefCounted
 ## The story so far, above the box.
@@ -131,10 +135,6 @@ var making := ""
 var making_since := 0.0
 ## The storyteller's reading of the last narration.
 var last_reading := ""
-## The list on screen of what's being made (F2 hides it).
-var progress_panel: PanelContainer
-var _progress_text: RichTextLabel
-var _progress_due := 0.0
 ## The design in flight was stopped for a narration: it's asked again.
 var _design_stopped := false
 
@@ -243,6 +243,8 @@ func _ready() -> void:
 	ride.designs = designs
 	add_child(ride)
 	ride.camera.make_current()
+	thing_names.ride = ride
+	add_child(thing_names)
 	_build_ui()
 	for said_before in world.data["story"].slice(-SceneStory.SHOWN):
 		story.entries.append({"said": said_before, "made": "before", "kind": "before"})
@@ -597,10 +599,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_intro) and _status != null:
 		_intro.doing(_status.text)
 	ride.look_input = look_stick()
-	_progress_due -= delta
-	if _progress_due <= 0.0 and _progress_text != null and service != null:
-		_progress_due = 0.25
-		_progress_text.text = progress.text(self)
+	ride.view_input = look_stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y).y
 	if reading:
 		# Heard, and being read: said at once and counted, so the wait is never a silence.
 		var waiting := "  (%d more after it)" % _waiting.size() if not _waiting.is_empty() else ""
@@ -745,28 +744,6 @@ func _build_ui() -> void:
 		narrate(text))
 	_entry.text_changed.connect(func(_text: String) -> void: _send_at = INF)  # changed: sent with Enter
 	box.add_child(_entry)
-	progress_panel = PanelContainer.new()
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.05, 0.05, 0.08, 0.55)
-	back.set_corner_radius_all(6)
-	back.set_content_margin_all(12)
-	progress_panel.add_theme_stylebox_override("panel", back)
-	progress_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	progress_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	progress_panel.offset_right = -16
-	progress_panel.offset_top = 16
-	progress_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_progress_text = RichTextLabel.new()
-	_progress_text.bbcode_enabled = true
-	_progress_text.fit_content = true
-	_progress_text.custom_minimum_size = Vector2(560, 0)
-	_progress_text.scroll_active = false
-	_progress_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_progress_text.add_theme_font_size_override("normal_font_size", 15)
-	_progress_text.add_theme_font_size_override("bold_font_size", 16)
-	_progress_text.add_theme_font_size_override("italics_font_size", 14)
-	progress_panel.add_child(_progress_text)
-	layer.add_child(progress_panel)
 	story = SceneStory.new()
 	story.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	story.custom_minimum_size = Vector2(560, 0)
@@ -777,7 +754,7 @@ func _build_ui() -> void:
 	suggest_bar = SuggestBar.new()
 	suggest_bar.game = self
 	suggest_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	suggest_bar.custom_minimum_size = Vector2(640, 0)
+	suggest_bar.custom_minimum_size = Vector2(380, 0)  # narrow, the lines wrapping: it hid what you looked at
 	suggest_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	suggest_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	suggest_bar.offset_right = -40
@@ -816,14 +793,7 @@ func _input(event: InputEvent) -> void:
 		_show_options(not _options["panel"].visible)
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_RIGHT_STICK and event.pressed:
-		ride.recentre()
-		return
-	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-		ride.look_by((event as InputEventMouseMotion).relative * MOUSE_LOOK)
-		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
-		ride.recentre()
+	if _view_event(event):
 		return
 	if _panel_key(event):
 		get_viewport().set_input_as_handled()
@@ -834,13 +804,30 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## F1 shows or hides the dashboard, F2 the list of what's being made: whether it was one.
+## Looking round, moving the view in and out, and the names over things: whether it was one of those.
+func _view_event(event: InputEvent) -> bool:
+	if event.is_pressed() and ((event is InputEventJoypadButton and event.button_index == JOY_BUTTON_RIGHT_STICK) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE)):
+		ride.recentre()  # looking ahead again
+		return true
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_LEFT_STICK and event.pressed:
+		ride.view_back = 0.0  # the view back where the traveller is
+		return true
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		ride.move_view(WHEEL_STEP * (-1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0))
+		return true
+	if (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X and event.pressed) or (event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo):
+		thing_names.toggle()
+		return true
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
+		ride.look_by((event as InputEventMouseMotion).relative * MOUSE_LOOK)
+		return true
+	return false
+
+
+## F1 shows or hides the dashboard (with the list of what's being made): whether it was one.
 func _panel_key(event: InputEvent) -> bool:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return false
-	if event.keycode == KEY_F2:
-		progress_panel.visible = not progress_panel.visible
-		return true
 	if event.keycode == KEY_F1 and dash != null:
 		dash.toggle()
 		return true
@@ -986,11 +973,11 @@ func card_share() -> Dictionary:
 
 
 ## The controller's right stick, as a look-round direction (nothing inside its dead zone).
-static func look_stick() -> Vector2:
+static func look_stick(x_axis := JOY_AXIS_RIGHT_X, y_axis := JOY_AXIS_RIGHT_Y) -> Vector2:
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
 		return Vector2.ZERO
-	var stick := Vector2(Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_X), Input.get_joy_axis(pads[0], JOY_AXIS_RIGHT_Y))
+	var stick := Vector2(Input.get_joy_axis(pads[0], x_axis), Input.get_joy_axis(pads[0], y_axis))
 	if stick.length() < LOOK_DEAD_ZONE:
 		return Vector2.ZERO
 	return stick.normalized() * minf(1.0, (stick.length() - LOOK_DEAD_ZONE) / (1.0 - LOOK_DEAD_ZONE))

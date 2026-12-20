@@ -42,6 +42,11 @@ const LOOK_TURN := 140.0
 const LOOK_TILT := 90.0
 const LOOK_MOST_PITCH := 80.0
 const LOOK_RECENTRE := 6.0
+## Moving the view in and out from where the traveller is (the left stick, or the mouse wheel), for
+## when they're put inside a thing: metres a second at full tilt, and the most forward and back.
+const VIEW_RATE := 20.0
+const VIEW_MOST_IN := 20.0
+const VIEW_MOST_OUT := 80.0
 
 var camera := Camera3D.new()
 ## How far along the whole way the traveller is, and the way so far (global points every STEP).
@@ -60,6 +65,10 @@ var unsure := false
 var look_input := Vector2.ZERO
 ## The head's turn and tilt from the way ahead (radians).
 var head := Vector2.ZERO
+## The left stick this frame, -1 (pushed forward: in) to 1 (pulled back: out).
+var view_input := 0.0
+## How far the view is moved back along where it looks (m; less than 0 is forward).
+var view_back := 0.0
 var _recentring := false
 var _end := Vector3.ZERO
 var _heading := 0.0
@@ -342,6 +351,13 @@ func step(delta: float) -> void:
 	_turn_head(delta)
 	if head != Vector2.ZERO:
 		camera.global_basis = (Basis(Vector3.UP, head.x) * camera.global_basis * Basis(Vector3.RIGHT, head.y)).orthonormalized()
+	move_view(view_input * VIEW_RATE * delta)
+	camera.global_position += camera.global_basis.z * view_back  # the camera looks down -z: back is +z
+
+
+## Moves the view back (m; less than 0 forward), within its limits.
+func move_view(back: float) -> void:
+	view_back = clampf(view_back + back, -VIEW_MOST_IN, VIEW_MOST_OUT)
 
 
 ## Turns the head by the stick (faster the further it's pushed), or eases it back to the way ahead.

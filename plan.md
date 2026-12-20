@@ -14,18 +14,19 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: passed things made in time.** Said to made is about 20 s for the first thing and about 10 s more for each after; said to passed is about 10-15 s (the 20 Dec playtest), so a thing passed is gone while still a block or its design. Golden rules 2 and 5: something rough and right at once. In this order:
-   1. **A playtest,** checking: the first things made sooner (the makers started side by side, things and tiles taking turns), what's said drawn about 120 m ahead (seen at once, reached about 12 s later); are things you pass made before you reach them (about 6 s each once running); does what you say still feel quick.
+   1. **A like thing stands in:** a thing waiting to be made shows the nearest thing already made ("a broken well" as the well, "a birch" as the oak) instead of blocks, until its own is ready; it also hides the same thing named again ("a church with tall windows" as the church). [Detail](plan-details.md#a-like-thing-stands-in).
+   2. **On the ground:** made shapes come out tipped (4° to 67°, about 15° typical) and stand on a corner: the picture asked for at eye level, and each shape's base set level as it's made; measured as the tilt before and after on the kept shapes.
+   3. **A playtest,** checking: the first things made sooner (the makers started side by side, things and tiles taking turns), what's said drawn about 120 m ahead (seen at once, reached about 12 s later); are things you pass made before you reach them (about 6 s each once running); does what you say still feel quick; do the names over things (X) and the view moved in and out (left stick) help.
    - **Done when** in a playtest things said are made before they're passed.
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts) checked.
      - **Sides flip:** with a river on the left, "there are boats on the river" redrew the river on the right (seen 20 Dec): the storyteller isn't sure which side things already are.
      - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
+     - **The same thing named again:** with a church in the village, "we go over to the church" got a new "church with tall windows", designed and made again; it should name the church already there by its own words (seen 20 Dec). A like thing standing in (in Now) hides the wait meanwhile.
      - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **Rendering:**
-     - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
      - **Weather isn't a thing:** rain was made as 3D things; it should be the scene's weather, not something placed (seen 20 Dec).
-     - **A like thing stands in:** "a broken well" shows the well already made until its own is ready; [detail](plan-details.md#a-like-thing-stands-in).
      - **The scene right:** detail in [plan-details.md](plan-details.md).
    - **Done when** made things sit on the ground and come in good time; then [after the PoC](#after-the-poc-two-stages).
 
@@ -50,6 +51,7 @@ The main plan is the AI engine making the world. In this order; everything in th
 - **Time passing:** a narration that spans a night or a season, and the world showing it.
 - **Payoffs:** a hand-drawn map, a storybook.
 - **Sound:** the world's (wind, birds, rain, water), the journey's (hooves, oars, rails), and music you can narrate, written in the language like everything else.
+- **Riding in something:** the carriage, boat or train you're in is seen and goes with you: in a carriage nothing of it shows, and a train drawn at a station stays behind when you leave in it (seen 20 Dec).
 - **Other views** (first person stays the default): third person behind the carriage; second person, an onlooker at the place watching you arrive. Both need the carriage and the traveller made.
 
 ### Stage 2: Adding NPCs

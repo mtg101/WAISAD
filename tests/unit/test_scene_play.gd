@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 const SceneGame = preload("res://scripts/scene/scene_game.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const FakeSpeech = preload("res://scripts/voice/fake_speech.gd")
+const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const SceneIntro = preload("res://scripts/scene/scene_intro.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
@@ -111,6 +112,51 @@ func test_the_stick_and_mouse_look_round_and_a_click_looks_ahead() -> void:
 		ride.step(0.1)
 	assert_vector(ride.head).is_equal(Vector2.ZERO)  # back to the way ahead
 
+
+
+func test_the_left_stick_moves_the_view_out_and_a_click_puts_it_back() -> void:
+	var game := await _game()
+	var ride: Node = game.ride
+	ride.view_input = 1.0  # pulled back: out
+	ride.step(1.0)
+	ride.view_input = 0.0
+	assert_float(ride.view_back).is_equal(SceneRide.VIEW_RATE)
+	ride.move_view(1000.0)
+	assert_float(ride.view_back).is_equal(SceneRide.VIEW_MOST_OUT)  # no further than that
+	var click := InputEventJoypadButton.new()
+	click.button_index = JOY_BUTTON_LEFT_STICK
+	click.pressed = true
+	game._input(click)
+	assert_float(ride.view_back).is_equal(0.0)
+	ride.move_view(10.0)
+	ride.step(0.0)
+	var back: Vector3 = ride.camera.global_position
+	ride.move_view(-10.0)
+	ride.step(0.0)
+	assert_float(back.distance_to(ride.camera.global_position)).is_equal_approx(10.0, 0.5)  # moved back along the look
+
+
+func test_x_shows_each_things_name_above_it() -> void:
+	var game := await _game()
+	var x := InputEventJoypadButton.new()
+	x.button_index = JOY_BUTTON_X
+	x.pressed = true
+	game._input(x)
+	assert_bool(game.thing_names.shown).is_true()
+	game.thing_names._process(1.0)
+	var labels: Array = game.thing_names.labels()
+	assert_int(labels.size()).is_greater(0)
+	var words: Array = labels.map(func(l): return str(l.text))
+	assert_bool(words.has(str(labels[0].get_parent().get_meta("what")))).is_true()
+	for label in labels:  # each over its own piece, not where the thing's node stands (its scene's start)
+		var at: Vector3 = label.global_position
+		var near := (label.get_parent() as Node3D).get_children().filter(func(n): return n is MeshInstance3D or (n is Node3D and not n is Label3D)).any(
+			func(piece): return Vector2(piece.global_position.x, piece.global_position.z).distance_to(Vector2(at.x, at.z)) < 3.0)
+		assert_bool(near).is_true()
+		assert_float(label.position.y).is_greater(0.5)  # and above the ground (in the thing's own space: it may still be growing in)
+	game._input(x)
+	assert_bool(game.thing_names.shown).is_false()
+	assert_bool(labels.any(func(l): return l.visible)).is_false()
 
 func test_what_is_sent_shows_at_once_and_counts_while_it_is_read() -> void:
 	var game := await _game()

@@ -134,12 +134,12 @@ func test_at_a_place_its_things_are_suggested() -> void:
 	assert_array(context["things"]).contains_exactly(["a stone watermill", "a millpond"])
 	assert_str(str(context["place"])).is_equal("at the mill, looking round")
 	for i in 300:
-		if game.suggest_bar.doing == "ready" and not game.suggest_bar.option(4).is_empty():
+		if game.suggest_bar.doing == "ready" and not game.suggest_bar.option(0).is_empty():
 			break
 		await get_tree().process_frame
-	assert_dict(game.suggest_bar.option(4)).is_not_empty()  # 5 to 8 as well
-	var kinds := range(8).map(func(i): return str(game.suggest_bar.option(i).get("kind", "")))
-	assert_array(kinds).is_equal(["visit_1", "visit_2", "visit_3", "leave", "visit_new", "change", "odd", "move_on"])  # nothing passed on a way
+	var kinds := range(4).map(func(i): return str(game.suggest_bar.option(i).get("kind", "")))
+	assert_array(kinds).is_equal(["visit_1", "visit_2", "visit_3", "leave"])  # the place's own, nothing passed on a way
+	assert_dict(game.suggest_bar.option(4)).is_empty()  # just four: one for each way of the d-pad
 	assert_str(str(game.suggest_bar.option(0)["text"])).contains("stone watermill")
 
 
