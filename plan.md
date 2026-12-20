@@ -17,11 +17,14 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Before it, in order:**
      - **A bigger CC0 sound library:** 83 sounds now fit 53% of heard things (`tools/sound_try.py`; the 23 fitted 43%). The biggest gap left is carriage and cart wheels (a third of what doesn't fit), then wind of kinds, water and the sea, bells, rain at a window, oars, a mill: next from Freesound's CC0 recordings (Russell's free API key in `tools/freesound_key.txt`, not in git), then the 22 found on Wikimedia, a few at a time. Done at about 9 in 10, or when CC0 sources run dry.
    - **Done when** each is seen right or noted under "Then: improving" (a whole step wrong goes back to be fixed before the long run).
-2. **Then: a long run overnight** (asked 20 Dec): tests and playtests are short; a long journey grows the kept world, the made things and the save, and nothing yet shows whether the game slows, fills the card or runs out of memory as they pile up (golden rule 7).
-   - **One long journey:** `tools/night_ride.py`'s way of playing the game (in a window kept behind), but one journey of a few hundred narrations, logging the game's memory, the card's, the frame rate and the save's size every minute, and how long each reading waits on the one model now also asked the expected and the sounds.
+2. **Then: building the long run** (Russell, 20 Dec: split from running it): tests and playtests are short; a long journey grows the kept world, the made things and the save, and nothing yet shows whether the game slows, fills the card or runs out of memory as they pile up (golden rule 7).
+   - **One long journey:** `tools/night_ride.py`'s way of playing the game (in a window kept behind, launched quietly), but one journey of a few hundred narrations.
+   - **Logged every minute:** the game's memory, the card's, the frame rate and the save's size, and how long each reading waits on the one model now also asked the expected and the sounds.
    - **A morning page:** each of them against the narrations so far, with anything that only climbs called out.
-   - **Done when** a night's run gives that page, and anything that climbs is noted under "Then: improving".
-3. **Then: the retrain**, after the big playtest and the long run (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
+   - **Done when** a short trial (a few narrations) gives that page end to end.
+3. **Then: the long run overnight:** the built run, one night.
+   - **Done when** a night's run gives the morning page, and anything that climbs is noted under "Then: improving".
+4. **Then: the retrain**, after the big playtest and the long run (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
    - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
@@ -35,7 +38,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Picture prompts running away:** 3 of the first playtest's ran to 2,048 tokens (25 s each: a willow, duckweed); trained shorter, or a shorter cap.
    - **Its untrained questions** (designs, picture prompts, stand-ins: 7 of 30 wrong, a goat as the cowshed) checked.
    - **Done when** in a playtest the river stays put, the church isn't drawn again, and a change to something there (sails turning, a light coming on) happens to the one in view. The stand-in stays as the net meanwhile.
-4. **Then: improving, from what's noted.**
+5. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The walker faced sideways** (Russell, 20 Dec: after the retrain): a made shape faces however its picture showed it. The storyteller says with each picture prompt which way the thing faces, and the shape is turned by that (TripoSR's viewer is the game's front), for every made thing. Measured by eye on `tools/made_try.py` first.
    - **The scene right:** what's still wrong in what's drawn, in [plan-details.md](plan-details.md#the-scene-right).
