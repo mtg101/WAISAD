@@ -262,6 +262,19 @@ func wanting(words: String) -> Array:
 	return scenes.filter(func(each): return SceneDrawer.wanted_designs(each["answer"]).has(words)).map(func(each): return each["node"])
 
 
+## How far ahead of the traveller the nearest scene with these words begins: 0 for the one they're
+## in, INF if every scene with them is behind them (or gone).
+func ahead_of(words: String) -> float:
+	var nearest := INF
+	var way_end := (path.size() - 1) * SceneDrawer.STEP
+	for i in scenes.size():
+		var ends: float = float(scenes[i + 1]["start"]) if i + 1 < scenes.size() else way_end
+		if ends < along or not SceneDrawer.wanted_designs(scenes[i]["answer"]).has(words):
+			continue
+		nearest = minf(nearest, maxf(float(scenes[i]["start"]) - along, 0.0))
+	return nearest
+
+
 func stopped() -> bool:
 	return stop_at < INF and along >= stop_at - 0.05
 

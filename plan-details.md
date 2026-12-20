@@ -26,15 +26,14 @@ The agreed pipeline, in the new game:
   - **Where the time goes now:** a thing takes about 22 s; a narration every 25-30 s names one or two.
     - Painting: about 7 s (Klein at 4 bits, kept loaded).
     - Shaping: about 15 s, TripoSR on the processor.
-  - **In a playtest, watch the card:** Klein and its encoder now stay loaded (5.4 GB, ComfyUI keeping 3 GB spare); measured without the game's own drawing and whisper.
+  - **In a playtest, watch the card:** Klein and its encoder now stay loaded (5.4 GB, ComfyUI keeping 3 GB spare), whisper now on the processor; measured without the game's own drawing.
   - **TripoSR on the card:** next. Under 1 s instead of about 15, about 2.4 GB; if it fits beside the storyteller and Klein.
   - **Shadows:** Klein paints one on the ground despite "no shadow"; the cut-out drops most (a faint smear by a willow was left). Watched for in playtests.
-  - **Made in stages** (the plan's "Then"): every waiting thing roughly first, then each better in turn.
+  - **Made in stages** (the plan's "Then: improving", once there's a slower, better maker such as TRELLIS.2): every waiting thing roughly first, then each better in turn.
     - Rough: a quick picture (fewer steps, smaller), a low-res shape.
     - Better: painted and shaped again at full quality, nearest first.
   - **Also, each measured:**
     - The next thing painted while the last is shaped.
-    - Nearest and newest first; things already passed dropped.
 - **The PC kept smooth:**
   - Seen 14 Dec: the card at 11.8 of 12 GB and 100% while Klein painted beside Qwen. Too full: stutter likely.
   - Seen 15 Dec (the night's ride): with things designed and made, the 9B's reading slowed from 4 s to 16-30 s, so narrations every 25 s queued minutes behind (rule 5: the player waits). Our reader beside it (3 GB) fits only with nothing made (10.9 of 12 GB).

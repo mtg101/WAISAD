@@ -149,6 +149,31 @@ func test_a_scene_being_ridden_keeps_its_way_and_takes_the_rest() -> void:
 	assert_int(now["answer"]["things"].size()).is_equal(0)
 
 
+static func _windmill() -> Dictionary:
+	var next := ANSWER.duplicate(true)
+	next["things"][0]["id"] = "mill"
+	next["things"][0]["what"] = "a windmill"
+	return next
+
+
+func test_the_nearest_thing_ahead_is_made_first_and_passed_ones_dropped() -> void:
+	var ride := _ride()
+	ride.add(ANSWER)
+	ride.add(_windmill())
+	assert_float(ride.ahead_of("a post by the lane")).is_equal(0.0)  # the scene being ridden through
+	assert_float(ride.ahead_of("a windmill")).is_equal_approx(float(ride.scenes[1]["start"]), 0.01)
+	assert_float(ride.ahead_of("nothing said")).is_equal(INF)
+	ride.along = float(ride.scenes[1]["start"]) + 1.0
+	assert_float(ride.ahead_of("a post by the lane")).is_equal(INF)  # passed
+	assert_float(ride.ahead_of("a windmill")).is_equal(0.0)
+	# The game makes the nearest ahead first, and drops what's behind.
+	var game := await _game()
+	game.ride.add(_windmill())
+	game._to_make.assign(["a windmill", "a post by the lane", "nothing said"])
+	assert_str(game._next_to_make()).is_equal("a post by the lane")
+	assert_array(game._to_make).contains_exactly(["a windmill"])
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"made_skipped"')
+
 func test_unsure_the_traveller_eases_off_gently() -> void:
 	var ride := _ride()
 	ride.add(ANSWER)

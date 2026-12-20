@@ -648,9 +648,11 @@ func _design_next() -> void:
 ## The next thing made from a picture: its prompt asked while the storyteller's free, then painted
 ## and shaped (the storyteller's free again meanwhile); the scenes that have it drawn again.
 func _make_next() -> void:
+	var words := _next_to_make()
+	if words == "":
+		return
 	designing = true
 	_design_stopped = false
-	var words: String = _to_make.pop_front()
 	making = words
 	making_since = _clock
 	var prompt := await maker.picture_prompt(designer, words, str(_about.get(words, "")), str(_narration_of.get(words, "")))
@@ -676,6 +678,24 @@ func _make_next() -> void:
 	if not reading:
 		_status.text = "Made: %s.%s" % [words, "  (%d more)" % _to_make.size() if not _to_make.is_empty() else ""]
 
+
+
+## The waiting thing to make next: the nearest ahead (in the scene being ridden through, or the next
+## to come), the newest of those as near. Things whose scenes are all behind the traveller are
+## dropped (queued again if said again).
+func _next_to_make() -> String:
+	var best := ""
+	var best_away := INF
+	for words in _to_make.duplicate():
+		var away := ride.ahead_of(str(words))
+		if away == INF:
+			_to_make.erase(words)
+			RunLog.write("made_skipped", {"what": words, "why": "passed"})
+		elif away <= best_away:
+			best = str(words)
+			best_away = away
+	_to_make.erase(best)
+	return best
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()

@@ -13,7 +13,7 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const RECORDING := "res://tests/data/voice/road_to_the_inn.wav"
 const SAID := "We took the road over the hill, past an old shrine, and at dusk we came to an inn by the river."
 ## The longest hearing a 7-second sentence may take, once the model's loaded.
-const HEAR_BUDGET_MS := 3000
+const HEAR_BUDGET_MS := 5000  # small.en on the processor: about 3.5 s (20 Dec)
 
 
 @warning_ignore("unused_parameter")

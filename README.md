@@ -37,7 +37,7 @@ The first goal was a **proof of concept** that shows the world only (no people) 
 | Assets | [Quaternius](https://quaternius.com) (CC0): the free Medieval Village, Fantasy Props and Stylized Nature MegaKits, plus recipes that build houses and other things from their parts |
 | Look | Painterly: three shared shaders (buildings and props, plants, glass) with soft banded light, plus Godot's fog, colour grade and bloom |
 | Things made from pictures | FLUX.2 Klein 4B through ComfyUI paints a thing; TripoSR shapes it |
-| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`large-v3-turbo`, compressed, on the GPU) for speech to text, push to talk; Kokoro 82M on the processor speaks the storyteller's reading |
+| Voice | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`small.en` on the processor, leaving the graphics card to making things) for speech to text, push to talk; Kokoro 82M on the processor speaks the storyteller's reading |
 
 Everything runs locally. A **fake AI mode** with canned specs and seeded randomness lets the whole pipeline run and be tested without a GPU.
 
@@ -50,7 +50,7 @@ Everything runs locally. A **fake AI mode** with canned specs and seeded randomn
    ollama pull embeddinggemma
    ```
    The game's storyteller is our own trained model, `waisad-storyteller`, made as in [toolchain.md](toolchain.md#setting-up) ("Training our own reader").
-3. For narrating out loud: install whisper.cpp and its `large-v3-turbo` model (see [toolchain.md](toolchain.md#setting-up)); the game starts it when it needs it. Without it, you type.
+3. For narrating out loud: install whisper.cpp and its `small.en` model (see [toolchain.md](toolchain.md#setting-up)); the game starts it when it needs it. Without it, you type.
 4. For linting: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
 5. In VS Code with the Godot Tools extension, set `godotTools.editorPath.godot4` in `.vscode/settings.json` (this PC's own), then press **F5**. That starts the game: you're on the road; say or type what happens next.
 6. No GPU or Ollama? The game uses the **fake AI** (answers from the fixtures in `data/canned/`) when Ollama doesn't answer, and says so; the console has a choice of the two.

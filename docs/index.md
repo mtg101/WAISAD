@@ -26,6 +26,8 @@ The first playtest of our own storyteller worked, but things queued: 5 named in 
 - **Tried and dropped:** the 8-bit encoder on the card (spilled); the cut-out model on the card (2.7 s, but 8.3 GB, spilled); quicker cut-out models (a white halo, a lattice filled solid, parts lost); painting at 512 px (no quicker); asking for the thing "floating in mid-air, lit evenly from all sides" to stop the shadow (still a shadow, and backgrounds turned to gradients).
 - **Klein at 4 bits, kept loaded:** unsloth's 2.6 GB copy (3.9 GB before) paints nearly the same pictures, same prompts and seed. With it and the encoder both small, the game no longer unloads Klein after each picture: 7 s a picture instead of 19-20.
 - **Now:** about 22 s a thing, from 75-90 s. Next, a playtest watching the card, then TripoSR on the card.
+- **Voice on the processor:** whisper's small model on the processor hears the test recording word for word in 3.5 s (the big one, 17 s there), freeing 1.2 GB of the card for making.
+- **The right thing first:** waiting things were made first come, first served, even after they'd been passed. Now the nearest ahead goes first, and things behind the traveller are dropped (made if said again).
 - **An idea, noted for later:** a thing waiting to be made shown as the nearest thing already made ("a broken well" as the well), not blocks.
 
 ## 2026-12-18: Can a better answer draw a better map?

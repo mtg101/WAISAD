@@ -13,14 +13,18 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: making things faster.** The storyteller basically works, but things queued faster than they were made; now one every 22 s or so, to be seen in a playtest.
-   - **Next:** a playtest watching the card; then TripoSR on the card. Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
-   - **Then, made in stages:** every waiting thing roughly first (a quick picture, a low-res shape), then each made better in turn.
+1. **Now: making things faster.** Things queued faster than they were made; now about 22 s a thing. In this order:
+   1. **Voice on the processor** (a smaller model), so the card has room for making. *Doing now.*
+   2. **The right thing first:** the nearest ahead made first; things already passed skipped. *Doing now.*
+   3. **A playtest**, watching the card.
+   4. **TripoSR on the card**, if the playtest shows room.
    - **Done when** in a playtest's first 5 minutes every thing said is made before the traveller passes it, with nothing spilling off the card.
+   - Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts) checked.
    - **Rendering:**
      - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
+     - **Made in stages,** once there's a slower, better maker: every waiting thing roughly first, then each made better in turn.
      - **A like thing stands in:** "a broken well" shows the well already made until its own is ready; [detail](plan-details.md#a-like-thing-stands-in).
      - **The scene right:** detail in [plan-details.md](plan-details.md).
    - **Done when** made things sit on the ground and come in good time; then [after the PoC](#after-the-poc-two-stages).
