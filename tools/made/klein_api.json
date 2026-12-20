@@ -105,7 +105,7 @@
   },
   "77:84": {
     "inputs": {
-      "value": 1024
+      "value": 512
     },
     "class_type": "PrimitiveInt",
     "_meta": {
@@ -116,7 +116,7 @@
   },
   "77:85": {
     "inputs": {
-      "value": 1024
+      "value": 512
     },
     "class_type": "PrimitiveInt",
     "_meta": {

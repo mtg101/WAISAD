@@ -27,8 +27,8 @@ OLLAMA = "http://127.0.0.1:11434"
 COMFY = "http://127.0.0.1:8188"
 MODEL = "qwen3.5:9b"
 # KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why), with 3 GB
-# kept spare so Klein and its text encoder (4 bits, on the card: klein_api.json) take turns rather than share it.
-COMFY_SWITCHES = ["--disable-dynamic-vram", "--disable-pinned-memory", "--reserve-vram", "3.0", "--cache-lru", "150"]
+# kept spare and each model moved off the card once used, so Klein and its text encoder (4 bits: klein_api.json) take turns.
+COMFY_SWITCHES = ["--disable-dynamic-vram", "--disable-pinned-memory", "--reserve-vram", "3.0", "--cache-lru", "150", "--disable-smart-memory"]
 
 PROMPT_ASK = """A game builds a 3D world from what a player narrates. Each thing in it is made by painting a picture of it with an image model, then turning the picture into a 3D model. Write the image model's prompt for this one thing.
 

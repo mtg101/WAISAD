@@ -3,7 +3,7 @@ extends Node
 ## Things made from pictures, in the game (the plan's "Things made from pictures"): for a thing the storyteller has named, it
 ## writes a picture's prompt (`picture_prompt`, asked while the storyteller's free), a local image
 ## model paints it (FLUX.2 Klein 4B in ComfyUI, it and its text encoder at 4 bits through ComfyUI-GGUF, kept loaded between pictures: ComfyUI keeps 3 GB of the card spare) and TripoSR turns it into a shape
-## (tools/made/shape_server.py, on the processor), saved as a .glb. The scene drawer draws a design's
+## (tools/made/shape_server.py, on the card at half precision), saved as a .glb. The scene drawer draws a design's
 ## `made` shape in place of its parts. Made shapes are kept (user://made/kept.json) and found again
 ## by their words. Untuned: what a thing looks like is entirely the AI's.
 ##
@@ -32,8 +32,9 @@ const COMFY_PATH := "res://tools/comfyui_path.txt"
 const SHAPE_SERVER := "res://tools/made/shape_server.py"
 const SHAPE_PYTHON := "res://.venv-3d/Scripts/python.exe"
 ## KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why), with 3 GB kept
-## spare so the image model and its text encoder (4 bits, on the card: klein_api.json) take turns rather than share it.
-const COMFY_SWITCHES := ["--disable-dynamic-vram", "--disable-pinned-memory", "--reserve-vram", "3.0", "--cache-lru", "150"]
+## spare, and each model moved off the card once used (--disable-smart-memory): the image model and its text encoder
+## (4 bits: klein_api.json) take turns, so the shape-maker fits on the card too (painting peaks about 3.4 GB, not 6).
+const COMFY_SWITCHES := ["--disable-dynamic-vram", "--disable-pinned-memory", "--reserve-vram", "3.0", "--cache-lru", "150", "--disable-smart-memory"]
 ## How long ComfyUI or the shape server may take to start.
 const START_SECONDS := 180
 
@@ -177,7 +178,7 @@ func _ready_to_make() -> String:
 	broken = await _start(COMFY + "/system_stats", comfy.path_join("python_embeded/python.exe"),
 		["-s", comfy.path_join("ComfyUI/main.py"), "--windows-standalone-build", "--disable-auto-launch"] + COMFY_SWITCHES)
 	if broken == "":
-		broken = await _start(SHAPES + "/ready", ProjectSettings.globalize_path(SHAPE_PYTHON), [ProjectSettings.globalize_path(SHAPE_SERVER)])
+		broken = await _start(SHAPES + "/ready", ProjectSettings.globalize_path(SHAPE_PYTHON), [ProjectSettings.globalize_path(SHAPE_SERVER), "--card", "--half"])
 	return broken
 
 

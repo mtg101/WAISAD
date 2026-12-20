@@ -5,11 +5,13 @@
 POST /shape {"picture": <png path>, "out": <glb path>} -> {"ok": true, "seconds": s, "faces": n}
 GET /ready -> {"ok": true}
 
-On the processor by default (4 threads, below-normal priority, about 30 s a thing), so the card stays
-the game's and the storyteller's; --card puts it on the graphics card. One shape at a time. The game
+The game runs it with --card --half: on the graphics card at half precision, about 0.6 s a shape and 1.9 GB, its
+working memory handed back after each. Without --card, on the processor (4 threads, below-normal priority, about
+13 s a thing). One shape at a time. The game
 starts it with no window and stops it when it quits.
 """
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -26,9 +28,9 @@ import torch  # noqa: E402
 MAKER = {}
 
 
-def load(card: bool) -> None:
+def load(card: bool, half: bool = False, threads: int = 4) -> None:
     if not card:
-        torch.set_num_threads(4)
+        torch.set_num_threads(threads)
         if os.name == "nt":
             import ctypes
             ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)  # below normal
@@ -39,7 +41,9 @@ def load(card: bool) -> None:
     model = TSR.from_pretrained("stabilityai/TripoSR", config_name="config.yaml", weight_name="model.ckpt")
     model.renderer.set_chunk_size(8192)
     model.to(device)
-    MAKER.update(model=model, device=device, session=rembg.new_session())
+    if half and device != "cpu":
+        model.half()  # half the card: about 1.1 GB, not 2.1
+    MAKER.update(model=model, device=device, half=half and device != "cpu", session=rembg.new_session())
 
 
 def cut_out(picture):
@@ -103,12 +107,15 @@ def make(picture: str, out: str, resolution: int = 128) -> dict:
     image = resize_foreground(cut if cut is not None else remove_background(painted, MAKER["session"]), 0.85)
     rgba = np.array(image).astype(np.float32) / 255.0
     rgb = rgba[:, :, :3] * rgba[:, :, 3:4] + (1 - rgba[:, :, 3:4]) * 0.5
-    with torch.no_grad():
+    halved = torch.autocast("cuda", dtype=torch.float16) if MAKER.get("half") else contextlib.nullcontext()
+    with torch.no_grad(), halved:
         codes = MAKER["model"]([Image.fromarray((rgb * 255.0).astype(np.uint8))], device=MAKER["device"])
         mesh = MAKER["model"].extract_mesh(codes, True, resolution=resolution)[0]
     mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))  # TripoSR's up is z; a .glb's is y
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     mesh.export(out)
+    if MAKER["device"] != "cpu":
+        torch.cuda.empty_cache()  # its working memory handed back between shapes, for the painter
     return {"ok": True, "seconds": round(time.time() - t0, 1), "faces": len(mesh.faces), "cut": "colour" if cut is not None else "model"}
 
 
@@ -139,8 +146,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8199)
     ap.add_argument("--card", action="store_true")
+    ap.add_argument("--half", action="store_true", help="on the card at half precision: about 1.1 GB")
+    ap.add_argument("--threads", type=int, default=4, help="on the processor: how many of its cores")
     a = ap.parse_args()
-    load(a.card)
+    load(a.card, a.half, a.threads)
     print("shape server ready on %d (%s)" % (a.port, MAKER["device"]), flush=True)
     HTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 

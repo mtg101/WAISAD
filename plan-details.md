@@ -23,11 +23,11 @@ For playtesting. Built, untried by ear: Kokoro on the processor says each scene'
 
 The agreed pipeline, in the new game:
 - **Faster** (the plan's "Now"; the 20 Dec playtest: 5 things designed in 2½ minutes, none made):
-  - **Where the time goes now:** a thing takes about 22 s; a narration every 25-30 s names one or two.
-    - Painting: about 7 s (Klein at 4 bits, kept loaded).
-    - Shaping: about 15 s, TripoSR on the processor.
+  - **Where the time goes now:** a thing takes about 6 s; a narration every 25-30 s names one or two.
+    - Painting: about 5.5 s (Klein and its encoder taking turns on the card, 512 px).
+    - Shaping: about 0.6 s (TripoSR on the card at half precision).
   - **In a playtest, watch the card:** Klein and its encoder now stay loaded (5.4 GB, ComfyUI keeping 3 GB spare), whisper now on the processor; measured without the game's own drawing.
-  - **TripoSR on the card doesn't fit** (measured 20 Dec): beside the storyteller and Klein kept loaded, the card reached 10.85 GB before the game's own drawing (about 1 GB). Moving it onto the card only to shape would mean unloading Klein (back to 19 s a picture): no gain. Tried again only if the card gets roomier (a smaller storyteller, say).
+  - **The card while painting:** about 10.6 GB measured without the game's own drawing (about 1 GB): about 11.6 of 12 in the game, for a few seconds a thing. Watched in the playtest; if it spills, TripoSR goes back to the processor (8 cores and a 64-step grid: about 10 s).
   - **Shadows:** Klein paints one on the ground despite "no shadow"; the cut-out drops most (a faint smear by a willow was left). Watched for in playtests.
   - **Made in stages** (the plan's "Then: improving", once there's a slower, better maker such as TRELLIS.2): every waiting thing roughly first, then each better in turn.
     - Rough: a quick picture (fewer steps, smaller), a low-res shape.

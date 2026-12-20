@@ -17,13 +17,16 @@ What's left to build for [When All Is Said and Done](concept.md).
    1. **Painter and shape-maker started behind the title card,** not on the first thing (it took 77 s). *Done, not yet tested.*
    2. **The quick cut-out copes with a shaded background:** 2 of 5 fell back to the slow one (15-20 s more). *Done: all 6 tried, 0.35 s each.*
    3. **Passed things made later,** when nothing's waiting, not dropped. *Done, not yet tested.*
-   4. **A playtest.**
+   4. **TripoSR on the card, by shrinking ComfyUI:** TripoSR shapes in 1 s on the card against 15 on the processor, but painting takes about 6 GB and leaves no room. Klein and its encoder taking turns on the card, pictures at 512 px, TripoSR at half precision; one guarded test. *Done, not yet tested: about 6 s a thing; painting peaks the card at about 11.6 of 12 GB with the game.*
+   5. **A playtest.**
    - **Done when** in a playtest's first 5 minutes every thing said is made before the traveller passes it, with nothing spilling off the card.
    - Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts) checked.
    - **Rendering:**
      - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
+     - **Ground with texture, not plain colour:** a tile of each ground painted once by Klein and repeated, so it feels real without lots of tiny 3D plants; see [surfaces from an image model](plan-details.md#specialised-ais-to-try) (seen 20 Dec).
+     - **Scatter made too:** scattered things (corn in "cornfields either side") are only ever designed; one made from a picture and scattered (seen 20 Dec).
      - **Made in stages,** once there's a slower, better maker: every waiting thing roughly first, then each made better in turn.
      - **A like thing stands in:** "a broken well" shows the well already made until its own is ready; [detail](plan-details.md#a-like-thing-stands-in).
      - **The scene right:** detail in [plan-details.md](plan-details.md).
