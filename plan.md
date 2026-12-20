@@ -13,10 +13,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: better suggestions, quickly.** The trained 4B writes "none" in about 1 set in 6. A short top-up of its training on Claude's suggestion sets (`tools/suggest_data.py`, 312 checked), with some of its language answers mixed in so it keeps them (about half an hour, not a full run); kept if the game's checks pass more held-back sets and the language bench stays about 142.
-2. **Then: playtesting the storyteller** (F5): what it gets wrong goes into its training.
+1. **Now: playtesting the storyteller** (F5): what it gets wrong goes into its training.
    - **Done when** a playtest's map shows what's said.
-3. **Then: improving, from what's noted.**
+2. **Then: improving, from what's noted.**
    - **The storyteller:** one retrain for everything the playtests find. Its untrained questions (designs, picture prompts) checked.
    - **Rendering:**
      - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
@@ -31,7 +30,7 @@ A separate Claude checks each change against the golden rules.
 ## When you test
 
 In the game (F5), with the live model. Say it (hold Alt), type it or pick a suggestion. Anything wrong is noted under "Then: improving".
-- **Soon: the storyteller,** once the suggestions are topped up: does the map show what you said? At a place, do the suggestions make sense?
+- **Now: the storyteller:** does the map show what you said? At a place, do the suggestions make sense?
 - **Later: made things,** once they're asked at eye level: do they sit on the ground?
 - **Any time,** to push the language: [what it must manage](plan-details.md#what-the-language-must-manage).
 
