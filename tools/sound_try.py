@@ -3,16 +3,17 @@
 Takes the heard words and rides from language try-out answers (draft 39 on: `heard`), shortlists the
 sounds in assets/sounds/sounds.json nearest each by meaning (embeddinggemma), and has the storyteller
 pick from the shortlist as the game asks it (scene_sound.gd's ASK), or none. Judge the list by eye:
-does each sound pass for what's heard? reports/sound_try/latest.txt.
+does each sound pass for what's heard? reports/sound_try/latest.txt. Coverage, the library's measure (plan: a
+bigger sound library): how many heard things get a sound at all, kept in reports/sound_try/history.jsonl.
 
-    python tools/sound_try.py [answers ...]     # default: reports/language_try/senses_d39.json and dev_d39.json
+    python tools/sound_try.py [answers ...]     # default: every language try-out answer from draft 39 on
 """
 import json, math, pathlib, re, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASK = re.search(r'const ASK := "(.*)"\n', (ROOT / 'scripts/scene/scene_sound.gd').read_text(encoding='utf-8')).group(1).replace('\\"', '"')
 SHORTLIST, NEAR = 5, 0.45
-ANSWERS = sys.argv[1:] or [str(ROOT / 'reports/language_try/senses_d39.json'), str(ROOT / 'reports/language_try/dev_d39.json')]
+ANSWERS = sys.argv[1:] or sorted(str(f) for f in (ROOT / 'reports/language_try').glob('*.json') if re.search(r'_d(39|[4-9]\d)', f.name))
 lines = []
 sounds = json.load(open(ROOT / "assets/sounds/sounds.json", encoding="utf-8"))
 abouts = [s["about"] for s in sounds]
@@ -20,7 +21,8 @@ words = set()
 for f in ANSWERS:
     for v in json.load(open(f, encoding="utf-8"))["answers"].values():
         for a in v:
-            h = a.get("heard") or {}
+            a = a.get("answer", a) if isinstance(a, dict) else {}
+            h = a.get("heard") if isinstance(a.get("heard"), dict) else {}
             for k in ("around", "music"):
                 if str(h.get(k, "")).strip(): words.add(h[k].strip())
             if a.get("riding"): words.add(a["riding"].strip())
@@ -30,17 +32,25 @@ def post(path, body):
 emb = lambda t: post("/api/embed", {"model": "embeddinggemma", "input": t, "options": {"num_gpu": 0}})["embeddings"]
 cos = lambda a, b: sum(x*y for x, y in zip(a, b)) / math.sqrt(sum(x*x for x in a) * sum(y*y for y in b))
 words = sorted(words)
+missed = []
 va = emb(abouts); vw = emb(words)
 for w, v in zip(words, vw):
     near = sorted(((cos(v, b), a) for a, b in zip(abouts, va)), reverse=True)
     short = [a for c, a in near if c >= NEAR][:SHORTLIST]
     if not short:
-        lines.append("%-60s -> (nothing near)" % w[:60]); continue
+        lines.append("%-60s -> (nothing near)" % w[:60]); missed.append(w); continue
     schema = {"type": "object", "properties": {"sound": {"type": "string", "enum": short + ["none"]}}, "required": ["sound"]}
     msg = [{"role": "system", "content": ASK}, {"role": "user", "content": "Heard: %s\nSounds: %s" % (w, "; ".join(short))}]
     rep = post("/api/chat", {"model": "waisad-storyteller", "messages": msg, "stream": False, "think": False, "format": schema, "options": {"temperature": 0, "seed": 1}})
-    lines.append("%-60s -> %s" % (w[:60], json.loads(rep["message"]["content"])["sound"]))
+    picked = json.loads(rep["message"]["content"])["sound"]
+    lines.append("%-60s -> %s" % (w[:60], picked))
+    if picked == "none":
+        missed.append(w)
 out = ROOT / "reports" / "sound_try"
 out.mkdir(parents=True, exist_ok=True)
+summary = "%d sounds: %d of %d heard things get one (%d%%)" % (len(sounds), len(words) - len(missed), len(words), round(100 * (len(words) - len(missed)) / max(1, len(words))))
+lines.append(summary)
+with open(out / "history.jsonl", "a", encoding="utf-8") as f:
+    f.write(json.dumps({"sounds": len(sounds), "heard": len(words), "missed": len(missed)}) + "\n")
 (out / "latest.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-print("\n".join(lines))
+print("\n".join(lines[-60:]))

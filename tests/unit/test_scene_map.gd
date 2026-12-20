@@ -76,6 +76,36 @@ func test_the_map_is_places_joined_by_links_of_one_length() -> void:
 	assert_float((at["the inn"] - at["a ford"]).length()).is_equal_approx(1.0, 0.001)
 	assert_float((at["a ford"] - at["the mill"]).x).is_greater(0.9)  # the way it really lay: east
 	assert_int(drawn["links"].size()).is_equal(3)  # back to the mill: a link, not another mill
+	# Arriving back at the mill (drawn again at the end of a new way, far from where it first stood): on its dot.
+	world.data["last"] = "the mill"
+	var newest: Dictionary = game.ride.scenes[game.ride.newest_said()]["answer"]
+	newest["ends"] = "stopped"
+	newest["place"] = "The Mill"
+	assert_vector(game.map.layout()["you"]).is_equal_approx(at["the mill"], Vector2(0.001, 0.001))
+	newest["place"] = ""  # a stop on the way, no place named: not put on the mill
+	assert_str(game.map._arriving_at()).is_equal("")
+
+
+func test_a_new_place_after_going_back_joins_the_place_gone_back_to() -> void:
+	var game := await _game()
+	var world: RefCounted = game.world
+	world.data["places"] = {}
+	var legs := [{"from": "", "ways": []}]
+	for key in ["a", "b", "c", "d", "c", "e"]:  # a to b to c to d, back to c, then somewhere new
+		if not world.data["places"].has(key):
+			world.data["places"][key] = {"called": key, "things": [], "ground": [], "at": [100.0 * legs.size(), 0.0]}
+		legs.append({"from": key, "ways": []})
+	world.data["places"]["old"] = {"called": "old", "things": [], "ground": []}  # kept before legs were: no way to it known
+	world.data["legs"] = legs
+	var drawn: Dictionary = game.map.layout()
+	var at := {}
+	for spot in drawn["spots"]:
+		at[spot["called"]] = spot["at"]
+	var joined := func(x: String, y: String) -> bool: return drawn["links"].any(func(l): return (l[0] == at[x] and l[1] == at[y]) or (l[0] == at[y] and l[1] == at[x]))
+	assert_bool(joined.call("c", "e")).is_true()  # e joins c, gone back to
+	assert_bool(joined.call("d", "e")).is_false()
+	assert_bool(at.has("old")).is_true()  # still shown,
+	assert_bool(drawn["links"].any(func(l): return l[0] == at["old"] or l[1] == at["old"])).is_false()  # but joined to nothing: no way to it is known
 
 
 func test_tab_opens_the_full_map_and_a_click_says_go_back_at_once() -> void:
@@ -91,6 +121,26 @@ func test_tab_opens_the_full_map_and_a_click_says_go_back_at_once() -> void:
 	await game.map.go_back("the mill")
 	assert_bool(game.map.full).is_false()
 	assert_str(str(game._story[-1])).is_equal("We arrive back at the mill.")  # said at once, as if typed and sent
+
+
+func test_m_with_nothing_typed_and_a_click_on_the_mini_map_open_the_map() -> void:
+	var game := await _game()
+	var m := InputEventKey.new()
+	m.keycode = KEY_M
+	m.pressed = true
+	game._entry.text = "My hor"  # typing: M is a letter
+	game.map._input(m)
+	assert_bool(game.map.full).is_false()
+	game._entry.text = ""
+	game.map._input(m)
+	assert_bool(game.map.full).is_true()
+	game.map._input(m)  # and closes it
+	assert_bool(game.map.full).is_false()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	game.map._mini.gui_input.emit(click)
+	assert_bool(game.map.full).is_true()
 
 
 func test_pointing_at_a_place_tells_the_next_reading_what_was_there() -> void:

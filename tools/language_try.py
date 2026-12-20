@@ -289,6 +289,15 @@ def check(item: dict, ans: dict) -> list:
         problems.append("heard %r, not %s" % (heard, " or ".join(exp["heard"])))
     if "music" in exp and bool(str(heard.get("music", "")).strip()) != exp["music"]:
         problems.append("music %r, though %s" % (heard.get("music", ""), "there's music" if exp["music"] else "there's none"))
+    side_ways = [w for w in ans.get("side_ways", []) if isinstance(w, dict)] if isinstance(ans.get("side_ways"), list) else []
+    if "side_ways" in exp and len(side_ways) < exp["side_ways"]:
+        problems.append("%d side ways, not %d" % (len(side_ways), exp["side_ways"]))
+    if exp.get("no_side_ways") and side_ways:
+        problems.append("side ways on a plain way: %s" % ", ".join(str(w.get("what", "")) for w in side_ways))
+    if exp.get("crossing") and not any(str(w.get("side", "")) == "both" for w in side_ways):
+        problems.append("no way crossing on both sides")
+    if exp.get("water_way") and not any(w.get("water") is True for w in side_ways):
+        problems.append("no water among the side ways")
     stretches = ans.get("stretches", [])
     if exp.get("sharp_turn") and not any(abs(float(s.get("turn_deg", 0))) >= 120 for s in stretches):
         problems.append("no turn of 120 degrees or more")

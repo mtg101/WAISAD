@@ -1,0 +1,419 @@
+"""Draft 41 of the language (20 Dec): draft 40, the side ways written with the way.
+
+Draft 40 scored 10 of 20 on the junction narrations (draft 39: 4, the plain roads), dev 80 of 102;
+its misses were mostly no side ways at all, and never any water: written last, after the things,
+they were forgotten. Here they come straight after the stretches, and say water ways count.
+
+Draft 40's own notes:
+
+Draft 40 of the language (20 Dec): draft 39, with the ways that meet the traveller's way.
+
+The way was one line: in the first big playtest there were never side roads, junctions, or rivers
+joining or splitting, so a place never had two ways to it. Now the answer says the other ways the
+narration says meet it (`side_ways`): which stretch, how far along, which side (both for one that
+crosses), the angle, how long and wide, what it is, its colour, and whether it's water; the same
+shape the expected's side ways have, so the game draws both alike.
+
+Draft 39's own notes:
+
+Draft 39 of the language (20 Dec): draft 38, with a thing's own ground on the thing.
+
+Draft 38 had a ground say which thing it lies round (`round`, a thing's id); but the grounds come
+before the things in the answer, so no id was written yet, and the storyteller named the patch
+itself ("garden", "square"): 0 of 8. Now each thing has its own ground (`own_ground`): what it is,
+its colour, how far it reaches, and whether a path leads to the way; nothing points ahead.
+
+Draft 38's own notes:
+
+Draft 38 of the language (20 Dec): draft 37, with the ground round things, the weather and what's heard.
+
+A place's things stood on bare ground; rain came as 3D things; the world was silent. Each is new
+words in the answer, measured together on the "senses" narrations: a ground can lie round a thing
+(a garden round a cottage, a yard by an inn) with how far it reaches and whether a path leads to
+the way; the weather in a few words, its rain or snow in particles, never a thing; and what's
+heard round the traveller, and any music, for the game to play.
+
+Draft 37's own notes:
+
+Draft 37 of the language (20 Dec): draft 36, with how big what the traveller rides is.
+
+What the traveller rides is drawn under the camera now, from its design; asked with only the words,
+the designer drew a carriage 7.6 m wide, a barge 10.8 m tall, a mule 40 m wide. The storyteller
+sizes what it places well, so it says how big the ride is too, as it does a thing's size.
+
+Draft 36's own notes:
+
+Draft 36 of the language (20 Dec): draft 32, with how tall each scattered thing is.
+
+A scattered thing's size came from the designer, asked with only its words ("stones", "gravel"),
+and some came out far off: gravel 2 m, rocks 6 m, a stone well 8.6 m, pine needles 0 m. The
+storyteller sizes the things it places well (a cottage, a well, trees), and it knows the scene, so
+it says how tall one scattered thing is too.
+
+Draft 32's own notes:
+
+Draft 32 of the language (20 Dec): draft 29, with a place's name, not its description.
+
+The place was "the place, in plain words", so "we arrive at a large village" kept "a large village",
+and the next large village was the same place to the map and to going back. Now it's the place's own
+name: the one the narration gives, else one the storyteller makes up that suits it; what it is shows
+in its things.
+
+Draft 29's own notes:
+
+Draft 29 of the language (20 Dec): draft 28, with each place's way back, and the places pointed at.
+
+Going back to a place drew whatever way the storyteller liked: from the mill by a lane then a river,
+the way back could be a mountain pass. Now each place been to comes with the way back to it, the way
+taken the other way round, for the storyteller to follow unless the narration says another way (the
+model decides: "back to the mill over the hills" still goes over the hills). And a place the player
+points at on the map comes with what was there, in the storyteller's own words, so "a church like the
+one at the abbey" has something to be like.
+
+Draft 28's own notes:
+
+Draft 28 of the language (20 Dec): draft 27, with the places been to, as the game told them.
+
+Since 18 Dec the game has told the storyteller the places been to ("Places they've been before (if
+they go back to one, call it the same): the mill; a ford."), never measured on paper, as none of the
+narrations had any. Here it is, word for word, so going back can be measured.
+
+Draft 27's own notes:
+
+Draft 27 of the language (20 Dec): draft 26, with each thing saying whether it's one already there.
+
+Told what's round them (draft 26), the storyteller kept a thing's words and side, but the game draws
+every answer as a new scene ahead, so "the windmill's sails begin to turn" put a second windmill on
+the road ahead. So, when something's round them, each thing says which of those it is, word for word
+from the list (an enum of the list, so the game finds the one drawn without guessing), or '' if it's
+new; the game gives the change to the one drawn. With nothing round them, the schema and the prompt
+are draft 24's word for word.
+
+Draft 26's own notes:
+
+Draft 26 of the language (20 Dec): draft 25, with what's round the traveller left out unless it's meant.
+
+Told "Around them now: ... Whatever the narration says of these is about the same one", the trained
+4B copied what was round them into ordinary answers: a farmhouse on the left came back in 23 of 51
+dev narrations (1 of 51 untold), fields in 19, and the checks fell from 42 to 39 of 51. So it's said
+that these are already drawn, to be left out unless the narration is about one of them.
+
+Draft 25's own notes:
+
+Draft 25 of the language (20 Dec): draft 24, told what's already round the traveller.
+
+The storyteller was told where the traveller is, how they travel, the time and weather, never what's
+round them, so it couldn't keep it: with a river on the left, "there are boats on the river" redrew
+the river on the right; with a church in the village, "we go over to the church" got a new "church
+with tall windows", designed and made again (playtest, 20 Dec). So, when there's a scene, the prompt
+says what's round them (the way, what's on each side, the things by their own words) and that what
+the narration means of it is the same one: its own words, where it is. With nothing round them
+(none of the 82 measured narrations has any), the prompt is draft 24's word for word.
+
+Draft 24's own notes:
+
+Draft 24 of the language (18 Dec): draft 19, with which side of a thing is its depth said.
+
+The size was "width, depth, height of one" and the facing "which way its front or its length
+points", without saying the length is the depth. Writing training answers, a 300 m city wall
+came with its length as its width and facing 90 (its length across the way), which the drawer
+lays along the way. So depth is said to be front to back, the way it faces: a long thing's length.
+
+Draft 19's own notes:
+
+Draft 19 of the language (13 Dec): draft 15, with which hand a thing is on said plainly.
+
+Draft 15 put a windmill "to our right" at bearing -90 in every picture round: "-90 left, 90
+right" may read as the maths way round. Here the bearing is the hand it's on: right positive,
+left negative.
+
+Draft 15's own notes:
+
+Draft 15 of the language (12 Dec): draft 14, with the ride said as the game will carry it.
+
+In the game, the answer's ride is carried into the next narration's prompt ("..., travelling
+{riding}."), but the models answered "a horse-drawn carriage", which reads "travelling a
+horse-drawn carriage". So the ride is asked as the words that follow "travelling" (in a cart, on
+a mule, aboard a ship). Nothing else changes.
+
+Draft 14's own notes:
+
+Draft 13 asked for an empty place when the traveller stops by the way: both models always
+described the spot instead, and Gemma copied the description itself as its answer. So the place
+is asked plainly again, and a question decides it: has the traveller reached somewhere new, a
+place of its own to build round them, or halted by the way? Asked as a question, so it can't be
+mistaken for an answer.
+
+Draft 13's own notes:
+
+In the game (bench, 12 Dec), the language's "ends" read weather alone ("clouds rolled in") and
+seeing something ahead as stopping, and a stop on the road by something that isn't a place came
+with a place, which the game would build. Draft 12, told the ride, sometimes listed it again as
+a thing following the traveller. So: weather, light and what's seen don't stop the traveller; a
+stop by the way has no place; the traveller's own ride is riding, not a thing.
+
+Draft 12's own notes:
+
+The language had nothing for what the traveller travels in or on (a carriage, a boat, a train),
+so the game picked it from four ways of travelling and the narration's words. Now it's the
+model's answer, in its own words, designed like anything else: "riding", after where the
+traveller ends. The prompt says what they ride before the narration, as the game will.
+
+Draft 11's own notes:
+
+Draft 10 changed three things at once (along in metres, a stretch's length and a particle's
+source never blank) and Qwen fell from 82% to 73%. This keeps only the change the builder
+needed most: both models answered "along" in metres anyway. A blank length or source is the
+builder's to fill.
+
+Draft 9's own notes:
+
+The builder check (tools/builder_check.py) read Qwen's d6 answers as a builder would: 112 of
+184 left it guessing. So: -1 means where the traveller is at the end, stopped or not; how far an
+arrangement spreads and how long a stretch is are always given; particles only for what's in
+the air, always from somewhere; and four things the language couldn't say: whether a surface is
+water, which way a thing faces, where a part is on its whole, and one way to say a part turns.
+One entry per kind of thing, with a count, not one thing for a whole town.
+"""
+
+AT_END_WHILE_TRAVELLING = True  # -1 is where the traveller is at the end, stopped or not (for the builder check)
+BLANKS_ARE_THE_BUILDERS = True  # a stretch with no length goes as far as the journey needs; particles from nowhere fall everywhere
+
+NUM = {"type": "number"}
+WORDS = {"type": "string"}
+
+SURFACE = {
+    "type": "object",
+    "description": "What a ground, a way or a thing's skin is: in plain words, its main colour, and whether it's water.",
+    "properties": {"what": WORDS, "colour": {"type": "string", "description": "#rrggbb"},
+                   "water": {"type": "boolean", "description": "true if it's water (a sea, lake, river, pond): flat, and boats float on it"}},
+    "required": ["what", "colour", "water"],
+}
+
+AT = {
+    "type": "object",
+    "description": ("Where it is. stretch: the number of the traveller's stretch it's beside (0 first), or -1 around where the traveller "
+                    "is when the narration ends, whether they've stopped there or are still going. along_m: how many metres along that stretch. bearing_deg: which hand it's on, for the traveller looking along the way ahead: on their right hand is positive (90 beside them on the right), on their left hand negative (-90 beside them on the left), 0 straight ahead, 180 behind. "
+                    "distance_m from the traveller's way. height_m: how far its bottom is above the ground or water under it: 0 for anything "
+                    "standing or floating on the surface, above 0 for anything in the air. A part (hangs_on set) has its whole's stretch, along_m, "
+                    "bearing and distance, and height_m is how far up the whole it is."),
+    "properties": {"stretch": {"type": "integer"}, "along_m": NUM, "bearing_deg": NUM, "distance_m": NUM, "height_m": NUM},
+    "required": ["stretch", "along_m", "bearing_deg", "distance_m", "height_m"],
+}
+
+PATH = {
+    "type": "object",
+    "description": ("How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); "
+                    "passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it "
+                    "goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put "
+                    "and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own)."),
+    "properties": {
+        "kind": {"type": "string", "enum": ["still", "flying or going round in circles", "passing across and away", "following the traveller", "spinning in place"]},
+        "speed_m_s": NUM, "heading_deg": NUM, "for_m": NUM, "what_spins": WORDS,
+    },
+    "required": ["kind", "speed_m_s"],
+}
+
+
+def thing(around=()) -> dict:
+    """A thing; told what's round the traveller, it says which of those it is (already_there)."""
+    return {
+        "type": "object",
+        "description": ("Anything there now: a building, a creature, a boat, a wall, a tree, a flock. Made from its words. One entry for "
+                        "each kind of thing: many of a kind is one entry with a count and an arrangement, and somewhere big is its parts "
+                        "(its buildings, its wall, its square), not one thing."),
+        "properties": {
+            "id": WORDS,
+            **({"already_there": {"type": "string", "enum": [""] + list(around),
+                                  "description": ("if it's one of those already round them, which one, word for word as listed; '' if it's new. "
+                                                  "One already there stays where it is: give it as it is now, with what the narration changes")}} if around else {}),
+            "what": {"type": "string", "description": "What it is, in a few plain words (it's designed from these)."},
+            "count": {"type": "integer"},
+            "size_m": {"type": "array", "items": NUM, "description": "width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one"},
+            "arrangement": {"type": "string", "enum": ["just one", "ring round", "in a line", "cluster", "scattered"],
+                            "description": "how it's laid out: a wall or fence enclosing something, or stones in a circle, is one thing laid out as a ring round, not separate pieces"},
+            "extent_m": {"type": "number", "description": "how far the arrangement spreads: a ring's radius, a line's length, a cluster's or a scattering's width; 0 for just one"},
+            "facing_deg": {"type": "number", "description": "which way its front or its length points, from the way ahead: 0 along the way, 90 across it"},
+            "hangs_on": {"type": "string", "description": "the id of the thing it's part of or hangs from, or ''"},
+            "at": AT,
+            "path": PATH,
+            "colour": {"type": "string", "description": "#rrggbb"},
+            "own_ground": OWN_GROUND,
+        },
+        "required": ["id"] + (["already_there"] if around else []) + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "hangs_on", "at", "path", "colour", "own_ground"],
+    }
+
+
+OWN_GROUND = {
+    "type": "object",
+    "description": "the ground right round it as its own patch (a vegetable garden round a cottage, a cobbled yard by an inn, a lawn round a chapel); what '' for none, as for most things out in the country",
+    "properties": {"what": WORDS, "colour": {"type": "string", "description": "#rrggbb"},
+                   "reach_m": {"type": "number", "description": "how far it reaches out past the thing's sides"},
+                   "path_to_way": {"type": "boolean", "description": "true if a path leads from the thing to the traveller's way"}},
+    "required": ["what", "colour", "reach_m", "path_to_way"],
+}
+
+GROUND = {
+    "type": "object",
+    "description": "A stretch of ground: where, what it is, and what grows or lies scattered on it.",
+    "properties": {
+        "where": {"type": "string", "enum": ["everywhere", "left", "right", "ahead", "around the place"]},
+        "stretch": {"type": "integer", "description": "the traveller's stretch it's beside, or -1 for the place"},
+        "surface": SURFACE,
+        "scatter": {"type": "array", "items": {"type": "object", "properties": {
+            "what": WORDS, "per_100_m2": NUM,
+            "height_m": {"type": "number", "description": "how tall one of them is, in metres, at its real size"}},
+            "required": ["what", "per_100_m2", "height_m"]}},
+    },
+    "required": ["where", "stretch", "surface", "scatter"],
+}
+
+STRETCH = {
+    "type": "object",
+    "description": "A stretch of the traveller's way.",
+    "properties": {
+        "length_m": {"type": "number", "description": "how far it goes; if the narration doesn't say, as far as it takes to pass what it describes"},
+        "turn_deg": {"type": "number", "description": "the whole change of direction over the stretch, - left, + right: a right-angle bend is 90, a bend that doubles back on itself 180"},
+        "climb_m": {"type": "number", "description": "how far it rises (- falls)"},
+        "way": SURFACE,
+        "way_width_m": NUM,
+        "hides_what_follows": {"type": "boolean", "description": "does it end out of sight of what's next (a crest, a bend, a tunnel, fog)?"},
+    },
+    "required": ["length_m", "turn_deg", "climb_m", "way", "way_width_m", "hides_what_follows"],
+}
+
+PARTICLES = {
+    "type": "object",
+    "description": ("Only what's seen moving through the air: rain, snow, smoke, sparks, dust, falling leaves. Not the air, wind "
+                    "or light; birds and bats are things. Rain, snow or hail falling is the weather's: here, everywhere, never a thing."),
+    "properties": {
+        "what": WORDS, "colour": WORDS, "per_m3": NUM,
+        "fall_m_s": {"type": "number", "description": "- rises"},
+        "where": {"type": "string", "description": "'everywhere', or the id of the thing it comes from"},
+    },
+    "required": ["what", "colour", "per_m3", "fall_m_s", "where"],
+}
+
+SIDE_WAY = {
+    "type": "object",
+    "properties": {
+        "stretch": {"type": "integer", "description": "the traveller's stretch it meets (0 first)"},
+        "along_m": {"type": "number", "description": "how many metres along that stretch"},
+        "side": {"type": "string", "enum": ["left", "right", "both"], "description": "the side it goes off on; both for one that crosses the way"},
+        "angle_deg": {"type": "number", "description": "the angle it leaves at, from the way ahead: 90 straight off to the side, small for one that bears away"},
+        "length_m": NUM,
+        "width_m": NUM,
+        "what": {"type": "string", "description": "what it is, in a few words (a holloway, a mill leat, a sunken lane)"},
+        "colour": {"type": "string", "description": "#rrggbb"},
+        "water": {"type": "boolean", "description": "true for a river, stream or canal"},
+    },
+    "required": ["stretch", "along_m", "side", "angle_deg", "length_m", "width_m", "what", "colour", "water"],
+}
+
+LIGHT = {
+    "type": "object",
+    "properties": {
+        "sun_height_deg": NUM, "sky_colour": WORDS,
+        "cloud": {"type": "number", "description": "0 to 1"}, "haze": {"type": "number", "description": "0 to 1: mist, fog, dust in the air"},
+    },
+    "required": ["sun_height_deg", "sky_colour", "cloud", "haze"],
+}
+
+
+def schema(reading: bool, around=()) -> dict:
+    props = {}
+    if reading:
+        props["reading"] = {"type": "string", "description": "First, in two or three short sentences of your own: how the traveller moves, what's there and where."}
+    props["ends"] = {"type": "string", "enum": ["still travelling", "stopped or staying"],
+                     "description": ("Where the traveller is when the narration ends. The journey goes on unless the narration says the traveller "
+                                     "stops, arrives or stays: still travelling, passing things by, whatever else happens around them. stopped or "
+                                     "staying: they've reached or entered somewhere and are there now, stopped, or were already somewhere and "
+                                     "haven't left. Weather, the light, and seeing something ahead or far off don't stop them.")}
+    props["somewhere_new"] = {"type": "boolean", "description": ("Has the traveller reached somewhere new, a place of its own with things to build round them? "
+                                                                 "No if they're still travelling, or have only halted by the way, or were already there.")}
+    props["place"] = {"type": "string", "description": ("if the traveller ends at a place, its own name: the name the narration gives it, else a name you make up "
+                                                        "that suits it (a name, like Almondberry or Kettlewick, not what it is: that shows in its things); else ''")}
+    props["riding"] = {"type": "string", "description": "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things"}
+    props["riding_size_m"] = {"type": "array", "items": NUM, "description": "how big what carries them is (on foot, the traveller themselves): width (side to side), depth (front to back), height"}
+    props["stretches"] = {"type": "array", "items": STRETCH, "description": "the traveller's way during the narration, in order (none if they don't move)"}
+    props["side_ways"] = {"type": "array", "items": SIDE_WAY,
+                          "description": ("every other way the narration says meets the traveller's way along these stretches, by land or water: a road, track "
+                                          "or railway, or a river, stream or channel, joining it, leaving it or crossing it; none if it says of none")}
+    props["ground"] = {"type": "array", "items": GROUND}
+    props["things"] = {"type": "array", "items": thing(around), "description": "only what's there now, not the traveller's own ride"}
+    props["particles"] = {"type": "array", "items": PARTICLES}
+    props["light"] = LIGHT
+    props["weather"] = {"type": "string", "description": "the weather now, in a few words (clear and still, a fine drizzle, snow falling thickly): the same as before unless the narration changes it"}
+    props["heard"] = {"type": "object", "description": "what the traveller hears now",
+                      "properties": {"around": {"type": "string", "description": "the sounds round them, in a few words (wind in the reeds, a distant bell, the wheels on the stones)"},
+                                     "music": {"type": "string", "description": "any music playing or sung, in a few words (a fiddler's jig, a drover's song), else ''"}},
+                      "required": ["around", "music"]}
+    props["only_mentioned"] = {"type": "array", "items": WORDS,
+                               "description": "things named that aren't there now (remembered, left behind, passed up, hoped for): these go here, not in things"}
+    return {"type": "object", "properties": props, "required": list(props)}
+
+
+
+
+def guide(node: dict, name: str = "", depth: int = 0) -> list:
+    """Lines describing every field of the answer, from the schema's own descriptions."""
+    lines = []
+    for key, sub in node.get("properties", {}).items():
+        item = sub.get("items", sub) if sub.get("type") == "array" else sub
+        bits = [sub.get("description") or item.get("description") or ""]
+        if item.get("enum"):
+            plain = all(e and ", " not in e for e in item["enum"])  # choices that are words of the answer's own run together
+            bits.append("one of: " + (", ".join(item["enum"]) if plain else "; ".join('"%s"' % e for e in item["enum"])))
+        if sub.get("type") == "array":
+            bits.append("a list")
+        text = "; ".join(b for b in bits if b)
+        lines.append("%s- %s%s" % ("  " * depth, key, (": " + text) if text else ""))
+        if item.get("properties"):
+            lines += guide(item, key, depth + 1)
+    return lines
+
+
+HEAD = ("""You turn a player's narration into a world a game will build. The player narrates a journey, and whatever they narrate happens. Write what the narration makes happen, in the answer's building blocks: the traveller's way (stretches that turn and climb), the ground beside it, the things there (where each is, how it moves), particles, and the light. Take the narration literally, however strange: whatever it says is so, exactly as it says. Nothing is chosen from a list of kinds: say in plain words what each thing or surface is, and give its numbers. Be brief: leave out anything the narration and the scene don't need. Sizes in metres, colours as #rrggbb.
+
+The answer's fields:
+""")
+
+TAIL = """
+
+Where the traveller is before the narration: {where}, travelling {riding}. It is {time}, and the weather is {weather}.{been}{around}
+
+Narration: "{narration}"
+"""
+
+
+def instructions(around=()) -> str:
+    """The prompt's template (filled by str.format): its field guide has already_there when something's round them."""
+    return HEAD + "\n".join(guide(schema(True, around))).replace("{", "{{").replace("}", "}}") + TAIL
+
+
+INSTRUCTIONS = instructions()
+
+
+AROUND = " Already round them, and already drawn: %s. Leave these out of the answer unless the narration is about one of them; then it is the same one: call it by the same words, and keep it on the same side."
+
+
+def around(things: list) -> str:
+    """The sentence for what's round the traveller ('' if nothing): things as 'a river on the left'."""
+    return AROUND % "; ".join(things) if things else ""
+
+
+BEEN = " Places they've been before (if they go back to one, call it the same, and go back the way they came unless the narration says another way): %s."
+POINTED = " The player points at places they've been, and what was there: %s."
+
+
+def _place(p: dict) -> str:
+    back = [w for w in p.get("back", []) if w]
+    return p["called"] + (" (the way back to it: %s)" % ", then ".join(back) if back else "")
+
+
+def been(places: list, pointed: list = ()) -> str:
+    """The sentences for the places been to, each with its way back, and those pointed at with what was there ('' if none)."""
+    out = BEEN % "; ".join(_place(p) for p in places) if places else ""
+    if pointed:
+        out += POINTED % "; ".join("%s: %s" % (p["called"], ", ".join(p["things"])) for p in pointed)
+    return out

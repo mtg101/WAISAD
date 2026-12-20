@@ -17,6 +17,16 @@ The answer's fields:
     - water: true if it's water (a sea, lake, river, pond): flat, and boats float on it
   - way_width_m
   - hides_what_follows: does it end out of sight of what's next (a crest, a bend, a tunnel, fog)?
+- side_ways: every other way the narration says meets the traveller's way along these stretches, by land or water: a road, track or railway, or a river, stream or channel, joining it, leaving it or crossing it; none if it says of none; a list
+  - stretch: the traveller's stretch it meets (0 first)
+  - along_m: how many metres along that stretch
+  - side: the side it goes off on; both for one that crosses the way; one of: left, right, both
+  - angle_deg: the angle it leaves at, from the way ahead: 90 straight off to the side, small for one that bears away
+  - length_m
+  - width_m
+  - what: what it is, in a few words (a holloway, a mill leat, a sunken lane)
+  - colour: #rrggbb
+  - water: true for a river, stream or canal
 - ground: A stretch of ground: where, what it is, and what grows or lies scattered on it.; a list
   - where: one of: everywhere, left, right, ahead, around the place
   - stretch: the traveller's stretch it's beside, or -1 for the place

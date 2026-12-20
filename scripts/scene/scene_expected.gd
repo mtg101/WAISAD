@@ -81,6 +81,19 @@ func ask_about(node: Node3D, narration: String, answer: Dictionary) -> void:
 	var said: Dictionary = ride.correct(node, better)
 	if said.get("corrected", false):
 		game._want(better, narration)  # its new things designed and made like any other
+		_log_side_ways(ride)
+
+
+## Where each side way was drawn, and the camera then (side ways weren't seen in the first playtest).
+func _log_side_ways(ride: Node) -> void:
+	var strips := []
+	for scene in ride.scenes:
+		if is_instance_valid(scene["node"]):
+			for strip in (scene["node"] as Node3D).find_children("SideWay*", "MeshInstance3D", false, false):
+				var at: Vector3 = (strip as Node3D).global_position
+				strips.append([snappedf(at.x, 0.1), snappedf(at.y, 0.1), snappedf(at.z, 0.1)])
+	var eye: Vector3 = ride.camera.global_position
+	RunLog.write("side_ways_drawn", {"at": strips, "camera": [snappedf(eye.x, 0.1), snappedf(eye.y, 0.1), snappedf(eye.z, 0.1)]})
 
 
 ## The ask: the narration and what was drawn for it.

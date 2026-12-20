@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 39, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 41, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d39.py word for word, as measured there
+## paper. This is tools/language_drafts/d41.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -167,6 +167,26 @@ static func _stretch() -> Dictionary:
 	}
 
 
+## Another way meeting the traveller's (draft 40): a road, track, railway, river or stream joining it,
+## leaving it, or crossing it (both sides); drawn off the way as the expected's side ways are.
+static func _side_way() -> Dictionary:
+	return {
+		"type": "object",
+		"properties": {
+			"stretch": _described({"type": "integer"}, "the traveller's stretch it meets (0 first)"),
+			"along_m": _described(_num(), "how many metres along that stretch"),
+			"side": {"type": "string", "enum": ["left", "right", "both"], "description": "the side it goes off on; both for one that crosses the way"},  # list-check: not content (the sides of the way)
+			"angle_deg": _described(_num(), "the angle it leaves at, from the way ahead: 90 straight off to the side, small for one that bears away"),
+			"length_m": _num(),
+			"width_m": _num(),
+			"what": _described(_words(), "what it is, in a few words (a holloway, a mill leat, a sunken lane)"),
+			"colour": _described(_words(), "#rrggbb"),
+			"water": {"type": "boolean", "description": "true for a river, stream or canal"},
+		},
+		"required": ["stretch", "along_m", "side", "angle_deg", "length_m", "width_m", "what", "colour", "water"],  # list-check: not content (the answer's field names)
+	}
+
+
 static func _particles() -> Dictionary:
 	return {
 		"type": "object",
@@ -211,6 +231,9 @@ static func schema(around := []) -> Dictionary:
 	props["riding"] = _described(_words(), "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things")
 	props["riding_size_m"] = {"type": "array", "items": _num(), "description": "how big what carries them is (on foot, the traveller themselves): width (side to side), depth (front to back), height"}
 	props["stretches"] = {"type": "array", "items": _stretch(), "description": "the traveller's way during the narration, in order (none if they don't move)"}
+	props["side_ways"] = {"type": "array", "items": _side_way(),
+		"description": ("every other way the narration says meets the traveller's way along these stretches, by land or water: a road, track "
+			+ "or railway, or a river, stream or channel, joining it, leaving it or crossing it; none if it says of none")}
 	props["ground"] = {"type": "array", "items": _ground()}
 	props["things"] = {"type": "array", "items": _thing(around), "description": "only what's there now, not the traveller's own ride"}
 	props["particles"] = {"type": "array", "items": _particles()}

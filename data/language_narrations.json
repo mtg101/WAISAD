@@ -2023,6 +2023,132 @@
     ]
    },
    "set": "senses"
+  },
+  {
+   "id": "crossroads",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We come to a crossroads, a signpost at the corner, and ride straight over.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1,
+    "crossing": true
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "fork_left",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Where the road splits below a windswept hill we bear left, uphill.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "lane_to_farm",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A muddy lane runs off to the right towards a farmhouse; we keep to the main road.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "stream_joins",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Rowing downstream, we pass where a little brook tumbles in from the left.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1,
+    "water_way": true
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "river_splits",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The river divides round a wooded island and we take the right-hand channel.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1,
+    "water_way": true
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "rail_crossing",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The lane crosses a railway line at a gated crossing.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1,
+    "crossing": true
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "village_junction",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "At the bottom of the village street a lane goes off left to the church.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "canal_bridge",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We clatter over a hump-backed bridge across a canal.",
+   "expect": {
+    "ends": "on the way",
+    "side_ways": 1,
+    "crossing": true,
+    "water_way": true
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "plain_road",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We ride on along the empty road for a mile, hedges on both sides.",
+   "expect": {
+    "ends": "on the way",
+    "no_side_ways": true
+   },
+   "set": "junctions"
+  },
+  {
+   "id": "open_moor",
+   "where": "on the road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The track runs on alone across the open moor.",
+   "expect": {
+    "ends": "on the way",
+    "no_side_ways": true
+   },
+   "set": "junctions"
   }
  ]
 }

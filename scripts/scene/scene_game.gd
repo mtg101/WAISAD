@@ -30,7 +30,7 @@ extends Node3D
 ##
 ## Each scene's reading is said aloud (`SceneSpeaker`, Kokoro on the processor); `--mute` for none.
 ##
-## The world's kept between plays (`SceneWorld`, user://scene_world.json: not for --fake, --say,
+## The world's kept between plays (`SceneWorld`, a journey's file in user://journeys: not for --fake, --say,
 ## --shots or --autoplay): the next play sets off again from the last place, and a place been to
 ## can be gone back to. `--fresh` starts a new journey (as Esc's "Start a new journey" does).
 ## `--autoplay=<turns>` plays itself (`SceneAutoplay`; --quest, --speed, --seed as the old game's).
@@ -216,7 +216,7 @@ func _ready() -> void:
 	RunLog.write("scene_game", {"fake": fake, "right": right, "pair": pair, "fast": _fast})
 	var played := not fake and _said.is_empty() and _shots == "" and not SceneAutoplay.wanted()
 	settings = Settings.load_from() if played else Settings.load_from("")
-	world = SceneWorld.open(SceneWorld.path if played else "")
+	world = SceneWorld.open(await preload("scene_journeys.gd").choose(self, played))  # carry on a journey or begin one (--journey= says which)
 	if fresh:
 		world.forget()
 	var opening := OPENING
@@ -789,8 +789,7 @@ func _build_ui() -> void:
 		speaker.player.volume_linear = loud
 		_keep("storyteller_volume", loud))
 	OptionsPanel.toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", bool(settings.get_value("scene", "make")), func(on: bool) -> void: _keep("make", on))
-	OptionsPanel.button(column, "Start a new journey (forgets the places been to)", func() -> void:
-		world.forget()
+	OptionsPanel.button(column, "Back to the journeys (carry on another, or begin a new one)", func() -> void:
 		get_tree().reload_current_scene())
 	_show_voice()
 

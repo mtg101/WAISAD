@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The new game's world, kept between plays (user://scene_world.json): where the traveller's got to
+## The new game's world, kept between plays (a journey's file, SceneJourneys): where the traveller's got to
 ## (the storyteller's state), the last narrations, and each place stopped at, with what the
 ## storyteller put round the traveller there (the things and ground at stretch -1, in its own words
 ## and numbers). Next play carries on from the last place.
@@ -14,7 +14,7 @@ extends RefCounted
 ## scene_place_names.gd). Its "somewhere new" isn't asked here: being back, it said new in 4 of 6
 ## (Russell's call, 20 Dec: go by the name).
 ##
-##   var world := SceneWorld.open(SceneWorld.path)   # "" keeps nothing (tests, --say, --shots)
+##   var world := SceneWorld.open(file)   # a journey's file (SceneJourneys); "" keeps nothing (tests, --say, --shots)
 ##   answer = world.back_to(answer, where_before); world.after(text, answer, state)
 
 const Language = preload("res://scripts/narration/language.gd")
@@ -28,8 +28,6 @@ const TRAIL_EVERY := 10.0
 const STORY_KEPT := 20
 ## Setting off again, the place left is drawn round this much of the way out, in metres.
 const SET_OFF_M := 20.0
-
-static var path := "user://scene_world.json"
 
 ## {"state": the storyteller's state, "places": {key: {"called", "things", "ground", "at": [x, z] on
 ## the map}}, "last": the last place's words, "story": the last narrations, "trail": the way ridden,

@@ -4,7 +4,7 @@ extends CanvasLayer
 ## gone to by a link of the same length whatever the distance (pointing the way it really lay), so
 ## the shape of the journey shows however far apart places are; a place come back to keeps its dot.
 ## You're on the last place, or a short link on from it while travelling. A mini-map always in the
-## top right corner (centred on you), and the full map (Tab, or the pad's View button) over the
+## top right corner (centred on you; a click opens the full map), and the full map (Tab, M with nothing typed, or the pad's View button) over the
 ## scene, the whole of it, every place named. Kept between plays (SceneWorld's legs and each place's spot).
 ##
 ## A place on the full map is a way to say something about it, never a way to move (golden rule 6):
@@ -49,7 +49,10 @@ func _ready() -> void:
 	_mini.offset_right = -16
 	_mini.offset_top = 16
 	_mini.offset_bottom = MINI + 16
-	_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mini.mouse_filter = Control.MOUSE_FILTER_STOP
+	_mini.gui_input.connect(func(event: InputEvent) -> void:  # a click on the mini-map opens the whole map
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not full:
+			toggle())
 	_mini.draw.connect(_draw_mini)
 	add_child(_mini)
 	_full.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -90,14 +93,16 @@ func layout() -> Dictionary:
 		var key := str(leg.get("from", ""))
 		if kept.has(key) and (order.is_empty() or order[-1] != key):
 			order.append(key)
+	var gone := order.size()  # the places in the legs, in the order gone to; after them, those kept with no leg
 	for key in kept:
 		if not order.has(key):
-			order.append(key)  # kept before the legs were
+			order.append(key)  # kept before the legs were, or never left: no way to it known, so joined to nothing
 	var at := {}
 	var links := []
 	var heading := Vector2.UP
 	var last := ""
-	for key in order:
+	for k in order.size():
+		var key: String = order[k]
 		if not at.has(key):
 			var real := _real(key) - _real(last) if last != "" and kept[last].has("at") and kept[key].has("at") else Vector2.ZERO
 			heading = real.normalized() if real.length() > 1.0 else heading.rotated(0.7)
@@ -108,18 +113,35 @@ func layout() -> Dictionary:
 					break
 				spot = from + heading.rotated(0.8 * (turn + 1))
 			at[key] = spot
+		if k >= gone:
+			continue  # a lone dot: not joined, and not where they are
 		if last != "" and last != key:
 			links.append([at[last], at[key]])
 		last = key
 	var you := Vector2.ZERO
-	if last != "":
+	var arriving := _arriving_at()
+	if at.has(arriving):
+		you = at[arriving]  # stopping at a place, or stopped there: on it (back at one, its own dot, wherever it's drawn again)
+	elif last != "":
 		var away := here() - _real(last) if kept[last].has("at") else Vector2.ZERO
-		var stopped_there: bool = game.ride != null and game.ride.stopped() and str(game.world.data["last"]) == str(kept[last]["called"])
-		you = at[last] if stopped_there or away.length() < 5.0 else at[last] + away.normalized() * ON_THE_WAY
+		you = at[last] if away.length() < 5.0 else at[last] + away.normalized() * ON_THE_WAY
 	var spots := []
 	for key in order:
 		spots.append({"key": key, "called": str(kept[key]["called"]), "at": at[key]})
 	return {"spots": spots, "links": links, "you": you}
+
+
+## The place the newest said scene stops at, named, if it's the place the world says they're at: its key, else ""
+## (a stop on the way with no place named stays on the way).
+func _arriving_at() -> String:
+	var ride: Node = game.ride
+	var newest: int = ride.newest_said() if ride != null else -1
+	if newest < 0 or str(ride.scenes[newest]["answer"].get("ends", ride.STILL_TRAVELLING)) == ride.STILL_TRAVELLING:
+		return ""
+	var last := str(game.world.data["last"])
+	var key: String = game.world.key_of(last)
+	var named: String = game.world.key_of(str(ride.scenes[newest]["answer"].get("place", "")))
+	return key if last != "" and named == key and game.world.data["places"].has(key) else ""
 
 
 func _real(key: String) -> Vector2:
@@ -141,7 +163,10 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var view_key: bool = (event is InputEventKey and event.keycode == KEY_TAB and event.pressed and not event.echo) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK and event.pressed)
+	var key: bool = event is InputEventKey and event.pressed and not event.echo
+	# M too, with nothing typed and no Shift (a sentence starting "M" is typed with Shift).
+	var m_key: bool = key and event.keycode == KEY_M and not event.shift_pressed and (full or game.keys_free())
+	var view_key: bool = (key and event.keycode == KEY_TAB) or m_key or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK and event.pressed)
 	if view_key:
 		toggle()
 		get_viewport().set_input_as_handled()
@@ -253,7 +278,7 @@ func _draw_full() -> void:
 	_full.draw_rect(Rect2(Vector2.ZERO, _full.size), Color(0.05, 0.06, 0.1, 0.82))
 	_draw_map(_full, _fit(), true)
 	var font := ThemeDB.fallback_font
-	var help := "Where you've been. Click a place (A) to go back there; right click (B) to point at it in what you say. LB/RB pick a place; Tab or View closes."
+	var help := "Where you've been. Click a place (A) to go back there; right click (B) to point at it in what you say. LB/RB pick a place; Tab, M or View closes."
 	_full.draw_string(font, Vector2(24, _full.size.y - 24), help, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
 
 

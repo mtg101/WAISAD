@@ -8,6 +8,8 @@ const SceneGame = preload("res://scripts/scene/scene_game.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
+const SceneVehicle = preload("res://scripts/scene/scene_vehicle.gd")
+const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 
 const ANSWER := {
 	"ends": "still travelling", "somewhere_new": false, "place": "", "riding": "in a cart",
@@ -84,3 +86,19 @@ func test_what_is_ridden_is_seen_from_behind_and_changes_when_boarded() -> void:
 	assert_str(vehicle.words).is_equal("aboard a barge")
 	assert_vector(vehicle.span).is_equal_approx(Vector3(20, 3, 5), Vector3(0.05, 0.05, 0.05))  # the answer's size: 20 m long, 3 high, 5 wide
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"riding":"aboard a barge"')
+
+
+func test_a_shape_made_crossways_is_turned_to_run_along_the_way() -> void:
+	var shape := Node3D.new()
+	var hull := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.5, 0.8, 4.0)  # made from a picture of its side: long across the way
+	hull.mesh = box
+	shape.add_child(hull)
+	SceneVehicle.lengthwise(shape, Vector3(4.0, 0.8, 1.6))  # a boat 4 m long, 1.6 wide
+	var turned := SceneDrawer.extent_of(shape).size
+	assert_float(turned.x).is_equal_approx(4.0, 0.01)
+	assert_float(turned.z).is_equal_approx(1.5, 0.01)
+	SceneVehicle.lengthwise(shape, Vector3(4.0, 0.8, 1.6))  # already lengthwise: left as it is
+	assert_float(SceneDrawer.extent_of(shape).size.x).is_equal_approx(4.0, 0.01)
+	shape.free()

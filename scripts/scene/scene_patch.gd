@@ -8,6 +8,10 @@ extends RefCounted
 const THICK := 0.06
 const MOST := 60.0
 const PATH_WIDTH := 1.6
+## The most copies of one thing given a patch each (a flock of 200 sheep with a field each would be wrong anyway).
+const MOST_COPIES := 24
+## How high a side way's top is: just under the way's own (the drawer lifts the way 0.08 m), so it reads as a road joining it.
+const ON_WAY := 0.075
 
 
 ## A side way (from what's expected: a lane, a farm track joining the traveller's way): a flat strip
@@ -20,10 +24,16 @@ static func side_way(start: Vector3, heading: float, length_m: float, width_m: f
 	box.size = Vector3(run.length(), THICK, clampf(width_m, 0.5, 12.0))
 	strip.mesh = box
 	strip.material_override = paint
-	strip.position = start + run * 0.5 + Vector3.UP * THICK * 0.5
+	strip.position = start + run * 0.5 + Vector3.UP * (ON_WAY - THICK * 0.5)  # its top just under the way's, where they meet
 	strip.rotation.y = atan2(-run.z, run.x)
 	strip.name = "SideWay"
 	return strip
+
+
+## One copy of many (a cottage of a village's five): a patch round it where it stands, out past its
+## sides (size_m: width, depth, height) by reach_m.
+static func disc_at(centre: Vector3, size: Vector3, reach_m: float) -> Vector4:
+	return Vector4(centre.x, centre.y, centre.z, maxf(size.x, size.y) * 0.5 + clampf(reach_m, 0.0, MOST))
 
 
 ## A patch round a thing as (centre, radius): its middle where it stands, out past its sides by reach_m.

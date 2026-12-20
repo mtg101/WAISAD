@@ -11,7 +11,8 @@ stood in for, problems, fallbacks, and anything that got stuck.
     python tools/autoplay.py --report logs/run_....jsonl     # just the report, from a run log
 
 The report goes to reports/autoplay/<time>.md, and the run log stays in logs/. The graphics card's
-checked first, as the bench does (--anyway to run regardless). Nothing's saved to your world.
+checked first, as the bench does (--anyway to run regardless). Nothing's saved to your journeys unless
+--journey says which: new, last, or a journey by its last place (python tools/autoplay.py --journey last).
 """
 import argparse
 import json
@@ -37,6 +38,7 @@ def main():
     ap.add_argument("--report", default="", help="only write the report, from this run log")
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
     ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
+    ap.add_argument("--journey", default="", help="carry on a journey (last, or its last place) or begin one (new); else nothing's kept")
     args = ap.parse_args()
     if args.report:
         print(write_report(Path(args.report)))
@@ -54,7 +56,7 @@ def main():
     before = set(logs.glob("run_*.jsonl"))
     # The new game with our own reader beside the storyteller, as F5 plays it, and silent (headless).
     scene = ["res://scenes/scene_game.tscn", "--", "--pair", "--mute"]
-    cmd = [godot, "--headless", "--path", str(ROOT)] + scene + [f"--autoplay={args.turns}", f"--speed={args.speed}"]
+    cmd = [godot, "--headless", "--path", str(ROOT)] + scene + [f"--autoplay={args.turns}", f"--speed={args.speed}"] + ([f"--journey={args.journey}"] if args.journey else [])
     if args.quest:
         cmd.append(f"--quest={args.quest}")
     if args.seed:

@@ -92,11 +92,11 @@ static func button(column: VBoxContainer, words: String, on_press: Callable) -> 
 
 
 ## The storyteller's volume: a slider from silent to twice as loud (1 as made); on_change(loudness) as it moves.
-static func volume_row(column: VBoxContainer, now: float, on_change: Callable) -> HSlider:
+static func volume_row(column: VBoxContainer, now: float, on_change: Callable, called := "Storyteller's volume") -> HSlider:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	var words := label(16, Color(0.92, 0.92, 0.9))
-	words.text = "Storyteller's volume"
+	words.text = called
 	words.autowrap_mode = TextServer.AUTOWRAP_OFF
 	row.add_child(words)
 	var slider := HSlider.new()

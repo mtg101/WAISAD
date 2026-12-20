@@ -132,4 +132,7 @@ func text(game: Node) -> String:
 	for row in rows(game):
 		var mark := "✔" if row["stage"] == "made" else ("◆" if row["stage"].begins_with("being") else "○")
 		lines.append("%s  %s: %s%s" % [mark, row["what"], row["stage"], ("  —  " + row["when"]) if row["when"] != "" else ""])
+	var dash: Node = game.get("dash")
+	if dash != null and dash.get("frames") != null:
+		lines.append("[i]Drawing: %s[/i]" % dash.frames.text())
 	return "\n".join(PackedStringArray(lines))

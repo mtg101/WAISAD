@@ -12,6 +12,7 @@ const Trail = preload("res://scripts/game/trail.gd")
 const Card = preload("res://scripts/llm/card.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Settings = preload("res://scripts/game/settings.gd")
+const SceneFrames = preload("res://scripts/scene/scene_frames.gd")
 ## The trail's lines kept.
 const TRAIL_LINES := 400
 ## How often Ollama's asked what's loaded (for the game's share of the card).
@@ -25,6 +26,8 @@ var dashboard: Dashboard
 var card: Card
 ## What the game's models in Ollama take on the card (MB), as Ollama last said.
 var models_mb := 0
+## How smoothly it's drawing: the frame rate and the slowest frames, shown and logged.
+var frames := SceneFrames.new()
 var _trail: Array = []
 var _placed := false
 var _since_loaded := LOADED_SECONDS
@@ -77,6 +80,7 @@ func _on_logged(line: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	frames.tick(delta)
 	_since_loaded += delta
 	if card != null and dashboard.visible and _since_loaded >= LOADED_SECONDS:
 		_since_loaded = 0.0

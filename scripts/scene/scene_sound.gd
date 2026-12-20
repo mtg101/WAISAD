@@ -20,6 +20,9 @@ extends Node
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
+const OptionsPanel = preload("res://scripts/game/options_panel.gd")
+## Each layer's slider in the options.
+const CALLED := {"around": "Sounds round you", "ride": "What you ride", "music": "Music"}  # list-check: not content (the three layers' names)
 
 ## The sounds shortlisted for the storyteller, nearest first, none further than NEAR (cosine).
 const SHORTLIST := 5
@@ -28,8 +31,9 @@ const TITLE := "sound"
 const ASK := "Something is heard in a story, described below. Below are recorded sounds to play for it. Which one sounds most like what's heard, so a listener would take it for that? It must be the same kind of sound (rain for rain, a horse for hooves), not just share a word. Answer \"none\" if none of them sounds like it: silence is better than the wrong sound."
 ## Seconds to fade a layer in or out.
 const FADE := 2.0
-## How loud each layer is at full (dB): what's round them under the ride under the music.
-const LOUD := {"around": -6.0, "ride": -10.0, "music": -8.0}  # list-check: not content (the three layers' mix)
+## How loud each layer is at level 1 (dB): what's round them under the ride under the music, all
+## under the storyteller (too loud at -6 to -10 in the first playtest). Each has a level in the options.
+const LOUD := {"around": -18.0, "ride": -22.0, "music": -18.0}  # list-check: not content (the three layers' mix)
 
 ## The list of sounds: [{"file": "res://…", "about": "what it sounds like", "loop": true}].
 static var list_path := "res://assets/sounds/sounds.json"
@@ -42,6 +46,8 @@ var wanted := {}
 ## {layer: the sound's about now}.
 var picked := {}
 var busy := false
+## {layer: level}, as the options set it (1 as LOUD says, 0 silent, 2 twice as loud).
+var levels := {}
 ## The storyteller asked which sound, on its own connection: stopped when a narration's read (it comes first), and asked again after.
 var asker: Node = null
 var _stopped := false
@@ -54,10 +60,32 @@ var _fading: Array[AudioStreamPlayer] = []
 func _ready() -> void:
 	game = get_parent()
 	sounds = load_list(list_path)
+	_levels_in_options()
 	if game != null and game.get("backend") != null:
 		asker = FakeBackend.new() if game.get("backend") is FakeBackend else game._ollama()
 		add_child(asker)
 	RunLog.write("sounds", {"list": list_path, "count": sounds.size()})
+
+
+## Each layer's level from the settings, and its slider in the options (if the game has them).
+func _levels_in_options() -> void:
+	var settings: ConfigFile = game.get("settings") if game != null else null
+	for layer in LOUD:
+		levels[layer] = 1.0
+		if settings != null:
+			levels[layer] = float(settings.get_value("scene", "sound_" + layer, 1.0))
+	var options = game.get("_options") if game != null else null
+	if not (options is Dictionary) or not options.has("column"):
+		return
+	for layer in levels:
+		OptionsPanel.volume_row(options["column"], levels[layer], func(level: float) -> void:
+			levels[layer] = level
+			game._keep("sound_" + layer, level), CALLED[layer])
+
+
+## How loud a layer is at full now (dB): its LOUD at its level.
+func loudness(layer: String) -> float:
+	return float(LOUD.get(layer, -18.0)) + linear_to_db(maxf(float(levels.get(layer, 1.0)), 0.001))
 
 
 ## The sounds a list describes, each with a file that's there; [] if there's no list.
@@ -199,7 +227,7 @@ func _fade(delta: float) -> void:
 	var step := 60.0 * delta / FADE
 	for layer in _players:
 		var player: AudioStreamPlayer = _players[layer]
-		player.volume_db = minf(float(LOUD.get(layer, -8.0)), player.volume_db + step)
+		player.volume_db = minf(loudness(layer), player.volume_db + step) if player.volume_db <= loudness(layer) else loudness(layer)
 	for player in _fading.duplicate():
 		player.volume_db -= step
 		if player.volume_db <= -60.0:

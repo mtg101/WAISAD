@@ -16,12 +16,32 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-20: The big playtest: the ride, the rain and the sounds work
+
+- **What you ride in** works: the carriage seen from behind, changing to a boat when one's boarded (the boat facing sideways is being fixed).
+- **Sizes** work: nothing looked the wrong size.
+- **The expected** works: scenes filled in with things nobody named; more of it is planned for after the PoC.
+- **The weather** works: rain was seen falling round the carriage.
+- **The sounds** work, but 23 aren't nearly enough: much of what's heard has nothing fitting. Next is a CC0 library of about 250, covering the basic kinds of sound and music.
+
 ## 2026-12-20: What can't be remade, backed up privately; others shown how to make their own
 
 - **What was at risk:** Claude's labels and checked answers, the trained adapters and the play logs were only on this PC, in folders git ignores. A disk failure would have lost the trained storyteller and everything it was trained on.
 - **A private backup:** `tools/backup.py` copies them (and the bench's history) into a clone of a private GitHub repo, commits and pushes, and never deletes from it. The adapters go through LFS. The first run took 2,240 files, 496 MB of them adapters; a fresh clone from GitHub matched this PC byte for byte. The tests, the training tools and the night tools run it at their end. The 38 GB of merged models aren't backed up: they're remade from an adapter in minutes.
 - **Nothing of ours is shared:** the trained models, the logs and Claude's answers stay private. The README now says how anyone else gets a storyteller: start with the untrained 4B under the storyteller's name, play, and train their own from their own logs, answered by a model they trust.
 - **The repo's page** has a description, the devlog as its homepage, and topics; its unused wiki and projects are off (planning lives in Markdown here).
+
+## 2026-12-20: The first big playtest's fixes
+
+- **Too loud:** the sounds turned well down under the storyteller, and a level each for what's round you, the ride and music in the options, kept between plays.
+- **A sideways boat:** a shape made from a picture has no front, and the rowing boat's lay across the way, squashed fat to fit; now it's turned to lie along it.
+- **Stutter, measured first:** the frame rate and the slowest frame show on the progress line and go in the log every 10 s, so the next stutter can be matched with what was being made.
+- **Side ways unseen:** the expected asked for four and none showed; they now sit at the road's height, and where each lands is logged.
+- **Back at a place:** the map now puts you on its dot as soon as the scene stops there; M or a click on the mini-map opens it; places from older plays with no record of the way to them are lone dots, not strung on the end.
+- **Crossroads and rivers meeting:** the storyteller now says the other ways that meet the traveller's (draft 41: 18 of 20 junction narrations, from draft 39's 4; written straight after the way, where draft 40, writing them last, forgot them half the time and never gave water). A crossroads or a railway crosses the way in one line; a brook comes in from the side.
+- **Gardens for groups:** eight huts with grass round them got none (a patch was only drawn round one thing); now each gets its own.
+- **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
+- **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
 ## 2026-12-20: What anyone would expect, filled in
 

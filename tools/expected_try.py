@@ -65,6 +65,8 @@ def check(item: dict, said: dict, ans: dict) -> list:
         problems.append("%d kinds, not %d" % (len(kinds), exp["kinds"]))
     if len(ans.get("side_ways", [])) < exp.get("side_ways", 0):
         problems.append("%d side ways, not %d" % (len(ans.get("side_ways", [])), exp["side_ways"]))
+    if len(ans.get("side_ways", [])) > exp.get("most_side_ways", 99):
+        problems.append("%d side ways in wild country" % len(ans.get("side_ways", [])))
     for w in exp.get("none", []):
         if any(re.search(r"(?<![a-z])" + w, x) for x in whats):
             problems.append("%s, though the narration rules it out" % w)
@@ -78,7 +80,7 @@ def check(item: dict, said: dict, ans: dict) -> list:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--draft", default="e1")
-    p.add_argument("--language", default="d39")
+    p.add_argument("--language", default="d41")
     p.add_argument("--model", default="waisad-storyteller")
     p.add_argument("--seeds", type=int, default=2)
     p.add_argument("--label")

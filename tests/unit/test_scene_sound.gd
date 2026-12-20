@@ -61,6 +61,9 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 		if sound.picked.has("around") and sound.picked.has("music") and sound.picked.has("ride") and not sound.busy:
 			break
 		await get_tree().process_frame
+	if not sound.picked.has("around"):  # (on GitHub only, the picks never came: what it was doing, for the log)
+		prints("SOUND STATE", "busy", sound.busy, "reading", game.reading, "playing", sound.playing, "wanted", sound.wanted, "picked", sound.picked,
+			"asker", sound.asker, "stopped", sound.get("_stopped"), "think", FakeBackend.think_seconds, "nearest", await sound.nearest("wind in the reeds"))
 	assert_str(sound.picked.get("around", "")).is_equal("wind blowing in the reeds")
 	assert_str(sound.picked.get("music", "")).is_equal("a fiddler playing a lively jig")
 	assert_str(sound.picked.get("ride", "")).is_equal("")  # aboard a boat: nothing in the list near enough, so silence
@@ -77,3 +80,20 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 		await get_tree().process_frame
 	assert_str(sound.picked.get("music", "x")).is_equal("")
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"sound"')
+
+
+func test_each_layer_has_its_level_in_the_options() -> void:
+	var game := await _game()
+	var sound := _sound(game)
+	var column: VBoxContainer = game._options["column"]
+	var sliders := {}
+	for row in column.get_children():
+		if row is HBoxContainer and row.get_child_count() > 1 and row.get_child(0) is Label and row.get_child(1) is HSlider:
+			sliders[(row.get_child(0) as Label).text] = row.get_child(1)
+	for called in SceneSound.CALLED.values():
+		assert_bool(sliders.has(called)).is_true()
+	var at_one := sound.loudness("music")
+	(sliders[SceneSound.CALLED["music"]] as HSlider).value = 0.5
+	assert_float(float(game.settings.get_value("scene", "sound_music"))).is_equal_approx(0.5, 0.001)  # kept for next time
+	assert_float(sound.loudness("music")).is_equal_approx(at_one - 6.02, 0.05)  # half as loud
+	assert_float(sound.loudness("around")).is_less(-12.0)  # under the storyteller

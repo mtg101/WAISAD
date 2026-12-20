@@ -40,6 +40,7 @@ const BENDS := 20.0
 const UNSAID := Color(0.5, 0.5, 0.5)
 ## The ground's look: its colour with its own painted tile over it (shaders/ground_tiles.gdshader).
 const GROUND_SHADER := preload("res://shaders/ground_tiles.gdshader")
+const SKY_SHADER := preload("res://shaders/painted_sky.gdshader")
 ## Tiles a ground strip can show: its first four grounds' (more are drawn in their colour).
 const TILE_SLOTS := 4
 ## How much ground one tile covers, in metres (the shader's tile_m).
@@ -98,11 +99,13 @@ static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> No
 	root.add_child(_ground(grounds, way))
 	if way["points"].size() > 1:
 		root.add_child(_way(stretches, way))
-	for sw in _dicts(answer.get("side_ways", [])):  # what's expected: lanes and tracks joining the way, at the angle they leave at
+	for sw in _dicts(answer.get("side_ways", [])):  # ways meeting the way (said, draft 40, or expected), at the angle they leave at; both sides: crossing it
 		var leaves: Array = _along_way({"stretch": sw.get("stretch", 0), "along_m": sw.get("along_m", 0)}, way, 0.0)
-		var turn := clampf(_num(sw.get("angle_deg", 90.0)), 10.0, 170.0) * (-1.0 if str(sw.get("side", "")) == "left" else 1.0)
-		root.add_child(ScenePatch.side_way(leaves[0], float(leaves[1]) + turn, _num(sw.get("length_m", 30.0)), _num(sw.get("width_m", 3.0)),
-			_paint(_colour(sw.get("colour", ""), UNSAID))))
+		var angle := clampf(_num(sw.get("angle_deg", 90.0)), 10.0, 170.0)
+		var side := str(sw.get("side", ""))
+		for turn in ([-angle, 180.0 - angle] if side == "both" else [-angle if side == "left" else angle]):
+			root.add_child(ScenePatch.side_way(leaves[0], float(leaves[1]) + turn, _num(sw.get("length_m", 30.0)), _num(sw.get("width_m", 3.0)),
+				_paint(_colour(sw.get("colour", ""), UNSAID))), true)  # (readable names: SideWay, SideWay2, ...)
 	var made := draw_made(answer, designs, way, world_seed)
 	root.add_child(made)
 	_frame(root, way, made.get_meta("placed"))
@@ -131,16 +134,18 @@ static func draw_made(answer: Dictionary, designs: Dictionary, way: Dictionary, 
 		placed.append(group)
 	# A thing's own ground (from draft 39: a garden round a cottage, a yard by an inn): a patch round
 	# it where it stands, and a path to the way if one leads there.
-	for i in things.size():
+	for i in things.size():  # (many of a kind, a village's cottages: a patch round each, up to ScenePatch.MOST_COPIES)
 		var own := _dict(things[i].get("own_ground", {}))
-		if str(own.get("what", "")).strip_edges() != "" and _num(things[i].get("count", 1)) <= 1.0:
-			var patch := ScenePatch.disc(placed[i], _num(own.get("reach_m", 0.0)))
+		var size := _vec(things[i].get("size_m", []), Vector3(1, 1, 1))
+		var copies: Array = [placed[i]] if _num(things[i].get("count", 1)) <= 1.0 else placed[i].get_children().slice(0, ScenePatch.MOST_COPIES)
+		for c in copies if str(own.get("what", "")).strip_edges() != "" else []:
+			var patch := ScenePatch.disc(placed[i], _num(own.get("reach_m", 0.0))) if c == placed[i] else ScenePatch.disc_at(c.position, size, _num(own.get("reach_m", 0.0)))
 			var points: Array = way["points"]
 			var near := _nearest(Vector3(patch.x, patch.y, patch.z), points)
 			var on: int = way["stretch"][near]
 			var path_colour := _colour(_dict(_dict(stretches[on]).get("way", {})).get("colour", ""), UNSAID) if on < stretches.size() else UNSAID
 			made.add_child(ScenePatch.build(str(placed[i].name), patch, _paint(_colour(own.get("colour", ""), UNSAID)),
-				points[near] if own.get("path_to_way", false) == true else null, _paint(path_colour)))
+				points[near] if own.get("path_to_way", false) == true else null, _paint(path_colour)), true)
 	for p in _dicts(answer.get("particles", [])):
 		if str(p.get("where", "")).strip_edges() != "everywhere":  # what falls everywhere is the weather's (SceneWeather), round the traveller
 			made.add_child(_particles(p, things, placed, way, rng))
@@ -272,6 +277,17 @@ static func in_sight(answer: Dictionary) -> Dictionary:
 			ground["stretch"] = maxi(0, by - first)
 		grounds.append(ground)
 	out["ground"] = grounds
+	var side_ways := []
+	for sw in _dicts(answer.get("side_ways", [])):  # moved with the stretches; one on the way ridden off-screen was passed
+		var on := int(_num(sw.get("stretch", 0)))
+		var along := _num(sw.get("along_m", 0.0))
+		if on < first or (on == first and along < cut):
+			continue
+		var moved: Dictionary = sw.duplicate(true)
+		moved["stretch"] = on - first
+		moved["along_m"] = along - cut if on == first else along
+		side_ways.append(moved)
+	out["side_ways"] = side_ways
 	return out
 
 
@@ -804,21 +820,27 @@ static func _light(light: Dictionary, land := UNSAID) -> Node3D:
 	var haze := clampf(_num(light.get("haze", 0.0)), 0.0, 1.0)
 	var sky_colour := _colour(light.get("sky_colour", ""), UNSAID)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-maxf(sun_height, 2.0), -60.0, 0.0)
+	var night := sun_height < 0.0  # the sun's down: the light's a pale moon, high, and the stars are out
+	sun.rotation_degrees = Vector3(-35.0 if night else -maxf(sun_height, 2.0), -60.0, 0.0)
+	sun.light_color = Color(0.75, 0.8, 1.0) if night else Color.WHITE
 	var up := clampf(sin(deg_to_rad(sun_height)), 0.0, 1.0)
 	# Night stays darker and coloured by its sky, but can be made out (as eyes get used to the dark).
 	sun.light_energy = (0.2 + 0.7 * up) * (1.0 - 0.5 * cloud)
 	sun.shadow_enabled = true
 	node.add_child(sun)
-	var sky_mat := ProceduralSkyMaterial.new()
+	# The painted sky (the old game's): its colours, a sun or moon where the light comes from, clouds, stars.
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = SKY_SHADER
 	var grey := Color(0.6, 0.62, 0.65) * (0.3 + 0.7 * up)
 	var top := sky_colour.lerp(grey, cloud * 0.7)
-	sky_mat.sky_top_color = top
-	sky_mat.sky_horizon_color = top.lerp(Color.WHITE, 0.35 * up)
+	var horizon := top.lerp(Color.WHITE, 0.35 * up)
 	# The land far off is lit as the near ground is: darker as the sun goes down.
 	var far_land := land.darkened(0.55 * (1.0 - up))
-	sky_mat.ground_horizon_color = far_land.lerp(sky_mat.sky_horizon_color, 0.3)
-	sky_mat.ground_bottom_color = far_land
+	var cloud_colour := Color(1.0, 0.98, 0.95) * (0.3 + 0.7 * up)
+	for key_value in [["top_color", top], ["horizon_color", horizon], ["ground_color", far_land.lerp(horizon, 0.3)], ["cloud_color", cloud_colour],
+			["cloud_shade", cloud_colour.darkened(0.3)], ["cloud_cover", cloud], ["sun_size", 0.012 if night else 0.02],
+			["stars", clampf(-sun_height / 8.0, 0.0, 1.0) * (1.0 - cloud)]]:
+		sky_mat.set_shader_parameter(key_value[0], key_value[1])
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
@@ -833,7 +855,7 @@ static func _light(light: Dictionary, land := UNSAID) -> Node3D:
 	env.tonemap_exposure = 1.0 + 0.6 * (1.0 - up)
 	if haze > 0.02:
 		env.fog_enabled = true
-		env.fog_light_color = sky_mat.sky_horizon_color
+		env.fog_light_color = horizon
 		env.fog_density = 0.0005 + haze * 0.006
 	var world := WorldEnvironment.new()
 	world.environment = env
