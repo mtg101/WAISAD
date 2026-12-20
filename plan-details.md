@@ -27,7 +27,7 @@ The agreed pipeline, in the new game:
     - Painting: about 7 s (Klein at 4 bits, kept loaded).
     - Shaping: about 15 s, TripoSR on the processor.
   - **In a playtest, watch the card:** Klein and its encoder now stay loaded (5.4 GB, ComfyUI keeping 3 GB spare), whisper now on the processor; measured without the game's own drawing.
-  - **TripoSR on the card:** next. Under 1 s instead of about 15, about 2.4 GB; if it fits beside the storyteller and Klein.
+  - **TripoSR on the card doesn't fit** (measured 20 Dec): beside the storyteller and Klein kept loaded, the card reached 10.85 GB before the game's own drawing (about 1 GB). Moving it onto the card only to shape would mean unloading Klein (back to 19 s a picture): no gain. Tried again only if the card gets roomier (a smaller storyteller, say).
   - **Shadows:** Klein paints one on the ground despite "no shadow"; the cut-out drops most (a faint smear by a willow was left). Watched for in playtests.
   - **Made in stages** (the plan's "Then: improving", once there's a slower, better maker such as TRELLIS.2): every waiting thing roughly first, then each better in turn.
     - Rough: a quick picture (fewer steps, smaller), a low-res shape.

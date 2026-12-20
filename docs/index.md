@@ -28,6 +28,8 @@ The first playtest of our own storyteller worked, but things queued: 5 named in 
 - **Now:** about 22 s a thing, from 75-90 s. Next, a playtest watching the card, then TripoSR on the card.
 - **Voice on the processor:** whisper's small model on the processor hears the test recording word for word in 3.5 s (the big one, 17 s there), freeing 1.2 GB of the card for making.
 - **The right thing first:** waiting things were made first come, first served, even after they'd been passed. Now the nearest ahead goes first, and things behind the traveller are dropped (made if said again).
+- **The playtest after:** about 22 s a thing once running, but it felt like 60. The first thing took 77 s (the painter and shape-maker starting); 2 of 5 fell back to the slow cut-out (Klein shades the background, darker at the bottom); and things passed before their turn stayed blocks. Now the two start behind the title card, the quick cut-out fits the shading (all 6 tried, 0.35 s each), and passed things are made later rather than dropped. The card looked good most of the time.
+- **TripoSR on the card doesn't fit:** beside the storyteller and Klein kept loaded it reached 10.85 GB before the game's own drawing, so shaping stays on the processor (15 s).
 - **An idea, noted for later:** a thing waiting to be made shown as the nearest thing already made ("a broken well" as the well), not blocks.
 
 ## 2026-12-18: Can a better answer draw a better map?

@@ -13,11 +13,11 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: making things faster.** Things queued faster than they were made; now about 22 s a thing. In this order:
-   1. **Voice on the processor** (a smaller model), so the card has room for making. *Doing now.*
-   2. **The right thing first:** the nearest ahead made first; things already passed skipped. *Doing now.*
-   3. **A playtest**, watching the card.
-   4. **TripoSR on the card**, if the playtest shows room.
+1. **Now: making things faster.** About 22 s a thing once running; the 20 Dec playtest still felt like 60 s, and things passed before their turn stayed blocks. In this order:
+   1. **Painter and shape-maker started behind the title card,** not on the first thing (it took 77 s). *Done, not yet tested.*
+   2. **The quick cut-out copes with a shaded background:** 2 of 5 fell back to the slow one (15-20 s more). *Done: all 6 tried, 0.35 s each.*
+   3. **Passed things made later,** when nothing's waiting, not dropped. *Done, not yet tested.*
+   4. **A playtest.**
    - **Done when** in a playtest's first 5 minutes every thing said is made before the traveller passes it, with nothing spilling off the card.
    - Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
 2. **Then: improving, from what's noted.**

@@ -172,7 +172,10 @@ func test_the_nearest_thing_ahead_is_made_first_and_passed_ones_dropped() -> voi
 	game._to_make.assign(["a windmill", "a post by the lane", "nothing said"])
 	assert_str(game._next_to_make()).is_equal("a post by the lane")
 	assert_array(game._to_make).contains_exactly(["a windmill"])
+	assert_array(game._made_later).contains_exactly(["nothing said"])  # behind: made when nothing ahead waits
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"made_skipped"')
+	assert_str(game._next_to_make()).is_equal("a windmill")
+	assert_str(game._next_to_make()).is_equal("nothing said")
 
 func test_unsure_the_traveller_eases_off_gently() -> void:
 	var ride := _ride()

@@ -13,6 +13,9 @@ extends Node
 ##   var prompt := await maker.picture_prompt(backend, words, about, narration)   # "" if stopped or failed
 ##   var glb := await maker.paint_and_shape(words, prompt)                        # "" if it failed
 
+## ComfyUI and the shape server are up (or couldn't be started: broken says why).
+signal got_ready
+
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 const PROMPT_ASK := """A game builds a 3D world from what a player narrates. Each thing in it is made by painting a picture of it with an image model, then turning the picture into a 3D model. Write the image model's prompt for this one thing.
@@ -51,6 +54,7 @@ var kept := {}
 var broken := ""
 
 var _started: Array = []
+var _getting_ready := false
 
 
 func _ready() -> void:
@@ -117,7 +121,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 		await get_tree().create_timer(fake_seconds).timeout
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/data/made_post.glb"), glb)
 	else:
-		problem = await _ready_to_make()
+		problem = await get_ready()
 		var png := ProjectSettings.globalize_path(folder.path_join(stem + ".png"))
 		if problem == "":
 			problem = await _paint(prompt, png)
@@ -150,6 +154,19 @@ static func _file_name(words: String) -> String:
 
 
 ## ComfyUI and the shape server answering: started with no window if they aren't. "" when ready.
+## The game calls it as it starts (not waiting), so they're up by the first thing; a call while
+## they're starting waits for that start rather than starting them again.
+func get_ready() -> String:
+	if _getting_ready:
+		await got_ready
+		return broken
+	_getting_ready = true
+	var why := await _ready_to_make()
+	_getting_ready = false
+	got_ready.emit()
+	return why
+
+
 func _ready_to_make() -> String:
 	if broken != "":
 		return broken

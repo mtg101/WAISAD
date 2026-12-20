@@ -43,22 +43,41 @@ def load(card: bool) -> None:
 
 
 def cut_out(picture):
-    """The thing cut out of a flat, bright background by its colour (read from the picture's edges), with soft
-    edges and the background's tint taken off them: about 0.1 s. None if the edges aren't one plain bright colour
+    """The thing cut out of a bright background by its colour, read from the picture's edges, with soft edges and the
+    background's tint taken off them: about 0.1 s. The background may be shaded (darker at the bottom, say): its colour
+    is fitted as a smooth change across the picture. None if the edges don't fit one bright colour smoothly shaded
     (a white picture, a busy one): then the cut-out model does it (about 19 s on the processor)."""
     from PIL import Image
     rgb = np.asarray(picture.convert("RGB")).astype(np.float32)
-    edge = np.concatenate([rgb[:8].reshape(-1, 3), rgb[-8:].reshape(-1, 3), rgb[:, :8].reshape(-1, 3), rgb[:, -8:].reshape(-1, 3)])
-    bg = np.median(edge, axis=0)
-    if np.percentile(np.linalg.norm(edge - bg, axis=1), 90) > 25 or bg.max() - bg.min() < 60:
+    h, w = rgb.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    border = np.zeros((h, w), bool)
+    border[:8], border[-8:], border[:, :8], border[:, -8:] = True, True, True, True
+
+    def terms(x, y):
+        x, y = x / w - 0.5, y / h - 0.5
+        return np.stack([np.ones_like(x), x, y, x * x, y * y, x * y], axis=-1)
+
+    a, b, edge = terms(xs[border], ys[border]), None, rgb[border]
+    use = np.ones(len(edge), bool)
+    for _ in range(2):  # fitted, then fitted again without what's far off it (the thing, where it reaches an edge)
+        b = np.linalg.lstsq(a[use], edge[use], rcond=None)[0]
+        off = np.linalg.norm(edge - a @ b, axis=1)
+        use = off < 40
+    if use.mean() < 0.8 or np.percentile(off[use], 90) > 25:
+        return None
+    bg = terms(xs.astype(np.float32), ys.astype(np.float32)) @ b
+    mean = bg.reshape(-1, 3).mean(axis=0)
+    if mean.max() - mean.min() < 60:
         return None
     far = np.linalg.norm(rgb - bg, axis=2)
     alpha = np.clip((far - CUT_NEAR) / (CUT_FAR - CUT_NEAR), 0.0, 1.0)
     # A shadow on the background is its colour, darker: as bright as SHADE_DARKEST or more, and near its line.
-    along = rgb @ (bg / np.linalg.norm(bg))
-    off_line = np.linalg.norm(rgb - along[:, :, None] * (bg / np.linalg.norm(bg)), axis=2)
-    shade = along / np.linalg.norm(bg)
-    shadow = np.where(shade >= SHADE_DARKEST, np.clip((off_line - SHADE_NEAR) / (SHADE_FAR - SHADE_NEAR), 0.0, 1.0), 1.0)
+    size = np.maximum(np.linalg.norm(bg, axis=2), 1.0)
+    unit = bg / size[:, :, None]
+    along = (rgb * unit).sum(axis=2)
+    off_line = np.linalg.norm(rgb - along[:, :, None] * unit, axis=2)
+    shadow = np.where(along / size >= SHADE_DARKEST, np.clip((off_line - SHADE_NEAR) / (SHADE_FAR - SHADE_NEAR), 0.0, 1.0), 1.0)
     alpha = np.minimum(alpha, shadow)
     keep = np.maximum(alpha, 1e-3)[:, :, None]
     colour = np.clip((rgb - (1.0 - keep) * bg) / keep, 0, 255)

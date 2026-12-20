@@ -151,6 +151,8 @@ var _right_stopped := false
 var _no_make := false
 var _to_design: Array = []
 var _to_make: Array = []
+## Things passed before their turn: made when nothing ahead is waiting.
+var _made_later: Array = []
 var _about := {}
 var _narration_of := {}
 var _said: Array = []
@@ -304,6 +306,8 @@ func _ready() -> void:
 	if _no_make:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
+	if not maker.fake and maker.broken == "":
+		maker.get_ready()  # ComfyUI and the shape server started behind the title card, not on the first thing
 	service = NarrationService.new(backend)
 	await narrate(opening)
 	if is_instance_valid(_intro):
@@ -387,6 +391,7 @@ func _want(answer: Dictionary, text: String) -> void:
 		if maker.kept.has(words) and not designs.get(words, {}).has("made"):
 			designs[words] = designs.get(words, {}).merged({"made": maker.kept[words]})  # made before: drawn made at once
 		elif not maker.kept.has(words) and not _to_make.has(words) and maker.making != words:
+			_made_later.erase(words)  # said again: ahead now
 			_to_make.append(words)
 	for words in wanted:
 		if not designs.get(words, {}).has("parts") and not _to_design.has(words):  # made but not designed: scatter needs the parts
@@ -618,7 +623,7 @@ func _process(delta: float) -> void:
 	ride.unsure = _unsure()
 	if not reading and not designing and not _to_design.is_empty() and service != null:
 		_design_next()
-	elif not reading and not designing and _to_design.is_empty() and not _to_make.is_empty() and can_make() and not maker.busy:
+	elif not reading and not designing and _to_design.is_empty() and not (_to_make.is_empty() and _made_later.is_empty()) and can_make() and not maker.busy:
 		_make_next()
 
 
@@ -681,8 +686,8 @@ func _make_next() -> void:
 
 
 ## The waiting thing to make next: the nearest ahead (in the scene being ridden through, or the next
-## to come), the newest of those as near. Things whose scenes are all behind the traveller are
-## dropped (queued again if said again).
+## to come), the newest of those as near. Things whose scenes are all behind the traveller wait in
+## _made_later, made (newest first) only when nothing ahead is waiting, so they're kept for next time.
 func _next_to_make() -> String:
 	var best := ""
 	var best_away := INF
@@ -690,12 +695,17 @@ func _next_to_make() -> String:
 		var away := ride.ahead_of(str(words))
 		if away == INF:
 			_to_make.erase(words)
-			RunLog.write("made_skipped", {"what": words, "why": "passed"})
+			if not _made_later.has(words):
+				_made_later.append(words)
+			RunLog.write("made_skipped", {"what": words, "why": "passed: made later"})
 		elif away <= best_away:
 			best = str(words)
 			best_away = away
 	_to_make.erase(best)
+	if best == "" and not _made_later.is_empty():
+		best = str(_made_later.pop_back())
 	return best
+
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
