@@ -14,12 +14,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: passed things made in time.** Said to made is about 20 s for the first thing and about 10 s more for each after; said to passed is about 10-15 s (the 20 Dec playtest), so a thing passed is gone while still a block or its design. Golden rules 2 and 5: something rough and right at once. In this order:
-   1. **A quicker start** (the 20 Dec playtest: nothing made for the first 60 s, so the first things were passed). Options:
-      - The painter and the shape-maker started side by side, not one after the other (the shape-maker waited 18 s for the painter). Recommended first: about 10 minutes.
-      - At the start, things and tiles taking turns, not every tile first (two tiles held the first thing back 20 s).
-      - Klein warmed up behind the title card (a first picture painted while the opening's read), so the first thing doesn't pay for loading it.
-      - Painting faster once running: about 3 s of each 5.3 s picture is encoding the prompt with the encoder swapped onto the card; keeping the encoder there between pictures, if the card has room with the game (measured, guarded against spilling).
-   2. **A playtest,** checking: what's said drawn about 120 m ahead (seen at once, reached about 12 s later); are things you pass made before you reach them (each about 3 s now, painted roughly); does what you say still feel quick.
+   1. **A playtest,** checking: the first things made sooner (the makers started side by side, things and tiles taking turns), what's said drawn about 120 m ahead (seen at once, reached about 12 s later); are things you pass made before you reach them (about 6 s each once running); does what you say still feel quick.
    - **Done when** in a playtest things said are made before they're passed.
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts) checked.

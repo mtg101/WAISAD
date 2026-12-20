@@ -68,3 +68,27 @@ func test_a_grounds_tile_is_painted_once_shown_and_kept() -> void:
 	assert_float(((first.material_override as ShaderMaterial).get_shader_parameter("shown") as Vector4).x).is_equal(1.0)
 	await get_tree().create_timer(0.5).timeout
 	assert_int(FileAccess.get_file_as_string(RunLog.path()).count('"event":"tile"')).is_equal(2)
+
+
+## Things and tiles take turns in the painter: with a tile painting, a thing and another tile waiting,
+## the thing goes next, then the tile.
+func test_things_and_tiles_take_turns() -> void:
+	var maker: SceneMaker = auto_free(SceneMaker.new())
+	maker.fake = true
+	add_child(maker)
+	var done := []
+	var tile := func(words: String) -> void:
+		await maker.paint_tile(words)
+		done.append(words)
+	var thing := func(words: String) -> void:
+		await maker.paint_and_shape(words, "a prompt")
+		done.append(words)
+	tile.call("first ground")
+	await get_tree().process_frame
+	tile.call("second ground")
+	thing.call("a thing")
+	for i in 200:
+		if done.size() == 3:
+			break
+		await get_tree().process_frame
+	assert_array(done).is_equal(["first ground", "a thing", "second ground"])

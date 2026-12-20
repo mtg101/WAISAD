@@ -28,6 +28,7 @@ The agreed pipeline, in the new game:
     - Shaping: about 0.6 s (TripoSR on the card at half precision).
   - **The card while painting:** about 10.6 GB measured without the game's own drawing (about 1 GB): about 11.6 of 12 in the game, for a few seconds a thing; it looked fine in play. Ground tiles will be painted through the same painter; if it spills, TripoSR goes back to the processor (8 cores and a 64-step grid: about 10 s).
   - **Shadows:** Klein paints one on the ground despite "no shadow"; the cut-out drops most (a faint smear by a willow was left). Watched for in playtests.
+  - **If painting's still slow once running:** about 3 s of each 5.3 s picture is encoding the prompt with the encoder swapped onto the card; keeping the encoder there, if the card has room with the game (measured, guarded against spilling).
   - **Made in stages,** only once there's a slower, better maker such as TRELLIS.2: the rough pass first, then each made better in turn (Klein's own proper pass looked hardly better than its rough, 20 Dec).
   - **Also, each measured:**
     - The next thing painted while the last is shaped.

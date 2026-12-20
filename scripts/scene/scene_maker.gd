@@ -56,13 +56,16 @@ var making := ""
 var kept := {}
 ## {words: .png path}: every ground tile painted, kept between runs.
 var tiles := {}
-## Tiles waiting for their turn: they go before the next thing, as the ground's always in view.
+## Tiles and things waiting for the painter: they take turns (a tile, then a thing, then a tile), so
+## neither holds the other back for long; with only one kind waiting, it goes.
 var tiles_waiting := 0
+var things_waiting := 0
 ## Why making can't go on ("" while it can): ComfyUI or the shape server wouldn't start.
 var broken := ""
 
 var _started: Array = []
 var _getting_ready := false
+var _last_was_tile := false
 
 
 func _ready() -> void:
@@ -131,8 +134,11 @@ func picture_prompt(backend: Node, words: String, about: String, narration: Stri
 
 ## The picture painted and made into a shape: the .glb's path, or "" if it failed.
 func paint_and_shape(words: String, prompt: String) -> String:
-	while busy or tiles_waiting > 0:  # one picture at a time, tiles first
+	things_waiting += 1
+	while busy or (tiles_waiting > 0 and not _last_was_tile):  # one picture at a time, taking turns with tiles
 		await get_tree().process_frame
+	things_waiting -= 1
+	_last_was_tile = false
 	busy = true
 	making = words
 	var stem := _file_name(words)
@@ -171,9 +177,10 @@ func paint_and_shape(words: String, prompt: String) -> String:
 ## /tile): the .png's path, or "" if it failed. Kept in tiles, found again by its words.
 func paint_tile(words: String) -> String:
 	tiles_waiting += 1
-	while busy:
+	while busy or (things_waiting > 0 and _last_was_tile):
 		await get_tree().process_frame
 	tiles_waiting -= 1
+	_last_was_tile = true
 	busy = true
 	making = words
 	var png := ProjectSettings.globalize_path(folder.path_join("tile_" + _file_name(words) + ".png"))
@@ -233,10 +240,15 @@ func _ready_to_make() -> String:
 		broken = "no ComfyUI (tools/comfyui_path.txt)"
 		return broken
 	var comfy := FileAccess.get_file_as_string(COMFY_PATH).strip_edges()
-	broken = await _start(COMFY + "/system_stats", comfy.path_join("python_embeded/python.exe"),
+	# Both started side by side (one after the other, the shape server waited about 18 s for ComfyUI).
+	var said := {}
+	var start_one := func(key: String, url: String, program: String, args: Array) -> void: said[key] = await _start(url, program, args)
+	start_one.call("painter", COMFY + "/system_stats", comfy.path_join("python_embeded/python.exe"),
 		["-s", comfy.path_join("ComfyUI/main.py"), "--windows-standalone-build", "--disable-auto-launch"] + COMFY_SWITCHES)
-	if broken == "":
-		broken = await _start(SHAPES + "/ready", ProjectSettings.globalize_path(SHAPE_PYTHON), [ProjectSettings.globalize_path(SHAPE_SERVER), "--card", "--half"])
+	start_one.call("shapes", SHAPES + "/ready", ProjectSettings.globalize_path(SHAPE_PYTHON), [ProjectSettings.globalize_path(SHAPE_SERVER), "--card", "--half"])
+	while said.size() < 2:
+		await get_tree().process_frame
+	broken = str(said["painter"]) if str(said["painter"]) != "" else str(said["shapes"])
 	return broken
 
 
@@ -249,9 +261,7 @@ func _start(ready_url: String, program: String, args: Array) -> String:
 	if pid <= 0:
 		return "couldn't start %s" % program
 	_started.append(pid)
-	var file := FileAccess.open(folder.path_join("started.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify(_started))
-	file.close()
+	_keep_started()
 	RunLog.write("made_started", {"program": program.get_file(), "args": args.slice(0, 2)})
 	for _i in START_SECONDS:
 		await get_tree().create_timer(1.0).timeout
@@ -261,6 +271,13 @@ func _start(ready_url: String, program: String, args: Array) -> String:
 			return ""
 	return "%s didn't answer in %d s" % [ready_url, START_SECONDS]
 
+
+
+## The processes this game started, kept so a crash's leftovers can be stopped next time.
+func _keep_started() -> void:
+	var file := FileAccess.open(folder.path_join("started.json"), FileAccess.WRITE)
+	file.store_string(JSON.stringify(_started))
+	file.close()
 
 ## Klein paints the prompt into png: "" when it's there.
 func _paint(prompt: String, png: String) -> String:

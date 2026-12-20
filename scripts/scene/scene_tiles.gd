@@ -2,7 +2,7 @@ extends Node
 # gdlint: disable=max-line-length
 ## Ground tiles in the game (the plan's "ground with texture"): every ground the storyteller names
 ## (its "surface" words, "wet meadow grass"), and every way's ("a muddy lane"), is painted once as a repeating tile by the maker
-## (scene_maker.paint_tile), in the order the scenes come, each before the next thing (the ground's always in view); kept, and
+## (scene_maker.paint_tile), in the order the scenes come, taking turns with things; kept, and
 ## shown on every ground with those words (scene_drawer.show_tile), fading in when it arrives.
 ## Nothing here knows what any ground is: the words are the storyteller's.
 ##
@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
 		if not _seen.has(each["node"]):
 			_seen[each["node"]] = true
 			_want(each["answer"])
-	if painting == "" and not to_paint.is_empty() and game.can_make():  # waits its turn in the maker, before the next thing
+	if painting == "" and not to_paint.is_empty() and game.can_make():  # waits its turn in the maker, taking turns with things
 		_paint_next()
 
 
