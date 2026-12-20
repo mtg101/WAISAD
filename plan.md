@@ -22,6 +22,15 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **The paper scores are generous:** the ground's 6 of 8, the weather's and what's heard 16 of 16, and the expected's 12 of 20 were scored on narrations much like the prompts' own examples (a cottage's garden, a fine drizzle, a fiddler's jig; "lone", "nothing else"), with none held back; the playtest is the real score.
    - **More sounds** (found missing, not built): no CC0 church bells, cart or carriage wheels, steam train, oars, footsteps, sea or dogs were found as single files (some are in archives this PC can't open yet); the next sounds to gather, if the playtest misses them.
    - **The expected** (built, expected draft 2: 12 of 20 on paper): a scene settles, then fills in with what anyone would expect: a village has more than what was named, a road has lanes leaving it, a forest isn't one kind of tree. Watch for more of what's already there (oaks round a glade of oaks), and for the scene jumping as it's redrawn.
+   - **Found in the first session** (20 Dec, to fix before the long run, in this order):
+     - **GitHub's sound test:** 3 failures on GitHub, none here (every pick timed out): the test now sets the fake AI's thinking time itself; to commit and check.
+     - **Sound too loud, and no levels:** the sounds drown the storyteller; a level each for what's round you, the ride and music, in the options beside the storyteller's.
+     - **The boat faced sideways:** what you ride must face along the way.
+     - **Stuttering:** the frame rate isn't shown anywhere (the overlay gave none), so first a frame-rate readout and the slowest frames in the log, then the cause (7 of 12 GB on the card, so not memory).
+     - **Side ways never seen:** the expected asked for four in the session ("farm track" twice, "dirt road up the river" twice) and none showed: the drawing, not the asking.
+     - **Back at a place, not on the map:** arriving back puts you somewhere new on the map, not at the place.
+     - **No crossings, junctions or rivers meeting:** the way is one line; the language can't say a crossroads, a fork, or a river joining or splitting, so a place has never had two different ways to it (the map's two connections untested). A new draft of the language and the drawing, measured.
+     - **Picture prompts running away:** 3 ran to 2,048 tokens (25 s each: a willow, duckweed); for the retrain, or a shorter cap.
    - **Done when** each is seen right or noted under "Then: improving" (a whole step wrong goes back to be fixed before the long run).
 2. **Then: a long run overnight** (asked 20 Dec): tests and playtests are short; a long journey grows the kept world, the made things and the save, and nothing yet shows whether the game slows, fills the card or runs out of memory as they pile up (golden rule 7).
    - **One long journey:** `tools/night_ride.py`'s way of playing the game (in a window kept behind), but one journey of a few hundred narrations, logging the game's memory, the card's, the frame rate and the save's size every minute, and how long each reading waits on the one model now also asked the expected and the sounds.

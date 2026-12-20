@@ -19,6 +19,7 @@ const HEARD := {
 
 
 func before_test() -> void:
+	FakeBackend.think_seconds = 0.0  # each pick asked at once, whatever a test before left it at
 	SceneSound.list_path = "res://tests/data/sounds/sounds.json"
 	RunLog.folder = ProjectSettings.globalize_path("user://test_scene_sound_log")
 	RunLog.new_file()
@@ -56,7 +57,7 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 	var game := await _game()
 	var sound := _sound(game)
 	assert_int(sound.sounds.size()).is_equal(3)
-	for i in 300:
+	for i in 900:
 		if sound.picked.has("around") and sound.picked.has("music") and sound.picked.has("ride") and not sound.busy:
 			break
 		await get_tree().process_frame
@@ -70,7 +71,7 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 	quiet["heard"]["music"] = ""
 	FakeBackend.language_answer = quiet
 	await game.narrate("The fiddler stops.")
-	for i in 300:
+	for i in 900:
 		if sound.picked.get("music", "x") == "" and not sound.busy:
 			break
 		await get_tree().process_frame

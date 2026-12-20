@@ -26,6 +26,7 @@ var village: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXED)
 
 
 func before_test() -> void:
+	FakeBackend.think_seconds = 0.0
 	RunLog.folder = ProjectSettings.globalize_path("user://test_scene_expected_log")
 	RunLog.new_file()
 
