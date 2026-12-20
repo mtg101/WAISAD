@@ -264,11 +264,13 @@ func _ready() -> void:
 	add_child(backend)
 	_status.text = "Getting the storyteller ready..."
 	var warm: Dictionary = await backend.warm_up()
+	RunLog.write("warm_up", {"backend": backend.describe(), "ok": warm["ok"], "error": warm["error"], "ms": warm["ms"]})
 	if not warm.get("ok", false) and not fake:
 		backend.queue_free()
 		backend = FakeBackend.new()
 		add_child(backend)
 		_status.text = "Ollama isn't answering (%s), so the canned AI is telling it." % str(warm.get("error", ""))
+		_entry.placeholder_text = "The canned AI is telling it, so nothing is made: Ollama didn't answer. Quit and start again."
 	if backend is FakeBackend:
 		designer = FakeBackend.new()
 		suggester = FakeBackend.new()
@@ -309,10 +311,10 @@ func _ready() -> void:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
 	add_child(preload("res://scripts/scene/scene_tiles.gd").new())  # each ground's own tile, painted between things
-	if not maker.fake and maker.broken == "":
-		maker.get_ready()  # ComfyUI and the shape server started behind the title card, not on the first thing
 	service = NarrationService.new(backend)
 	await narrate(opening)
+	if not maker.fake and maker.broken == "":
+		maker.get_ready()  # started once the opening's read: loading beside it stalled that reading past 30 s
 	if is_instance_valid(_intro):
 		_intro.done()
 	_entry.editable = true

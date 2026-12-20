@@ -21,6 +21,9 @@ const EMBED_PREFIXES := {
 ## Long enough for a slow reply; past it, the service retries and then falls back to keywords.
 @export var chat_seconds := 30.0
 @export var embed_seconds := 20.0
+## The warm-up's own wait: loading the storyteller onto the card takes about 27 s alone, longer while
+## the makers load beside it; hanging up sooner makes Ollama drop the half-loaded model.
+@export var warm_seconds := 120.0
 ## Passed to the model. A fixed seed makes replies repeatable for the same prompt.
 @export var options := {"temperature": 0.7, "seed": 1}
 ## Whether Qwen3.5 thinks before answering: off for the storyteller (up to minutes a reply, for little
@@ -90,7 +93,7 @@ func warm_up() -> Dictionary:
 	var body := {"model": model, "keep_alive": keep_alive}
 	if not options.is_empty():
 		body["options"] = options
-	var reply := await _post("/api/generate", body, chat_seconds)
+	var reply := await _post("/api/generate", body, warm_seconds)
 	return {"ok": reply["ok"], "error": reply["error"], "ms": Time.get_ticks_msec() - started}
 
 

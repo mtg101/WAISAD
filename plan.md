@@ -21,6 +21,7 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **Sides flip:** with a river on the left, "there are boats on the river" redrew the river on the right (seen 20 Dec): the storyteller isn't sure which side things already are.
      - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
      - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
+   - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **Rendering:**
      - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
      - **Weather isn't a thing:** rain was made as 3D things; it should be the scene's weather, not something placed (seen 20 Dec).
