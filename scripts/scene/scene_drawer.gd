@@ -273,7 +273,7 @@ static func place_of(at: Dictionary, way: Dictionary) -> Array:
 ## A design made from a picture ("made", a .glb file) is that shape, in its own colours, instead of its parts.
 static func build_design(design: Dictionary, colour := UNSAID) -> Node3D:
 	var node := Node3D.new()
-	var made := _made_mesh(str(design.get("made", "")))
+	var made := _made_mesh(str(design.get("made", design.get("stand_in", ""))))  # a like thing stands in till its own is made
 	if made:
 		var shape := MeshInstance3D.new()
 		shape.mesh = made

@@ -58,6 +58,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		text = JSON.stringify({"movement": movement})
 	if title == "design":
 		text = JSON.stringify(scene_design(), "", false)
+	if title == "stand in":
+		text = JSON.stringify({"stand_in": schema["properties"]["stand_in"]["enum"][0]})
 	if title == "picture prompt":
 		text = JSON.stringify({"prompt": "a plain wooden post, whole, on a white background"})
 	if title == "traveller":

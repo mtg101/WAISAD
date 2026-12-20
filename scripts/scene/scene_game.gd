@@ -38,6 +38,7 @@ extends Node3D
 const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const SceneDesigns = preload("res://scripts/scene/scene_designs.gd")
+const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const SceneSpeaker = preload("res://scripts/scene/scene_speaker.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
@@ -118,6 +119,8 @@ var suggest_bar: SuggestBar
 var suggester: Node
 ## The testing dashboard (F1).
 var dash: SceneDash
+## A like thing made already drawn for a thing not yet made.
+var stand_ins := SceneStandIns.new()
 ## Each thing's words above it, X on the pad or F3 turning them on and off.
 var thing_names := preload("res://scripts/scene/scene_names.gd").new()
 ## The world kept between plays: its places, for going back.
@@ -313,6 +316,12 @@ func _ready() -> void:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
 	add_child(preload("res://scripts/scene/scene_tiles.gd").new())  # each ground's own tile, painted between things
+	stand_ins.game = self
+	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
+	if stand_ins.backend is OllamaBackend:
+		stand_ins.backend.embed_options = {"num_gpu": 0}  # the embedder on the processor: the card's for making
+	stand_ins.add_child(stand_ins.backend)
+	add_child(stand_ins)
 	service = NarrationService.new(backend)
 	await narrate(opening)
 	if not maker.fake and maker.broken == "":
@@ -404,6 +413,8 @@ func _want(answer: Dictionary, text: String) -> void:
 		elif not maker.kept.has(words) and not _to_make.has(words) and maker.making != words:
 			_made_later.erase(words)  # said again: ahead now
 			_to_make.append(words)
+		if not maker.kept.has(words):
+			stand_ins.want(words)  # a like thing made already stands in meanwhile
 	for words in wanted:
 		if not designs.get(words, {}).has("parts") and not _to_design.has(words):  # made but not designed: scatter needs the parts
 			_to_design.append(words)
@@ -651,7 +662,7 @@ func _design_next() -> void:
 		if _design_stopped:
 			_to_design.push_front(words)  # stopped for a narration: asked again after it
 		return
-	designs[words] = design.merged({"made": designs[words]["made"]}, true) if designs.get(words, {}).has("made") else design  # a made shape stays
+	designs[words] = design.merged(SceneStandIns.shapes_of(designs.get(words, {})), true)  # a made shape, or its stand-in, stays
 	for node in ride.wanting(words):
 		ride.redraw(node, words)
 	if not reading:

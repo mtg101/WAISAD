@@ -21,6 +21,8 @@ const EMBED_PREFIXES := {
 ## Long enough for a slow reply; past it, the service retries and then falls back to keywords.
 @export var chat_seconds := 30.0
 @export var embed_seconds := 20.0
+## Passed with embeddings only: {"num_gpu": 0} puts the embedder on the processor.
+@export var embed_options := {}
 ## The warm-up's own wait: loading the storyteller onto the card takes about 27 s alone, longer while
 ## the makers load beside it; hanging up sooner makes Ollama drop the half-loaded model.
 @export var warm_seconds := 120.0
@@ -78,6 +80,8 @@ func embed(texts: Array, kind: String = "") -> Array:
 		return []
 	var prefix := str(EMBED_PREFIXES.get(embed_model.trim_suffix(":latest"), {}).get(kind, ""))
 	var body := {"model": embed_model, "input": texts.map(func(t): return prefix + str(t)), "keep_alive": keep_alive}
+	if not embed_options.is_empty():
+		body["options"] = embed_options
 	var reply := await _post("/api/embed", body, embed_seconds)
 	if not reply["ok"]:
 		return []
