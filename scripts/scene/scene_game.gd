@@ -367,6 +367,10 @@ func narrate(text: String) -> Dictionary:
 	if answer.is_empty():
 		_status.text = "The storyteller didn't catch that: try saying it another way."
 	else:
+		var left_from: Dictionary = world.set_off_from(answer) if ride.scenes.is_empty() else {}
+		if not left_from.is_empty():  # setting off again: starting among the place left
+			_want(left_from, text)
+			ride.add(left_from)
 		_want(answer, text)
 		var node := ride.add(answer)
 		_after(answer)
@@ -648,7 +652,7 @@ func _design_next() -> void:
 		return
 	designs[words] = design.merged({"made": designs[words]["made"]}, true) if designs.get(words, {}).has("made") else design  # a made shape stays
 	for node in ride.wanting(words):
-		ride.redraw(node)
+		ride.redraw(node, words)
 	if not reading:
 		_status.text = "Shaped: %s.%s" % [words, "  (%d more)" % _to_design.size() if not _to_design.is_empty() else ""]
 
@@ -682,7 +686,7 @@ func _make_next() -> void:
 		return
 	designs[words] = designs.get(words, {}).merged({"made": glb}, true)
 	for node in ride.wanting(words):
-		ride.redraw(node)
+		ride.redraw(node, words)
 	if not reading:
 		_status.text = "Made: %s.%s" % [words, "  (%d more)" % _to_make.size() if not _to_make.is_empty() else ""]
 

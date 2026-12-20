@@ -7,13 +7,14 @@ extends Node3D
 ##
 ##   ride.designs = the_designs     # {words: design}, shared with whoever asks for them
 ##   ride.add(answer)               # draws it on the end of the way: the scene's node
-##   ride.redraw(scene)             # its things drawn again, with the designs there are now
+##   ride.redraw(scene, words)      # its things drawn again, with the designs there are now; those with words grow in
 ##   ride.correct(scene, better)    # the scene changed to a better answer (fast then right)
 ##
 ## Only geometry here: what anything is stays the drawer's key to its design.
 
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const Grow = preload("res://scripts/scene/grow.gd")
 
 const SPEED := 10.0
 const BRAKE := 2.0
@@ -24,9 +25,14 @@ const EYE := 2.4
 const LOOK_AHEAD := 16.0
 ## Stopped, the traveller looks at the ground this far ahead (from EYE up, about 17° down).
 const STOPPED_LOOK := 8.0
-## Less than this much way left and nothing new said: the way goes on by GOES_ON metres.
-const LEFT := 40.0
+## Less than this much way left and nothing new said: the way goes on by GOES_ON metres, more of the
+## same (a piece a frame), so the world never ends in sight; what's said takes the place of what's
+## not yet reached (`add`), so it comes no later for it.
+const LEFT := 300.0
 const GOES_ON := 50.0
+## What's said is drawn about this far ahead, into the more of the same (between this less GOES_ON and
+## this): seen at once, with time to make its things before they're reached.
+const SAID_AHEAD := 120.0
 ## Scenes kept behind the one the traveller's in.
 const KEEP_BEHIND := 3
 const STILL_TRAVELLING := "still travelling"
@@ -70,6 +76,8 @@ func _ready() -> void:
 
 ## Draws the answer's scene on the end of the way, and rides on into it.
 func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
+	if not filler:
+		_cut_from(_unreached_filler())  # more of the same not yet reached gives way to what's said
 	_added += 1
 	var drawn_seed := world_seed + _added if with_seed < 0 else with_seed
 	var end_before := _end
@@ -91,6 +99,8 @@ func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
 			if light != null:
 				light.queue_free()  # one sky: the newest's
 	add_child(node)
+	for each in node.get_node("Made").get_children():
+		Grow.grow_in(each)  # its things grow up out of the ground, not popping in
 	var start := (path.size() - 1) * SceneDrawer.STEP
 	var way: Dictionary = node.get_meta("way")
 	var points: Array = way["points"]
@@ -233,6 +243,15 @@ func newest_said() -> int:
 	return -1
 
 
+## Where the more of the same that gives way to what's said begins (scenes.size() if none): the fillers
+## at the end of the way beginning more than SAID_AHEAD - GOES_ON ahead of the traveller.
+func _unreached_filler() -> int:
+	var k := scenes.size()
+	while k > 0 and scenes[k - 1]["filler"] and float(scenes[k - 1]["start"]) > along + SAID_AHEAD - GOES_ON:
+		k -= 1
+	return k
+
+
 ## The scenes from i on taken away, and the way with them: what comes next is drawn from where i began.
 func _cut_from(i: int) -> void:
 	if i >= scenes.size():
@@ -250,11 +269,15 @@ func _cut_from(i: int) -> void:
 	stop_at = INF
 
 
-## A scene's things drawn again, with the designs there are now.
-func redraw(node: Node3D) -> void:
+## A scene's things drawn again, with the designs there are now; the things with these words (the
+## design or made shape that came) grow in, the rest just as they were.
+func redraw(node: Node3D, grown := "") -> void:
 	for each in scenes:
 		if each["node"] == node:
 			SceneDrawer.redraw_made(node, each["answer"], designs, each["seed"])
+			for drawn in node.get_node("Made").get_children():
+				if grown != "" and str(drawn.get_meta("what", "")) == grown:
+					Grow.grow_in(drawn)
 
 
 ## The scenes still on the way that want a design for these words.

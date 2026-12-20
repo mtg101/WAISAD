@@ -63,6 +63,7 @@ func _game() -> SceneGame:
 	return game
 
 
+## A place kept between plays, gone back to with what's said now, and started among when setting off again.
 func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
 	var world: RefCounted = SceneWorld.open(FILE)
 	assert_bool(world.is_new()).is_true()
@@ -80,6 +81,13 @@ func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
 	assert_str(str(drawn["back_to"])).is_equal("the mill")
 	assert_array(drawn["things"].map(func(t): return t["id"])).contains_exactly(["post", "mill", "crowd", "pond"])
 	assert_str(str(drawn["things"][1]["what"])).is_equal("a burnt-out watermill")  # drawn again: as it's said now
+	# Setting off again: the place left drawn round the traveller first, on a short stretch of the way out.
+	var left_from: Dictionary = again.set_off_from(TestSceneGame.ANSWER)
+	assert_array(left_from["things"].map(func(t): return t["id"])).contains_exactly(["mill", "pond"])
+	assert_str(str(left_from["stretches"][0]["way"]["what"])).is_equal("a lane")  # the opening's own way
+	assert_float(float(left_from["stretches"][0]["length_m"])).is_equal(SceneWorld.SET_OFF_M)
+	assert_bool(Language.stops(left_from)).is_false()  # it rides on out
+	assert_bool(SceneWorld.open("").set_off_from(TestSceneGame.ANSWER).is_empty()).is_true()  # nowhere left: nothing first
 
 
 func test_staying_or_somewhere_new_isnt_going_back() -> void:

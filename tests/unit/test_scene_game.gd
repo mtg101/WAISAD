@@ -305,7 +305,7 @@ func test_things_are_made_from_pictures_and_kept() -> void:
 		await get_tree().process_frame
 	await get_tree().process_frame
 	assert_bool(game.designs.get("a post by the lane", {}).has("made")).is_true()
-	var post: Node3D = game.ride.scenes[-1]["node"].find_child("post", true, false)
+	var post: Node3D = game.ride.scenes[game.ride.newest_said()]["node"].find_child("post", true, false)  # more of the same follows it
 	var shape := post.get_child(0).get_child(0) as MeshInstance3D
 	assert_bool((shape.material_override as StandardMaterial3D).vertex_color_use_as_albedo).is_true()  # the made shape, in its own colours
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"made"')

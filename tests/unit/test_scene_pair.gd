@@ -95,10 +95,10 @@ func test_our_reader_agreeing_leaves_the_scene_be() -> void:
 	var game := await _with_our_reader(0)
 	FakeBackend.movement = "travelling_on"
 	await game.narrate("The lane runs down past the mill.")
-	var node: Node3D = game.ride.scenes[-1]["node"]
+	var node: Node3D = game.ride.scenes[game.ride.newest_said()]["node"]
 	for i in 10:
 		await get_tree().process_frame
-	assert_object(game.ride.scenes[-1]["node"]).is_same(node)
+	assert_object(game.ride.scenes[game.ride.newest_said()]["node"]).is_same(node)  # more of the same follows it
 	assert_bool(Language.stops(game.ride.scenes[-1]["answer"])).is_false()
 	assert_bool(game._unsure()).is_false()
 

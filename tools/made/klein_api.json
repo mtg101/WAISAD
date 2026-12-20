@@ -105,7 +105,7 @@
   },
   "77:84": {
     "inputs": {
-      "value": 512
+      "value": 384
     },
     "class_type": "PrimitiveInt",
     "_meta": {
@@ -116,7 +116,7 @@
   },
   "77:85": {
     "inputs": {
-      "value": 512
+      "value": 384
     },
     "class_type": "PrimitiveInt",
     "_meta": {
@@ -227,7 +227,7 @@
   },
   "77:93": {
     "inputs": {
-      "steps": 4,
+      "steps": 2,
       "width": [
         "77:84",
         0

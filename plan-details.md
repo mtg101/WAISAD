@@ -23,14 +23,12 @@ For playtesting. Built, untried by ear: Kokoro on the processor says each scene'
 
 The agreed pipeline, in the new game:
 - **Faster** (fast enough in the 20 Dec playtests; what's left if it slows again):
-  - **Where the time goes now:** a thing takes about 6 s; a narration every 25-30 s names one or two.
-    - Painting: about 5.5 s (Klein and its encoder taking turns on the card, 512 px).
+  - **Where the time goes now:** a thing takes about 3 s; a narration every 25-30 s names one or two.
+    - Painting: about 2.6 s (Klein and its encoder taking turns on the card, 2 steps at 384 px: the rough pass, nearly as good as 4 steps at 512).
     - Shaping: about 0.6 s (TripoSR on the card at half precision).
   - **The card while painting:** about 10.6 GB measured without the game's own drawing (about 1 GB): about 11.6 of 12 in the game, for a few seconds a thing; it looked fine in play. Ground tiles will be painted through the same painter; if it spills, TripoSR goes back to the processor (8 cores and a 64-step grid: about 10 s).
   - **Shadows:** Klein paints one on the ground despite "no shadow"; the cut-out drops most (a faint smear by a willow was left). Watched for in playtests.
-  - **Made in stages** (the plan's "Then: improving", once there's a slower, better maker such as TRELLIS.2): every waiting thing roughly first, then each better in turn.
-    - Rough: a quick picture (fewer steps, smaller), a low-res shape.
-    - Better: painted and shaped again at full quality, nearest first.
+  - **Made in stages,** only once there's a slower, better maker such as TRELLIS.2: the rough pass first, then each made better in turn (Klein's own proper pass looked hardly better than its rough, 20 Dec).
   - **Also, each measured:**
     - The next thing painted while the last is shaped.
 - **The PC kept smooth:**
@@ -48,7 +46,7 @@ The agreed pipeline, in the new game:
 - **In the game, measured live:**
   - What's said never waits on painting, over a longer ride than the first 4 sentences.
   - A poor kept shape made again, when the eye says so.
-- **Seen being made:** the change shown as it happens (rising, filling in like paint), not a swap; tried in pictures.
+- **Seen being made:** things now grow up out of the ground as they're drawn or change (20 Dec); a made shape could fill in like paint over its design instead, tried in pictures.
 - **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, size and place right?), once a local eye is shown to agree with Claude.
 
 ## The scene right

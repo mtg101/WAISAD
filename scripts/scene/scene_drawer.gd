@@ -113,10 +113,13 @@ static func draw_made(answer: Dictionary, designs: Dictionary, way: Dictionary, 
 	var rng := SeededRng.make(world_seed, "scene")
 	for g in grounds:
 		for sc in _dicts(g.get("scatter", [])):
-			made.add_child(_scatter(g, grounds, sc, _dict(designs.get(str(sc.get("what", "")), {})), stretches, way, rng))
+			var lying := _scatter(g, grounds, sc, _dict(designs.get(str(sc.get("what", "")), {})), stretches, way, rng)
+			lying.set_meta("what", str(sc.get("what", "")).strip_edges())  # which design it is (growing in when it changes)
+			made.add_child(lying)
 	var placed := []
 	for thing in things:
 		var group := _thing(thing, _dict(designs.get(str(thing.get("what", "")), {})), way, rng)
+		group.set_meta("what", str(thing.get("what", "")).strip_edges())
 		made.add_child(group)
 		placed.append(group)
 	for p in _dicts(answer.get("particles", [])):
