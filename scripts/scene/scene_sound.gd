@@ -16,6 +16,8 @@ extends Node
 ##
 ## A child of the game: it watches the newest said scene and the vehicle, and embeds with the
 ## stand-ins' embedder (on the processor). Logged: `sound` (layer, words, what was picked, how near).
+## It also silences the whole game (the master bus, the storyteller's voice too): always with `--mute`
+## (long runs), and while the window isn't the one in front if the option says so (on unless turned off).
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
@@ -50,6 +52,10 @@ var busy := false
 var levels := {}
 ## The storyteller asked which sound, on its own connection: stopped when a narration's read (it comes first), and asked again after.
 var asker: Node = null
+## Silent for good (--mute), quiet while behind (the option), and whether the window's in front.
+var muted := false
+var quiet_behind := true
+var in_front := true
 var _stopped := false
 var _vectors := {}
 ## {layer: player} for each layer's sound now; players fading out, freed when silent.
@@ -61,6 +67,7 @@ func _ready() -> void:
 	game = get_parent()
 	sounds = load_list(list_path)
 	_levels_in_options()
+	_quiet_in_options()
 	if game != null and game.get("backend") != null:
 		asker = FakeBackend.new() if game.get("backend") is FakeBackend else game._ollama()
 		add_child(asker)
@@ -81,6 +88,34 @@ func _levels_in_options() -> void:
 		OptionsPanel.volume_row(options["sound"], levels[layer], func(level: float) -> void:
 			levels[layer] = level
 			game._keep("sound_" + layer, level), CALLED[layer])
+
+
+## --mute, and the option to go quiet while the window's behind (in the options' sound group).
+func _quiet_in_options() -> void:
+	muted = OS.get_cmdline_user_args().has("--mute")
+	var settings: ConfigFile = game.get("settings") if game != null else null
+	if settings != null:
+		quiet_behind = bool(settings.get_value("scene", "quiet_behind", true))
+	var options = game.get("_options") if game != null else null
+	if options is Dictionary and options.has("sound"):
+		OptionsPanel.toggle(options["sound"], "Quiet when the window's behind", quiet_behind, func(now: bool) -> void:
+			quiet_behind = now
+			game._keep("quiet_behind", now)
+			_hush())
+	_hush()
+
+
+## The whole game silent or not, as --mute, the option and the window say.
+func _hush() -> void:
+	AudioServer.set_bus_mute(0, muted or (quiet_behind and not in_front))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		in_front = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		_hush()
+	elif what == NOTIFICATION_PREDELETE:
+		AudioServer.set_bus_mute(0, false)  # (the next game, or test, starts heard)
 
 
 ## How loud a layer is at full now (dB): its LOUD at its level.

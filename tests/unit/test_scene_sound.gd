@@ -101,6 +101,32 @@ func test_each_layer_has_its_level_in_the_options() -> void:
 	assert_float(sound.loudness("around")).is_less(-12.0)  # under the storyteller
 
 
+## The option to go quiet while the window's behind: the whole game silent when it loses the focus,
+## heard again when it's back, and never silent with the option off.
+func test_the_game_goes_quiet_while_its_window_is_behind() -> void:
+	var game := await _game()
+	var sound := _sound(game)
+	var check: CheckButton = null
+	for row in (game._options["sound"] as VBoxContainer).get_children():
+		if row is HBoxContainer and row.get_child_count() > 1 and row.get_child(1) is CheckButton:
+			check = row.get_child(1)
+	assert_object(check).is_not_null()
+	assert_bool(check.button_pressed).is_true()  # on unless turned off
+	sound._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_bool(AudioServer.is_bus_mute(0)).is_true()
+	sound._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()
+	check.button_pressed = false
+	assert_bool(bool(game.settings.get_value("scene", "quiet_behind"))).is_false()  # kept for next time
+	sound._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_bool(AudioServer.is_bus_mute(0)).is_false()
+	sound.muted = true  # (--mute: silent whatever the window)
+	sound._hush()
+	assert_bool(AudioServer.is_bus_mute(0)).is_true()
+	sound.muted = false
+	sound._hush()
+
+
 ## A long way with nothing more said (GitHub's slow run was long enough): the said scene is let go
 ## behind, and what's heard goes on with the way, not fading out.
 func test_what_is_heard_goes_on_after_the_said_scene_is_let_go() -> void:

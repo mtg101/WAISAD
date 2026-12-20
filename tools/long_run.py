@@ -60,7 +60,8 @@ def run(turns: int, speed: float, folder: pathlib.Path) -> None:
             "--path", str(ROOT), "--resolution", "1280x720", "res://scenes/scene_game.tscn", "--",
             "--pair", "--mute", "--autoplay=%d" % turns, "--speed=%g" % speed, "--journey=new"]
     started = time.time()
-    game = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    printed = open(folder / "game_output.txt", "w", encoding="utf-8", errors="replace")  # to a file: a pipe read only at the end fills and stalls the game
+    game = subprocess.Popen(args, stdout=printed, stderr=subprocess.STDOUT, text=True)
     with open(folder / "outside.jsonl", "a", encoding="utf-8") as noted:
         while game.poll() is None:
             noted.write(json.dumps(outside()) + "\n")
@@ -69,7 +70,8 @@ def run(turns: int, speed: float, folder: pathlib.Path) -> None:
                 if game.poll() is not None:
                     break
                 time.sleep(1)
-    said = game.stdout.read() if game.stdout else ""
+    printed.close()
+    said = (folder / "game_output.txt").read_text(encoding="utf-8", errors="replace")
     new_logs = sorted(set(glob.glob(str(ROOT / "logs" / "run_*.jsonl"))) - logs_before)
     meta = {"turns": turns, "speed": speed, "minutes": round((time.time() - started) / 60, 1), "exit": game.returncode,
             "run_logs": [pathlib.Path(x).name for x in new_logs], "launcher": said[-2000:]}

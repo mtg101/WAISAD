@@ -13,12 +13,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: building the long run** (Russell, 20 Dec: split from running it): what's left is the trial.
-   - **The trial:** `python tools/long_run.py --trial` (4 narrations, about 15 minutes, a window kept behind).
-   - **Done when** its morning page has every figure (the game's memory and video memory, frame rate, objects, the save, made things, the card, reading times).
-2. **Then: the long run overnight:** the built run, one night.
+1. **Now: the long run overnight** (needs Russell's go: `python tools/long_run.py`, 300 narrations, a window kept behind, silent): the built run, one night.
    - **Done when** a night's run gives the morning page, and anything that climbs is noted under "Then: improving".
-3. **Then: the retrain**, after the long run (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
+2. **Then: the retrain**, after the long run (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
    - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
@@ -31,8 +28,9 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
    - **Picture prompts running away:** 3 of the first playtest's ran to 2,048 tokens (25 s each: a willow, duckweed); trained shorter, or a shorter cap.
    - **Its untrained questions** (designs, picture prompts, stand-ins: 7 of 30 wrong, a goat as the cowshed) checked.
+   - **To check in its playtest:** the Esc menu's "Quiet when the window's behind" (on unless turned off) silencing the game while another window's in front.
    - **Done when** in a playtest the river stays put, the church isn't drawn again, and a change to something there (sails turning, a light coming on) happens to the one in view. The stand-in stays as the net meanwhile.
-4. **Then: improving, from what's noted.**
+3. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The walker faced sideways** (Russell, 20 Dec: after the retrain): a made shape faces however its picture showed it. The storyteller says with each picture prompt which way the thing faces, and the shape is turned by that (TripoSR's viewer is the game's front), for every made thing. Measured by eye on `tools/made_try.py` first.
    - **More sounds:** the 121 are enough for now (Russell, 20 Dec); later, what still doesn't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.

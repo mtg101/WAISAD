@@ -48,6 +48,9 @@ What changed, what was learned, what's next.
 - **Split from running it** (Russell): first what a long overnight run needs, then the night itself.
 - **The game logs its health** once a minute (`health`): its memory, the video memory, the frame rate, objects and orphans, narrations told, scenes kept, the save's size and the made things.
 - **`tools/long_run.py`:** the game plays itself on a new journey, muted, in a window kept behind; every minute the card's memory and use and the game's own memory are noted from outside; then a morning page with each figure over the run, and anything that only climbs called out.
+- **Kept out of the way, and silent:** the first trial came up in front, playing sound. The quiet launcher had only watched Godot's console exe, not the real Godot it starts, so it never saw the window and never handed the focus back; it now watches the whole family and waits up to 2 minutes for the window. `--mute` only stopped the spoken reading; it now silences the whole game.
+- **Quiet when the window's behind** (Russell): a new option in the Esc menu's Sound group, on unless turned off, silencing the game while another window is in front.
+- **The trial** (4 narrations, 3 minutes): behind and silent, never taking the focus, and every figure on its morning page (the game 93 MB, its video memory 180 MB, 96 to 143 fps, no orphans; the card 5.5 to 8.2 GB with the models loaded; readings 3 to 8 s). Next, a night of it.
 - **Freesound** (Russell's free API key, on this PC only): 38 CC0 recordings for the library's gaps, carriage wheels first, found by `tools/freesound_find.py`; the library is 121 sounds. Enough for now (Russell): the big playtest's step is done, every fix seen in play.
 
 ## 2026-12-20: The sound library, from 23 to 83

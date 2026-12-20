@@ -27,6 +27,7 @@ import time
 
 OFF_SCREEN = (20000, 20000)  # (Godot pulls it back to a screen's far corner: there if it's ever restored)
 WATCH_SECONDS = 20.0  # (the window's first seconds: the splash, loading, the game minimizing itself)
+WAIT_SECONDS = 120.0  # (how long to wait for the first window: a busy PC can take a minute to open one)
 SW_SHOWMINNOACTIVE = 7
 SW_SHOWNOACTIVATE = 4  # (--behind: a plain window, on a screen, not made the one in front)
 
@@ -52,12 +53,43 @@ def pid_of(hwnd) -> int:
 	return pid.value
 
 
+class PROCESSENTRY32(ctypes.Structure):
+	_fields_ = [("dwSize", wt.DWORD), ("cntUsage", wt.DWORD), ("th32ProcessID", wt.DWORD), ("th32DefaultHeapID", ctypes.c_void_p),
+		("th32ModuleID", wt.DWORD), ("cntThreads", wt.DWORD), ("th32ParentProcessID", wt.DWORD), ("pcPriClassBase", ctypes.c_long),
+		("dwFlags", wt.DWORD), ("szExeFile", ctypes.c_char * 260)]
+
+
+def family(pid: int) -> set:
+	"""The process and every process it started: Godot's console exe starts the real Godot, whose window it is."""
+	kernel32 = ctypes.windll.kernel32
+	kernel32.CreateToolhelp32Snapshot.restype = wt.HANDLE
+	snapshot = kernel32.CreateToolhelp32Snapshot(2, 0)  # (TH32CS_SNAPPROCESS)
+	parents = {}
+	entry = PROCESSENTRY32()
+	entry.dwSize = ctypes.sizeof(PROCESSENTRY32)
+	more = kernel32.Process32First(snapshot, ctypes.byref(entry))
+	while more:
+		parents[entry.th32ProcessID] = entry.th32ParentProcessID
+		more = kernel32.Process32Next(snapshot, ctypes.byref(entry))
+	kernel32.CloseHandle(snapshot)
+	found = {pid}
+	grew = True
+	while grew:
+		grew = False
+		for child, parent in parents.items():
+			if parent in found and child not in found:
+				found.add(child)
+				grew = True
+	return found
+
+
 def windows_of(pid: int) -> list:
 	found = []
 	callback_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+	pids = family(pid)
 
 	def each(hwnd, _param):
-		if pid_of(hwnd) == pid and user32.IsWindowVisible(hwnd):
+		if pid_of(hwnd) in pids and user32.IsWindowVisible(hwnd):
 			found.append(hwnd)
 		return True
 
@@ -81,16 +113,22 @@ def on_a_screen(hwnd) -> bool:
 	return rect.right > left and rect.left < right and rect.bottom > top and rect.top < bottom
 
 
-def watch(process, before) -> str:
-	"""The window's first seconds: whether it ever showed on a screen, and the focus it took."""
+def watch(process, before, behind: bool = False) -> str:
+	"""The window's first seconds: whether it ever showed on a screen, and the focus it took.
+
+	Waits up to WAIT_SECONDS for the first window (the focus is watched all the while), then its first WATCH_SECONDS."""
 	showed = seen = False
 	where = ""
 	took = 0  # (times it took the focus)
 	gave_back = True
 	began = time.time()
-	end = began + WATCH_SECONDS
+	end = began + WAIT_SECONDS
+	pids = {process.pid}
 	while time.time() < end and process.poll() is None:
+		pids = family(process.pid)
 		for hwnd in windows_of(process.pid):
+			if not seen:
+				end = time.time() + WATCH_SECONDS
 			seen = True
 			if not showed and on_a_screen(hwnd):
 				showed = True
@@ -98,15 +136,17 @@ def watch(process, before) -> str:
 				user32.GetWindowRect(hwnd, ctypes.byref(rect))
 				where = " at %d,%d-%d,%d after %.1f s" % (rect.left, rect.top, rect.right, rect.bottom, time.time() - began)
 		front = user32.GetForegroundWindow()
-		if front and pid_of(front) == process.pid and before:
+		if front and pid_of(front) in pids and before:
 			took += 1
 			gave_back = bool(user32.SetForegroundWindow(before)) and gave_back
-		time.sleep(0.002 if time.time() - began < 5.0 else 0.05)  # (the focus is taken as it opens: hand it back fast)
+		time.sleep(0.01 if not seen or time.time() - began < 5.0 else 0.05)  # (the focus is taken as it opens: hand it back fast)
 	if not seen:
-		return "no window seen in its first %d seconds (headless, or it ended)" % WATCH_SECONDS
+		return "no window seen in its first %d seconds (headless, or it ended)" % WAIT_SECONDS
 	focus = "never took the focus"
 	if took:
 		focus = "the focus handed back %s" % ("(%d time%s)" % (took, "" if took == 1 else "s") if gave_back else "NOT: Windows refused")
+	if behind:
+		return "out of the way: %s (its window %s; %s)" % ("yes" if gave_back else "NO", "on a screen%s, behind" % where if showed else "never on a screen", focus)
 	if showed:
 		return "out of the way: NO: its window showed on a screen%s; %s" % (where, focus)
 	return "out of the way: %s (never on a screen; %s)" % ("yes" if gave_back else "NO", focus)
@@ -131,7 +171,7 @@ def main() -> int:
 		info.wShowWindow = SW_SHOWNOACTIVATE
 		before = user32.GetForegroundWindow()
 		process = subprocess.Popen([program] + rest, startupinfo=info)
-		print("launch_quietly: behind, on a screen (%s)" % watch(process, before), file=sys.stderr, flush=True)
+		print("launch_quietly: behind, on a screen (%s)" % watch(process, before, True), file=sys.stderr, flush=True)
 	else:
 		info = subprocess.STARTUPINFO()
 		info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
