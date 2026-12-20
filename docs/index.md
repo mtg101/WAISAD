@@ -43,6 +43,14 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-20: Getting ready for the retrain
+
+- **Why:** the storyteller was trained on 1,044 answers to draft 24, but the game now asks draft 41, the expected question and three it was never trained on.
+- **The answers' maker on today's question:** `tools/language_data.py` asks draft 41 (its answers in `reports/train/language_d41/`, draft 24's kept) and checks the new parts: ways meeting the way at 10 to 170 degrees, grounds beside real stretches, the ride's size, scattered heights, a new place named, a place been to not somewhere new, something heard.
+- **Exams kept out, fairly:** the old closeness check (words shared, of the shorter narration's) left out 3,548 of 4,283 once the exams had short narrations, and counting the longer one's still dropped every "back to <somewhere>". Now each shared word is weighed by how rare it is among all the narrations: judged by eye on the written lines, at 0.45 the near-copies go ("A light comes on in the inn's window") and 11 of 1,211 are left out.
+- **Narrations for what it gets wrong:** a Claude agent wrote 210, kept apart from the exams (201 kept): going back the way it came (30), arriving back (25), plain openings (25), town streets (20), changes to what's already there (30), pointing at a place been (15), new places (20), ways meeting (15), changing rides (15), weather and sounds (15), each with the places been and what's round them as the game words them. With 999 self-play narrations, 1,200 wait in 31 chunks.
+- **Play feeds training:** each reading is now logged with what it was asked (`asked`), so every playtest and long run can be answered again by Claude for training.
+
 ## 2026-12-20: The long run, built
 
 - **Split from running it** (Russell): first what a long overnight run needs, then the night itself.

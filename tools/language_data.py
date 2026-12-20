@@ -1,19 +1,31 @@
-"""Answers in the language to train our own storyteller on (plan: "Now: our own storyteller").
+"""Answers in the language to train our own storyteller on (plan: "Then: the retrain", getting ready).
 
-Picks narrations like play (the old game's overnight self-play, already kept apart from the test
-narrations by tools/reader_data.py), leaves out anything close to the language bench's narrations
-(data/language_narrations.json: the exam stays unseen), and writes them in chunks for Claude agents
-to answer blind, each from the game's own question (the draft the game asks with, d24) and its
-schema. `--join` reads the answers back, checks each (it fits the schema; nothing is both a thing
-and scattered; where it ends agrees with the movement Claude labelled for our reader, where there
-is one) and writes reports/train/language/train.jsonl: {id, prompt, answer} per answer that passed.
+Narrations from three places, each with what the game asks with it (where, the ride, the time, the
+weather; the places been to and what's already round the traveller, when there are some):
+  - the old game's overnight self-play (reports/train/reader_items*.json, kept apart from the test
+    narrations by tools/reader_data.py);
+  - the play logs: every reading the game has logged with what it was asked (`language`'s `asked`,
+    from 20 Dec), so each playtest and long run feeds the next training;
+  - written ones (reports/train/language_d41/written.json, Claude's): narrations for what the
+    storyteller gets wrong (going back, arriving back, a plain opening, the sides unlike the way).
+Anything close to an exam's narrations is left out (the language bench, the expected try-out and
+the tests: data/language_narrations.json, data/expected_narrations.json, data/test_narrations.json).
+`make` writes them in chunks for Claude agents to answer blind, from the game's own question (DRAFT,
+the draft the game asks with) and its schema; an item with things round it carries its own whole
+question, since its field guide lists them. `join` reads the answers back, checks each (it fits its
+own schema; the bench's checks that need no expectations; the new parts: ways meeting the way, the
+grounds' stretches, the ride's size, scattered heights, a place's name, back at a place been to;
+where it ends agrees with the movement Claude labelled for our reader, where there is one) and
+writes reports/train/language_d41/train.jsonl: {id, prompt, answer, around} per answer that passed.
 
-    python tools/language_data.py make --count 1200 --chunk 80
+    python tools/language_data.py make --count 1200 --chunk 40
     python tools/language_data.py join
 """
 
 import argparse
+import collections
 import json
+import math
 import pathlib
 import random
 import re
@@ -24,22 +36,42 @@ import language_try  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TRAIN = ROOT / "reports" / "train"
-OUT = TRAIN / "language"
-DRAFT = "d24"  # the game's question (draft 19 with which side is the depth said)
-CLOSE = 0.5  # word overlap with a bench narration at which one's left out
+DRAFT = "d41"  # the game's question (scripts/narration/language.gd, on paper in tests/data/language_prompt_d41.txt)
+OUT = TRAIN / ("language_" + DRAFT)  # (draft 24's answers stay in reports/train/language)
+WRITTEN = OUT / "written.json"
+LOGS = ROOT / "logs"
+EXAMS = ("language_narrations.json", "expected_narrations.json", "test_narrations.json")  # list-check: not content (the exams' files)
+CLOSE = 0.45  # how alike to an exam's narration one can be before it's left out: the words shared, each weighed by how rare it is
+#               among all the narrations, of the longer one's (judged by eye 20 Dec on Claude's written ones: at 0.45 the near-copies
+#               go, "A light comes on in the inn's window" 0.80, "The windmill's sails start turning" 0.47; "Let's go back to Thornbury"
+#               0.39 stays; plain word counts left out 3,548 of 4,283, or by the longer one's, every "back to <somewhere>")
 # How the old game's self-play said the traveller went, as the language's "riding" says it.
 RIDING = {"by road": "in a horse-drawn carriage", "on foot": "on foot", "by river": "in a boat on the river",
           "by sea": "aboard a ship", "by rail": "on a train"}
 # The movement Claude labelled for our reader, and where it leaves the traveller.
 # (As the bench says them: language_try._ends.)
 ENDS = {"arriving": "at a place", "staying": "at a place", "leaving": "on the way", "travelling on": "on the way"}
+ANGLES = (10, 170)  # a way meeting the way turns this far from the way ahead (draft 40's guide)
+ASKED = ("narration", "where", "riding", "time", "weather", "been", "pointed", "around")  # list-check: not content (the question's fields)
 
 
 def words(text: str) -> set:
     return set(re.findall(r"[a-z']+", text.lower()))
 
 
-def pool() -> list:
+def exams() -> list:
+    """Every exam's narrations, as word sets."""
+    found = []
+    for name in EXAMS:
+        data = json.loads((ROOT / "data" / name).read_text(encoding="utf-8"))
+        for n in data.get("narrations", []) if isinstance(data, dict) else data:
+            text = n.get("narration", n.get("text", "")) if isinstance(n, dict) else str(n)
+            if text:
+                found.append(words(text))
+    return found
+
+
+def self_play() -> list:
     """The self-play narrations, with where, when, the weather and the ride the question needs."""
     items = []
     for name in ("reader_items.json", "reader_items_more.json"):
@@ -47,35 +79,91 @@ def pool() -> list:
             m = re.match(r"(.*), travelling (.*?); it is (\w+), and the weather is (\w+)\.$", it["context"])
             if m and m.group(2) in RIDING:
                 items.append({"id": it["id"], "narration": it["narration"], "where": m.group(1), "riding": RIDING[m.group(2)],
-                              "time": m.group(3), "weather": m.group(4)})
+                              "time": m.group(3), "weather": m.group(4), "from": "self-play"})
     return items
 
 
-def labels() -> dict:
-    found = {}
-    for path in TRAIN.glob("labels_*.json"):
-        found.update(json.loads(path.read_text(encoding="utf-8")))
-    return found
+def played(folder: pathlib.Path = LOGS) -> list:
+    """Every reading the play logs hold with what it was asked (from 20 Dec), the fake AI's left out."""
+    items = []
+    for path in sorted(folder.glob("run_*.jsonl")):
+        fake = False
+        for k, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines()):
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if event.get("event") == "scene_game":
+                fake = bool(event.get("fake"))
+            asked = event.get("asked")
+            if event.get("event") == "language" and isinstance(asked, dict) and asked.get("narration") and not fake:
+                items.append({"id": "%s_%d" % (path.stem, k), **{f: asked[f] for f in ASKED if f in asked}, "from": "play"})
+    return items
 
 
-def make(count: int, chunk: int, seed: int) -> None:
-    bench = [words(n["narration"]) for n in language_try.narrations()]
+def written() -> list:
+    """Claude's narrations for what the storyteller gets wrong ([] till there are some)."""
+    if not WRITTEN.exists():
+        return []
+    return [{**it, "from": "written"} for it in json.loads(WRITTEN.read_text(encoding="utf-8"))]
+
+
+def pick(count: int, seed: int, sources: tuple = ()) -> tuple:
+    """The narrations to answer: every written and played one, then self-play to make up the count;
+    none close to an exam's, none twice. (items, how many were left out as close to an exam)."""
+    bench = exams()
+    written_items, played_items, self_items = sources or (written(), played(), self_play())
+    every = [words(it["narration"]) for it in written_items + played_items + self_items] + bench
+    seen_in = collections.Counter(w for said in every for w in said)
+
+    def rare(ws):
+        return sum(math.log(len(every) / (1 + seen_in[w])) for w in ws)
+
+    weighed = [(b, rare(b)) for b in bench]
 
     def close(text):
         w = words(text)
-        return any(len(w & b) / max(1, min(len(w), len(b))) >= CLOSE for b in bench)
+        mine = rare(w)
+        return any(rare(w & b) / max(1e-9, mine, theirs) >= CLOSE for b, theirs in weighed)
 
-    items = [it for it in pool() if not close(it["narration"])]
-    apart = len(items)
+    random.Random(seed).shuffle(self_items)
+    seen, items, left_out = set(), [], 0
+    for it in written_items + played_items + self_items:
+        key = " ".join(sorted(words(it["narration"])))
+        if key in seen:
+            continue
+        seen.add(key)
+        if close(it["narration"]):
+            left_out += 1
+            continue
+        items.append(it)
+    return items[:count], left_out
+
+
+def make(count: int, chunk: int, seed: int) -> None:
+    items, left_out = pick(count, seed)
     random.Random(seed).shuffle(items)
-    items = items[:count]
     OUT.mkdir(parents=True, exist_ok=True)
     lang = language_try.draft(DRAFT)
-    for k in range(0, len(items), chunk):
-        part = {"instructions": lang.INSTRUCTIONS, "schema": lang.schema(True), "items": items[k:k + chunk]}
-        (OUT / ("to_answer_%02d.json" % (k // chunk))).write_text(json.dumps(part, indent=1), encoding="utf-8")
+    plain = [it for it in items if not it.get("around")]
+    round_them = [it for it in items if it.get("around")]
+    n = 0
+    for group, own in ((plain, False), (round_them, True)):
+        for k in range(0, len(group), chunk):
+            part = {"how": "Answer each item's question with one JSON object fitting the schema, as the storyteller would."}
+            if own:
+                part["items"] = [{"id": it["id"], "question": language_try._prompt(lang, it), "schema": language_try._schema(lang, it, True)}
+                                 for it in group[k:k + chunk]]
+            else:
+                part["instructions"] = lang.instructions(())
+                part["schema"] = lang.schema(True)
+                part["items"] = [{"id": it["id"], **language_try._asked(it, lang)} for it in group[k:k + chunk]]
+            (OUT / ("to_answer_%02d.json" % n)).write_text(json.dumps(part, indent=1), encoding="utf-8")
+            n += 1
     (OUT / "items.json").write_text(json.dumps(items, indent=1), encoding="utf-8")
-    print("%d narrations (of %d not close to the bench) in %d chunks in %s" % (len(items), apart, -(-len(items) // chunk), OUT))
+    kinds = {f: sum(1 for it in items if it["from"] == f) for f in ("written", "play", "self-play")}
+    print("%d narrations (%s; %d left out as close to an exam), %d with things round them, in %d chunks in %s"
+          % (len(items), ", ".join("%d %s" % (v, k) for k, v in kinds.items()), left_out, len(round_them), n, OUT))
 
 
 def fits(value, schema: dict, path: str = "$") -> list:
@@ -100,22 +188,36 @@ def fits(value, schema: dict, path: str = "$") -> list:
     return problems
 
 
-def _lies_unclear(ans: dict) -> list:
-    """A long thing with its length as its width, facing across the way: draft 24 says a long thing's
-    length is its depth, so which way it lies is unclear (written before that was said)."""
-    found = []
-    for t in ans.get("things", []):
-        size = t.get("size_m") or []
-        if len(size) >= 2 and size[0] >= 10 and size[0] >= 4 * max(0.1, size[1]):
-            turned = abs((t.get("facing_deg", 0) + 180) % 360 - 180)
-            if 60 < turned < 120:
-                found.append("%s lies unclearly (its length as width, facing across)" % t.get("what", "?"))
-    return found
+def new_parts(item: dict, ans: dict) -> list:
+    """The parts drafts 25 to 41 added, checked as the try-outs check them."""
+    problems = []
+    stretches = len(ans.get("stretches", []))
+    for w in ans.get("side_ways", []):
+        if not ANGLES[0] <= w.get("angle_deg", 0) <= ANGLES[1]:
+            problems.append("%s meets the way at %s degrees (not %d to %d)" % (w.get("what"), w.get("angle_deg"), *ANGLES))
+        if not 0 <= w.get("stretch", 0) < max(1, stretches):
+            problems.append("%s on stretch %s of %d" % (w.get("what"), w.get("stretch"), stretches))
+    for g in ans.get("ground", []):
+        if g.get("stretch", -1) >= stretches:
+            problems.append("ground beside stretch %s of %d" % (g.get("stretch"), stretches))
+        for s in g.get("scatter", []):
+            if s.get("height_m", 1) <= 0:
+                problems.append("%s scattered %s m tall" % (s.get("what"), s.get("height_m")))
+    if ans.get("riding_size_m") and len(ans["riding_size_m"]) != 3:
+        problems.append("the ride's size isn't width, length, height")
+    place = str(ans.get("place", "")).strip()
+    if ans.get("somewhere_new") and (not place or place[0] != place[0].upper() or place.lower().split()[0] in ("a", "an", "the")):
+        problems.append("place %r is no name" % place)
+    been = [str(p.get("called", "")).lower() for p in item.get("been", [])]
+    if place and place.lower() in been and ans.get("somewhere_new"):
+        problems.append("somewhere new, though %s is a place been to" % place)
+    if not str((ans.get("heard") or {}).get("around", "")).strip():
+        problems.append("nothing heard round them")
+    return problems
 
 
 def join() -> None:
     lang = language_try.draft(DRAFT)
-    schema = lang.schema(True)
     items = {it["id"]: it for it in json.loads((OUT / "items.json").read_text(encoding="utf-8"))}
     said = labels()
     answers = {}
@@ -126,19 +228,19 @@ def join() -> None:
         if key not in items:
             continue
         it = items[key]
-        problems = fits(ans, schema)
+        problems = fits(ans, language_try._schema(lang, it, True))
         if not problems:
             # The bench's checks that need no expectations (nothing both a thing and scattered, and so on).
             problems = language_try.check({**it, "expect": {"ends": language_try._ends(ans.get("ends"))}}, ans)
         if not problems:
-            problems = _lies_unclear(ans)
+            problems = new_parts(it, ans)
         movement = said.get(key)
         if not problems and movement in ENDS and language_try._ends(ans.get("ends")) != ENDS[movement]:
             problems = ["ends %s, but labelled %s" % (ans.get("ends"), movement)]
         if problems:
             failed[key] = problems
             continue
-        kept.append({"id": key, "prompt": lang.INSTRUCTIONS.format(**it), "answer": ans})
+        kept.append({"id": key, "prompt": language_try._prompt(lang, it), "answer": ans, "around": it.get("around", [])})
     with (OUT / "train.jsonl").open("w", encoding="utf-8") as f:
         for row in kept:
             f.write(json.dumps(row) + "\n")
@@ -146,11 +248,18 @@ def join() -> None:
     print("%d answered of %d; %d kept, %d failed (failed.json); missing: %d" % (len(answers), len(items), len(kept), len(failed), len(items) - len(answers)))
 
 
+def labels() -> dict:
+    found = {}
+    for path in TRAIN.glob("labels_*.json"):
+        found.update(json.loads(path.read_text(encoding="utf-8")))
+    return found
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("step", choices=["make", "join"])
     p.add_argument("--count", type=int, default=1200)
-    p.add_argument("--chunk", type=int, default=80)
+    p.add_argument("--chunk", type=int, default=40)
     p.add_argument("--seed", type=int, default=18)
     a = p.parse_args()
     if a.step == "make":

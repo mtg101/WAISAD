@@ -200,8 +200,21 @@ func read_language(narration: String, state: Dictionary) -> Dictionary:
 	else:
 		problems = [str(reply.get("error", "the backend failed"))]
 	RunLog.write("language", {"ms": int(reply.get("ms", 0)), "ok": not answer.is_empty(), "problems": problems.slice(0, 5),
-		"ends": str(answer.get("ends", "")), "place": str(answer.get("place", "")), "answer": answer})
+		"ends": str(answer.get("ends", "")), "place": str(answer.get("place", "")), "answer": answer, "asked": asked(narration, state)})
 	return {"answer": answer, "ms": int(reply.get("ms", 0))}
+
+
+## What the reading was asked, as the language's drafts on paper take it (tools/language_try.py's
+## items): so a play log can be answered again by Claude, for training (tools/language_data.py).
+static func asked(narration: String, state: Dictionary) -> Dictionary:
+	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
+	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
+	var said := {"narration": narration.strip_edges(), "where": where if where != "" else "on the road", "riding": riding if riding != "" else Language.FIRST_RIDE,
+		"time": str(state.get("time_of_day", "day")), "weather": str(state.get("weather", "clear"))}
+	for key in ["been", "pointed", "around"]:  # list-check: not content (the prompt's own fields)
+		if state.get(key, []) is Array and not state.get(key, []).is_empty():
+			said[key] = state[key]
+	return said
 
 
 ## What's round the traveller, as the prompt tells it (Language.around_of): each thing's already_there is one of these.

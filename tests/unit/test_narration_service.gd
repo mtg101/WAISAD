@@ -111,3 +111,23 @@ func test_a_kit_thing_left_out_twice_is_added_and_not_a_problem_left() -> void:
 	assert_array(result["missing"]).is_empty()
 	assert_array(result["coverage_problems"].filter(func(line): return str(line).contains("carriage"))).is_empty()
 	assert_str(" ".join(PackedStringArray(result["repairs"]))).contains("named but not built")
+
+
+## Each reading logs what it was asked, as the drafts on paper take it, so a play log can be
+## answered again for training (tools/language_data.py): the prompt's defaults, and what's round
+## them and the places been only when there are some.
+func test_a_reading_logs_what_it_was_asked() -> void:
+	var state := {"where": "on the road through farmland.", "time_of_day": "dusk", "weather": "rain", "around": ["the way, a road", "an oak tree on the left"],
+		"been": [{"called": "Millbrook", "back": ["a lane"]}], "pointed": []}
+	await service.read_language("We pass a church.", state)
+	var lines := RunLog.read_all().filter(func(l): return l["event"] == "language")
+	assert_int(lines.size()).is_equal(1)
+	var asked: Dictionary = lines[0]["asked"]
+	assert_str(asked["narration"]).is_equal("We pass a church.")
+	assert_str(asked["where"]).is_equal("on the road through farmland")
+	assert_str(asked["riding"]).is_equal("in a horse-drawn carriage")
+	assert_str(asked["time"]).is_equal("dusk")
+	assert_str(asked["weather"]).is_equal("rain")
+	assert_array(asked["around"]).has_size(2)
+	assert_str(str(asked["been"][0]["called"])).is_equal("Millbrook")
+	assert_bool(asked.has("pointed")).is_false()

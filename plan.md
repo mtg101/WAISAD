@@ -16,6 +16,12 @@ What's left to build for [When All Is Said and Done](concept.md).
 1. **Now: the long run overnight** (needs Russell's go: `python tools/long_run.py`, 300 narrations, a window kept behind, silent): the built run, one night.
    - **Done when** a night's run gives the morning page, and anything that climbs is noted under "Then: improving".
 2. **Then: the retrain**, after the long run (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
+   - **Getting ready** (Russell, 20 Dec; the answering needs Claude, not the card, so it goes on beside the long run):
+     - **The play logs' narrations added:** after the long run overnight, `python tools/language_data.py make` again, so its readings (logged with what they were asked) join the 1,200 waiting (201 written for what it gets wrong, 999 self-play).
+     - **Claude answers them blind** (agents, about 1,200 answers: hours and many tokens).
+     - **The other questions' answers:** expected (draft 6), designs, picture prompts and stand-ins, so one retrain covers everything the storyteller's asked.
+     - **The trainer on longer answers:** draft 41's are a fifth longer; checked they still fit in 8 GB of the card; and each answer put in order by its own schema (the row's `around`), since the plain one drops `already_there`.
+     - **A before score:** today's storyteller benched on draft 41 and expected draft 6 (needs the card: by day), to measure the retrain against.
    - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
