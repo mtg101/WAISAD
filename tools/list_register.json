@@ -123,7 +123,6 @@
   "scripts/spec/spec_repair.gd: FOG_SAID": 7,
   "scripts/spec/spec_repair.gd: RIVER_NAMES": 10,
   "scripts/spec/spec_repair.gd: ROAD_NAMES": 7,
-  "scripts/spec/spec_repair.gd: SETTLEMENT": 3,
   "scripts/spec/spec_repair.gd: TIME_SAID": 29,
   "scripts/spec/spec_repair.gd: WEATHER_SAID": 42,
   "scripts/spec/spec_repair.gd: [place, village, town, glade]": 4,

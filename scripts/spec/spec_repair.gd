@@ -34,8 +34,6 @@ const TIME_SAID := ["night", "midnight", "dark", "darkness", "nightfall", "dusk"
 ## Other words for the river and the road as a relation's target (_place_targets).
 const RIVER_NAMES := ["riverbank", "river_bank", "bank", "riverside", "stream", "brook", "creek", "shore", "waterside", "waters", "ford"]
 const ROAD_NAMES := ["lane", "track", "roadside", "wayside", "street", "main_street", "highway", "trail"]
-## How many buildings a village, a town and a city have at least (_settlement).
-const SETTLEMENT := {"village": 3, "town": 6, "city": 9}
 const FOG_SAID := ["fog", "foggy", "mist", "misty", "haze", "hazy", "murk"]
 const WEATHER_SAID := ["rain", "raining", "rained", "storm", "drizzle", "shower", "downpour", "fog", "mist", "misty",
 	"foggy", "haze", "clear", "cleared", "sunny", "sunshine", "sun", "cloud", "cloudy", "snow", "wet", "dry",
@@ -56,7 +54,6 @@ static func repair(narration: String, spec: Dictionary, catalogue: Dictionary, w
 	var features: Array = place["features"]
 	notes.append_array(_kit_piece(place, catalogue, meanings))
 	notes.append_array(_place_targets(place, catalogue, meanings))
-	notes.append_array(_settlement(narration, place))
 	var removed := {}
 	for feature in features.duplicate():
 		var id := str(feature.get("id", ""))
@@ -111,25 +108,6 @@ static func add_named(narration: String, spec: Dictionary, missing: Array, catal
 		missing.erase(word)
 		notes.append("added %s %s by '%s': named but not built" % [3 if many else 1, assets[0], near])
 	return notes
-
-
-## An arrival at a village, town or city that has fewer buildings than one would (`SETTLEMENT`)
-## gets cottages facing the road up to that many: "a busy market square in the city" was a hamlet
-## with a fountain and stalls, trees all round (M11's places). Returns notes.
-static func _settlement(narration: String, place: Dictionary) -> Array:
-	var said := Coverage.words(narration)
-	var want := 0
-	for word in SETTLEMENT:
-		if said.has(word):
-			want = maxi(want, int(SETTLEMENT[word]))
-	var features: Array = place.get("features", [])
-	var have := features.filter(func(f): return str(f.get("asset", "")).begins_with("building_")).size()
-	if want <= have:
-		return []
-	var road_side := ["faces", "near"]
-	for i in want - have:
-		features.append({"id": "cottage_%d" % (i + 1), "asset": "building_cottage", "implied": false, "relations": [{"rel": road_side[i % 2], "target": "road"}]})
-	return ["added %d cottages: a %s has more than %d buildings" % [want - have, said.filter(func(w): return SETTLEMENT.has(w))[0], have]]
 
 
 ## A feature built from the wrong piece of the kit when its name has only one ("fire" built from a

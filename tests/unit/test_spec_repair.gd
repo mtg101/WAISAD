@@ -7,7 +7,6 @@ const SpecRepair = preload("res://scripts/spec/spec_repair.gd")
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
-const Layout = preload("res://scripts/layout/layout.gd")
 
 const INN := "As night approached the carriage pulled into an inn, just as the rain started to fall."
 
@@ -227,23 +226,3 @@ func test_kit_things_named_but_left_out_of_an_arrival_are_added() -> void:
 	# Journeys are left alone.
 	var journey := {"kind": "travel", "travel": {"mode": "road", "segments": []}}
 	assert_array(SpecRepair.add_named(said, journey, ["boat"], catalogue)).is_empty()
-
-
-func test_a_town_or_city_has_houses() -> void:
-	# "A busy market square in the city" was a hamlet's green and a fountain.
-	var spec := _arrival([_feature("square", "ground_square"), _feature("fountain", "well", "square")])
-	var notes := SpecRepair.repair("We came into a busy market square in the city, stalls round a fountain.", spec, catalogue)
-	var cottages: Array = spec["place"]["features"].filter(func(f): return f["asset"] == "building_cottage")
-	assert_int(cottages.size()).is_equal(9)
-	assert_str(" ".join(PackedStringArray(notes))).contains("a city")
-	assert_array(SpecRules.problems(spec).filter(func(p): return str(p).contains("cottage"))).is_empty()
-	spec["place"]["props"] = []
-	var plan := Layout.plan(spec["place"], catalogue, 1)
-	assert_int(plan["placements"].filter(func(p): return str(p["id"]).begins_with("cottage_")).size()).override_failure_message(str(plan["problems"])).is_equal(9)
-	# A hamlet with its cottages is left alone, and so is a place that names none.
-	var hamlet := _arrival([_feature("inn", "building_inn"), _feature("chapel", "building_chapel"), _feature("cottage", "building_cottage")])
-	SpecRepair.repair("We reached a quiet village at dusk.", hamlet, catalogue)
-	assert_int(hamlet["place"]["features"].size()).is_equal(3)
-	var inn := _arrival([_feature("inn", "building_inn")])
-	SpecRepair.repair("We stopped at an inn.", inn, catalogue)
-	assert_int(inn["place"]["features"].size()).is_equal(1)

@@ -43,7 +43,7 @@ Every piece of old list-style code, against the [golden rules](golden-rules.md) 
 | `recall.gd` `RETURN_WORDS`, `RETURN_PHRASES`, `NOT_NAMING`, `wants_return`, `naming_words` | READER | ~60 | the model names a known place, given the list |
 | `mends.gd` visits; `narration_service.gd` `already_there`, `mend_visit`, `check`, `judge`, `built_now`, `_in_brief` | CORRECTION | ~230 | the model's answer, checked by schema only |
 | `spec_rules.gd` the rest (`WHOLE_PLACES`, arrival rules) | READER, CORRECTION | ~40 | the model's `ends`; schema `required` |
-| `spec_repair.gd` the rest (`RIVER_NAMES`, `ROAD_NAMES`, `SETTLEMENT`, people and parts taken out, implied features) | CORRECTION | ~170 | the model's answer |
+| `spec_repair.gd` the rest (`RIVER_NAMES`, `ROAD_NAMES`, people and parts taken out, implied features) | CORRECTION | ~170 | the model's answer |
 | `suggestions.gd` `PLACE_WORDS`, `CHANGE_WORDS`, `STOP_WORDS`, `problems`, `same`; `bench/suggest_bench.gd` | READER, CORRECTION | ~200 | bench expectations |
 | `made_scene.gd` `GROUNDS` | MENU | 3 | the surface |
 

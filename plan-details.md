@@ -51,19 +51,14 @@ The agreed pipeline, in the new game:
 
 ## The scene right
 
-Judged by pictures of the 62 test sentences, blind, as now; each item below one evening, kept only if the blind judging prefers it.
-- **Found by the night's ride (15 Dec), worst first:**
-  - **A long stretch hides everything after it:** built: a way longer than 400 m is ridden off-screen, its last part drawn. Left: the next night's ride judges it.
-  - **Things stay plain blocks:** the 9B names them (a willow, a boat, a slumped figure), but designs come too slowly (29 queued), so most are never shaped before they're passed; indoor scenes (an inn, a castle's rooms) show the open road.
-  - **A group is one giant block:** "a copse of trees" as one thing 20 × 25 × 18 m; the camera ends up inside it.
-  - **The light sticks:** once dusk is said, the 9B's told "the sun is 6° above the horizon" and copies it, even for "bright sunlight".
-  - Each one evening, kept if the night's journeys, ridden again, are judged better.
-- **What the answer leaves out or misplaces:** a walled town is still two lengths of wall, a doorway stands inside the inn, "on a ridge" is 45 m in the air; "over the bridge and on along the river" gave a 50 m bridge as the way and no river, and the bridge stopped at was 10 m tall and 2 m long. One at a time, each with paper checks of its own. Things said to be on the right still go left about 1 time in 3.
-- **The same ground kept the same:** the storyteller isn't told the ground so far (a side it says nothing of keeps its ground, but said again, grass may come back another green). Tell it, measured over two narrations in a row.
-- **Busy scenes full:** a town or a market shows one or two shapes.
-- **Small far things:** a hawk or geese far off are specks.
-- **What the traveller rides** (camels, a pony, a barge): drawn as a design it spoilt most pictures; try again with made shapes.
-- **The stand-in designs:** a third have parts floating loose (a lighthouse's top, a hut's roof), and tall things often come out lying flat: the design is told the size as "width, depth, height" but writes its parts as length, height, width. Say the size in words; measured, if designs stay the first thing seen.
+What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Sizes and weather have their own steps there. Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
+- **The light sticks:** once dusk is said, the storyteller's told the sun's height and keeps it, even for "bright sunlight" (seen with the 9B on 15 Dec; checked again with the trained 4B before anything's done).
+- **What the answer leaves out or misplaces** (seen with the 9B; checked again on the trained 4B's bench answers first): a walled town as two lengths of wall, a doorway inside the inn, "on a ridge" 45 m in the air, "over the bridge and on along the river" with no river. Things said to be on the right went left about 1 time in 3.
+- **The reading names what the answer leaves out:** "a dense forest on both sides" came as only leaves on the ground (17 Dec), the waterfall before it; for the retrain's answers.
+- **The same ground kept the same:** the storyteller isn't told the ground so far, so grass said again may come back another green. Tell it, measured over two narrations in a row.
+- **Indoors:** an inn's or a castle's rooms show the open road; till going inside ([Stage 1](plan.md#stage-1-improving-the-uninhabited-world)), at least arriving at the door.
+- **Small far things:** a hawk or geese far off are specks; painted backdrops or billboards ([specialised AIs](#specialised-ais-to-try)) may answer it.
+- **Busy places look empty:** a town or a market shows a few things; part of the expected filled in, in [the plan](plan.md#do-next-in-order).
 
 ## What the language must manage
 
