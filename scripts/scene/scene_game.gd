@@ -778,19 +778,17 @@ func _build_ui() -> void:
 	suggest_bar.offset_bottom = -130
 	suggest_bar.picked.connect(_to_send)
 	layer.add_child(suggest_bar)
-	_options = OptionsPanel.build(layer, _set_voice)
-	var column: VBoxContainer = _options["column"]
+	_options = OptionsPanel.build(layer, _set_voice, self)  # the Esc menu: pause page, and options in groups
+	var column: VBoxContainer = _options["voice"]
 	OptionsPanel.toggle(column, "Storyteller speaks its reading aloud (from the next play)", bool(settings.get_value("scene", "spoken")), func(on: bool) -> void: _keep("spoken", on))
 	_options["storyteller_voice"] = OptionsPanel.voice_row(column, func(id: String) -> void:
 		speaker.voice = id
 		_keep("storyteller_voice", id)
 		speaker.say("This is how your journey will be told."))
-	OptionsPanel.volume_row(column, float(settings.get_value("scene", "storyteller_volume")), func(loud: float) -> void:
+	OptionsPanel.volume_row(_options["sound"], float(settings.get_value("scene", "storyteller_volume")), func(loud: float) -> void:
 		speaker.player.volume_linear = loud
 		_keep("storyteller_volume", loud))
-	OptionsPanel.toggle(column, "Things made from pictures (from the next play; off leaves the card to the storyteller)", bool(settings.get_value("scene", "make")), func(on: bool) -> void: _keep("make", on))
-	OptionsPanel.button(column, "Back to the journeys (carry on another, or begin a new one)", func() -> void:
-		get_tree().reload_current_scene())
+	OptionsPanel.toggle(_options["making"], "Things made from pictures (from the next play; off leaves the card to the storyteller)", bool(settings.get_value("scene", "make")), func(on: bool) -> void: _keep("make", on))
 	_show_voice()
 
 
@@ -853,6 +851,8 @@ func _panel_key(event: InputEvent) -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and voice != null:
 		voice.lost_focus()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and world != null:
+		world.save()  # closed with X: kept, as Save and quit does
 
 
 func _show_options(on: bool) -> void:
@@ -860,7 +860,7 @@ func _show_options(on: bool) -> void:
 	_show_voice()
 	OptionsPanel.fill_voices(_options["storyteller_voice"], speaker.voices, speaker.voice)
 	if on:
-		_options["choice"].grab_focus()
+		OptionsPanel.opened(_options)
 	elif _entry.editable:
 		_entry.grab_focus()
 

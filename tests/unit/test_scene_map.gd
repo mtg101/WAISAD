@@ -123,19 +123,8 @@ func test_tab_opens_the_full_map_and_a_click_says_go_back_at_once() -> void:
 	assert_str(str(game._story[-1])).is_equal("We arrive back at the mill.")  # said at once, as if typed and sent
 
 
-func test_m_with_nothing_typed_and_a_click_on_the_mini_map_open_the_map() -> void:
+func test_a_click_on_the_mini_map_opens_the_map() -> void:
 	var game := await _game()
-	var m := InputEventKey.new()
-	m.keycode = KEY_M
-	m.pressed = true
-	game._entry.text = "My hor"  # typing: M is a letter
-	game.map._input(m)
-	assert_bool(game.map.full).is_false()
-	game._entry.text = ""
-	game.map._input(m)
-	assert_bool(game.map.full).is_true()
-	game.map._input(m)  # and closes it
-	assert_bool(game.map.full).is_false()
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

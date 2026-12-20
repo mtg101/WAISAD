@@ -33,3 +33,14 @@ func test_the_frame_rate_and_the_stutters_are_counted_and_logged() -> void:
 	var written := FileAccess.get_file_as_string(RunLog.path())
 	assert_str(written).contains('"event":"frames"')
 	assert_str(written).contains('"slow":1')
+
+
+func test_the_frame_rate_is_shown_at_the_top_left() -> void:
+	var frames := SceneFrames.new()
+	var parent: Node = auto_free(Node.new())
+	add_child(parent)
+	frames.shown(parent)
+	frames.tick(0.016)
+	var label: Label = parent.get_child(0).get_child(0)
+	assert_str(label.text).ends_with(" fps")
+	assert_vector(label.position).is_equal(Vector2(10, 6))

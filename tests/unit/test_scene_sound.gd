@@ -62,7 +62,7 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 			break
 		await get_tree().process_frame
 	var state := ""
-	if not sound.picked.has("around"):  # (on GitHub only, the picks never came: what it was doing, in the failure's report, as printing isn't shown there)
+	if sound.picked.get("around", "") != "wind blowing in the reeds":  # (what it was doing, in the failure's report, as printing isn't shown on GitHub)
 		state = "SOUND STATE: busy %s, reading %s, playing %s, wanted %s, picked %s, asker %s, stopped %s, think %s, nearest %s" % [
 			sound.busy, game.reading, sound.playing, sound.wanted, sound.picked, sound.asker, sound.get("_stopped"), FakeBackend.think_seconds,
 			await sound.nearest("wind in the reeds")]
@@ -87,7 +87,7 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 func test_each_layer_has_its_level_in_the_options() -> void:
 	var game := await _game()
 	var sound := _sound(game)
-	var column: VBoxContainer = game._options["column"]
+	var column: VBoxContainer = game._options["sound"]
 	var sliders := {}
 	for row in column.get_children():
 		if row is HBoxContainer and row.get_child_count() > 1 and row.get_child(0) is Label and row.get_child(1) is HSlider:
@@ -99,3 +99,15 @@ func test_each_layer_has_its_level_in_the_options() -> void:
 	assert_float(float(game.settings.get_value("scene", "sound_music"))).is_equal_approx(0.5, 0.001)  # kept for next time
 	assert_float(sound.loudness("music")).is_equal_approx(at_one - 6.02, 0.05)  # half as loud
 	assert_float(sound.loudness("around")).is_less(-12.0)  # under the storyteller
+
+
+## A long way with nothing more said (GitHub's slow run was long enough): the said scene is let go
+## behind, and what's heard goes on with the way, not fading out.
+func test_what_is_heard_goes_on_after_the_said_scene_is_let_go() -> void:
+	var game := await _game()
+	var sound := _sound(game)
+	for i in 120:
+		game.ride.step(1.0)  # 1.2 km at the ride's speed: fillers on fillers
+	assert_int(game.ride.newest_said()).is_equal(-1)  # let go behind
+	assert_str(sound.words_now()["around"]).is_equal("wind in the reeds")
+	assert_str(sound.words_now()["music"]).is_equal("a fiddler playing a jig")

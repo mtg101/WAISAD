@@ -8,15 +8,17 @@ bigger sound library): how many heard things get a sound that fits (a second que
 fits, rough or wrong, as the pick alone nearly always picks something), kept in reports/sound_try/history.jsonl.
 
     python tools/sound_try.py [answers ...]     # default: every language try-out answer from draft 39 on
+    python tools/sound_try.py --list=old.json   # another sound list (git show <commit>:assets/sounds/sounds.json), to compare
 """
 import json, math, pathlib, re, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASK = re.search(r'const ASK := "(.*)"\n', (ROOT / 'scripts/scene/scene_sound.gd').read_text(encoding='utf-8')).group(1).replace('\\"', '"')
 SHORTLIST, NEAR = 5, 0.45
-ANSWERS = sys.argv[1:] or sorted(str(f) for f in (ROOT / 'reports/language_try').glob('*.json') if re.search(r'_d(39|[4-9]\d)', f.name))
+ANSWERS = [a for a in sys.argv[1:] if not a.startswith("--")] or sorted(str(f) for f in (ROOT / 'reports/language_try').glob('*.json') if re.search(r'_d(39|[4-9]\d)', f.name))
 lines = []
-sounds = json.load(open(ROOT / "assets/sounds/sounds.json", encoding="utf-8"))
+LIST = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--list=")), str(ROOT / "assets/sounds/sounds.json"))  # another list, to compare (an older library)
+sounds = json.load(open(LIST, encoding="utf-8"))
 abouts = [s["about"] for s in sounds]
 words = set()
 for f in ANSWERS:
@@ -35,8 +37,10 @@ cos = lambda a, b: sum(x*y for x, y in zip(a, b)) / math.sqrt(sum(x*x for x in a
 words = sorted(words)
 missed = []
 JUDGE = ("A game plays a recorded sound for what its story says is heard. Would a listener, told what's heard, take this "
-         "recording for it? fits: yes, it passes for it (the main sound in it is there, even if not every part); rough: "
-         "the same family but plainly not it (a river for a waterfall); wrong: something else.")
+         "recording for it? fits: yes, it passes for it. Near or far doesn't matter (the game plays it quieter or louder); where "
+         "several things are heard, it fits if it's one of the main ones; and where the sound is the same, the place needn't match "
+         "(wind over a hill and wind across open country sound alike). rough: the same family but plainly not it (a river for a "
+         "waterfall, rain for hail); wrong: something else.")
 
 
 def judge(heard, sound):

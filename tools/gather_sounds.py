@@ -16,7 +16,10 @@ import argparse
 import json
 import pathlib
 import shutil
+import time
 import subprocess
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -33,9 +36,19 @@ def fetch(url: str) -> pathlib.Path:
     name = url.rstrip("/").split("/")[-1].split("?")[0]
     path = CACHE / urllib.request.unquote(name)
     if not path.exists():
-        req = urllib.request.Request(url, headers={"User-Agent": "sound-gatherer"})
-        with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
-            shutil.copyfileobj(r, f)
+        req = urllib.request.Request(url, headers={"User-Agent": "sound-gatherer/1.0 (a game's CC0 sound folder)"})
+        for tries in range(4):  # a site saying too many requests (Wikimedia's 429): waited out as it asks, and asked again
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
+                    shutil.copyfileobj(r, f)
+                break
+            except urllib.error.HTTPError as e:
+                path.unlink(missing_ok=True)
+                if e.code not in (429, 503) or tries == 3:
+                    raise
+                after = e.headers.get("Retry-After", "")
+                time.sleep(min(300, int(after)) if after.isdigit() else 30 * (tries + 1))
+        time.sleep(5)  # gently: one file every few seconds
     return path
 
 
@@ -75,21 +88,38 @@ def cut(src: pathlib.Path, dst: pathlib.Path, start: float, seconds: float) -> N
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--again", action="store_true")
+    ap.add_argument("--not-from", default="", help="leave sounds from this site unfetched for now (wikimedia: it refuses a run of downloads)")
     args = ap.parse_args()
     sources = json.loads(SOURCES.read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
     listed = []
+    missing = []
+    refused = set()
     for s in sources:
-        if "cc0" not in s["licence"].lower().replace(" ", "") and "publicdomain" not in s["licence"].lower().replace(" ", ""):
+        if "cc0" not in s["licence"].lower().replace(" ", ""):  # CC0 only (Russell, 20 Dec): not even a "public domain" mark
             print("skipped (not CC0): %s, %s" % (s["name"], s["licence"]))
             continue
         dst = OUT / (s["name"] + ".ogg")
+        host = urllib.parse.urlparse(s["url"]).netloc
+        if not dst.exists() and (host in refused or (args.not_from and args.not_from in s["url"])):
+            missing.append(s["name"])
+            continue
         if args.again or not dst.exists():
-            cut(source_file(s), dst, float(s.get("start", 0)), float(s.get("seconds", 45)))
+            try:
+                cut(source_file(s), dst, float(s.get("start", 0)), float(s.get("seconds", 45)))
+            except (OSError, subprocess.CalledProcessError) as e:  # broken, or refused after a few fair tries: left for later
+                print("not yet: %s (%s)" % (s["name"], str(e)[:80]))
+                if isinstance(e, urllib.error.HTTPError) and e.code in (429, 503):
+                    refused.add(host)  # it said back off: nothing more asked of it this run
+                    print("STOPPED asking %s: it refused after a few backed-off tries (%s)" % (host, str(e)[:120]))
+                missing.append(s["name"])
+                continue
         listed.append({"file": "res://assets/sounds/%s.ogg" % s["name"], "about": s["about"], "loop": s.get("loop", True),
                        "layer": s.get("layer", ""), "page": s["page"], "licence": s["licence"]})
         print("%-24s %6.0f KB  %s" % (s["name"], dst.stat().st_size / 1024, s["about"]))
     (OUT / "sounds.json").write_text(json.dumps(listed, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    if missing:
+        print("%d not fetched yet (run again later): %s" % (len(missing), ", ".join(missing)))
     print("%d sounds, %.1f MB" % (len(listed), sum((OUT / (s["file"].split("/")[-1])).stat().st_size for s in listed) / 1e6))
 
 

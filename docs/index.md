@@ -37,11 +37,28 @@ What changed, what was learned, what's next.
 - **A sideways boat:** a shape made from a picture has no front, and the rowing boat's lay across the way, squashed fat to fit; now it's turned to lie along it.
 - **Stutter, measured first:** the frame rate and the slowest frame show on the progress line and go in the log every 10 s, so the next stutter can be matched with what was being made.
 - **Side ways unseen:** the expected asked for four and none showed; they now sit at the road's height, and where each lands is logged.
-- **Back at a place:** the map now puts you on its dot as soon as the scene stops there; M or a click on the mini-map opens it; places from older plays with no record of the way to them are lone dots, not strung on the end.
+- **Back at a place:** the map now puts you on its dot as soon as the scene stops there; a click on the mini-map opens it (M did too, dropped: Tab is enough); places from older plays with no record of the way to them are lone dots, not strung on the end.
 - **Crossroads and rivers meeting:** the storyteller now says the other ways that meet the traveller's (draft 41: 18 of 20 junction narrations, from draft 39's 4; written straight after the way, where draft 40, writing them last, forgot them half the time and never gave water). A crossroads or a railway crosses the way in one line; a brook comes in from the side.
 - **Gardens for groups:** eight huts with grass round them got none (a patch was only drawn round one thing); now each gets its own.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
+
+## 2026-12-20: The sound library, from 23 to 83
+
+- **60 more CC0 sounds** from OpenGameArt, Kenney and Wikimedia, found by two research agents with each page's licence read: footsteps, a horse trotting, steam trains and their whistle, church bells, a helicopter, a clock, markets, a dog, sheep, gulls, rain on a roof, and 31 tunes (shanties, a choir, bagpipes, a flute jig, winter, desert, night, a castle town).
+- **CC0 only** (Russell): 54 archive.org field recordings marked "Public Domain Mark" were left out, as were Wikimedia's "public domain" tags.
+- **The measure:** a second question judges each pick, fits, rough or wrong, scored against the eye on 40 (36 agree; it never passes one the eye wouldn't). By it the 23 sounds fit 43% of 277 heard things, the 83 fit 53%.
+- **Wikimedia refused a run of downloads:** we stopped, and 22 of its sounds wait. The gatherer now stops asking a site that refuses after a few backed-off tries, and a global rule says the same for every project.
+- **Learned:** carriage and cart wheels are a third of what doesn't fit, and no CC0 carriage sound was found on any site open without an account: Freesound next.
+
+## 2026-12-20: The second playtest's checks
+
+- **Seen right:** journeys (a new one, carrying on one), the map (Tab; M dropped as clumsy), the boat facing along the way, the sound levels, the frame rate on screen, ways meeting the way, the sky's sun, clouds and stars, the way going on as meadows, a town's ground and paths, and the new Esc menu.
+- **Never got to the meadows:** past what's said, the way went on with all the last scene's ground, the first stretch's forest as well as the second's meadows, and the forest won. It now goes on as the last stretch.
+- **No stars:** the sky asked for them, but any haze turned on Godot's fog, which by default covers the sky, hiding its stars, sun and clouds (likely why it first looked a flat colour). The haze now lies on the land only.
+- **The Esc menu, like a game's** (asked): Paused, with Resume, Options, Back to the journeys and Save and quit; the options on their own page in groups (Sound, Voice, Making); the keys and pad help at the foot; closing with X keeps the journey too.
+- **GitHub's sound test, found:** a real bug. On a long way with nothing more said, the said scene is let go once it's well behind, and the sound lost its heard words and faded out ("wind in the reeds" gone after a few hundred metres). GitHub runs slowly, so the test lasted long enough to hit it; reproduced here at 10 frames a second. The way going on now carries what's heard, as it carries the ground and light.
+- **The frame rate** is shown at the top left of the game's screen. The 25 fps seen was while the full tests ran on the same PC.
 
 ## 2026-12-20: Forks, joins and crossroads along the journey, unsaid
 

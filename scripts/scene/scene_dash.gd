@@ -49,6 +49,7 @@ func _ready() -> void:
 			toggle())
 	_connect_buttons()
 	RunLog.watchers.append(_on_logged)
+	frames.shown(self)
 	show_it(playing and bool(settings.get_value("dashboard", "open", true)))
 	if playing and by_you():
 		get_tree().create_timer(1.5).timeout.connect(_to_front)  # once VS Code's debugger has attached

@@ -120,3 +120,22 @@ func test_the_dashboard_opens_on_the_basics() -> void:
 	add_child(bare)
 	bare._show_now()  # no game with basics: everything, at once
 	assert_bool(bare._all.visible).is_true()
+
+
+func test_the_way_goes_on_as_its_last_stretch() -> void:
+	var grounds := [  # a forest giving way to meadows (seen in play, 20 Dec: the forest went on)
+		{"where": "left", "stretch": 0, "surface": {"what": "forest floor"}}, {"where": "right", "stretch": 0, "surface": {"what": "forest floor"}},
+		{"where": "left", "stretch": 1, "surface": {"what": "meadow"}}, {"where": "right", "stretch": 1, "surface": {"what": "meadow"}},
+		{"where": "around the place", "stretch": -1, "surface": {"what": "dew"}}]
+	var going := SceneRide.going_on_ground(grounds, 1)
+	assert_array(going.map(func(g: Dictionary) -> String: return g["surface"]["what"])).is_equal(["meadow", "meadow", "dew"])
+	assert_array(SceneRide.going_on_ground(grounds.slice(0, 2), 1).map(func(g: Dictionary) -> int: return g["stretch"])).is_equal([-1, -1])  # said only of the first: that goes on
+
+
+func test_closing_the_window_keeps_the_journey() -> void:
+	var game := await _game()
+	var kept := "user://test_closed_journey.json"
+	game.world.file = kept
+	game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)  # closed with X (Save and quit does the same, then quits)
+	assert_bool(FileAccess.file_exists(kept)).is_true()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))

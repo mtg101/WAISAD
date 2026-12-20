@@ -56,3 +56,5 @@ desktop.ini
 
 # Sounds as fetched, before cutting (tools/gather_sounds.py): only the cut loops are kept
 /downloads/
+# Freesound's API key: this PC's own, never in git
+tools/freesound_key.txt

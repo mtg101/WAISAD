@@ -182,5 +182,485 @@
   "layer": "music",
   "page": "https://opengameart.org/content/crowded-pub",
   "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/hawk_cry_short.ogg",
+  "about": "a hawk crying overhead",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Roadside_Hawk_Belize.mp3",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/gull_herring_short.ogg",
+  "about": "seagulls crying",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/rain_gutter_roof.ogg",
+  "about": "rain falling on a roof and running into a gutter",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/rain-gutter-loop",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/thunder_distant_light_rain.ogg",
+  "about": "light rain with thunder rumbling far off",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/dog_barking_near.ogg",
+  "about": "a dog barking close by",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/dog-barking-mono",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/sheep_baa_short.ogg",
+  "about": "sheep bleating",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/sheep-baa",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/campfire_crackling.ogg",
+  "about": "a fire popping and crackling",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/fire-crackling",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/footsteps_gravel.ogg",
+  "about": "footsteps walking on a gravel road",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://commons.wikimedia.org/wiki/File:Walking-on-gravel-38827.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/footsteps_gravel_oga.ogg",
+  "about": "footsteps crunching on gravel",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/footsteps_snow.ogg",
+  "about": "footsteps crunching in snow",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://opengameart.org/content/walking-on-snow-sound",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/footsteps_leather.ogg",
+  "about": "footsteps walking on a hard road",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/horse_trotting.ogg",
+  "about": "a horse trotting",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://opengameart.org/content/horse-trotting",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/train_wheels_clacking.ogg",
+  "about": "train wheels clacking on rail joints",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://commons.wikimedia.org/wiki/File:%D0%A1%D1%82%D1%83%D0%BA_%D0%BA%D0%BE%D0%BB%D1%91%D1%81_%D0%BF%D0%BE%D0%B5%D0%B7%D0%B4%D0%B0.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/steam_train_starting.ogg",
+  "about": "a big steam locomotive starting off and chugging",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://commons.wikimedia.org/wiki/File:South_Australian_Railways_Garratt_406_starts_off.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/steam_train_jacobite.ogg",
+  "about": "a steam train chugging past",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Jacobite_steam_train_-_2026-09-06.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/train_passing_desert.ogg",
+  "about": "a train passing by in open country",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Train_passing_by_in_the_Wirikuta_Desert_%28Mexico%2C_SLP%29.wav",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/helicopter_oga.ogg",
+  "about": "a helicopter flying",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://opengameart.org/content/helicopter-sfx",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/helicopter_passing.ogg",
+  "about": "a big helicopter flying over, its rotors thudding",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Chinook_helicopter_flying_over_Greenwich_in_London.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/steamboat_engine.ogg",
+  "about": "a steamboat engine chugging",
+  "loop": true,
+  "layer": "ride",
+  "page": "https://opengameart.org/content/steamboat-engine-sound",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/steam_whistle_gt.ogg",
+  "about": "a big steam whistle",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Steam_Whistle_at_Georgia_Tech.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/church_bells_angelus.ogg",
+  "about": "church bells pealing for the midday Angelus",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Campane_Dardine_-_Angelus_Mezzogiorno.wav",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/church_bells_cathedral.ogg",
+  "about": "cathedral bells chiming",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:St._Nicholas_Cossack_Cathedral_church_bells_chiming_-_Zabuhailo.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/bell_tolling.ogg",
+  "about": "a single church bell tolling",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Cloche_de_l%27Eglise_de_Sainte-Marie-des-Batignolles.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/small_bells.ogg",
+  "about": "small church bells ringing",
+  "loop": true,
+  "layer": "background",
+  "page": "https://commons.wikimedia.org/wiki/File:Zajeci_zvony_kostel_2025.ogg",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/crowd_talking.ogg",
+  "about": "a crowd of people shouting and talking",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/door_creak.ogg",
+  "about": "a wooden door creaking open",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/wood_creak.ogg",
+  "about": "old wood creaking",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/tree_creak.ogg",
+  "about": "a tree creaking in the wind",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/tree-creaking",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/anvil_hammer.ogg",
+  "about": "a smith hammering on an anvil",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/hammer-on-anvil",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/fair_barker.ogg",
+  "about": "a fairground barker calling out to the crowd",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/beansjam-jahrmarkt-ansage-budikopf",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/dungeon_rumble.ogg",
+  "about": "a low rumble echoing as in a cave or tunnel",
+  "loop": true,
+  "layer": "background",
+  "page": "https://opengameart.org/content/loopable-dungeon-ambience",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_travel_road.ogg",
+  "about": "a calm tune for travelling the road",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/the-road-we-use-to-travel-when-we-were-kids",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_medieval_exploration.ogg",
+  "about": "a calm medieval tune for exploring",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/medieval-exploration",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_desert_travel.ogg",
+  "about": "a tune for travelling the desert",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/desert-travel-loop",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_mysterious_path.ogg",
+  "about": "a mysterious tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/a-path-which-leads-to-somewhere",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_mysterious.ogg",
+  "about": "a mysterious, quiet tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/mysterious",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_eerie_forest.ogg",
+  "about": "an eerie tune for a dark forest",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/eerie-forest",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_sadness.ogg",
+  "about": "a sad, slow tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/sadness",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_lonely_village.ogg",
+  "about": "a sad, lonely tune with rain falling",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/sad-rpg-theme-lonely-village",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_piano_loop.ogg",
+  "about": "a sad piano melody",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/emotional-piano-loop",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_night.ogg",
+  "about": "a quiet tune for the night",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/lonely-night",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_sailors_chant.ogg",
+  "about": "a sailors' sea shanty",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/a-sailors-chant",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_drunken_sailor.ogg",
+  "about": "the sea shanty Drunken Sailor",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/cc0-scraps",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_merchants_sea.ogg",
+  "about": "a tune for the sea and sailing ships",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/merchants-and-sea-salt",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_cathedral.ogg",
+  "about": "solemn church music in a cathedral",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/cathedral-0",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_heavenly_choir.ogg",
+  "about": "a choir singing, heavenly",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/heavenly-loop",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_flute_dance.ogg",
+  "about": "a lively jig played on a flute",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/flutenist-dance-3",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_celtic.ogg",
+  "about": "a Celtic folk tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/celtic-loop",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_bagpipes.ogg",
+  "about": "bagpipes and drums",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/bagpipes-with-drums",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_rejoicing.ogg",
+  "about": "a lively medieval festival tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/medieval-rejoicing",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_minstrel_dance.ogg",
+  "about": "a lively minstrel's dance",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/medieval-minstrel-dance",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_market_day.ogg",
+  "about": "a medieval market-day tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/medieval-market-day",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_kings_feast.ogg",
+  "about": "a grand tune for a king's feast in a castle",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/medieval-kings-feast",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_tavern.ogg",
+  "about": "a merry tune in a tavern",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/tavern-0",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_long_winter.ogg",
+  "about": "a cold, slow tune for winter",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/long-winter",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_winter_wind.ogg",
+  "about": "a winter tune with the wind blowing",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/winter-wind",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_snowfall.ogg",
+  "about": "a gentle tune for falling snow",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/snowfall",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_caravan.ogg",
+  "about": "a tune for a desert caravan",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/desert-theme",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_desert_vibes.ogg",
+  "about": "a hot desert tune",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/desert-theme-0",
+  "licence": "CC0"
+ },
+ {
+  "file": "res://assets/sounds/music_castle_town.ogg",
+  "about": "a grand tune for a castle town",
+  "loop": true,
+  "layer": "music",
+  "page": "https://opengameart.org/content/castle-town",
+  "licence": "CC0"
  }
 ]

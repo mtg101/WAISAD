@@ -4,7 +4,7 @@ extends CanvasLayer
 ## gone to by a link of the same length whatever the distance (pointing the way it really lay), so
 ## the shape of the journey shows however far apart places are; a place come back to keeps its dot.
 ## You're on the last place, or a short link on from it while travelling. A mini-map always in the
-## top right corner (centred on you; a click opens the full map), and the full map (Tab, M with nothing typed, or the pad's View button) over the
+## top right corner (centred on you; a click opens the full map), and the full map (Tab or the pad's View button) over the
 ## scene, the whole of it, every place named. Kept between plays (SceneWorld's legs and each place's spot).
 ##
 ## A place on the full map is a way to say something about it, never a way to move (golden rule 6):
@@ -164,9 +164,7 @@ func _process(_delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	# M too, with nothing typed and no Shift (a sentence starting "M" is typed with Shift).
-	var m_key: bool = key and event.keycode == KEY_M and not event.shift_pressed and (full or game.keys_free())
-	var view_key: bool = (key and event.keycode == KEY_TAB) or m_key or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK and event.pressed)
+	var view_key: bool = (key and event.keycode == KEY_TAB) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_BACK and event.pressed)
 	if view_key:
 		toggle()
 		get_viewport().set_input_as_handled()
@@ -278,7 +276,7 @@ func _draw_full() -> void:
 	_full.draw_rect(Rect2(Vector2.ZERO, _full.size), Color(0.05, 0.06, 0.1, 0.82))
 	_draw_map(_full, _fit(), true)
 	var font := ThemeDB.fallback_font
-	var help := "Where you've been. Click a place (A) to go back there; right click (B) to point at it in what you say. LB/RB pick a place; Tab, M or View closes."
+	var help := "Where you've been. Click a place (A) to go back there; right click (B) to point at it in what you say. LB/RB pick a place; Tab or View closes."
 	_full.draw_string(font, Vector2(24, _full.size.y - 24), help, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
 
 

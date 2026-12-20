@@ -438,7 +438,7 @@ func point_at(d: float) -> Vector3:
 	return (path[i] as Vector3).lerp(path[i + 1], f - i)
 
 
-## Nothing more said: the way goes on as the last scene's: its way, its ground, and what's said
+## Nothing more said: the way goes on as the last scene's: its way, its ground, what's heard, and what's said
 ## lasts till something else is (`lasting`: a forest's trees go on down the road; a waterfall
 ## doesn't come again).
 func _goes_on() -> void:
@@ -449,15 +449,26 @@ func _goes_on() -> void:
 	stretch["length_m"] = GOES_ON
 	stretch["turn_deg"] = 0.0
 	stretch["climb_m"] = 0.0
-	var grounds := []
-	for ground in last.get("ground", []):
-		if ground is Dictionary:
+	var grounds := going_on_ground(last.get("ground", []) if last.get("ground", []) is Array else [], stretches.size() - 1)
+	var answer := {"ends": STILL_TRAVELLING, "stretches": [stretch], "ground": grounds, "things": lasting(last.get("things", []) if last.get("things", []) is Array else []),
+		"particles": last.get("particles", []), "light": last.get("light", {}), "heard": last.get("heard", {})}  # what's heard goes on too
+	add(answer, true)
+
+
+## The ground that goes on: the place's (stretch -1) and what's beside the last stretch (or the last
+## one said before it), not the first stretch's (a forest giving way to meadows goes on as meadows).
+static func going_on_ground(grounds: Array, last_stretch: int) -> Array:
+	var beside := -1
+	for ground in grounds:
+		if ground is Dictionary and int(float(ground.get("stretch", -1))) <= last_stretch:
+			beside = maxi(beside, int(float(ground.get("stretch", -1))))
+	var out := []
+	for ground in grounds:
+		if ground is Dictionary and int(float(ground.get("stretch", -1))) in [-1, beside]:
 			var g: Dictionary = ground.duplicate(true)
 			g["stretch"] = -1
-			grounds.append(g)
-	var answer := {"ends": STILL_TRAVELLING, "stretches": [stretch], "ground": grounds, "things": lasting(last.get("things", []) if last.get("things", []) is Array else []),
-		"particles": last.get("particles", []), "light": last.get("light", {})}
-	add(answer, true)
+			out.append(g)
+	return out
 
 
 ## The things that go on with the way when nothing more's said: groups laid out as a cluster or

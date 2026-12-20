@@ -1,115 +1,278 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The game's options (Esc): voice narration off, push to talk, or always on (not yet, so greyed
-## out), with a note on how to use it and whether it's working. Built here, kept by game.gd.
+## The game's Esc menu, laid out as a game's pause menu (Russell, 20 Dec): "Paused", then Resume,
+## Options, Back to the journeys, Save and quit; Options on a page of its own, in groups (Sound,
+## Voice, Making) with Back; the keys and the pad at the foot. The pad and keys are handled by the
+## menu itself (up and down move, left and right change a slider or a choice, A or Enter presses, B
+## goes back), as Godot's own focus moving missed the pad on the journey list. Built here, kept by
+## the game; what's in each group is added by whoever owns it (the game, the sound).
 ##
-##   var built := OptionsPanel.build(layer, func(mode): set_voice(mode))   # {"panel", "choice", "note", "column"}
+##   var built := OptionsPanel.build(layer, func(mode): set_voice(mode), game)
+##   # {"panel", "menu", "page", "sound", "voice", "making", "choice", "note", "resume", "quit", ...}
+##   OptionsPanel.opened(built)    # on Esc: the pause page, Resume chosen
 
 const Settings = preload("res://scripts/game/settings.gd")
+const OptionsPanel = preload("res://scripts/game/options_panel.gd")  # (itself: what the menu class inside calls)
+
+const WIDE := 300.0
+const TITLE := Color(1.0, 0.93, 0.8)
+const WORDS := Color(0.92, 0.92, 0.9)
+const HEADING := Color(0.95, 0.8, 0.55)
+const HELP := "Esc or Start: close.   Up and down to choose, left and right to change, A or Enter to press, B to go back.\nPlaying: the right stick looks round (click it to look ahead), the d-pad picks a suggestion, Tab or View opens the map."
 
 
-static func build(layer: CanvasLayer, on_voice: Callable) -> Dictionary:
-	var panel := PanelContainer.new()
+## The pad and the keys while the menu's open: move between what can be chosen, change it, press it.
+class Menu:
+	extends Control
+
+	var built: Dictionary
+	var _stick := 0
+
+	func _input(event: InputEvent) -> void:
+		if not visible:
+			return
+		var step := Vector2i.ZERO
+		if event is InputEventJoypadMotion:
+			var pushed := Vector2i(roundi(Input.get_joy_axis(event.device, JOY_AXIS_LEFT_X) / 0.6), roundi(Input.get_joy_axis(event.device, JOY_AXIS_LEFT_Y) / 0.6)).clamp(-Vector2i.ONE, Vector2i.ONE)
+			var code := pushed.x * 3 + pushed.y
+			step = pushed if code != _stick else Vector2i.ZERO
+			_stick = code
+		elif event.is_pressed() and not event.is_echo():
+			step = _step(event)
+			if _pressing(event):
+				get_viewport().set_input_as_handled()
+				OptionsPanel.press(get_viewport().gui_get_focus_owner())
+				return
+			if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B:
+				get_viewport().set_input_as_handled()
+				OptionsPanel.back(built)
+				return
+		if step != Vector2i.ZERO:
+			get_viewport().set_input_as_handled()
+			OptionsPanel.move(get_viewport().gui_get_focus_owner(), step, built)
+
+	static func _pressing(event: InputEvent) -> bool:
+		return (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A) or (event is InputEventKey and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE])
+
+	static func _step(event: InputEvent) -> Vector2i:
+		if event is InputEventJoypadButton:
+			match event.button_index:
+				JOY_BUTTON_DPAD_UP: return Vector2i.UP
+				JOY_BUTTON_DPAD_DOWN: return Vector2i.DOWN
+				JOY_BUTTON_DPAD_LEFT: return Vector2i.LEFT
+				JOY_BUTTON_DPAD_RIGHT: return Vector2i.RIGHT
+		elif event is InputEventKey:
+			match event.keycode:
+				KEY_UP: return Vector2i.UP
+				KEY_DOWN: return Vector2i.DOWN
+				KEY_LEFT: return Vector2i.LEFT
+				KEY_RIGHT: return Vector2i.RIGHT
+		return Vector2i.ZERO
+
+
+static func build(layer: CanvasLayer, on_voice: Callable, game: Node = null) -> Dictionary:
+	var panel := Menu.new()
 	panel.visible = false
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(620, 0)
-	panel.position = Vector2(-310, -140)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0.0, 0.0, 0.02, 0.55)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(shade)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(centre)
+	var box := PanelContainer.new()
 	var look := StyleBoxFlat.new()
-	look.bg_color = Color(0.05, 0.05, 0.08, 0.88)
-	look.set_corner_radius_all(8)
-	look.set_content_margin_all(20)
-	panel.add_theme_stylebox_override("panel", look)
-	layer.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	panel.add_child(column)
-	var title := label(24, Color(1.0, 0.93, 0.8))
-	title.text = "Options"
-	column.add_child(title)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	column.add_child(row)
-	var name_label := label(18, Color(0.92, 0.92, 0.9))
-	name_label.text = "Voice narration"
-	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(name_label)
+	look.bg_color = Color(0.05, 0.05, 0.08, 0.94)
+	look.set_corner_radius_all(10)
+	look.set_content_margin_all(28)
+	look.border_color = Color(1.0, 0.93, 0.8, 0.25)
+	look.set_border_width_all(1)
+	box.add_theme_stylebox_override("panel", look)
+	centre.add_child(box)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 16)
+	box.add_child(root)
+	var title := label(30, TITLE)
+	title.text = "Paused"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(title)
+	# The pause page: the four things a game's pause menu does.
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 10)
+	root.add_child(menu)
+	var built := {"panel": panel, "menu": menu, "title": title}
+	built["resume"] = _big(menu, "Resume", func() -> void:
+		if game != null:
+			game._show_options(false))
+	built["options"] = _big(menu, "Options", func() -> void: show_page(built, true))
+	built["journeys"] = _big(menu, "Back to the journeys", func() -> void:
+		if game != null:
+			game.get_tree().reload_current_scene())
+	built["quit"] = _big(menu, "Save and quit", func() -> void: save_and_quit(game))
+	# The options page: grouped, with Back.
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	page.visible = false
+	root.add_child(page)
+	built["page"] = page
+	built["sound"] = _group(page, "Sound")
+	var voice := _group(page, "Voice")
+	built["voice"] = voice
+	var row := _row(voice, "Voice narration")
 	var choice := OptionButton.new()
-	choice.add_theme_font_size_override("font_size", 18)
+	choice.add_theme_font_size_override("font_size", 16)
+	choice.custom_minimum_size = Vector2(WIDE, 0)
 	for item in ["Off", "Push to talk", "Always on (not yet)"]:
 		choice.add_item(item)
 	choice.set_item_disabled(2, true)
 	choice.set_item_tooltip(2, "Coming later: knowing when you've finished speaking, without a key held, needs trying out first.")
 	choice.item_selected.connect(func(i): on_voice.call(Settings.VOICE[i]))
 	row.add_child(choice)
-	var note := label(15, Color(0.85, 0.85, 0.82))
-	column.add_child(note)
-	var close := label(13, Color(1, 1, 1, 0.55))
-	close.text = "Esc (or Start on a controller) to close. On a controller, the right stick looks round (click it to look ahead again), and the d-pad picks a suggestion."
-	column.add_child(close)
-	return {"panel": panel, "choice": choice, "note": note, "column": column}
+	var note := label(14, Color(0.8, 0.8, 0.77))
+	voice.add_child(note)
+	built["choice"] = choice
+	built["note"] = note
+	built["making"] = _group(page, "Making")
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	page.add_child(gap)
+	built["back"] = _big(page, "Back", func() -> void: show_page(built, false))
+	root.add_child(HSeparator.new())
+	var help := label(13, Color(1, 1, 1, 0.55))
+	help.text = HELP
+	help.custom_minimum_size = Vector2(620, 0)
+	root.add_child(help)
+	panel.built = built
+	layer.add_child(panel)
+	return built
+
+
+## On Esc: the pause page, with Resume chosen.
+static func opened(built: Dictionary) -> void:
+	show_page(built, false)
+
+
+## The options page (true) or the pause page.
+static func show_page(built: Dictionary, options: bool) -> void:
+	built["menu"].visible = not options
+	built["page"].visible = options
+	built["title"].text = "Options" if options else "Paused"
+	(built["choice"] if options else built["resume"]).call_deferred("grab_focus")
+
+
+## B: from the options back to the pause page; from the pause page, back to the game.
+static func back(built: Dictionary) -> void:
+	if built["page"].visible:
+		show_page(built, false)
+	else:
+		built["resume"].pressed.emit()
+
+
+## The journey's kept after each narration already; kept once more, then the game ends.
+static func save_and_quit(game: Node) -> void:
+	if game == null:
+		return
+	if game.get("world") != null:
+		game.world.save()
+	game.get_tree().quit()
+
+
+## A or Enter on what's chosen: a button pressed, a switch flipped, a choice moved on.
+static func press(chosen: Control) -> void:
+	if chosen is OptionButton:
+		_next_choice(chosen, 1)
+	elif chosen is BaseButton and not (chosen as BaseButton).disabled:
+		if (chosen as BaseButton).toggle_mode:
+			(chosen as BaseButton).button_pressed = not (chosen as BaseButton).button_pressed
+		else:
+			(chosen as BaseButton).pressed.emit()
+
+
+## Up and down move to the next thing that can be chosen on the page shown; left and right change it.
+static func move(chosen: Control, step: Vector2i, built: Dictionary) -> void:
+	var shown: Control = built["page"] if built["page"].visible else built["menu"]
+	if chosen == null or not shown.is_ancestor_of(chosen):
+		(built["choice"] if built["page"].visible else built["resume"]).grab_focus()
+		return
+	if step.y != 0:
+		var all := choosable(shown)
+		var at := all.find(chosen)
+		all[clampi(at + step.y, 0, all.size() - 1)].grab_focus()
+	elif chosen is Range:
+		(chosen as Range).value += (chosen as Range).step * 2.0 * step.x
+	elif chosen is OptionButton:
+		_next_choice(chosen, step.x)
+
+
+## What can be chosen on a page, top to bottom.
+static func choosable(page: Control) -> Array:
+	var out := []
+	for child in page.find_children("*", "Control", true, false):
+		var c := child as Control
+		if c.focus_mode != Control.FOCUS_NONE and c.is_visible_in_tree() and not (c is BaseButton and (c as BaseButton).disabled):
+			out.append(c)
+	return out
+
+
+static func _next_choice(pick: OptionButton, by: int) -> void:
+	if pick.disabled or pick.item_count == 0:
+		return
+	var i := pick.selected
+	for _try in pick.item_count:
+		i = posmod(i + by, pick.item_count)
+		if not pick.is_item_disabled(i):
+			break
+	if i != pick.selected:
+		pick.select(i)
+		pick.item_selected.emit(i)
 
 
 ## The storyteller's voice row, waiting (greyed) until fill_voices has Kokoro's voices; picking one calls on_pick(id).
 static func voice_row(column: VBoxContainer, on_pick: Callable) -> OptionButton:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	var words := label(16, Color(0.92, 0.92, 0.9))
-	words.text = "Storyteller's voice"
-	words.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(words)
+	var row := _row(column, "Storyteller's voice")
 	var pick := OptionButton.new()
 	pick.add_theme_font_size_override("font_size", 16)
+	pick.custom_minimum_size = Vector2(WIDE, 0)
 	pick.add_item("(ready once the voice has started)")
 	pick.disabled = true
 	pick.item_selected.connect(func(i: int) -> void: on_pick.call(str(pick.get_item_metadata(i))))
 	row.add_child(pick)
-	column.add_child(row)
-	column.move_child(row, column.get_child_count() - 2)  # above the line on closing
 	return pick
 
 
-## An option that's on or off; on_toggled(on) when it's changed.
+## An option that's on or off, its words on the left and its switch on the right; on_toggled(on) when it's changed.
 static func toggle(column: VBoxContainer, words: String, on: bool, on_toggled: Callable) -> CheckButton:
+	var row := _row(column, words)
 	var check := CheckButton.new()
-	check.text = words
-	check.add_theme_font_size_override("font_size", 16)
 	check.button_pressed = on
 	check.toggled.connect(func(now: bool) -> void: on_toggled.call(now))
-	column.add_child(check)
-	column.move_child(check, column.get_child_count() - 2)  # above the line on closing
+	row.add_child(check)
 	return check
 
 
-## A button in the options; on_press() when it's pressed.
+## A button in a group; on_press() when it's pressed.
 static func button(column: VBoxContainer, words: String, on_press: Callable) -> Button:
 	var made := Button.new()
 	made.text = words
 	made.add_theme_font_size_override("font_size", 16)
 	made.pressed.connect(func() -> void: on_press.call())
 	column.add_child(made)
-	column.move_child(made, column.get_child_count() - 2)  # above the line on closing
 	return made
 
 
-## The storyteller's volume: a slider from silent to twice as loud (1 as made); on_change(loudness) as it moves.
+## A volume: a slider from silent to twice as loud (1 as made); on_change(loudness) as it moves.
 static func volume_row(column: VBoxContainer, now: float, on_change: Callable, called := "Storyteller's volume") -> HSlider:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	var words := label(16, Color(0.92, 0.92, 0.9))
-	words.text = called
-	words.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(words)
+	var row := _row(column, called)
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 2.0
 	slider.step = 0.1
 	slider.value = now
-	slider.custom_minimum_size = Vector2(260, 0)
+	slider.custom_minimum_size = Vector2(WIDE, 0)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(func(loud: float) -> void: on_change.call(loud))
 	row.add_child(slider)
-	column.add_child(row)
-	column.move_child(row, column.get_child_count() - 2)  # above the line on closing
 	return slider
 
 
@@ -143,3 +306,36 @@ static func label(font_size: int, colour: Color) -> Label:
 	made.add_theme_constant_override("shadow_offset_x", 1)
 	made.add_theme_constant_override("shadow_offset_y", 1)
 	return made
+
+
+## One of the pause page's big buttons.
+static func _big(column: VBoxContainer, words: String, on_press: Callable) -> Button:
+	var made := button(column, words, on_press)
+	made.add_theme_font_size_override("font_size", 20)
+	made.custom_minimum_size = Vector2(360, 46)
+	made.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return made
+
+
+## A group on the options page: its heading, and the column its rows go in.
+static func _group(page: VBoxContainer, heading: String) -> VBoxContainer:
+	var head := label(17, HEADING)
+	head.text = heading.to_upper()
+	page.add_child(head)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	page.add_child(column)
+	return column
+
+
+## A row in a group: its words on the left, what changes it added on the right.
+static func _row(column: VBoxContainer, words: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	var said := label(16, WORDS)
+	said.text = words
+	said.custom_minimum_size = Vector2(320, 0)
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(said)
+	column.add_child(row)
+	return row

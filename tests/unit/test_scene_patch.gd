@@ -65,3 +65,5 @@ func test_the_sky_has_a_sun_by_day_and_a_moon_and_stars_at_night() -> void:
 	assert_float(float(sky_of.call(night).get_shader_parameter("stars"))).is_equal(1.0)
 	assert_float((night.get_child(0) as DirectionalLight3D).rotation_degrees.x).is_equal_approx(-35.0, 0.01)  # a moon, high
 	assert_float(float(sky_of.call(cloudy).get_shader_parameter("stars"))).is_equal(0.0)  # hidden by cloud
+	var hazy: Node3D = auto_free(SceneDrawer._light({"sun_height_deg": -25, "sky_colour": "#0c1430", "cloud": 0.1, "haze": 0.05}))
+	assert_float((hazy.get_child(1) as WorldEnvironment).environment.fog_sky_affect).is_equal(0.0)  # haze on the land, not hiding the stars (seen 20 Dec)

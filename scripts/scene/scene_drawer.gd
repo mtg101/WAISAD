@@ -851,12 +851,12 @@ static func _light(light: Dictionary, land := UNSAID) -> Node3D:
 	env.ambient_light_color = top.lerp(Color(0.8, 0.82, 0.88), 0.3 + 0.4 * up)
 	env.ambient_light_energy = 0.45 + 0.25 * up
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	# Eyes get used to the dark: the lower the sun, the more the picture is brightened.
-	env.tonemap_exposure = 1.0 + 0.6 * (1.0 - up)
+	env.tonemap_exposure = 1.0 + 0.6 * (1.0 - up)  # eyes get used to the dark: the lower the sun, the more the picture is brightened
 	if haze > 0.02:
 		env.fog_enabled = true
 		env.fog_light_color = horizon
 		env.fog_density = 0.0005 + haze * 0.006
+		env.fog_sky_affect = 0.0  # haze on the land: the sky's own (fog would hide its sun, clouds and stars)
 	var world := WorldEnvironment.new()
 	world.environment = env
 	node.add_child(world)

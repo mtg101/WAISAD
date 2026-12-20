@@ -15,17 +15,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 1. **Now: the big playtest** (Russell, 20 Dec): the jobs below built, then one long playtest of everything since the first, before the long run and the retrain.
    - **Before it, in order:**
-     - **A bigger CC0 sound library:** the 23 sounds are too few. Aimed at coverage, with 250 as the ceiling: how many heard phrases (`tools/sound_try.py`) get a sound that fits. Biggest gaps first (footsteps, bells, wheels, a steam train, oars, the sea, dogs, farm animals). Done at about 9 in 10, or when CC0 sources run dry.
-     - **GitHub's sound test:** fails only on GitHub (every pick times out; GitHub draws about 10 frames a second). The test now prints the sound's state when it fails: read it on the next push.
-   - **To check in the playtest** (built since the first, not yet seen):
-     - **Sound:** quieter, with a level each for what's round you, the ride and music in the options.
-     - **The ride:** a boat made from a picture faces along the way.
-     - **The frame rate:** on the progress line and in the log (`frames`, every 10 s).
-     - **Ways meeting the way:** said (draft 41: a crossroads, a fork, a lane, a brook joining, a railway crossing) and expected along the way wherever people live, none in wild country (expected draft 6), at the road's height (each logged in `side_ways_drawn`).
-     - **The ground:** a garden or yard round each of a group (a village's cottages); a cottage's path to the road (the miss on paper) and its colour (always the road's).
-     - **Journeys:** carry on one or begin a new one at the start, the storyteller loading meanwhile; Delete asks twice; the old save is the first journey.
-     - **The map:** M or a click on the mini-map opens it; back at a place, you're on its dot; places kept with no way to them are lone dots.
-     - **The sky:** a sun where the light comes from, clouds, and at night a moon and stars.
+     - **A bigger CC0 sound library:** 83 sounds now fit 53% of heard things (`tools/sound_try.py`; the 23 fitted 43%). The biggest gap left is carriage and cart wheels (a third of what doesn't fit), then wind of kinds, water and the sea, bells, rain at a window, oars, a mill: next from Freesound's CC0 recordings (Russell's free API key in `tools/freesound_key.txt`, not in git), then the 22 found on Wikimedia, a few at a time. Done at about 9 in 10, or when CC0 sources run dry.
    - **Done when** each is seen right or noted under "Then: improving" (a whole step wrong goes back to be fixed before the long run).
 2. **Then: a long run overnight** (asked 20 Dec): tests and playtests are short; a long journey grows the kept world, the made things and the save, and nothing yet shows whether the game slows, fills the card or runs out of memory as they pile up (golden rule 7).
    - **One long journey:** `tools/night_ride.py`'s way of playing the game (in a window kept behind), but one journey of a few hundred narrations, logging the game's memory, the card's, the frame rate and the save's size every minute, and how long each reading waits on the one model now also asked the expected and the sounds.

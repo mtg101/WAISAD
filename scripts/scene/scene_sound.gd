@@ -75,10 +75,10 @@ func _levels_in_options() -> void:
 		if settings != null:
 			levels[layer] = float(settings.get_value("scene", "sound_" + layer, 1.0))
 	var options = game.get("_options") if game != null else null
-	if not (options is Dictionary) or not options.has("column"):
+	if not (options is Dictionary) or not options.has("sound"):
 		return
 	for layer in levels:
-		OptionsPanel.volume_row(options["column"], levels[layer], func(level: float) -> void:
+		OptionsPanel.volume_row(options["sound"], levels[layer], func(level: float) -> void:
 			levels[layer] = level
 			game._keep("sound_" + layer, level), CALLED[layer])
 
@@ -100,14 +100,14 @@ static func load_list(path: String) -> Array:
 	return out
 
 
-## The words each layer wants now: the newest said scene's heard, and what's ridden.
+## The words each layer wants now: the newest said scene's heard (or, once it's let go, the way going on's, carried from it), and what's ridden.
 func words_now() -> Dictionary:
 	var out := {"around": "", "ride": "", "music": ""}
 	var ride: Node = game.get("ride") if game != null else null
 	if ride == null or ride.scenes.is_empty():
 		return out
 	var newest: int = ride.newest_said()
-	var answer: Dictionary = ride.scenes[newest]["answer"] if newest >= 0 else {}
+	var answer: Dictionary = ride.scenes[newest if newest >= 0 else -1]["answer"]  # the said scene long passed and let go: the way going on carries its heard
 	var heard: Dictionary = answer.get("heard", {}) if answer.get("heard", {}) is Dictionary else {}
 	out["around"] = str(heard.get("around", "")).strip_edges()
 	out["music"] = str(heard.get("music", "")).strip_edges()
