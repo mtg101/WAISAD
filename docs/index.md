@@ -16,6 +16,18 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-20: Making things faster
+
+The first playtest of our own storyteller worked, but things queued: 5 named in 2½ minutes, none made. Each took 75-90 s against a narration every 25-30 s.
+
+- **Where the time went:** Klein's painting itself takes 2 s. Most of a picture's 20-31 s was its text encoder (Qwen3 4B, 7.7 GB) on the processor. Most of a shape's 32-49 s was cutting the thing out of its white background (rembg's model, 19 s on the processor); TripoSR itself is under 1 s on the card.
+- **The text encoder at 4 bits, on the card:** a 2.5 GB copy through ComfyUI-GGUF. 7 s a picture when Klein stays loaded, pictures nearly the same side by side. With ComfyUI keeping 1.5 GB spare it squeezed in beside Klein and spilled into the PC's memory; at 3 GB spare they take turns. The game still unloads Klein after each picture, so in the game it's 19-20 s.
+- **Cut out by colour:** the storyteller now asks for a flat background in one bright colour that's nowhere on the thing (it picked lemon yellow for a willow, teal for a white lighthouse), and the shape server cuts by that colour in 0.1 s, as cleanly as the model on a willow's fronds, a windmill's lattice and a white lighthouse. Klein paints a ground shadow despite "no shadow"; shadows (the background's colour, darker) are dropped too, all but a faint smear by the willow.
+- **Tried and dropped:** the 8-bit encoder on the card (spilled); the cut-out model on the card (2.7 s, but 8.3 GB, spilled); quicker cut-out models (a white halo, a lattice filled solid, parts lost); painting at 512 px (no quicker); asking for the thing "floating in mid-air, lit evenly from all sides" to stop the shadow (still a shadow, and backgrounds turned to gradients).
+- **Klein at 4 bits, kept loaded:** unsloth's 2.6 GB copy (3.9 GB before) paints nearly the same pictures, same prompts and seed. With it and the encoder both small, the game no longer unloads Klein after each picture: 7 s a picture instead of 19-20.
+- **Now:** about 22 s a thing, from 75-90 s. Next, a playtest watching the card, then TripoSR on the card.
+- **An idea, noted for later:** a thing waiting to be made shown as the nearest thing already made ("a broken well" as the well), not blocks.
+
 ## 2026-12-18: Can a better answer draw a better map?
 
 - **The playtest:** loose rubble came out tree-sized (its design was a heap, scattered at the heap's size); a stone arch was made from its picture after it had been passed; a tunnel was left out; and "we pass a well" became a field of wells (the well was both a thing and scattered on the ground). The stages each work on their own, but the map of what's said is wrong too often. So: train our own storyteller for the language, as our reader was trained (75% to 98%).

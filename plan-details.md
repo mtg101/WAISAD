@@ -22,6 +22,19 @@ For playtesting. Built, untried by ear: Kokoro on the processor says each scene'
 ## Things made from pictures
 
 The agreed pipeline, in the new game:
+- **Faster** (the plan's "Now"; the 20 Dec playtest: 5 things designed in 2½ minutes, none made):
+  - **Where the time goes now:** a thing takes about 22 s; a narration every 25-30 s names one or two.
+    - Painting: about 7 s (Klein at 4 bits, kept loaded).
+    - Shaping: about 15 s, TripoSR on the processor.
+  - **In a playtest, watch the card:** Klein and its encoder now stay loaded (5.4 GB, ComfyUI keeping 3 GB spare); measured without the game's own drawing and whisper.
+  - **TripoSR on the card:** next. Under 1 s instead of about 15, about 2.4 GB; if it fits beside the storyteller and Klein.
+  - **Shadows:** Klein paints one on the ground despite "no shadow"; the cut-out drops most (a faint smear by a willow was left). Watched for in playtests.
+  - **Made in stages** (the plan's "Then"): every waiting thing roughly first, then each better in turn.
+    - Rough: a quick picture (fewer steps, smaller), a low-res shape.
+    - Better: painted and shaped again at full quality, nearest first.
+  - **Also, each measured:**
+    - The next thing painted while the last is shaped.
+    - Nearest and newest first; things already passed dropped.
 - **The PC kept smooth:**
   - Seen 14 Dec: the card at 11.8 of 12 GB and 100% while Klein painted beside Qwen. Too full: stutter likely.
   - Seen 15 Dec (the night's ride): with things designed and made, the 9B's reading slowed from 4 s to 16-30 s, so narrations every 25 s queued minutes behind (rule 5: the player waits). Our reader beside it (3 GB) fits only with nothing made (10.9 of 12 GB).
@@ -83,7 +96,14 @@ Beyond the ones in use and the two above ([our own reader](#our-own-reader-train
 
 The aim: autoplay overnight is the teacher. It plays, and by morning the game is better and the report says what it learned and what it couldn't. No more nights until the engine is open: four nights' fixes were mostly new words in lists. Now what it learns goes into the model, not the code:
 - **The reader retrained overnight** ([our own reader](#our-own-reader-trained) works: 98%): the night's narrations labelled blind by Claude while we build, and the day's playtests, added, it's trained again, and kept only if it does better on the same exam.
-- **Made things kept and found again:** what's designed or made from a picture is kept in the world, and found by meaning next time ("a pavilion" finds the tent already made), at a closeness measured on the live embedder, never guessed.
+- **Made things kept and found again:** what's designed or made from a picture is kept in the world, and found by meaning next time ("a pavilion" finds the tent already made), at a closeness measured on the live embedder, never guessed. Brought forward as a stand-in: [a like thing stands in](#a-like-thing-stands-in).
+
+## A like thing stands in
+
+Russell's idea (20 Dec): a thing waiting to be made shows the nearest thing already made ("a broken well" shows "a well") instead of blocks, until its own is ready. Rule 2 (rough and right beats generic) and rule 5 (something at once).
+- **How near is near enough:** found by meaning on the embedder, the closeness measured against Claude's or the eye's "would this do", never guessed; or the storyteller asked which kept thing would do (it understands "broken" matters, rule 4).
+- **Open: when it gives way.** To the design's blocks once designed, or only to its own made shape? Recommended: the kept shape stays until the thing's own made shape is ready, as a made well looks more like a broken well than blocks do; to be judged in pictures.
+- **Open: changed rather than swapped.** The kept shape as the image model's starting picture (picture-to-picture: "the same well, broken"), which may also be quicker to paint than from nothing; tried once rendering's timed.
 
 ## Risks
 

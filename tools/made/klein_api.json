@@ -138,10 +138,9 @@
   },
   "77:87": {
     "inputs": {
-      "unet_name": "flux-2-klein-4b-fp8.safetensors",
-      "weight_dtype": "default"
+      "unet_name": "flux-2-klein-4b-Q4_K_M.gguf"
     },
-    "class_type": "UNETLoader",
+    "class_type": "UnetLoaderGGUF",
     "_meta": {
       "title": "Load Diffusion Model",
       "cnr_id": "comfy-core",
@@ -150,11 +149,10 @@
   },
   "77:88": {
     "inputs": {
-      "clip_name": "qwen_3_4b.safetensors",
-      "type": "flux2",
-      "device": "default"
+      "clip_name": "Qwen3-4B-Q4_K_M.gguf",
+      "type": "flux2"
     },
-    "class_type": "CLIPLoader",
+    "class_type": "CLIPLoaderGGUF",
     "_meta": {
       "title": "Load CLIP",
       "cnr_id": "comfy-core",

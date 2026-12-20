@@ -2,7 +2,7 @@ extends Node
 # gdlint: disable=max-line-length
 ## Things made from pictures, in the game (the plan's "Things made from pictures"): for a thing the storyteller has named, it
 ## writes a picture's prompt (`picture_prompt`, asked while the storyteller's free), a local image
-## model paints it (FLUX.2 Klein 4B in ComfyUI) and TripoSR turns it into a shape
+## model paints it (FLUX.2 Klein 4B in ComfyUI, it and its text encoder at 4 bits through ComfyUI-GGUF, kept loaded between pictures: ComfyUI keeps 3 GB of the card spare) and TripoSR turns it into a shape
 ## (tools/made/shape_server.py, on the processor), saved as a .glb. The scene drawer draws a design's
 ## `made` shape in place of its parts. Made shapes are kept (user://made/kept.json) and found again
 ## by their words. Untuned: what a thing looks like is entirely the AI's.
@@ -21,18 +21,16 @@ The thing: %s
 %s
 It's in this scene: "%s"
 
-The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a plain white background: no ground under it, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
 const COMFY := "http://127.0.0.1:8188"
 const SHAPES := "http://127.0.0.1:8199"
 const WORKFLOW := "res://tools/made/klein_api.json"
 const COMFY_PATH := "res://tools/comfyui_path.txt"
 const SHAPE_SERVER := "res://tools/made/shape_server.py"
 const SHAPE_PYTHON := "res://.venv-3d/Scripts/python.exe"
-## KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why).
-const COMFY_SWITCHES := ["--disable-dynamic-vram", "--fp8_e4m3fn-text-enc", "--disable-pinned-memory", "--reserve-vram", "1.5", "--cache-lru", "150"]
-## The image model's text encoder at 8 bits, on the processor, so the card holds the storyteller and the image model.
-const TEXT_ENCODER := "qwen_3_4b_fp8.safetensors"
-const TEXT_DEVICE := "cpu"
+## KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why), with 3 GB kept
+## spare so the image model and its text encoder (4 bits, on the card: klein_api.json) take turns rather than share it.
+const COMFY_SWITCHES := ["--disable-dynamic-vram", "--disable-pinned-memory", "--reserve-vram", "3.0", "--cache-lru", "150"]
 ## How long ComfyUI or the shape server may take to start.
 const START_SECONDS := 180
 
@@ -114,6 +112,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 	var glb := ProjectSettings.globalize_path(folder.path_join(stem + ".glb"))
 	var started := Time.get_ticks_msec()
 	var problem := ""
+	var cut := ""
 	if fake:
 		await get_tree().create_timer(fake_seconds).timeout
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/data/made_post.glb"), glb)
@@ -126,9 +125,10 @@ func paint_and_shape(words: String, prompt: String) -> String:
 		if problem == "":
 			var shaped := await _ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb}), 600.0)
 			var reply = JSON.parse_string(shaped.get("body", PackedByteArray()).get_string_from_utf8()) if shaped["ok"] else null
+			cut = str(reply.get("cut", "")) if reply is Dictionary else ""
 			if not (reply is Dictionary and reply.get("ok", false)):
 				problem = "the shape: %s" % (str(reply.get("error", "")) if reply is Dictionary else str(shaped.get("error", "")))
-		RunLog.write("made_timing", {"what": words, "paint_ms": painted - started, "shape_ms": Time.get_ticks_msec() - painted})
+		RunLog.write("made_timing", {"what": words, "paint_ms": painted - started, "shape_ms": Time.get_ticks_msec() - painted, "cut": cut})
 	busy = false
 	making = ""
 	var ok := problem == "" and FileAccess.file_exists(glb)
@@ -193,8 +193,6 @@ func _paint(prompt: String, png: String) -> String:
 		return "no workflow"
 	flow["76"]["inputs"]["value"] = prompt
 	flow["77:86"]["inputs"]["noise_seed"] = 1
-	flow["77:88"]["inputs"]["clip_name"] = TEXT_ENCODER
-	flow["77:88"]["inputs"]["device"] = TEXT_DEVICE
 	flow["78"]["inputs"]["filename_prefix"] = "waisad_made"
 	var sent := await _ask(HTTPClient.METHOD_POST, COMFY + "/prompt", JSON.stringify({"prompt": whole_numbers(flow)}), 30.0)
 	var queued = JSON.parse_string(sent.get("body", PackedByteArray()).get_string_from_utf8()) if sent["ok"] else null
@@ -216,8 +214,6 @@ func _paint(prompt: String, png: String) -> String:
 			var file := FileAccess.open(png, FileAccess.WRITE)
 			file.store_buffer(got["body"])
 			file.close()
-			# The image model off the card till the next picture, so the storyteller has room.
-			await _ask(HTTPClient.METHOD_POST, COMFY + "/free", JSON.stringify({"unload_models": true, "free_memory": true}), 30.0)
 			return ""
 	return "no picture in 600 s"
 

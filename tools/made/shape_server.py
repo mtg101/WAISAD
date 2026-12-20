@@ -42,12 +42,46 @@ def load(card: bool) -> None:
     MAKER.update(model=model, device=device, session=rembg.new_session())
 
 
+def cut_out(picture):
+    """The thing cut out of a flat, bright background by its colour (read from the picture's edges), with soft
+    edges and the background's tint taken off them: about 0.1 s. None if the edges aren't one plain bright colour
+    (a white picture, a busy one): then the cut-out model does it (about 19 s on the processor)."""
+    from PIL import Image
+    rgb = np.asarray(picture.convert("RGB")).astype(np.float32)
+    edge = np.concatenate([rgb[:8].reshape(-1, 3), rgb[-8:].reshape(-1, 3), rgb[:, :8].reshape(-1, 3), rgb[:, -8:].reshape(-1, 3)])
+    bg = np.median(edge, axis=0)
+    if np.percentile(np.linalg.norm(edge - bg, axis=1), 90) > 25 or bg.max() - bg.min() < 60:
+        return None
+    far = np.linalg.norm(rgb - bg, axis=2)
+    alpha = np.clip((far - CUT_NEAR) / (CUT_FAR - CUT_NEAR), 0.0, 1.0)
+    # A shadow on the background is its colour, darker: as bright as SHADE_DARKEST or more, and near its line.
+    along = rgb @ (bg / np.linalg.norm(bg))
+    off_line = np.linalg.norm(rgb - along[:, :, None] * (bg / np.linalg.norm(bg)), axis=2)
+    shade = along / np.linalg.norm(bg)
+    shadow = np.where(shade >= SHADE_DARKEST, np.clip((off_line - SHADE_NEAR) / (SHADE_FAR - SHADE_NEAR), 0.0, 1.0), 1.0)
+    alpha = np.minimum(alpha, shadow)
+    keep = np.maximum(alpha, 1e-3)[:, :, None]
+    colour = np.clip((rgb - (1.0 - keep) * bg) / keep, 0, 255)
+    return Image.fromarray(np.dstack([colour, alpha * 255.0]).astype(np.uint8), "RGBA")
+
+
+# How far from the background's colour (0-441) a pixel starts to be the thing, and is all the thing.
+CUT_NEAR = 40.0
+CUT_FAR = 110.0
+# A shadow: at least this bright against the background (a dark trunk is darker), and this far off its colour's line.
+SHADE_DARKEST = 0.4
+SHADE_NEAR = 15.0
+SHADE_FAR = 40.0
+
+
 def make(picture: str, out: str, resolution: int = 128) -> dict:
     import trimesh
     from PIL import Image
     from tsr.utils import remove_background, resize_foreground
     t0 = time.time()
-    image = resize_foreground(remove_background(Image.open(picture), MAKER["session"]), 0.85)
+    painted = Image.open(picture)
+    cut = cut_out(painted)
+    image = resize_foreground(cut if cut is not None else remove_background(painted, MAKER["session"]), 0.85)
     rgba = np.array(image).astype(np.float32) / 255.0
     rgb = rgba[:, :, :3] * rgba[:, :, 3:4] + (1 - rgba[:, :, 3:4]) * 0.5
     with torch.no_grad():
@@ -56,7 +90,7 @@ def make(picture: str, out: str, resolution: int = 128) -> dict:
     mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))  # TripoSR's up is z; a .glb's is y
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     mesh.export(out)
-    return {"ok": True, "seconds": round(time.time() - t0, 1), "faces": len(mesh.faces)}
+    return {"ok": True, "seconds": round(time.time() - t0, 1), "faces": len(mesh.faces), "cut": "colour" if cut is not None else "model"}
 
 
 class Handler(BaseHTTPRequestHandler):

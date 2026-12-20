@@ -13,13 +13,15 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: playtesting the storyteller** (F5): what it gets wrong goes into its training.
-   - **Done when** a playtest's map shows what's said.
+1. **Now: making things faster.** The storyteller basically works, but things queued faster than they were made; now one every 22 s or so, to be seen in a playtest.
+   - **Next:** a playtest watching the card; then TripoSR on the card. Detail: [plan-details.md](plan-details.md#things-made-from-pictures).
+   - **Then, made in stages:** every waiting thing roughly first (a quick picture, a low-res shape), then each made better in turn.
+   - **Done when** in a playtest's first 5 minutes every thing said is made before the traveller passes it, with nothing spilling off the card.
 2. **Then: improving, from what's noted.**
-   - **The storyteller:** one retrain for everything the playtests find. Its untrained questions (designs, picture prompts) checked.
+   - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts) checked.
    - **Rendering:**
      - **On the ground:** made shapes come out tipped; ask for the picture at eye level, measure the tilt.
-     - **Faster:** made in stages, every waiting thing roughly first, then each better in turn.
+     - **A like thing stands in:** "a broken well" shows the well already made until its own is ready; [detail](plan-details.md#a-like-thing-stands-in).
      - **The scene right:** detail in [plan-details.md](plan-details.md).
    - **Done when** made things sit on the ground and come in good time; then [after the PoC](#after-the-poc-two-stages).
 
@@ -30,7 +32,8 @@ A separate Claude checks each change against the golden rules.
 ## When you test
 
 In the game (F5), with the live model. Say it (hold Alt), type it or pick a suggestion. Anything wrong is noted under "Then: improving".
-- **Now: the storyteller:** does the map show what you said? At a place, do the suggestions make sense?
+- **Now: making things faster:** are things made before you reach them? Does the PC stay smooth?
+- **Any playtest, the storyteller:** does the map show what you said? At a place, do the suggestions make sense?
 - **Later: made things,** once they're asked at eye level: do they sit on the ground?
 - **Any time,** to push the language: [what it must manage](plan-details.md#what-the-language-must-manage).
 

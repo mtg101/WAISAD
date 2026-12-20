@@ -26,11 +26,9 @@ OUT = ROOT / "reports" / "made"
 OLLAMA = "http://127.0.0.1:11434"
 COMFY = "http://127.0.0.1:8188"
 MODEL = "qwen3.5:9b"
-# KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why).
-COMFY_SWITCHES = ["--disable-dynamic-vram", "--fp8_e4m3fn-text-enc", "--disable-pinned-memory", "--reserve-vram", "1.5", "--cache-lru", "150"]
-TEXT_ENCODER = "qwen_3_4b_fp8.safetensors"
-# The text encoder on the processor, so the card holds only Qwen and the image model.
-TEXT_DEVICE = "cpu"
+# KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why), with 3 GB
+# kept spare so Klein and its text encoder (4 bits, on the card: klein_api.json) take turns rather than share it.
+COMFY_SWITCHES = ["--disable-dynamic-vram", "--disable-pinned-memory", "--reserve-vram", "3.0", "--cache-lru", "150"]
 
 PROMPT_ASK = """A game builds a 3D world from what a player narrates. Each thing in it is made by painting a picture of it with an image model, then turning the picture into a 3D model. Write the image model's prompt for this one thing.
 
@@ -38,7 +36,7 @@ The thing: %s
 %s
 It's in this scene: "%s"
 
-The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a plain white background: no ground under it, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
 CHECK_ASK = """This picture was painted to be turned into a 3D model of: %s
 (in this scene: "%s")
 
@@ -108,8 +106,6 @@ def paint(prompt: str, seed: int, path: Path) -> float:
     flow = json.loads((ROOT / "tools" / "made" / "klein_api.json").read_text(encoding="utf-8"))
     flow["76"]["inputs"]["value"] = prompt
     flow["77:86"]["inputs"]["noise_seed"] = seed
-    flow["77:88"]["inputs"]["clip_name"] = TEXT_ENCODER
-    flow["77:88"]["inputs"]["device"] = TEXT_DEVICE
     flow["78"]["inputs"]["filename_prefix"] = "waisad_made"
     started = time.time()
     pid = post(COMFY + "/prompt", {"prompt": flow})["prompt_id"]
