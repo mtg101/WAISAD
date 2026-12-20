@@ -14,8 +14,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: passed things made in time.** Said to made is about 20 s for the first thing and about 10 s more for each after; said to passed is about 10-15 s (the 20 Dec playtest), so a thing passed is gone while still a block or its design. Golden rules 2 and 5: something rough and right at once. In this order:
-   1. **On the ground:** made shapes come out tipped (4° to 67°, about 15° typical) and stand on a corner: the picture asked for at eye level, and each shape's base set level as it's made; measured as the tilt before and after on the kept shapes.
-   2. **A playtest,** checking: the first things made sooner (the makers started side by side, things and tiles taking turns), what's said drawn about 120 m ahead (seen at once, reached about 12 s later); are things you pass made before you reach them (about 6 s each once running); does what you say still feel quick; do the names over things (X) and the view moved in and out (left stick) help; do like things stand in, and are any wrong ones noticed.
+   1. **A playtest,** checking: the first things made sooner (the makers started side by side, things and tiles taking turns), what's said drawn about 120 m ahead (seen at once, reached about 12 s later); are things you pass made before you reach them (about 6 s each once running); does what you say still feel quick; do the names over things (X) and the view moved in and out (left stick) help; do like things stand in, and are any wrong ones noticed; do made things stand level on the ground.
    - **Done when** in a playtest things said are made before they're passed.
 2. **Then: improving, from what's noted.**
    - **The storyteller:** playtests go on (F5); one retrain for everything they find. Its untrained questions (designs, picture prompts, stand-ins: 7 of 30 wrong, a goat as the cowshed) checked.
@@ -25,6 +24,7 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **Rendering:**
+     - **Trees come out tiny:** made trees (and their stand-ins) are drawn far smaller than trees should be (seen more than once, again 20 Dec).
      - **Weather isn't a thing:** rain was made as 3D things; it should be the scene's weather, not something placed (seen 20 Dec).
      - **The scene right:** detail in [plan-details.md](plan-details.md).
    - **Done when** made things sit on the ground and come in good time; then [after the PoC](#after-the-poc-two-stages).

@@ -42,7 +42,6 @@ The agreed pipeline, in the new game:
   - Qwen's check of each picture (whole, plain background, shows what was said), measured against Claude's before a "no" paints it again.
   - Scenes with made shapes judged blind by Claude against the designs' round; paint from s11's own answers first (only 9 of its scenes share words with the m2 pictures).
   - Which way a made shape faces: the picture's three-quarter view may turn it; checked in the pictures.
-  - Tipped: TripoSR builds a shape as if its picture were taken from level, so a picture painted looking down (as now) comes out tipped towards the camera, and stands on one corner. Measured as the tilt of its flat base from level (the 13 made by 19 Dec: 4° to 67°, about 15° typical; the inn in the playtest 18°).
   - TRELLIS.2 and Stable Fast 3D tried against TripoSR, if TripoSR isn't good enough.
 - **In the game, measured live:**
   - What's said never waits on painting, over a longer ride than the first 4 sentences.

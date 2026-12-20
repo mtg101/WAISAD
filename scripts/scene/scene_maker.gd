@@ -25,7 +25,7 @@ The thing: %s
 %s
 It's in this scene: "%s"
 
-The picture must show the whole thing on its own, nothing cut off, seen from a little above and to one side, in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+The picture must show the whole thing on its own, nothing cut off, seen at eye level from a little to one side (the camera level with the thing's middle, not looking down on it), in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
 ## A ground's tile: its own words (the storyteller's, "wet meadow grass") in a frame that makes a texture; tools/ground_try.py's, word for word.
 const TILE_ASK := "A seamless tileable texture of %s, seen from directly above, filling the whole frame edge to edge. Flat, even daylight with no shadows, no horizon, no sky, no objects standing on it, no border, no text. Photographic, detailed."
 const COMFY := "http://127.0.0.1:8188"
@@ -146,6 +146,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 	var started := Time.get_ticks_msec()
 	var problem := ""
 	var cut := ""
+	var levelled := 0.0
 	if fake:
 		await get_tree().create_timer(fake_seconds).timeout
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/data/made_post.glb"), glb)
@@ -159,9 +160,10 @@ func paint_and_shape(words: String, prompt: String) -> String:
 			var shaped := await _ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb}), 600.0)
 			var reply = JSON.parse_string(shaped.get("body", PackedByteArray()).get_string_from_utf8()) if shaped["ok"] else null
 			cut = str(reply.get("cut", "")) if reply is Dictionary else ""
+			levelled = float(reply.get("levelled", 0.0)) if reply is Dictionary else 0.0
 			if not (reply is Dictionary and reply.get("ok", false)):
 				problem = "the shape: %s" % (str(reply.get("error", "")) if reply is Dictionary else str(shaped.get("error", "")))
-		RunLog.write("made_timing", {"what": words, "paint_ms": painted - started, "shape_ms": Time.get_ticks_msec() - painted, "cut": cut})
+		RunLog.write("made_timing", {"what": words, "paint_ms": painted - started, "shape_ms": Time.get_ticks_msec() - painted, "cut": cut, "levelled": levelled})
 	busy = false
 	making = ""
 	var ok := problem == "" and FileAccess.file_exists(glb)

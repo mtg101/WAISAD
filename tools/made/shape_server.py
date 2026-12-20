@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shape  # noqa: E402  (this folder's shape.py: TripoSR and its stand-ins)
+from level import level  # noqa: E402  (this folder's level.py: a shape stood on its base)
 import tile  # noqa: E402  (ground tiles made to repeat)
 
 import numpy as np  # noqa: E402
@@ -99,7 +100,7 @@ SHADE_NEAR = 15.0
 SHADE_FAR = 40.0
 
 
-def make(picture: str, out: str, resolution: int = 128) -> dict:
+def make(picture: str, out: str, resolution: int = 128, levelling: bool = True) -> dict:
     import trimesh
     from PIL import Image
     from tsr.utils import remove_background, resize_foreground
@@ -114,11 +115,12 @@ def make(picture: str, out: str, resolution: int = 128) -> dict:
         codes = MAKER["model"]([Image.fromarray((rgb * 255.0).astype(np.uint8))], device=MAKER["device"])
         mesh = MAKER["model"].extract_mesh(codes, True, resolution=resolution)[0]
     mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))  # TripoSR's up is z; a .glb's is y
+    levelled = level(mesh) if levelling else 0.0  # stood on its base: a picture painted looking down comes out tipped
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     mesh.export(out)
     if MAKER["device"] != "cpu":
         torch.cuda.empty_cache()  # its working memory handed back between shapes, for the painter
-    return {"ok": True, "seconds": round(time.time() - t0, 1), "faces": len(mesh.faces), "cut": "colour" if cut is not None else "model"}
+    return {"ok": True, "seconds": round(time.time() - t0, 1), "faces": len(mesh.faces), "cut": "colour" if cut is not None else "model", "levelled": round(levelled, 1)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -139,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/tile":
                 self._reply(tile.make_tile(asked["picture"], asked["out"]))
             else:
-                self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128))))
+                self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128)), bool(asked.get("level", True))))
         except Exception as e:  # anything wrong goes back as the reply, and the server carries on
             self._reply({"ok": False, "error": "%s: %s" % (type(e).__name__, e)})
 
