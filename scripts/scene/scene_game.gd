@@ -124,6 +124,7 @@ var dash: SceneDash
 var stand_ins := SceneStandIns.new()
 ## Each thing's words above it, X on the pad or F3 turning them on and off.
 var thing_names := preload("res://scripts/scene/scene_names.gd").new()
+var map := preload("res://scripts/scene/scene_map.gd").new()
 ## The world kept between plays: its places, for going back.
 var world: RefCounted
 ## The story so far, above the box.
@@ -247,8 +248,8 @@ func _ready() -> void:
 	ride.designs = designs
 	add_child(ride)
 	ride.camera.make_current()
-	thing_names.ride = ride
-	add_child(thing_names)
+	for layer_part in [thing_names, map]:
+		add_child(layer_part)  # each finds the ride and the world as its parent's
 	_build_ui()
 	for said_before in world.data["story"].slice(-SceneStory.SHOWN):
 		story.entries.append({"said": said_before, "made": "before", "kind": "before"})
@@ -369,7 +370,7 @@ func narrate(text: String) -> Dictionary:
 	if world.been().is_empty():
 		state.erase("been")
 	else:
-		state["been"] = world.been()
+		state["been"] = world.been_told()
 	var last := ride.newest_said()
 	state["around"] = Language.around_of(ride.scenes[last]["answer"]) if last >= 0 else []  # what's there, kept: its words, its side
 	var asked_with := state.duplicate(true)

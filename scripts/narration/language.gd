@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 27, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 29, 20 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d27.py word for word, as measured there
+## paper. This is tools/language_drafts/d29.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -28,6 +28,10 @@ const FIRST_RIDE := "in a horse-drawn carriage"
 ## Each thing then says which of those it is (draft 27: `already_there`), so the one drawn is changed,
 ## not drawn again ahead (SceneAlready): 11 of 12, 42 of 51, and the 5 farmhouses all marked as there.
 const AROUND := " Already round them, and already drawn: %s. Leave these out of the answer unless the narration is about one of them; then it is the same one: call it by the same words, and keep it on the same side."
+## The places been to (draft 29): each with its way back, the way taken the other way round, to go back
+## by unless the narration says another; and places pointed at on the map, with what was there.
+const BEEN := " Places they've been before (if they go back to one, call it the same, and go back the way they came unless the narration says another way): %s."
+const POINTED := " The player points at places they've been, and what was there: %s."
 ## The most things told round the traveller: the nearest first.
 const AROUND_THINGS := 8
 ## A ground's where (the schema's own choices), as said round the traveller.
@@ -225,10 +229,11 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 
 ## The prompt, as one user message (as the paper try asked it).
 ## state: {"time_of_day", "weather", "where" (optional), "riding" (optional: the last answer's),
-## "been" (optional: the places been to, so going back to one names it as before: scene_world.gd),
+## "been" (optional: the places been to, [{"called", "back": the ways back}] or their words, so going
+## back to one names it as before and goes back the way it came: scene_world.gd),
 ## "around" (optional: what's round the traveller, as around_of gives it)}.
-## Without "been" it's draft 27's prompt word for word (none of the measured narrations has any);
-## without "around" too, draft 24's.
+## "pointed" (optional: places pointed at on the map, [{"called", "things"}], scene_map.gd).
+## As draft 29 asked them; without "been", draft 27's word for word; without "around" too, draft 24's.
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
@@ -237,7 +242,7 @@ static func prompt(narration: String, state: Dictionary) -> String:
 	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema(around))))
 		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.%s%s\n\n" % [
 			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, state.get("time_of_day", "day"), state.get("weather", "clear"),
-			(" Places they've been before (if they go back to one, call it the same): %s." % "; ".join(PackedStringArray(been))) if not been.is_empty() else "",
+			been_said(been, state.get("pointed", []) if state.get("pointed", []) is Array else []),
 			AROUND % "; ".join(PackedStringArray(around)) if not around.is_empty() else ""]
 		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
 
@@ -269,6 +274,23 @@ static func told_as(thing: Dictionary) -> String:
 	var at: Dictionary = thing.get("at", {}) if thing.get("at", {}) is Dictionary else {}
 	var bearing := wrapf(float(at.get("bearing_deg", 0.0)), -180.0, 180.0)
 	return "%s %s" % [str(thing.get("what", "")).strip_edges(), "on the right" if bearing >= 15.0 and bearing <= 165.0 else ("on the left" if bearing <= -15.0 and bearing >= -165.0 else "ahead")]
+
+
+## The places been to, each with its way back (draft 29), and those pointed at with what was there.
+static func been_said(been: Array, pointed: Array) -> String:
+	if been.is_empty():
+		return ""
+	var said := []
+	for p in been:
+		var back: Array = p.get("back", []) if p is Dictionary and p.get("back", []) is Array else []
+		var called := str(p.get("called", "")) if p is Dictionary else str(p)
+		said.append(called + (" (the way back to it: %s)" % ", then ".join(PackedStringArray(back)) if not back.is_empty() else ""))
+	var out := BEEN % "; ".join(PackedStringArray(said))
+	var shown := []
+	for p in pointed:
+		if p is Dictionary:
+			shown.append("%s: %s" % [str(p.get("called", "")), ", ".join(PackedStringArray(p.get("things", [])))])
+	return out + (POINTED % "; ".join(PackedStringArray(shown)) if not shown.is_empty() else "")
 
 
 static func messages(narration: String, state: Dictionary) -> Array:

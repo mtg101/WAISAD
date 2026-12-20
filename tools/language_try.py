@@ -47,11 +47,13 @@ def draft(name: str):
 
 def _asked(item: dict, lang=None) -> dict:
     """A narration's fields for the prompt: what the traveller rides, a horse-drawn carriage if not said;
-    what's round them (from d25: the draft's AROUND, '' if the narration has none)."""
+    what's round them (from d25: the draft's AROUND, '' if the narration has none); the places been to
+    and those pointed at (from d28: the draft's been())."""
     around = item.get("around", [])
     said = getattr(lang, "AROUND", "")
+    been = lang.been(item.get("been", []), item.get("pointed", [])) if hasattr(lang, "been") else ""
     return {"riding": "in a horse-drawn carriage", **item,
-            "around": said % "; ".join(around) if around and said else ""}
+            "around": said % "; ".join(around) if around and said else "", "been": been}
 
 
 def _prompt(lang, item: dict) -> str:
@@ -209,6 +211,28 @@ def check(item: dict, ans: dict) -> list:
             t = thing(w)
             if t and str(t.get("already_there", "")):
                 problems.append("%s marked as already there (%s)" % (w, t["already_there"]))
+    if "named" in exp:
+        # The place is a name: the one the narration gives, else one made up (not "a large village").
+        place = str(ans.get("name", ans.get("place", ""))).strip()  # from d34 a field of its own
+        if exp["named"] and exp["named"].lower() not in place.lower():
+            problems.append("place %r, not named %s" % (place, exp["named"]))
+        elif not exp["named"] and (not place or place[0] != place[0].upper() or place.lower().split()[0] in ("a", "an", "the")):
+            problems.append("place %r is no name" % place)
+    if "ways" in exp:
+        # Going back the way they came: the way's words in this order over the stretches.
+        ways = [str((st.get("way") or {}).get("what", "")).lower() for st in ans.get("stretches", []) if isinstance(st, dict)]
+        at = 0
+        for w in exp["ways"]:
+            found = next((k for k in range(at, len(ways)) if w in ways[k]), None)
+            if found is None:
+                problems.append("way back not %s (%s)" % (", then ".join(exp["ways"]), ", then ".join(ways) or "no way"))
+                break
+            at = found
+    for word, looks in exp.get("like", []):
+        # Like the one at a place pointed at: the thing has its look.
+        t = thing(word)
+        if t and not any(w in str(t.get("what", "")).lower() for w in looks):
+            problems.append("%s (%s) not like it: %s" % (word, t.get("what"), " or ".join(looks)))
     for word, hand in exp.get("sides", []):
         # A thing by its bearing from the way ahead (-90 left, 90 right); a ground by its where.
         t, got = thing(word), None
@@ -287,12 +311,16 @@ def summarise(label: str, items: list, answers: dict, times: list) -> dict:
     dev = [it["id"] for it in items if it.get("set", "dev") == "dev"]
     held = [it["id"] for it in items if it.get("set") == "held"]
     back = [it["id"] for it in items if it.get("set") == "back"]
+    ret = [it["id"] for it in items if it.get("set") == "return"]
+    names = [it["id"] for it in items if it.get("set") == "names"]
     n = of(checks)
     chars = sorted(len(json.dumps(a)) for v in answers.values() for a in v if "error" not in a)
     summary = {"label": label, "when": time.strftime("%Y-%m-%d %H:%M"), "passed": passed(checks), "of": n,
                "pct": round(100 * passed(checks) / max(1, n), 1),
                "dev": "%d of %d" % (passed(dev), of(dev)), "held": "%d of %d" % (passed(held), of(held)) if held else "",
                "back": "%d of %d" % (passed(back), of(back)) if back else "",
+               "return": "%d of %d" % (passed(ret), of(ret)) if ret else "",
+               "names": "%d of %d" % (passed(names), of(names)) if names else "",
                "no_ends": "%d of %d" % (passed(checks, lambda p: not p.startswith("ends ")), n),
                "ran_out": sum(1 for v in answers.values() for a in v if "error" in a),
                "median_s": round(sorted(times)[len(times) // 2], 1) if times else None,
@@ -315,12 +343,16 @@ def main() -> None:
     p.add_argument("--compare", nargs="+")
     p.add_argument("--set", default="", help="only this set of narrations (dev or held)")
     p.add_argument("--only", default="", help="only these narrations (ids, comma-separated)")
+    p.add_argument("--been", default="", help="a place been to and its way back, for narrations that don't say ('place: way, way'): from draft 28")
     p.add_argument("--around", default="", help="what's round the traveller, for narrations that don't say ('; '-separated): from draft 25")
     a = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     items = [it for it in narrations() if (not a.set or it.get("set", "dev") == a.set) and (not a.only or it["id"] in a.only.split(","))]
     if a.around:
         items = [{"around": a.around.split("; "), **it} for it in items]
+    if a.been:
+        called, _, back = a.been.partition(": ")
+        items = [{"been": [{"called": called, "back": back.split(", ") if back else []}], **it} for it in items]
     if a.compare:
         compare(a.compare)
         return

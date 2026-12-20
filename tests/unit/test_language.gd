@@ -49,6 +49,14 @@ func test_told_whats_round_them_it_is_draft_27_on_paper() -> void:
 	assert_str(ours).is_equal(paper)
 
 
+func test_told_the_places_been_to_it_is_draft_29_on_paper() -> void:
+	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d29_been.txt")
+	var ours := Language.prompt("We pass a church built like the one at the mill.", {"where": "on the road through farmland", "time_of_day": "day", "weather": "clear",
+		"around": ["the way, a road", "an oak tree on the left"], "been": [{"called": "the mill", "back": ["a river towpath", "a lane"]}, {"called": "a ford", "back": []}],
+		"pointed": [{"called": "the mill", "things": ["a stone watermill", "a millpond"]}]})
+	assert_str(ours).is_equal(paper)
+
+
 func test_whats_round_them_is_read_from_the_scene() -> void:
 	var answer := {"stretches": [{"way": {"what": "a lane"}}, {"way": {"what": "a towpath"}}],
 		"ground": [{"where": "left", "surface": {"what": "a river"}}, {"where": "everywhere", "surface": {"what": "meadow"}}],

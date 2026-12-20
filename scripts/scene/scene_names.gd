@@ -17,6 +17,11 @@ var shown := false
 var _due := 0.0
 
 
+func _ready() -> void:
+	if ride == null and get_parent().get("ride") is SceneRide:
+		ride = get_parent().ride  # a child of the game
+
+
 func toggle() -> void:
 	shown = not shown
 	_due = 0.0

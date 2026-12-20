@@ -232,6 +232,17 @@ The same pictures judged twice differ by about 5 pairs either way, so a round ne
 
 Draft 27 is in the game. Every thing already there was marked as that one (the church, the inn, the windmill, both tries each) and every new one as new (the boats, the deer, the lit window, which hangs on the inn and so goes with it); so the windmill renamed "windmill with turning sails" no longer matters for drawing (it's the one drawn, turning), though its new words are designed and made again (the stand-in meanwhile is likely the windmill itself). The one miss: "we go over to the church" called somewhere new in one of two tries. The fields carrying on is the land going on, as wanted. Untrained: the field's for the next retrain's answers.
 
+**Places been to: the way back and pointing (20 Dec, drafts 28 to 31, the trained 4B):** six narrations (set "return"): three going back to a place told its way back (`ways`: ridden in that order), three about a thing like one at a place pointed at on the map (`like`: it has the look); and the 51 ordinary ones told they'd been to a mill by a towpath and a lane (`--been`):
+
+| | going back (6) | pointing (6) | ordinary (51) |
+|---|---|---|---|
+| draft 28, the places by name, as the game told them since 18 Dec | 0 | 0 | 41 |
+| draft 29, each with "(the way back to it: a river towpath, then a lane)", and places pointed at with what was there | 0 | **6** | **42** |
+| draft 30, the way back a sentence of its own, going back said to arrive | 2 | 4 | 39 |
+| draft 31, draft 29 with the way back counted out ("in 2 stretches: first …") | 0 | 6 | |
+
+Pointing works at once: "a church in the same style as the one at the abbey" came as a red sandstone church, the inn half-timbered and thatched, the cottages whitewashed. The way back doesn't: in every try the 4B rode back in one stretch of its own (a lane, a moorland road), and read "we head back to the mill" or "time to return to the harbour" as still on the way. None copied the towpath into ordinary answers. Three wordings was the stop set; draft 29 is in the game, and the way back is for the retrain, its answers written with it.
+
 **Eye level (20 Dec):** the picture ask said "seen from a little above and to one side", and TripoSR, building as if from level, tipped the shapes towards the camera. Asked "at eye level from a little to one side (the camera level with the thing's middle, not looking down on it)", 8 things' shapes tipped a median 3.3° against 21.4° (2 of 8 over 10°, against 7 of 8; `tools/eye_level_try.py`), the pictures as whole and clean (the "above" town building was cut off at the top). Levelling (`tools/made/level.py`) catches the rest.
 
 **Ground tiles (20 Dec, Klein):** the ground's own words, as the storyteller said them, in a fixed frame (`TILE_ASK`: "a seamless tileable texture of … seen from directly above, filling the whole frame … no shadows, no horizon, no objects"), not a prompt the storyteller writes. On 9 grounds from playtests every tile read at once as its ground and none showed a horizon or a thing standing on it; most nearly repeat cleanly as painted ("seamless" helps), the rest are cross-faded. Flat water reads as a pool, not a river.

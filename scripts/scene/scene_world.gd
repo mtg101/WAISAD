@@ -18,6 +18,10 @@ extends RefCounted
 const Language = preload("res://scripts/narration/language.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
+## How many places' ways back the storyteller's told, and how many ways in each (the nearest).
+const WAYS_BACK := 6
+## The way ridden is kept on the map a point every this many metres.
+const TRAIL_EVERY := 10.0
 ## How many narrations are kept, for the story list and the storyteller's recent words.
 const STORY_KEPT := 20
 ## Setting off again, the place left is drawn round this much of the way out, in metres.
@@ -25,9 +29,11 @@ const SET_OFF_M := 20.0
 
 static var path := "user://scene_world.json"
 
-## {"state": the storyteller's state, "places": {key: {"called", "things", "ground"}}, "last": the
-## last place's words, "story": the last narrations}.
-var data := {"state": {}, "places": {}, "last": "", "story": []}  # list-check: not content (the kept file's field names)
+## {"state": the storyteller's state, "places": {key: {"called", "things", "ground", "at": [x, z] on
+## the map}}, "last": the last place's words, "story": the last narrations, "trail": the way ridden,
+## [x, z] every TRAIL_EVERY m, for the map, "legs": the ways ridden from each place stopped at,
+## [{"from": its key ('' before the first), "ways": the ways' words in order}]}.
+var data := _empty()
 ## The file ("": nothing's kept).
 var file := ""
 
@@ -59,15 +65,55 @@ func save() -> void:
 
 ## Starts again: nothing kept, and the file gone.
 func forget() -> void:
-	data = {"state": {}, "places": {}, "last": "", "story": []}  # list-check: not content (the kept file's field names)
+	data = _empty()
 	if file != "" and FileAccess.file_exists(file):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	RunLog.write("world_forgotten", {"file": file})
 
 
+static func _empty() -> Dictionary:
+	return {"state": {}, "places": {}, "last": "", "story": [], "trail": [], "legs": []}  # list-check: not content (the kept file's field names)
+
+
 ## The places been to, in the storyteller's words.
 func been() -> Array:
 	return data["places"].values().map(func(p): return str(p["called"]))
+
+
+## The places been to as the storyteller's told them (Language.prompt's "been"): each one's words
+## and its way back, the ways ridden since leaving it, the other way round ([] where they are now).
+func been_told() -> Array:
+	var told := []
+	for key in data["places"]:
+		told.append({"called": str(data["places"][key]["called"]), "back": ways_back(key)})
+	return told
+
+
+## The ways ridden since last leaving the place, nearest first (the way back to it), each once in a row.
+func ways_back(key: String) -> Array:
+	var since := -1
+	for k in data["legs"].size():
+		if str(data["legs"][k].get("from", "")) == key:
+			since = k
+	var ways := []
+	for k in range(maxi(since, 0), data["legs"].size()) if since >= 0 else []:
+		for way in data["legs"][k].get("ways", []):
+			if ways.is_empty() or ways[-1] != way:
+				ways.append(way)
+	ways.reverse()
+	return ways.slice(0, WAYS_BACK)
+
+
+## Where the traveller is now, on the map (x, z): a point on the trail every TRAIL_EVERY m; the place
+## they've stopped at, if it has no spot yet, gets this one.
+func mark(at: Vector2, stopped: bool) -> void:
+	var trail: Array = data["trail"]
+	if trail.is_empty() or Vector2(trail[-1][0], trail[-1][1]).distance_to(at) >= TRAIL_EVERY:
+		trail.append([snappedf(at.x, 0.1), snappedf(at.y, 0.1)])
+	var last := place(str(data["last"]))
+	if stopped and not last.is_empty() and not last.has("at"):
+		last["at"] = [snappedf(at.x, 0.1), snappedf(at.y, 0.1)]
+		save()
 
 
 ## What's kept of a place (its things and ground), {} if it isn't one.
@@ -85,6 +131,13 @@ func after(text: String, answer: Dictionary, state: Dictionary) -> void:
 	data["state"] = state.duplicate(true)
 	data["story"].append(text)
 	data["story"] = data["story"].slice(-STORY_KEPT)
+	if data["legs"].is_empty():
+		data["legs"].append({"from": key_of(str(data["last"])) if str(data["last"]) != "" else "", "ways": []})
+	for stretch in answer.get("stretches", []) if answer.get("stretches", []) is Array else []:
+		var way := str(stretch.get("way", {}).get("what", "")).strip_edges() if stretch is Dictionary and stretch.get("way", {}) is Dictionary else ""
+		var ways: Array = data["legs"][-1]["ways"]
+		if way != "" and (ways.is_empty() or ways[-1] != way):
+			ways.append(way)
 	var called := str(answer.get("place", "")).strip_edges()
 	if Language.stops(answer) and called != "":
 		var key := key_of(called)
@@ -98,6 +151,7 @@ func after(text: String, answer: Dictionary, state: Dictionary) -> void:
 			kept["ground"] = round_it["ground"]
 		data["places"][key] = kept
 		data["last"] = str(kept["called"])
+		data["legs"].append({"from": key, "ways": []})
 	save()
 
 

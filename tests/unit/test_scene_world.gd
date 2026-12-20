@@ -105,10 +105,31 @@ func test_staying_or_somewhere_new_isnt_going_back() -> void:
 func test_the_storyteller_hears_the_places_been_to() -> void:
 	var without := Language.prompt("We go on.", {"time_of_day": "dusk", "weather": "rain"})
 	assert_str(without).not_contains("Places they've been")
-	var with_them := Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain", "been": ["the mill", "a ford"]})
-	assert_str(with_them).contains("Places they've been before (if they go back to one, call it the same): the mill; a ford.")
-	assert_str(with_them.replace(" Places they've been before (if they go back to one, call it the same): the mill; a ford.", "")).is_equal(
-		Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain"}))
+	var been := [{"called": "the mill", "back": ["a river towpath", "a lane"]}, {"called": "a ford", "back": []}]
+	var with_them := Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain", "been": been})
+	var said := " Places they've been before (if they go back to one, call it the same, and go back the way they came unless the narration says another way): the mill (the way back to it: a river towpath, then a lane); a ford."
+	assert_str(with_them).contains(said)
+	assert_str(with_them.replace(said, "")).is_equal(Language.prompt("We go back to the mill.", {"time_of_day": "dusk", "weather": "rain"}))
+	var pointing := Language.prompt("A church like the mill's.", {"been": been, "pointed": [{"called": "the mill", "things": ["a stone watermill", "a millpond"]}]})
+	assert_str(pointing).contains(said + " The player points at places they've been, and what was there: the mill: a stone watermill, a millpond.")
+
+
+func test_the_ways_between_places_are_kept_for_the_way_back() -> void:
+	var world: RefCounted = SceneWorld.open("")
+	world.after("We came to the mill.", MILL, {})
+	assert_array(world.ways_back("mill")).is_empty()  # there now
+	var towpath := TestSceneGame.ANSWER.duplicate(true)
+	towpath["stretches"][0]["way"]["what"] = "a river towpath"
+	world.after("On along the lane.", TestSceneGame.ANSWER, {})
+	world.after("Down to the river.", towpath, {})
+	world.after("Along the river.", towpath, {})
+	assert_array(world.ways_back("mill")).is_equal(["a river towpath", "a lane"])  # the other way round, each once in a row
+	assert_array(world.been_told()).is_equal([{"called": "the mill", "back": ["a river towpath", "a lane"]}])
+	world.mark(Vector2(5, 5), false)
+	world.mark(Vector2(7, 5), false)  # under TRAIL_EVERY: not kept
+	world.mark(Vector2(5, 30), true)
+	assert_int(world.data["trail"].size()).is_equal(2)
+	assert_array(world.place("the mill")["at"]).is_equal([5.0, 30.0])  # stopped there: its spot on the map
 
 
 func test_the_story_list_says_what_came_of_each() -> void:
