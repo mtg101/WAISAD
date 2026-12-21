@@ -224,9 +224,9 @@ def main() -> None:
         print("smoke ok")
     else:
         train(a.base, epochs=a.epochs, name=a.name, top_up=a.top_up, language=a.language)
+        import backup  # a new adapter can't be remade: to the private backup (only after training, not for lengths or smoke)
+        backup.run()
 
 
 if __name__ == "__main__":
     main()
-    import backup  # what can't be remade, to the private backup
-    backup.run()
