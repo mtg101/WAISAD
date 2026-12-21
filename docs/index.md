@@ -43,6 +43,13 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: The frame rate: made shapes drawn light when scattered
+
+- **The playtest of the retrained storyteller** ran at 23 fps. The frame-rate log now says what the drawing costs (draw calls, triangles, things drawn, the processor's and the card's milliseconds a frame), and `tools/long_run.py --trial --no-make --every 10` runs the game with nothing made.
+- **Measured, not the card being shared:** with making off it was worse (23 fps at 349 million triangles a frame; making on, 79 fps at 85 million), the processor idle at 0.5 ms a frame. Made shapes are 26,000 triangles at the median (up to 74,000), and a scattered stand-in (grass tufts, flowers, brambles) was drawn hundreds of times at that.
+- **The fix, for every made shape:** Godot makes its lower-detail copies as it loads (about 30 ms), drawn as a thing gets further away, and scattered copies are drawn from a light one of at most 1,500 triangles. The same trials: making off at least 108 fps (52 million triangles at most), making on at least 104.
+- **The retrained storyteller** (`waisad-storyteller-2`) is copied over `waisad-storyteller` in Ollama for the playtest; the old one is kept as `waisad-storyteller-1`.
+
 ## 2026-12-21: The night's fourth goal: the storyteller retrained on every question
 
 - **Trained overnight:** 2,994 answers (1,217 readings, 1,803 other answers, the suggestions; 8 too long left out, 330 held back), 2 epochs, 02:52 to 07:51 on the card (8.7 GB, 0.1 GB spilled); the loss from 0.89 to about 0.3. Into Ollama as `waisad-storyteller-2` in 203 s, beside `waisad-storyteller`, which the game still asks.

@@ -33,6 +33,8 @@ func test_the_frame_rate_and_the_stutters_are_counted_and_logged() -> void:
 	var written := FileAccess.get_file_as_string(RunLog.path())
 	assert_str(written).contains('"event":"frames"')
 	assert_str(written).contains('"slow":1')
+	for key in ["draws", "triangles", "drawn", "cpu_ms", "gpu_ms"]:  # what the drawing costs, to tell its weight from a shared card
+		assert_str(written).contains('"%s":' % key)
 
 
 func test_the_frame_rate_is_shown_at_the_top_left() -> void:

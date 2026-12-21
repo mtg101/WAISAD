@@ -11,6 +11,7 @@ each figure against the narrations told so far, and anything that only climbs ca
 
     python tools/long_run.py --trial              # a few narrations: the whole thing end to end (about 15 min)
     python tools/long_run.py --turns 300          # the overnight run
+    python tools/long_run.py --trial --no-make --every 10   # the frame rate with nothing made, the card read every 10 s
     python tools/long_run.py --report reports/long_run/<time>     # the page again, from a run's files
         -> reports/long_run/<time>/page.md, outside.jsonl (the card, each minute), and the game's run log named there
 """
@@ -51,14 +52,14 @@ def outside() -> dict:
     return out
 
 
-def run(turns: int, speed: float, folder: pathlib.Path) -> None:
+def run(turns: int, speed: float, folder: pathlib.Path, no_make: bool = False, every: float = EVERY) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (ROOT / "reports" / ".gdignore").touch()
     limit = int(turns * 3 + 30)  # minutes: a narration's played out in about one to two, and the opening
     logs_before = set(glob.glob(str(ROOT / "logs" / "run_*.jsonl")))
     args = [sys.executable, str(ROOT / "tools" / "launch_quietly.py"), "--behind", "--limit", str(limit), "--",
             "--path", str(ROOT), "--resolution", "1280x720", "res://scenes/scene_game.tscn", "--",
-            "--pair", "--mute", "--autoplay=%d" % turns, "--speed=%g" % speed, "--journey=new"]
+            "--pair", "--mute", "--autoplay=%d" % turns, "--speed=%g" % speed, "--journey=new"] + (["--no-make"] if no_make else [])
     started = time.time()
     printed = open(folder / "game_output.txt", "w", encoding="utf-8", errors="replace")  # to a file: a pipe read only at the end fills and stalls the game
     game = subprocess.Popen(args, stdout=printed, stderr=subprocess.STDOUT, text=True)
@@ -66,7 +67,7 @@ def run(turns: int, speed: float, folder: pathlib.Path) -> None:
         while game.poll() is None:
             noted.write(json.dumps(outside()) + "\n")
             noted.flush()
-            for _ in range(int(EVERY)):
+            for _ in range(int(every)):
                 if game.poll() is not None:
                     break
                 time.sleep(1)
@@ -149,12 +150,14 @@ def main() -> None:
     ap.add_argument("--trial", action="store_true", help="a few narrations: the whole thing end to end")
     ap.add_argument("--speed", type=float, default=1.0, help="as a player would ride (1); faster rides the way quicker")
     ap.add_argument("--report", default="", help="only write the page, from a run's folder")
+    ap.add_argument("--no-make", action="store_true", help="nothing made from pictures: the frame rate with the card not shared")
+    ap.add_argument("--every", type=float, default=EVERY, help="seconds between the card's readings (the game's frames come every 10)")
     a = ap.parse_args()
     if a.report:
         print(report(pathlib.Path(a.report)))
         return
     folder = OUT / time.strftime("%Y-%m-%d_%H-%M")
-    run(4 if a.trial else a.turns, a.speed, folder)
+    run(4 if a.trial else a.turns, a.speed, folder, a.no_make, a.every)
     print(report(folder))
 
 

@@ -13,9 +13,12 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: play the retrained storyteller** (Russell, 21 Dec: the game keeps today's model till Russell's played the new one)
+1. **Now: play the retrained storyteller** (Russell, 21 Dec)
    - **`waisad-storyteller-2` is in Ollama, measured:** five of seven questions better, place names and sound pick worse ([reports/retrain/2026-12-21/page.md](reports/retrain/2026-12-21/page.md)).
-   - **Russell's call:** play it, then switch the game to it (`scripts/llm/models.gd`, `ollama_backend.gd`) or not. Recommended: switch, since reading, expected, stand-ins, designs and picture prompts all gained, and the two losses are fixed in the next round's training.
+   - **In the game for the playtest** (21 Dec): copied over `waisad-storyteller` in Ollama, the old one kept as `waisad-storyteller-1`; if the playtest says go back, `ollama cp waisad-storyteller-1 waisad-storyteller`.
+   - **First, from the playtest (Russell, 21 Dec: "jarring"), in order** (the makers tried before the facing's tuned: a new maker may change it):
+     - **Whole from every side** (the camera circles the ride): TRELLIS.2 and Hunyuan3D mini downloaded and tried against TripoSR on the same pictures ([plan-details.md](plan-details.md#specialised-ais-to-try)), judged by eye from four sides and timed against the card's 12 GB. If better but slower, made in stages: TripoSR's shape at once, the better one replacing it when ready.
+     - **The ride faces the way it goes** (the walker faced left, the carriage pointed at the roadside), for every made thing: each picture asked from one known view, front three-quarter (what image-to-3D builds best from), and the shape turned so that front is the way it goes. A camera rule, not content; no retrain. Measured by eye on `tools/made_try.py`, then in play.
    - **What the playtest checks:**
      - Things already there marked, and keeping their words.
      - Made-up place names in the answer.
@@ -34,12 +37,10 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
-   - **The walker faced sideways** (Russell, 20 Dec: after the retrain): a made shape faces however its picture showed it. The storyteller says with each picture prompt which way the thing faces, and the shape is turned by that (TripoSR's viewer is the game's front), for every made thing. Measured by eye on `tools/made_try.py` first.
    - **More sounds:** the 121 are enough for now (Russell, 20 Dec); later, what still doesn't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.
    - **The design question says what the drawer does:** it says a part's position is its bottom centre, but the drawer lifts each part by half its height and turns it about its centre, so a laid or tilted part drawn as asked is wrong (the answering agent, 21 Dec); and it doesn't say round shapes stay round from above. Asked as drawn, measured with `tools/scene_try.py`.
    - **The reader's movement labels checked again:** the join checks each reading against them, and the answering agents bent unsure answers to agree several times, and the 24 of 1,241 that still fail are all readings kept against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabel those that disagree.
    - **The reading's question made clearer:** the answering agents found draft 41 unclear in 18 places (starting inside a place, swinging and flapping things, a part's whole brought in, a ford, the driver, riding that clashes with where): a draft that settles them, measured on the bench ([plan-details.md](plan-details.md#what-the-language-must-manage)).
-   - **Making slows the game** (the long run, 21 Dec: 50 narrations): while things are painted and shaped the card reached 11.4 GB of 12, busy 100%, the frame rate fell to 9 and readings took 10 to 18 s (3 to 8 s otherwise); making gives way to drawing and reading.
    - **The save grows a little faster than the journey** (same run: 1.7 to 59 KB, about 1.2 KB a narration and rising): see what it keeps.
    - **The scene right:** what's still wrong in what's drawn, in [plan-details.md](plan-details.md#the-scene-right).
    - **Done when** a playtest after the retrain finds nothing here worth doing before the stages; then [after the PoC](#after-the-poc-two-stages).

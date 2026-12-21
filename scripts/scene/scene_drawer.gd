@@ -15,6 +15,7 @@ extends RefCounted
 ## (-sin h, 0, cos h), as in route.gd. Up is +y.
 
 const SeededRng = preload("res://scripts/util/seeded_rng.gd")
+const SceneMadeMesh = preload("res://scripts/scene/scene_made_mesh.gd")
 const ScenePatch = preload("res://scripts/scene/scene_patch.gd")
 const SceneParticles = preload("res://scripts/scene/scene_particles.gd")
 
@@ -52,8 +53,6 @@ const FOV := 60.0
 static var tiles := {}
 ## A ground strip's triangles (corners by index), by its number of rows: the same every time.
 static var _triangles := {}
-## A made shape's mesh (a design's "made": a .glb made from a picture), by its file: loaded once.
-static var _made := {}
 
 
 ## The schema the AI designs one thing with: first how it looks from outside, part by part, in its own
@@ -786,7 +785,8 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 			continue
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = (part as MeshInstance3D).mesh
+		var mesh := (part as MeshInstance3D).mesh
+		multi.mesh = mesh.get_meta("light", mesh) if mesh != null else mesh  # a made shape's light copy (SCATTER_TRIANGLES)
 		multi.instance_count = wanted
 		for k in wanted:
 			multi.set_instance_transform(k, places[k] * proto.transform * (part as MeshInstance3D).transform)
@@ -933,22 +933,10 @@ static func _shape(shape: String, size: Vector3) -> Mesh:
 	return box
 
 
-## The mesh in a made shape's file, or null if there's no file or it can't be read.
+## The mesh in a made shape's file, or null if there's no file or it can't be read (SceneMadeMesh:
+## with its lower-detail copies, and a light one for scattering).
 static func _made_mesh(path: String) -> Mesh:
-	if path == "" or not FileAccess.file_exists(path):
-		return null  # not kept, so a shape that comes later is found
-	if not _made.has(path):
-		var mesh: Mesh = null
-		var doc := GLTFDocument.new()
-		var state := GLTFState.new()
-		if doc.append_from_file(path, state) == OK:
-			var scene := doc.generate_scene(state)
-			for found in scene.find_children("*", "MeshInstance3D", true, false):
-				mesh = (found as MeshInstance3D).mesh
-				break
-			scene.free()
-		_made[path] = mesh
-	return _made[path]
+	return SceneMadeMesh.mesh(path)
 
 
 static func _paint(colour: Color) -> StandardMaterial3D:
