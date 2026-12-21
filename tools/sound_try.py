@@ -28,7 +28,7 @@ for f in ANSWERS:
             h = a.get("heard") if isinstance(a.get("heard"), dict) else {}
             for k in ("around", "music"):
                 if str(h.get(k, "")).strip(): words.add(h[k].strip())
-            if a.get("riding"): words.add(a["riding"].strip())
+            if str(a.get("riding", "")).strip(): words.add(str(a["riding"]).strip())
 def post(path, body):
     r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:11434" + path, json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=300)
     return json.loads(r.read())

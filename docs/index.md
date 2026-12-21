@@ -43,6 +43,14 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: The night's second goal: the card, the other questions, more answers
+
+- **The card check:** the six longest answers (up to 3,363 tokens) trained in 8.4 GB of the card, 0.1 GB spilled and steady: the 3,584 cap stays. The longest take 7.8 s a step.
+- **The other questions, built as the game asks them:** `tools/questions_make.py` makes the shortlists with the game's embedder and cut-offs, and `tools/questions_make.gd` builds each question with the game's own code. From 68 reading answers: 210 designs, 210 picture prompts, 68 expected, 136 sound picks, 110 stand-ins, 2 place names. A sample of 52 answered by a Claude agent: all kept.
+- **The design question and the drawer disagree:** the question says a part's position is its bottom centre; the drawer places it from its centre. Answers follow the drawer; the question's to be fixed.
+- **Before scores:** the reading 187 of 244 (76.6%), expected 16 of 28, place names 20 of 24, the sound pick 149 of 222 (67%); stand-ins, designs and picture prompts wait for scorers. The sound try-out now skips a blank ride and is pointed at one answers file, so before and after judge the same heard words.
+- **Six more reading chunks:** 237 of 240 kept; the 3 that failed kept "still travelling" against a movement label that looks wrong. Agents bent unsure answers to the labels 7 times: the labels want checking.
+
 ## 2026-12-21: The night's first goal: the trainer ready, the answering tried
 
 - **Run as a `/goal`** (Russell): an hour's worth, watched, before a night of it.
