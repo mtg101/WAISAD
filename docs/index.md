@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-21: TRELLIS.2 makes things whole from every side
+
+- **Why:** TripoSR builds from one picture and guesses the back, so a thing seen from behind or circled round is a smear (the playtest: the carriage, the boat).
+- **Tried on 8 of the game's own pictures** with `tools/maker_try.py` (ComfyUI's own TRELLIS.2 and Hunyuan3D nodes) and drawn from four sides by `tools/maker_sheet.py` (`reports/maker_try/sheet.png`).
+- **TRELLIS.2** gave all 8 whole, coloured and true to the picture from every side, once its mesh was rebuilt as an open surface ("udf": the church had been full of holes and the well 517 shards) and its fine stage run at 1024, not 1536.
+- **Hunyuan3D mini** is out: holes and no colour, though fast (27 to 70 s, 4 GB).
+- **Time and card:** 43 s to 3.6 min a thing, most about a minute, the card at most 8.6 GB (the oak 10.3). At 1536 ComfyUI judged the fine stage wouldn't fit beside the game's held-back room and ran it from ordinary memory, about 20 s a step (the oak 24 min); kept wholly on the card it overfilled it. Russell's rule: it's the last stage and nobody waits on it, so it never spills; it waits for room.
+- **Learnt:** TRELLIS.2 gives each thing its own front whatever the picture's view (the carriage's horse, the walker's face), which may settle which way the ride faces. Its colours are linear, unlike TripoSR's; trimesh drops a mesh's colours when it has a material.
+- **Next:** made in stages in the game: TripoSR's shape at once, TRELLIS.2's when the card's free.
+
 ## 2026-12-20: The big playtest: the ride, the rain and the sounds work
 
 - **What you ride in** works: the carriage seen from behind, changing to a boat when one's boarded (the boat facing sideways is being fixed).
