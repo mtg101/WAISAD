@@ -34,6 +34,7 @@ const WORKFLOW := "res://tools/made/klein_api.json"
 const COMFY_PATH := "res://tools/comfyui_path.txt"
 const SHAPE_SERVER := "res://tools/made/shape_server.py"
 const SHAPE_PYTHON := "res://.venv-3d/Scripts/python.exe"
+const NODES := "res://tools/made/comfy_nodes/waisad_nodes"
 ## KTBT's switches for ComfyUI beside Ollama on a 12 GB card (KTBT's portrait_maker.gd says why), with 3 GB kept
 ## spare, and each model moved off the card once used (--disable-smart-memory): the image model and its text encoder
 ## (4 bits: klein_api.json) take turns, so the shape-maker fits on the card too (painting peaks about 3.4 GB, not 6).
@@ -86,6 +87,11 @@ func _kept_list(file: String) -> Dictionary:
 			if FileAccess.file_exists(str(saved[words])):
 				out[words] = str(saved[words])
 	return out
+
+
+## kept.json written again (a thing made whole now comes whole: scene_whole.gd).
+func keep_kept() -> void:
+	_keep("kept.json", kept)
 
 
 func _keep(file: String, list: Dictionary) -> void:
@@ -141,7 +147,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 	_last_was_tile = false
 	busy = true
 	making = words
-	var stem := _file_name(words)
+	var stem := file_name(words)
 	var glb := ProjectSettings.globalize_path(folder.path_join(stem + ".glb"))
 	var started := Time.get_ticks_msec()
 	var problem := ""
@@ -157,7 +163,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 			problem = await _paint(prompt, png)
 		var painted := Time.get_ticks_msec()
 		if problem == "":
-			var shaped := await _ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb}), 600.0)
+			var shaped := await ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb}), 600.0)
 			var reply = JSON.parse_string(shaped.get("body", PackedByteArray()).get_string_from_utf8()) if shaped["ok"] else null
 			cut = str(reply.get("cut", "")) if reply is Dictionary else ""
 			levelled = float(reply.get("levelled", 0.0)) if reply is Dictionary else 0.0
@@ -185,7 +191,7 @@ func paint_tile(words: String) -> String:
 	_last_was_tile = true
 	busy = true
 	making = words
-	var png := ProjectSettings.globalize_path(folder.path_join("tile_" + _file_name(words) + ".png"))
+	var png := ProjectSettings.globalize_path(folder.path_join("tile_" + file_name(words) + ".png"))
 	var started := Time.get_ticks_msec()
 	var problem := ""
 	if fake:
@@ -199,7 +205,7 @@ func paint_tile(words: String) -> String:
 		if problem == "":
 			problem = await _paint(TILE_ASK % words, painted)
 		if problem == "":
-			var asked := await _ask(HTTPClient.METHOD_POST, SHAPES + "/tile", JSON.stringify({"picture": painted, "out": png}), 60.0)
+			var asked := await ask(HTTPClient.METHOD_POST, SHAPES + "/tile", JSON.stringify({"picture": painted, "out": png}), 60.0)
 			var reply = JSON.parse_string(asked.get("body", PackedByteArray()).get_string_from_utf8()) if asked["ok"] else null
 			if not (reply is Dictionary and reply.get("ok", false)):
 				problem = "the tile: %s" % (str(reply.get("error", "")) if reply is Dictionary else str(asked.get("error", "")))
@@ -214,7 +220,8 @@ func paint_tile(words: String) -> String:
 	return png
 
 
-static func _file_name(words: String) -> String:
+## A thing's file name (its shape, its picture, its whole shape) from its words.
+static func file_name(words: String) -> String:
 	var stem := ""
 	for c in words.to_lower():
 		stem += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else "_"
@@ -242,6 +249,7 @@ func _ready_to_make() -> String:
 		broken = "no ComfyUI (tools/comfyui_path.txt)"
 		return broken
 	var comfy := FileAccess.get_file_as_string(COMFY_PATH).strip_edges()
+	_install_nodes(comfy.path_join("ComfyUI/custom_nodes/waisad_nodes"))
 	# Both started side by side (one after the other, the shape server waited about 18 s for ComfyUI).
 	var said := {}
 	var start_one := func(key: String, url: String, program: String, args: Array) -> void: said[key] = await _start(url, program, args)
@@ -255,7 +263,7 @@ func _ready_to_make() -> String:
 
 
 func _start(ready_url: String, program: String, args: Array) -> String:
-	if (await _ask(HTTPClient.METHOD_GET, ready_url, "", 3.0))["ok"]:
+	if (await ask(HTTPClient.METHOD_GET, ready_url, "", 3.0))["ok"]:
 		return ""
 	if not FileAccess.file_exists(program):
 		return "%s isn't there" % program
@@ -269,10 +277,19 @@ func _start(ready_url: String, program: String, args: Array) -> String:
 		await get_tree().create_timer(1.0).timeout
 		if not OS.is_process_running(pid):
 			return "%s stopped as it started" % program.get_file()
-		if (await _ask(HTTPClient.METHOD_GET, ready_url, "", 3.0))["ok"]:
+		if (await ask(HTTPClient.METHOD_GET, ready_url, "", 3.0))["ok"]:
 			return ""
 	return "%s didn't answer in %d s" % [ready_url, START_SECONDS]
 
+
+
+## Our own ComfyUI nodes (tools/made/comfy_nodes: TRELLIS.2 a part at a time) copied in before it starts.
+static func _install_nodes(into: String) -> void:
+	DirAccess.make_dir_recursive_absolute(into)
+	var from := ProjectSettings.globalize_path(NODES)
+	for file in DirAccess.get_files_at(from):
+		if file.ends_with(".py"):
+			DirAccess.copy_absolute(from.path_join(file), into.path_join(file))
 
 
 ## The processes this game started, kept so a crash's leftovers can be stopped next time.
@@ -289,21 +306,21 @@ func _paint(prompt: String, png: String) -> String:
 	flow["76"]["inputs"]["value"] = prompt
 	flow["77:86"]["inputs"]["noise_seed"] = 1
 	flow["78"]["inputs"]["filename_prefix"] = "waisad_made"
-	var sent := await _ask(HTTPClient.METHOD_POST, COMFY + "/prompt", JSON.stringify({"prompt": whole_numbers(flow)}), 30.0)
+	var sent := await ask(HTTPClient.METHOD_POST, COMFY + "/prompt", JSON.stringify({"prompt": whole_numbers(flow)}), 30.0)
 	var queued = JSON.parse_string(sent.get("body", PackedByteArray()).get_string_from_utf8()) if sent["ok"] else null
 	if not queued is Dictionary or not queued.has("prompt_id"):
 		return "ComfyUI didn't take it (%s): %s" % [sent.get("error", ""), sent.get("body", PackedByteArray()).get_string_from_utf8().left(600)]
 	var id := str(queued["prompt_id"])
 	for _i in 600:
 		await get_tree().create_timer(1.0).timeout
-		var hist := await _ask(HTTPClient.METHOD_GET, COMFY + "/history/" + id, "", 10.0)
+		var hist := await ask(HTTPClient.METHOD_GET, COMFY + "/history/" + id, "", 10.0)
 		var done = JSON.parse_string(hist.get("body", PackedByteArray()).get_string_from_utf8()) if hist["ok"] else null
 		if done is Dictionary and done.has(id):
 			var images: Array = done[id].get("outputs", {}).get("78", {}).get("images", [])
 			if images.is_empty():
 				return "no picture"
 			var image: Dictionary = images[0]
-			var got := await _ask(HTTPClient.METHOD_GET, "%s/view?filename=%s&subfolder=%s&type=%s" % [COMFY, str(image["filename"]).uri_encode(), str(image["subfolder"]).uri_encode(), str(image["type"])], "", 60.0)
+			var got := await ask(HTTPClient.METHOD_GET, "%s/view?filename=%s&subfolder=%s&type=%s" % [COMFY, str(image["filename"]).uri_encode(), str(image["subfolder"]).uri_encode(), str(image["type"])], "", 60.0)
 			if not got["ok"]:
 				return "the picture couldn't be fetched"
 			var file := FileAccess.open(png, FileAccess.WRITE)
@@ -328,7 +345,8 @@ static func whole_numbers(value: Variant) -> Variant:
 	return value
 
 
-func _ask(method: int, url: String, body: String, timeout: float) -> Dictionary:
+## An HTTP request to ComfyUI or the shape server: {"ok", "error", "body"}.
+func ask(method: int, url: String, body: String, timeout: float) -> Dictionary:
 	var req := HTTPRequest.new()
 	req.timeout = timeout
 	add_child(req)

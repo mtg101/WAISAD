@@ -66,6 +66,34 @@ static func _voice(game: Node, session: RefCounted) -> Dictionary:
 	return {"what": "Voice (whisper)", "state": state, "level": level}
 
 
+## The new game's ears (voice_input.gd): off, listening, ready, or what's wrong.
+static func _ear(voice: Node) -> Dictionary:
+	var state := "off"
+	var level := "off"
+	if voice.recorder != null and voice.recorder.is_listening():
+		state = "LISTENING %.1f s" % voice.recorder.seconds()
+		level = "busy"
+	elif voice.state == "ready":
+		state = "ready (%s): hold Alt or Y" % voice.speech.describe()
+		level = "good"
+	elif voice.state != "off":
+		state = voice.state
+		level = "warning" if voice.state not in ["starting", ""] else "busy"
+	return {"what": "Voice (whisper)", "state": state, "level": level}
+
+
+## Things made from pictures (scene_maker.gd), and made again whole from every side (scene_whole.gd).
+static func _made(maker: Node, whole: Node, to_make: int) -> Array:
+	if maker == null or maker.broken != "":
+		return [{"what": "Made from pictures", "state": "off: %s" % maker.broken if maker != null else "off", "level": "off"}]
+	var shaping: bool = maker.busy and (whole == null or whole.making == "")
+	var made_rows := [{"what": "Made from pictures", "state": "making %s (%d more)" % [maker.making, to_make] if shaping else "%d to make" % to_make, "level": "busy" if shaping else "good"}]
+	if whole != null:
+		var state := "off: %s" % whole.broken if whole.broken != "" else ("making %s whole (%d more)" % [whole.making, whole.wanted.size()] if whole.making != "" else "%d made whole, %d waiting" % [whole.whole.size(), whole.wanted.size()])
+		made_rows.append({"what": "Whole from every side", "state": state, "level": "off" if whole.broken != "" else ("busy" if whole.making != "" else "good")})
+	return made_rows
+
+
 static func _storyteller(game: Node) -> Dictionary:
 	var waiting := "  · %d waiting their turn" % game._queue.size() if not game._queue.is_empty() else ""
 	var held := "  · %d held for after this place" % game._held.size() if not game._held.is_empty() else ""

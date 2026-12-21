@@ -11,10 +11,14 @@ it hold up from every side, or only the side the picture showed?
 import argparse
 import math
 import pathlib
+import sys
 
 import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "made"))
+from whole import corner_colours  # noqa: E402  (TRELLIS.2's linear corner colours, as the game finishes them)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TRY = ROOT / "reports" / "maker_try"
@@ -28,33 +32,8 @@ def shape_of(maker: str, name: str):
     if not path.exists():
         return None
     mesh = trimesh.load(path, force="mesh", process=False)
-    mesh.metadata["corner_colours"] = corner_colours(path, linear=maker != "triposr")  # TripoSR's are sRGB already (tools/made)
+    mesh.metadata["corner_colours"] = corner_colours(str(path), linear=maker != "triposr")  # TripoSR's are sRGB already (tools/made)
     return mesh
-
-
-def corner_colours(path: pathlib.Path, linear: bool = True):
-    """COLOR_0 read from the .glb itself (TRELLIS.2's painted corners): trimesh drops it beside a material."""
-    import json
-    import struct
-    data = path.read_bytes()
-    size = struct.unpack("<I", data[12:16])[0]
-    doc = json.loads(data[20:20 + size])
-    blob = data[20 + size + 8:]
-    try:
-        acc = doc["accessors"][doc["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"]]
-    except (KeyError, IndexError):
-        return None
-    view = doc["bufferViews"][acc["bufferView"]]
-    kind = {5126: ("<f4", 1.0), 5121: ("<u1", 255.0), 5123: ("<u2", 65535.0)}[acc["componentType"]]
-    width = {"VEC3": 3, "VEC4": 4}[acc["type"]]
-    start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
-    stride = view.get("byteStride", 0) or np.dtype(kind[0]).itemsize * width
-    raw = np.frombuffer(blob, dtype=np.uint8, count=stride * acc["count"], offset=start).reshape(acc["count"], stride)
-    values = raw[:, :np.dtype(kind[0]).itemsize * width].copy().view(kind[0]).reshape(acc["count"], width)
-    light = np.clip(values[:, :3].astype(float) / kind[1], 0.0, 1.0)
-    if not linear:
-        return light * 255.0
-    return np.where(light <= 0.0031308, light * 12.92, 1.055 * light ** (1 / 2.4) - 0.055) * 255.0  # glTF's COLOR_0 is linear light
 
 
 def colours(mesh) -> np.ndarray:

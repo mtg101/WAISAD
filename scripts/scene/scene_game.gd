@@ -41,6 +41,7 @@ const SceneDesigns = preload("res://scripts/scene/scene_designs.gd")
 const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
 const SceneAlready = preload("res://scripts/scene/scene_already.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
+const SceneWhole = preload("res://scripts/scene/scene_whole.gd")
 const SceneSpeaker = preload("res://scripts/scene/scene_speaker.gd")
 const NarrationService = preload("res://scripts/narration/narration_service.gd")
 const Language = preload("res://scripts/narration/language.gd")
@@ -110,8 +111,9 @@ var designs := {}
 var state := {}
 var reading := false
 var designing := false
-## Makes things from pictures, one at a time.
+## Makes things from pictures, one at a time; then whole from every side, when nothing else is waiting.
 var maker: SceneMaker
+var whole: SceneWhole
 ## The player's options (Esc), kept between plays (settings.gd).
 var settings: ConfigFile
 var voice: VoiceInput
@@ -317,6 +319,9 @@ func _ready() -> void:
 	if _no_make:
 		maker.broken = "turned off (--no-make)"  # nothing made from pictures: the card's wanted for something else
 	add_child(maker)
+	whole = SceneWhole.made_for(maker, ride, str(backend.get("model")) if backend is OllamaBackend else "")
+	whole.made.connect(_made)
+	add_child(whole)
 	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd")]: add_child(part.new())  # and health, logged
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
@@ -650,6 +655,8 @@ func _process(delta: float) -> void:
 		_design_next()
 	elif not reading and not designing and _to_design.is_empty() and not (_to_make.is_empty() and _made_later.is_empty()) and can_make() and not maker.busy:
 		_make_next()
+	elif not reading and not designing and _to_design.is_empty() and _to_make.is_empty() and _made_later.is_empty() and can_make():
+		whole.next(true)
 
 
 ## The next design, asked while the storyteller's free; the scenes that want it drawn again.
@@ -702,11 +709,17 @@ func _make_next() -> void:
 		if not reading:
 			_status.text = "Couldn't make %s%s" % [words, " (%s)" % maker.broken if maker.broken != "" else ""]
 		return
+	_made(words, glb)
+	whole.want(words)
+	if not reading:
+		_status.text = "Made: %s.%s" % [words, "  (%d more)" % _to_make.size() if not _to_make.is_empty() else ""]
+
+
+## A made shape (TripoSR's, or whole from every side) drawn where it's wanted.
+func _made(words: String, glb: String) -> void:
 	designs[words] = designs.get(words, {}).merged({"made": glb}, true)
 	for node in ride.wanting(words):
 		ride.redraw(node, words)
-	if not reading:
-		_status.text = "Made: %s.%s" % [words, "  (%d more)" % _to_make.size() if not _to_make.is_empty() else ""]
 
 
 ## The waiting thing to make next: the nearest ahead (in the scene being ridden through, or the next
@@ -943,19 +956,7 @@ func keys_free() -> bool:
 
 ## For the dashboard's Now panel (now.gd): what each part is doing this moment.
 func now_rows(session: RefCounted) -> Array:
-	var rows := []
-	var ear := "off"
-	var ear_level := "off"
-	if voice.recorder != null and voice.recorder.is_listening():
-		ear = "LISTENING %.1f s" % voice.recorder.seconds()
-		ear_level = "busy"
-	elif voice.state == "ready":
-		ear = "ready (%s): hold Alt or Y" % voice.speech.describe()
-		ear_level = "good"
-	elif voice.state != "off":
-		ear = voice.state
-		ear_level = "warning" if voice.state not in ["starting", ""] else "busy"
-	rows.append({"what": "Voice (whisper)", "state": ear, "level": ear_level})
+	var rows := [Now._ear(voice)]
 	if reading:
 		rows.append({"what": "Storyteller", "state": "reading what was said… %s%s" % [DashStyle.ms((_clock - _reading_since) * 1000.0), "  · %d waiting" % _waiting.size() if not _waiting.is_empty() else ""], "level": "busy"})
 	else:
@@ -964,8 +965,7 @@ func now_rows(session: RefCounted) -> Array:
 	rows.append(Now._suggestions(self))
 	var designs_now := "designing (%d more)" % _to_design.size() if designing else ("%d to design" % _to_design.size() if not _to_design.is_empty() else "nothing to design")
 	rows.append({"what": "Designs", "state": designs_now, "level": "busy" if designing else "good"})
-	var made := "off: %s" % maker.broken if maker != null and maker.broken != "" else ("making %s (%d more)" % [maker.making, _to_make.size()] if maker != null and maker.busy else "%d to make" % _to_make.size())
-	rows.append({"what": "Made from pictures", "state": made, "level": "off" if maker == null or maker.broken != "" else ("busy" if maker.busy else "good")})
+	rows.append_array(Now._made(maker, whole, _to_make.size()))
 	rows.append({"what": "Journey", "state": "%s · %.0f m ridden%s" % [state.get("where", "on the way"), ride.along, " · stopping" if ride.stop_at < INF else ""], "level": "good"})
 	rows.append(Now._card(session))
 	rows.append(Now._speed())

@@ -61,6 +61,8 @@ def up() -> bool:
 
 def start(comfy: pathlib.Path, switches: list = SWITCHES):
     """ComfyUI with no window, as the game starts it; None if one's already running."""
+    nodes = comfy / "ComfyUI" / "custom_nodes" / "waisad_nodes"
+    shutil.copytree(ROOT / "tools" / "made" / "comfy_nodes" / "waisad_nodes", nodes, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     if up():
         return None
     log = open(ROOT / "reports" / "maker_try" / "comfyui.log", "w", encoding="utf-8", errors="replace")
@@ -118,7 +120,7 @@ REBUILDS = {
 }
 
 
-def trellis(picture: str, faces: int, rebuild: str = "solid", folder: str = "trellis", upsample: int = 1536) -> dict:
+def trellis(picture: str, faces: int, rebuild: str = "solid", folder: str = "trellis", upsample: int = 1536, stages: bool = False) -> dict:
     """TRELLIS.2 as ComfyUI's own image-to-model example runs it, coloured on its corners (PaintMesh)."""
     g = {}
     node(g, "img", "LoadImage", [picture, "image"])
@@ -128,9 +130,16 @@ def trellis(picture: str, faces: int, rebuild: str = "solid", folder: str = "tre
     node(g, "dino", "CLIPVisionLoader", ["dino_v3_vit_l.safetensors"])
     node(g, "cond", "Trellis2Conditioning", [], clip_vision_model=("dino", 0), image=("crop", 0))
     node(g, "unet", "UNETLoader", ["trellis_2_int8_convrot.safetensors", "default"])
-    node(g, "cfg_a", "CFGOverride", [1, 0.769, 1], model=("unet", 0))
+    # With stages, each sampler gets a model holding only its own part (tools/made/comfy_nodes: 1.2 GB on the card, not 5).
+    part = {}
+    for stage in ("structure", "shape_512", "shape", "colours") if upsample > 512 else ("structure", "shape_512", "colours"):
+        part[stage] = node(g, "part_" + stage, "WaisadTrellis2Stage", {"stage": stage}, model=("unet", 0)) if stages else "unet"
+    node(g, "cfg_a", "CFGOverride", [1, 0.769, 1], model=(part["shape_512"], 0))
     node(g, "res_a", "RescaleCFG", [0.5], model=("cfg_a", 0))
-    node(g, "cfg_b", "CFGOverride", [1, 0.667, 1], model=("unet", 0))
+    if upsample > 512:
+        node(g, "cfg_a2", "CFGOverride", [1, 0.769, 1], model=(part["shape"], 0))
+        node(g, "res_a2", "RescaleCFG", [0.5], model=("cfg_a2", 0))
+    node(g, "cfg_b", "CFGOverride", [1, 0.667, 1], model=(part["structure"], 0))
     node(g, "res_b", "RescaleCFG", [0.7], model=("cfg_b", 0))
     node(g, "sd3", "ModelSamplingSD3", [5], model=("res_b", 0))
     node(g, "empty", "EmptyTrellis2LatentStructure", [1])
@@ -140,11 +149,14 @@ def trellis(picture: str, faces: int, rebuild: str = "solid", folder: str = "tre
     node(g, "struct", "VaeDecodeStructureTrellis2", ["32"], samples=("s1", 0), vae=("vae_s", 0))
     node(g, "shape", "Trellis2ShapeStage", [], positive=("cond", 0), negative=("cond", 1), voxel=("struct", 0))
     node(g, "s2", "KSampler", [42, "fixed", 20, 7.5, "euler", "normal", 1], model=("res_a", 0), positive=("shape", 0), negative=("shape", 1), latent_image=("shape", 2))
-    node(g, "upsample", "Trellis2UpsampleStage", [upsample], positive=("shape", 0), negative=("shape", 1), shape_latent=("s2", 0), vae=("vae_s", 0))
-    node(g, "s3", "KSampler", [42, "fixed", 12, 7.5, "euler", "simple", 1], model=("res_a", 0), positive=("upsample", 0), negative=("upsample", 1), latent_image=("upsample", 2))
-    node(g, "mesh", "VaeDecodeShapeTrellis", [], samples=("s3", 0), vae=("vae_s", 0))
-    node(g, "tex", "Trellis2TextureStage", [], positive=("upsample", 0), negative=("upsample", 1), shape_latent=("s3", 0))
-    node(g, "s4", "KSampler", [43, "fixed", 12, 1, "euler", "normal", 1], model=("unet", 0), positive=("tex", 0), negative=("tex", 1), latent_image=("tex", 2))
+    fine, shaped = "shape", "s2"  # upsample 512: the shape stage's own, no finer stage (ComfyUI's finer stage starts at 1024)
+    if upsample > 512:
+        node(g, "upsample", "Trellis2UpsampleStage", [upsample], positive=("shape", 0), negative=("shape", 1), shape_latent=("s2", 0), vae=("vae_s", 0))
+        node(g, "s3", "KSampler", [42, "fixed", 12, 7.5, "euler", "simple", 1], model=("res_a2", 0), positive=("upsample", 0), negative=("upsample", 1), latent_image=("upsample", 2))
+        fine, shaped = "upsample", "s3"
+    node(g, "mesh", "VaeDecodeShapeTrellis", [], samples=(shaped, 0), vae=("vae_s", 0))
+    node(g, "tex", "Trellis2TextureStage", [], positive=(fine, 0), negative=(fine, 1), shape_latent=(shaped, 0))
+    node(g, "s4", "KSampler", [43, "fixed", 12, 1, "euler", "normal", 1], model=(part["colours"], 0), positive=("tex", 0), negative=("tex", 1), latent_image=("tex", 2))
     node(g, "colours", "VaeDecodeTextureTrellis", [], samples=("s4", 0), vae=("vae_t", 0), shape_subdivides=("mesh", 1))
     # The raw surface (millions of triangles in thousands of pieces) made one solid first, as ComfyUI's example does.
     node(g, "solid", "RemeshMesh", dict(REBUILDS[rebuild], resolution=384), mesh=("mesh", 0))
@@ -200,9 +212,9 @@ def upload(picture: pathlib.Path) -> str:
         return json.loads(r.read())["name"]
 
 
-def make(maker: str, picture: pathlib.Path, faces: int, comfy: pathlib.Path, out: pathlib.Path, rebuild: str = "solid", upsample: int = 1536) -> dict:
+def make(maker: str, picture: pathlib.Path, faces: int, comfy: pathlib.Path, out: pathlib.Path, rebuild: str = "solid", upsample: int = 1536, stages: bool = False) -> dict:
     name = upload(picture)
-    graph = trellis(name, faces, rebuild, out.name, upsample) if maker == "trellis" else hunyuan(name, faces)
+    graph = trellis(name, faces, rebuild, out.name, upsample, stages) if maker == "trellis" else hunyuan(name, faces)
     before = set(glob.glob(str(comfy / "ComfyUI" / "output" / "maker_try" / out.name / "*")))
     peak = CardPeak()
     peak.start()
@@ -217,7 +229,8 @@ def make(maker: str, picture: pathlib.Path, faces: int, comfy: pathlib.Path, out
     seconds = time.time() - started
     status = done.get("status", {})
     made = sorted(set(glob.glob(str(comfy / "ComfyUI" / "output" / "maker_try" / out.name / "*.glb"))) - before)
-    row = {"maker": out.name, "picture": picture.stem, "seconds": round(seconds, 1), "card_peak_mb": peak.peak,
+    log = (ROOT / "reports" / "maker_try" / "comfyui.log").read_text(encoding="utf-8", errors="replace")
+    row = {"maker": out.name, "picture": picture.stem, "seconds": round(seconds, 1), "card_peak_mb": peak.peak, "partial_loads": log.count("full load: False"),
            "ok": status.get("status_str") == "success" and bool(made), "faces_asked": faces}
     if made:
         shutil.copy(made[-1], out / (picture.stem + ".glb"))
@@ -226,24 +239,44 @@ def make(maker: str, picture: pathlib.Path, faces: int, comfy: pathlib.Path, out
     return row
 
 
+def export(a) -> None:
+    """The recipe the game sends (scene_whole.gd): the picture and where it's saved are filled in per thing."""
+    comfy = pathlib.Path((ROOT / "tools" / "comfyui_path.txt").read_text(encoding="utf-8").strip())
+    proc = start(comfy)
+    try:
+        graph = trellis("PICTURE", a.faces, a.rebuild, "waisad_whole", a.upsample, a.stages)
+    finally:
+        if proc is not None:
+            proc.kill()
+    graph["save"]["inputs"]["filename_prefix"] = "waisad_whole/THING"
+    (ROOT / "tools" / "made" / "trellis_api.json").write_text(json.dumps(graph, indent=1) + "\n", encoding="utf-8")
+    print("tools/made/trellis_api.json: %d nodes (%s rebuild, upsample %d, %d faces)" % (len(graph), a.rebuild, a.upsample, a.faces))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="TRELLIS.2 and Hunyuan3D 2mini against TripoSR, on the same pictures.")
     ap.add_argument("--maker", choices=["trellis", "hunyuan"], required=True)
     ap.add_argument("--only", default="", help="one picture's name")
     ap.add_argument("--faces", type=int, default=20000, help="triangles kept (the game draws at most about this near)")
-    ap.add_argument("--upsample", type=int, default=1536, help="TRELLIS.2's fine stage resolution (1536 overfills the 12 GB card on a cottage)")
+    ap.add_argument("--upsample", type=int, default=1536, help="TRELLIS.2's fine stage resolution, 1024 to 2048 (1536 overfills the 12 GB card on a cottage); 512: no finer stage")
     ap.add_argument("--on-card", action="store_true", help="ComfyUI keeping models on the card, 1 GB held back (into <maker>_oncard)")
+    ap.add_argument("--reserve", type=float, default=3.0, help="GB ComfyUI holds back (the game's is 3; into <maker>_r<GB> when not 3)")
     ap.add_argument("--rebuild", choices=sorted(REBUILDS), default="solid", help="TRELLIS.2's rebuild of its raw surface (udf: into reports/maker_try/trellis_udf)")
+    ap.add_argument("--stages", action="store_true", help="each sampler given only its own 1.2 GB part of TRELLIS.2 (into <maker>_stages)")
+    ap.add_argument("--export", action="store_true", help="write the game's TRELLIS.2 recipe (tools/made/trellis_api.json) from these settings, and make nothing")
     a = ap.parse_args()
+    if a.export:
+        export(a)
+        return
     comfy = pathlib.Path((ROOT / "tools" / "comfyui_path.txt").read_text(encoding="utf-8").strip())
-    out = ROOT / "reports" / "maker_try" / ((a.maker if a.maker != "trellis" or a.rebuild == "solid" else "trellis_" + a.rebuild) + ("_oncard" if a.on_card else "") + ("" if a.upsample == 1536 else "_%d" % a.upsample))
+    out = ROOT / "reports" / "maker_try" / ((a.maker if a.maker != "trellis" or a.rebuild == "solid" else "trellis_" + a.rebuild) + ("_oncard" if a.on_card else "") + ("" if a.upsample == 1536 else "_%d" % a.upsample) + ("" if a.reserve == 3.0 else "_r%g" % a.reserve) + ("_stages" if a.stages else ""))
     out.mkdir(parents=True, exist_ok=True)
-    proc = start(comfy, ON_CARD if a.on_card else SWITCHES)
+    proc = start(comfy, ON_CARD if a.on_card else [str(a.reserve) if s == "3.0" else s for s in SWITCHES])
     try:
         for picture in sorted(PICTURES.glob("*.png")):
             if a.only and picture.stem != a.only:
                 continue
-            row = make(a.maker, picture, a.faces, comfy, out, a.rebuild, a.upsample)
+            row = make(a.maker, picture, a.faces, comfy, out, a.rebuild, a.upsample, a.stages)
             row["when"] = time.strftime("%Y-%m-%d %H:%M")
             print(json.dumps(row), flush=True)
             with open(out / "times.jsonl", "a", encoding="utf-8") as f:

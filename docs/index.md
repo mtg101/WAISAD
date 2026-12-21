@@ -16,6 +16,15 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-21: Made whole in play, beside the storyteller
+
+- **Too big for play as it came:** ComfyUI's TRELLIS.2 put 7 GB on the card (the oak 9). Beside the storyteller, the shape-maker, the game and Windows that's past 12 GB, and the Windows driver moved the overflow into system memory, slowing everything (Russell saw it bleed twice).
+- **One part at a time:** its 5 GB file is four 1.2 GB parts (the structure, the shape at 512 and at 1024, the colours), all put on the card for every step though each step runs one. Our own small ComfyUI node hands each step only its part: 1.25 GB loaded, not 5. (Aero-Ex's GGUF node wouldn't install: built for older Python and Torch.)
+- **No finer stage:** ComfyUI's starts at 1024, which still overflowed beside the storyteller; at 512 the eight things look nearly the same (a little softer, the oak chunkier), 23 to 40 s each.
+- **Measured as in play** (the storyteller loaded, 1 GB for the game, the shape-maker resting off the card): the cottages peaked at 9.7 GB, the oak 9.9, so about 2 GB spare. ComfyUI judges it has 9 GB free there, so the game reads the card itself, waits for room, and stops it past 11.5 GB.
+- **In the game:** once nothing else is waiting, each made thing is made again whole, nearest first, drawn in place of TripoSR's and kept. A real run, headless: the oak in 59 s with ComfyUI's start.
+- **Next:** play it: the frame rate while it runs, whether anything spills, how the whole things look in the world.
+
 ## 2026-12-21: TRELLIS.2 makes things whole from every side
 
 - **Why:** TripoSR builds from one picture and guesses the back, so a thing seen from behind or circled round is a smear (the playtest: the carriage, the boat).

@@ -4,6 +4,8 @@
 
 POST /shape {"picture": <png path>, "out": <glb path>} -> {"ok": true, "seconds": s, "faces": n}
 POST /tile {"picture": <png path>, "out": <png path>} -> {"ok": true}: a painted ground made to repeat (tile.py)
+POST /rest {} -> {"ok": true, "card_mb": n}: off the card till the next shape (TRELLIS.2's turn)
+POST /whole {"made": <ComfyUI's TRELLIS.2 glb>, "out": <glb path>} -> {"ok": true, "faces": n}: in TripoSR's form (whole.py)
 GET /ready -> {"ok": true}
 
 The game runs it with --card --half: on the graphics card at half precision, about 0.6 s a shape and 1.9 GB, its
@@ -24,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shape  # noqa: E402  (this folder's shape.py: TripoSR and its stand-ins)
 from level import level  # noqa: E402  (this folder's level.py: a shape stood on its base)
 import tile  # noqa: E402  (ground tiles made to repeat)
+import whole  # noqa: E402  (TRELLIS.2's shapes in TripoSR's form)
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -100,8 +103,20 @@ SHADE_NEAR = 15.0
 SHADE_FAR = 40.0
 
 
+def rest() -> dict:
+    """Off the card while TRELLIS.2 makes a thing whole (one thing's made at a time): TripoSR's weights
+    wait in ordinary memory, idle, and go back on the card for the next shape (a fraction of a second)."""
+    if MAKER["device"] != "cpu" and not MAKER.get("resting"):
+        MAKER["model"].to("cpu")
+        torch.cuda.empty_cache()
+        MAKER["resting"] = True
+    return {"ok": True, "card_mb": round(torch.cuda.memory_reserved() / 2**20) if MAKER["device"] != "cpu" else 0}
+
+
 def make(picture: str, out: str, resolution: int = 128, levelling: bool = True) -> dict:
     import trimesh
+    if MAKER.pop("resting", False):
+        MAKER["model"].to(MAKER["device"])
     from PIL import Image
     from tsr.utils import remove_background, resize_foreground
     t0 = time.time()
@@ -140,6 +155,10 @@ class Handler(BaseHTTPRequestHandler):
             asked = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if self.path == "/tile":
                 self._reply(tile.make_tile(asked["picture"], asked["out"]))
+            elif self.path == "/rest":
+                self._reply(rest())
+            elif self.path == "/whole":
+                self._reply(whole.finish(asked["made"], asked["out"]))
             else:
                 self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128)), bool(asked.get("level", True))))
         except Exception as e:  # anything wrong goes back as the reply, and the server carries on
