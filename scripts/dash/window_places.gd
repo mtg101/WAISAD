@@ -15,7 +15,7 @@ const HALF_BAR := 16
 ## The game's window: as it was left, or 1920×1080 in the middle of its screen.
 static func place_game(game: Window, settings: ConfigFile) -> void:
 	game.mode = Window.MODE_WINDOWED
-	var saved = settings.get_value("windows", "game", null)
+	var saved = settings.get_value("windows", "game") if settings.has_section_key("windows", "game") else null
 	if saved is Rect2i and _on_a_screen(saved):
 		game.size = saved.size
 		game.position = saved.position
@@ -28,7 +28,7 @@ static func place_game(game: Window, settings: ConfigFile) -> void:
 ## The dashboard: as it was left, else on another screen, else beside the game (or over its
 ## right-hand side if there's no room).
 static func place_dashboard(dash: Window, game: Window, settings: ConfigFile) -> void:
-	var saved = settings.get_value("windows", "dashboard", null)
+	var saved = settings.get_value("windows", "dashboard") if settings.has_section_key("windows", "dashboard") else null
 	if saved is Rect2i and _on_a_screen(saved):
 		dash.size = saved.size
 		dash.position = saved.position

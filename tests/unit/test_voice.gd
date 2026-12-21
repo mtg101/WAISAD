@@ -100,8 +100,17 @@ func test_the_options_are_kept() -> void:
 	Settings.save_to(settings, at)
 	assert_str(Settings.load_from(at).get_value("voice", "narration")).is_equal("off")
 	settings.set_value("voice", "narration", "shouting")
-	Settings.save_to(settings, at)
+	Settings.save_to(settings)  # back where they came from
 	assert_str(Settings.load_from(at).get_value("voice", "narration")).is_equal("push")
+	# Loaded from nowhere (tests, --say, autoplay): never saved, so the player's options stay theirs.
+	var player_had := Settings.load_from(at)
+	player_had.set_value("scene", "storyteller_volume", 0.4)
+	Settings.save_to(player_had)
+	var nowhere := Settings.load_from("")
+	nowhere.set_value("scene", "storyteller_volume", 2.0)
+	Settings.save_to(nowhere)
+	assert_float(float(Settings.load_from(at).get_value("scene", "storyteller_volume"))).is_equal(0.4)
+	assert_bool(FileAccess.file_exists(Settings.path) and float(Settings.load_from().get_value("scene", "storyteller_volume")) == 2.0).is_false()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(at))
 
 

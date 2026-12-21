@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-21: Carried on where you stopped, options kept, a 60 fps cap
+
+- **Reloading at a place:** a journey saved and quit at a place opened leaving it ("We set off again from the village": the place drawn on a short stretch and the ride carrying on out). Now the opening is "We are at the village, stopped there." and the first scene is the place itself, stopped, with its kept things and ground (`SceneWorld.stay_at`, logged `stay_at`), the traveller already there and still (`SceneRide.be_there`). The storyteller's answer still gives the light and the reading. Not yet played.
+- **Whole things slow in play:** 50-130 s a thing against 23-40 s alone, as the game drew uncapped at 120-140 fps and shared the card's time; now capped at 60 fps (Russell's choice), and that's enough for now (Russell).
+- **The retrained storyteller stays:** played with, it's good; `waisad-storyteller-2` stays as `waisad-storyteller` till the next retrain (the old one kept as `waisad-storyteller-1`).
+- **Options forgotten between launches:** every test run loaded the default options and saved them over the player's file (a voice, a volume and a sound level chosen on 20 Dec were lost). Options now save only to where they were loaded from, so tests, which load from nowhere, never save.
+- **Closing with X sat there:** the journey was saved and the servers stopped, then the game sat idle and not answering, without the debugger stopping it; quitting headless with the live models mid-making ended cleanly, so the cause wasn't found. Quitting now logs `quitting`, and a watcher ends the game if it's still there 10 s on.
+
 ## 2026-12-21: The ride faces the way it goes
 
 - **Why it was sideways:** TripoSR's shape faces the way its picture showed the thing, and pictures were asked "from a little to one side", so each came in a different view (the carriage in profile, the walker the other way); the ride guessed its front from its long side.

@@ -75,8 +75,8 @@ const LOOK_DEAD_ZONE := 0.2
 const SEND_AFTER := 1.5
 
 const OPENING := "We set off along the road on a bright morning, the carriage rocking gently."
-## The opening of a journey carried on from the last play: from where it got to.
-const OPENING_AGAIN := "We set off again from %s."
+## The opening of a journey carried on from the last play: stopped where it got to (SceneWorld.stay_at).
+const OPENING_AGAIN := "We are at %s, stopped there."
 ## Seconds between narrations given on the command line.
 const SAY_EVERY := 25.0
 
@@ -224,7 +224,7 @@ func _ready() -> void:
 	var opening := OPENING
 	if not world.is_new():
 		state = world.data["state"].duplicate(true)
-		opening = OPENING_AGAIN % (str(world.data["last"]) if str(world.data["last"]) != "" else "where we were")
+		opening = OPENING_AGAIN % (str(world.data["last"]) if str(world.data["last"]) != "" else "the place we got to")
 	RunLog.write("scene_world", {"file": world.file, "places": world.been(), "carried_on": not world.is_new()})
 	if not bool(settings.get_value("scene", "spoken")):
 		mute = true
@@ -390,13 +390,13 @@ func narrate(text: String) -> Dictionary:
 	if answer.is_empty():
 		_status.text = "The storyteller didn't catch that: try saying it another way."
 	else:
-		var left_from: Dictionary = world.set_off_from(answer) if ride.scenes.is_empty() else {}
-		if not left_from.is_empty():  # setting off again: starting among the place left
-			_want(left_from, text)
-			ride.add(left_from)
+		var first := ride.scenes.is_empty()
+		answer = world.stay_at(answer) if first else answer  # carrying on: at the place stopped at, among its kept things
 		_want(answer, text)
 		answer = SceneAlready.keep(ride, answer)  # one already there is changed where it is, not drawn again ahead
 		var node := ride.add(answer)
+		if first:
+			ride.be_there()  # carrying on: already there, not riding in
 		_after(answer)
 		world.after(text, answer, state)
 		_status.text = _saying(answer, node)
@@ -865,7 +865,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and voice != null:
 		voice.lost_focus()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and world != null:
-		world.save()  # closed with X: kept, as Save and quit does
+		OptionsPanel.closed(self)  # closed with X: kept, and its ending watched, as Save and quit
 
 
 func _show_options(on: bool) -> void:

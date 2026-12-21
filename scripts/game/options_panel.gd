@@ -15,6 +15,9 @@ const MenuStep = preload("res://scripts/util/menu_step.gd")
 const Settings = preload("res://scripts/game/settings.gd")
 const OptionsPanel = preload("res://scripts/game/options_panel.gd")  # (itself: what the menu class inside calls)
 
+const RunLog = preload("res://scripts/util/run_log.gd")
+## A game that hasn't ended this long after quitting is ended (save_and_quit).
+const QUIT_SECONDS := 10
 const WIDE := 300.0
 const TITLE := Color(1.0, 0.93, 0.8)
 const WORDS := Color(0.92, 0.92, 0.9)
@@ -159,9 +162,23 @@ static func back(built: Dictionary) -> void:
 static func save_and_quit(game: Node) -> void:
 	if game == null:
 		return
+	closed(game)
+	game.get_tree().quit()
+
+
+## Save and quit, or the window closed with X (Godot then quits by itself): the journey kept once
+## more, and in play a watcher started that ends the game if it's still there QUIT_SECONDS on
+## (holding the process, so never another). Once the game closed with X sat idle, not answering,
+## after its own servers were stopped, somewhere in Godot's ending (21 Dec; not seen again headless).
+static func closed(game: Node) -> void:
 	if game.get("world") != null:
 		game.world.save()
-	game.get_tree().quit()
+	var maker = game.get("maker")
+	if maker == null or maker.fake:
+		return  # tests and fake runs: nothing to watch
+	RunLog.write("quitting", {"watched_s": QUIT_SECONDS})
+	var watch := "$p = Get-Process -Id %d; Start-Sleep %d; if (-not $p.HasExited) { $p.Kill() }" % [OS.get_process_id(), QUIT_SECONDS]
+	OS.create_process("powershell", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", watch], false)
 
 
 ## A or Enter on what's chosen: a button pressed, a switch flipped, a choice moved on.

@@ -26,7 +26,7 @@ const WAYS_BACK := 6
 const TRAIL_EVERY := 10.0
 ## How many narrations are kept, for the story list and the storyteller's recent words.
 const STORY_KEPT := 20
-## Setting off again, the place left is drawn round this much of the way out, in metres.
+## Carrying on, the place stopped at is drawn at the end of this much of the way in, in metres.
 const SET_OFF_M := 20.0
 
 ## {"state": the storyteller's state, "places": {key: {"called", "things", "ground", "at": [x, z] on
@@ -199,22 +199,25 @@ static func _here(stretch: Variant) -> bool:
 	return (stretch is int or stretch is float) and int(stretch) == -1
 
 
-## Setting off again: the place left (the last one stopped at), drawn round the traveller before the
-## way out: a short first stretch of the opening's own way, with the place's kept things and ground
-## (the opening's if it kept none). {} if there's no place, or it kept nothing.
-func set_off_from(answer: Dictionary) -> Dictionary:
+## Carrying on: the first scene is the place last stopped at, stopped there, the traveller already
+## at its end (SceneRide.be_there): its kept things and ground (the answer's if it kept none) at the
+## end of a short stretch of the answer's own way in, with the answer's light and reading. The answer
+## as it was if there's no place, or it kept nothing.
+func stay_at(answer: Dictionary) -> Dictionary:
 	var kept := place(str(data.get("last", "")))
 	if kept.is_empty() or kept["things"].is_empty():
-		return {}
+		return answer
 	var stretches: Array = answer.get("stretches", []) if answer.get("stretches", []) is Array else []
 	var first: Dictionary = stretches[0].duplicate(true) if not stretches.is_empty() and stretches[0] is Dictionary else {}
 	first.merge({"way_width_m": 4.0}, false)
 	first.merge({"length_m": SET_OFF_M, "turn_deg": 0.0, "climb_m": 0.0}, true)
 	first.erase("hides_what_follows")
 	var ground: Array = kept["ground"] if not kept["ground"].is_empty() else answer.get("ground", [])
-	RunLog.write("set_off_from", {"place": kept["called"], "things": kept["things"].size()})
-	return {"ends": "still travelling", "place": kept["called"], "stretches": [first], "ground": ground.duplicate(true), "things": kept["things"].duplicate(true),
-		"particles": [], "light": answer.get("light", {}), "only_mentioned": []}
+	RunLog.write("stay_at", {"place": kept["called"], "things": kept["things"].size()})
+	var out := answer.duplicate(true)
+	out.merge({"ends": Language.STOPPED, "place": kept["called"], "stretches": [first], "ground": ground.duplicate(true),
+		"things": kept["things"].duplicate(true), "particles": [], "only_mentioned": []}, true)
+	return out
 
 
 ## Going back: an answer that stops at a kept place, by its name, coming from somewhere else

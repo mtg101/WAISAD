@@ -336,6 +336,15 @@ func ahead_of(words: String) -> float:
 	return nearest
 
 
+## Already where the newest scene stops, standing still (a journey carried on, at the place it
+## stopped at): nothing if it doesn't stop.
+func be_there() -> void:
+	if stop_at < INF:
+		along = stop_at
+		_speed = 0.0
+		step(0.0)
+
+
 func stopped() -> bool:
 	return stop_at < INF and along >= stop_at - 0.05
 

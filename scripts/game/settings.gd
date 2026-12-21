@@ -16,9 +16,12 @@ const DEFAULTS := {"voice": {"narration": "push"}, "scene": {"spoken": true, "ma
 static var path := "user://settings.cfg"
 
 
-## The saved settings, with the defaults for anything not saved.
+## The saved settings, with the defaults for anything not saved. They're saved back where they came
+## from: loaded from "" (tests, --say, autoplay), never saved, so a test can't put the defaults over
+## the player's options.
 static func load_from(at: String = path) -> ConfigFile:
 	var config := ConfigFile.new()
+	config.set_meta("at", at)
 	if at != "" and FileAccess.file_exists(at):
 		config.load(at)
 	for section in DEFAULTS:
@@ -30,6 +33,8 @@ static func load_from(at: String = path) -> ConfigFile:
 	return config
 
 
-static func save_to(config: ConfigFile, at: String = path) -> void:
-	if at != "":
-		config.save(at)
+## Saved where they were loaded from (at, if given).
+static func save_to(config: ConfigFile, at := "") -> void:
+	var to := at if at != "" else str(config.get_meta("at", ""))
+	if to != "":
+		config.save(to)

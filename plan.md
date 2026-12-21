@@ -13,28 +13,14 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: play the retrained storyteller** (Russell, 21 Dec)
-   - **`waisad-storyteller-2` is in Ollama, measured:** five of seven questions better, place names and sound pick worse ([reports/retrain/2026-12-21/page.md](reports/retrain/2026-12-21/page.md)).
-   - **In the game for the playtest** (21 Dec): copied over `waisad-storyteller` in Ollama, the old one kept as `waisad-storyteller-1`; if the playtest says go back, `ollama cp waisad-storyteller-1 waisad-storyteller`.
-   - **Next, from the playtest:**
-     - **Lived in, from the asking** (Russell, 21 Dec: after TRELLIS.2 and the facing), asked in the expected question (expected draft 7), measured with `tools/expected_try.py` before and after, by eye on scene shots, then in a playtest:
-       - **Signs of what's going on:** one or two things that show people at their business, beside what they belong to (a cart with a broken wheel and tools by it, a door left open, barrels half unloaded), so a scene is seen to be lived in. A new check: lived-in scenes get one, wild ones none.
-       - **Small life moving:** a few small moving things among the expected, in the moving kinds the language already has (birds lifting off a roof, a dog along a wall, a boat being rowed). Things that react to the traveller (geese scattering) come later (Russell, 21 Dec). Swinging and flapping (washing, flags) waits on draft 41's open question ([plan-details.md](plan-details.md#what-the-language-must-manage)).
-       - **Then the retrain:** the trained 4B learnt draft 6's answers, so draft 7 may need the next retrain's answers before it's followed well; measured first.
-   - **What the playtest checks:**
-     - The ride and made things facing the way they go, from behind and when circled (TripoSR's from the picture's one view, then TRELLIS.2's own front); things kept from before today face as their picture did till they're made whole.
-     - Things made whole from every side (TRELLIS.2, after TripoSR's): how they look, whether the frame rate holds while it runs, nothing spilt into system memory (the card under 11.5 GB on the dashboard), how long till most things are whole.
-     - Things already there marked, and keeping their words.
-     - Made-up place names in the answer.
-     - Going back: not somewhere new, back the way it came, arriving.
-     - Picture prompts that end (29 of 30 did on the page).
-     - The ride's size, scattered things' heights.
-     - The ground, the weather, what's heard, kept short.
-     - The expected: other kinds, ways meeting at 10 to 170 degrees.
-     - A plain opening still fills the scene.
-     - The sides not the same ground as the way.
-     - Better stand-ins and design sizes.
-     - "Quiet when the window's behind" works.
+1. **Now: lived in, from the asking** (Russell, 21 Dec: after TRELLIS.2 and the facing), asked in the expected question (expected draft 7), measured with `tools/expected_try.py` before and after, by eye on scene shots, then in a playtest:
+   - **Signs of what's going on:** one or two things that show people at their business, beside what they belong to (a cart with a broken wheel and tools by it, a door left open, barrels half unloaded), so a scene is seen to be lived in. A new check: lived-in scenes get one, wild ones none.
+   - **Small life moving:** a few small moving things among the expected, in the moving kinds the language already has (birds lifting off a roof, a dog along a wall, a boat being rowed). Things that react to the traveller (geese scattering) come later (Russell, 21 Dec). Swinging and flapping (washing, flags) waits on draft 41's open question ([plan-details.md](plan-details.md#what-the-language-must-manage)).
+   - **Then the retrain:** the trained 4B learnt draft 6's answers, so draft 7 may need the next retrain's answers before it's followed well; measured first.
+   - **What the next playtest checks:**
+      - a journey saved at a place reopens stopped there, among its things (not leaving it)
+      - options set once are still set on the next launch (the tests had been saving the defaults over them)
+      - closing with X ends the game within 10 s; if it sits there again, the log's last lines (after `quitting`) show where
    - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
 2. **Then: improving, from what's noted.**
    - **The next retrain's two losses** (the page, 21 Dec), measured on the same seven scores:

@@ -12,6 +12,7 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const TestSceneGame = preload("res://tests/unit/test_scene_game.gd")
+const SceneRide = preload("res://scripts/scene/scene_ride.gd")
 
 const FILE := "user://test_scene_world.json"
 ## Stopping at a mill: a mill and a millpond round the traveller, a post on the way there.
@@ -63,7 +64,7 @@ func _game() -> SceneGame:
 	return game
 
 
-## A place kept between plays, gone back to with what's said now, and started among when setting off again.
+## A place kept between plays, gone back to with what's said now, and stopped at when carrying on.
 func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
 	var world: RefCounted = SceneWorld.open(FILE)
 	assert_bool(world.is_new()).is_true()
@@ -81,13 +82,33 @@ func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
 	assert_str(str(drawn["back_to"])).is_equal("the mill")
 	assert_array(drawn["things"].map(func(t): return t["id"])).contains_exactly(["post", "mill", "crowd", "pond"])
 	assert_str(str(drawn["things"][1]["what"])).is_equal("a burnt-out watermill")  # drawn again: as it's said now
-	# Setting off again: the place left drawn round the traveller first, on a short stretch of the way out.
-	var left_from: Dictionary = again.set_off_from(TestSceneGame.ANSWER)
-	assert_array(left_from["things"].map(func(t): return t["id"])).contains_exactly(["mill", "pond"])
-	assert_str(str(left_from["stretches"][0]["way"]["what"])).is_equal("a lane")  # the opening's own way
-	assert_float(float(left_from["stretches"][0]["length_m"])).is_equal(SceneWorld.SET_OFF_M)
-	assert_bool(Language.stops(left_from)).is_false()  # it rides on out
-	assert_bool(SceneWorld.open("").set_off_from(TestSceneGame.ANSWER).is_empty()).is_true()  # nowhere left: nothing first
+	# Carrying on: the first scene is the place stopped at, stopped there, on a short stretch of the way in.
+	var at: Dictionary = again.stay_at(TestSceneGame.ANSWER)
+	assert_array(at["things"].map(func(t): return t["id"])).contains_exactly(["mill", "pond"])
+	assert_str(str(at["stretches"][0]["way"]["what"])).is_equal("a lane")  # the opening's own way
+	assert_float(float(at["stretches"][0]["length_m"])).is_equal(SceneWorld.SET_OFF_M)
+	assert_bool(Language.stops(at)).is_true()  # stopped there, not leaving
+	assert_str(str(at["place"])).is_equal("the mill")
+	assert_dict(SceneWorld.open("").stay_at(TestSceneGame.ANSWER)).is_equal(TestSceneGame.ANSWER)  # nowhere kept: the answer as it was
+
+
+## A journey carried on opens at the place it stopped at, already there and still: not riding in, not leaving.
+func test_carried_on_the_traveller_is_already_there() -> void:
+	var ride: SceneRide = auto_free(SceneRide.new())
+	add_child(ride)
+	var at := TestSceneGame.ANSWER.duplicate(true)
+	at["ends"] = "stopped or staying"
+	ride.add(at)
+	ride.be_there()
+	assert_bool(ride.stopped()).is_true()
+	var where := ride.along
+	ride.step(1.0)
+	assert_float(ride.along).is_equal(where)
+	var going: SceneRide = auto_free(SceneRide.new())
+	add_child(going)
+	going.add(TestSceneGame.ANSWER)
+	going.be_there()  # one that doesn't stop: ridden as ever, from its start
+	assert_float(going.along).is_equal(0.0)
 
 
 func test_staying_isnt_going_back_but_the_name_is() -> void:

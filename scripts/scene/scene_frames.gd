@@ -10,11 +10,15 @@ extends RefCounted
 ##
 ##   frames.tick(delta)    # each frame (SceneDash); logs when EVERY seconds have gone
 ##   frames.text()         # "60 fps, slowest 18 ms"
-##   frames.shown(parent)  # the frame rate at the top left of the game's screen, as it is now
+##   frames.shown(parent)  # the frame rate at the top left of the game's screen, as it is now; capped at MOST_FPS
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 const EVERY := 10.0
+## The most frames a second drawn (Russell, 21 Dec): uncapped, the game drew 120 to 140, taking about three
+## quarters of the card's time, and TRELLIS.2 took 50 to 130 s a thing against 23 to 40 alone; 60 is still
+## smooth and hands about half the card's drawing time back to the makers and the storyteller.
+const MOST_FPS := 60
 ## A frame slower than this (seconds) is a stutter: under 30 frames a second.
 const SLOW := 1.0 / 30.0
 
@@ -76,6 +80,8 @@ func text() -> String:
 
 ## The frame rate at the top left of the game's screen (Russell, 20 Dec), over everything else.
 func shown(parent: Node) -> void:
+	if DisplayServer.get_name() != "headless":
+		Engine.max_fps = MOST_FPS  # played, not the headless tests
 	_viewport = parent.get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_viewport, true)
 	var layer := CanvasLayer.new()
