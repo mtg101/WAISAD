@@ -13,30 +13,26 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: retrain the storyteller tonight** (Russell, 21 Dec: all seven questions; nothing pushed; the game keeps today's model till Russell's played the new one)
-   - **The fourth goal, overnight** (Russell sets it with `/goal`):
-     - **From the goal's start, about 6 hours, training:** 1,217 readings and 1,803 other answers (in `reports/train/questions/*.jsonl`), 2 epochs, on the card; via `train()`, not `main()` (that pushes).
-     - **Then about an hour, measured:** into Ollama as `waisad-storyteller-2`, the seven scores again, `reports/retrain/2026-12-21/page.md` with before and after.
-     - **Page by 10:30, noon at the latest;** a failed stage is tried once, then the page says what's left.
-   - **Before scores** (in `reports/retrain/2026-12-21/before.md`):
-     - Reading 187 of 244; expected 16 of 28; place names 20 of 24; sound pick 149 of 222.
-     - Stand-ins 19 of 40; designs 21 of 30; picture prompts 21 of 30.
-   - **What the page and the playtest check:**
+1. **Now: play the retrained storyteller** (Russell, 21 Dec: the game keeps today's model till Russell's played the new one)
+   - **`waisad-storyteller-2` is in Ollama, measured:** five of seven questions better, place names and sound pick worse ([reports/retrain/2026-12-21/page.md](reports/retrain/2026-12-21/page.md)).
+   - **Russell's call:** play it, then switch the game to it (`scripts/llm/models.gd`, `ollama_backend.gd`) or not. Recommended: switch, since reading, expected, stand-ins, designs and picture prompts all gained, and the two losses are fixed in the next round's training.
+   - **What the playtest checks:**
      - Things already there marked, and keeping their words.
      - Made-up place names in the answer.
      - Going back: not somewhere new, back the way it came, arriving.
-     - Picture prompts that end (9 of 30 ran away); else a shorter cap.
+     - Picture prompts that end (29 of 30 did on the page).
      - The ride's size, scattered things' heights.
      - The ground, the weather, what's heard, kept short.
      - The expected: other kinds, ways meeting at 10 to 170 degrees.
      - A plain opening still fills the scene.
      - The sides not the same ground as the way.
      - Better stand-ins and design sizes.
-     - In the playtest: "Quiet when the window's behind" works.
-   - **Done when:**
-     - The page shows every question at least as good as before (or says which isn't).
-     - In a playtest: the river stays put, the church isn't drawn twice, a change happens to the thing in view.
+     - "Quiet when the window's behind" works.
+   - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
 2. **Then: improving, from what's noted.**
+   - **The next retrain's two losses** (the page, 21 Dec), measured on the same seven scores:
+     - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
+     - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The walker faced sideways** (Russell, 20 Dec: after the retrain): a made shape faces however its picture showed it. The storyteller says with each picture prompt which way the thing faces, and the shape is turned by that (TripoSR's viewer is the game's front), for every made thing. Measured by eye on `tools/made_try.py` first.
    - **More sounds:** the 121 are enough for now (Russell, 20 Dec); later, what still doesn't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.

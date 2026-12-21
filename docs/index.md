@@ -43,6 +43,14 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: The night's fourth goal: the storyteller retrained on every question
+
+- **Trained overnight:** 2,994 answers (1,217 readings, 1,803 other answers, the suggestions; 8 too long left out, 330 held back), 2 epochs, 02:52 to 07:51 on the card (8.7 GB, 0.1 GB spilled); the loss from 0.89 to about 0.3. Into Ollama as `waisad-storyteller-2` in 203 s, beside `waisad-storyteller`, which the game still asks.
+- **Five of seven questions better:** reading 195 of 244 (from 187), expected 21 of 28 (16), stand-ins 27 of 40 (19), designs 27 of 30 (21), picture prompts 29 of 30 (21: the runaways nearly gone).
+- **Two worse, both from the training answers:** made-up place names 2 of 12 (from 8): no training question had a description as the place, so it learned to copy the place; the sound pick 140 of 222 (from 149), mostly saying "none" where the library has nothing.
+- **`tools/sound_try.py --model=`:** another storyteller picks the sounds; the judge stays the old one, so the measure doesn't move.
+- The page: `reports/retrain/2026-12-21/page.md` (private, in reports). Whether the game switches is Russell's call after playing it.
+
 ## 2026-12-21: The other questions answered
 
 - **Claude agents answered all 2,056 other questions** in 36 chunks between 02:09 and 02:22 (picture prompts and sounds about 1.5 minutes a chunk, designs up to 13): none failed its checks.

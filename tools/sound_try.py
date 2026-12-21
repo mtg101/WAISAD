@@ -8,6 +8,7 @@ bigger sound library): how many heard things get a sound that fits (a second que
 fits, rough or wrong, as the pick alone nearly always picks something), kept in reports/sound_try/history.jsonl.
 
     python tools/sound_try.py [answers ...]     # default: every language try-out answer from draft 39 on
+    python tools/sound_try.py --model=waisad-storyteller-2 answers.json   # another storyteller picks
     python tools/sound_try.py --list=old.json   # another sound list (git show <commit>:assets/sounds/sounds.json), to compare
 """
 import json, math, pathlib, re, sys, urllib.request
@@ -18,6 +19,7 @@ SHORTLIST, NEAR = 5, 0.45
 ANSWERS = [a for a in sys.argv[1:] if not a.startswith("--")] or sorted(str(f) for f in (ROOT / 'reports/language_try').glob('*.json') if re.search(r'_d(39|[4-9]\d)', f.name))
 lines = []
 LIST = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--list=")), str(ROOT / "assets/sounds/sounds.json"))  # another list, to compare (an older library)
+MODEL = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--model=")), "waisad-storyteller")  # another storyteller picking (a retrain); the judge stays the same, so the measure does
 sounds = json.load(open(LIST, encoding="utf-8"))
 abouts = [s["about"] for s in sounds]
 words = set()
@@ -60,7 +62,7 @@ for w, v in zip(words, vw):
         lines.append("%-60s -> (nothing near)" % w[:60]); missed.append(w); continue
     schema = {"type": "object", "properties": {"sound": {"type": "string", "enum": short + ["none"]}}, "required": ["sound"]}
     msg = [{"role": "system", "content": ASK}, {"role": "user", "content": "Heard: %s\nSounds: %s" % (w, "; ".join(short))}]
-    rep = post("/api/chat", {"model": "waisad-storyteller", "messages": msg, "stream": False, "think": False, "format": schema, "options": {"temperature": 0, "seed": 1}})
+    rep = post("/api/chat", {"model": MODEL, "messages": msg, "stream": False, "think": False, "format": schema, "options": {"temperature": 0, "seed": 1}})
     picked = json.loads(rep["message"]["content"])["sound"]
     verdict = "none" if picked == "none" else judge(w, picked)
     lines.append("%-60s -> %s  [%s]" % (w[:60], picked, verdict))

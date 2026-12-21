@@ -149,8 +149,8 @@ def train(base: str, steps: int = 0, epochs: int = 2, accumulate: int = 8, rate:
     random.Random(1).shuffle(rows)
     held, rows = rows[:len(rows) // 10], rows[len(rows) // 10:]  # the language's held back as before
     others = other_questions()
-    for name in sorted(set(r["question"] for r in others)):  # a tenth of each question held back
-        sets = [r for r in others if r["question"] == name]
+    for question in sorted(set(r["question"] for r in others)):  # a tenth of each question held back
+        sets = [r for r in others if r["question"] == question]
         random.Random(1).shuffle(sets)
         held, rows = held + sets[:len(sets) // 10], rows + sets[len(sets) // 10:]
     if top_up:
