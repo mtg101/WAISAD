@@ -19,7 +19,7 @@ A personal exploration, built with Claude Code; progress, with pictures, is in t
   - The ground and the road are painted from their own words; what you ride in is made and seen from behind; places have names, a map of where you've been, and you can go back.
   - Things have their own ground (a cottage's garden, an inn's yard); the weather falls round you; what's heard and any music play from a folder of free sounds; and each scene fills in with what anyone would expect there but wasn't said (a village's other houses, lanes leaving the road).
   - You can narrate aloud (whisper.cpp), and the storyteller's reading is **spoken** (Kokoro).
-- **Next:** a shorter long run to see the game hold up, then every question the storyteller is asked retrained overnight and measured before and after: [plan.md](plan.md).
+- **Next:** every question the storyteller is asked retrained overnight (every reading and 2,104 other questions answered or being answered; the before scores taken), measured after, then a playtest: [plan.md](plan.md).
 
 ## How it works
 

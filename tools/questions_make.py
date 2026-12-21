@@ -11,6 +11,7 @@ name) and writes reports/train/questions/<question>.jsonl: {id, messages, answer
 tools/language_train.py mixes in.
 
     python tools/questions_make.py make --per 10 --chunk 60      # a sample of each, one chunk
+    python tools/questions_make.py make --per 0                  # only built.json (for tools/questions_score.py pick)
     python tools/questions_make.py join
 """
 
@@ -98,6 +99,12 @@ def make(per: int, chunk: int, seed: int) -> None:
     subprocess.run([godot, "--headless", "--path", str(ROOT), "-s", "res://tools/questions_make.gd", "--", "--answers=%s" % asked, "--out=%s" % built],
                    check=True, capture_output=True, timeout=600)
     rows = json.loads(built.read_text(encoding="utf-8"))
+    if per == 0:
+        print("built %d questions from %d reading answers in %s" % (len(rows), len(given), built))
+        return
+    scored = OUT / "score" / "set.json"  # tools/questions_score.py's: never trained on
+    kept_out = {r["id"] for r in json.loads(scored.read_text(encoding="utf-8"))} if scored.exists() else set()
+    rows = [r for r in rows if r["id"] not in kept_out]
     by = {}
     for r in rows:
         by.setdefault(r["question"], []).append(r)

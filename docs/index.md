@@ -43,6 +43,13 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: The night's third goal: every reading answered, the other questions built, the last before scores
+
+- **Every reading answered:** the long run's 41 readings added (`make --more`), then 1,241 narrations answered by Claude agents in 33 chunks: 1,217 kept, 24 failed. All 24 fail the movement label (21 "still travelling" labelled staying or arriving, 3 "stopped" labelled leaving), where agents kept a reading the label disagrees with; many said they were unsure, so the labels want a look before the next retrain.
+- **The other questions built from all of them:** 4,508 designs, 4,508 picture prompts, 1,217 expected, 2,435 sound picks, 2,133 stand-ins and 106 place names could be asked; 400 of each (104 place names) picked into 36 chunks of 60 for the night, 2,104 in all.
+- **Scorers for the last three questions** (`tools/questions_score.py`): a held-back set, never trained on, of 40 stand-ins (against Claude's picks), 30 designs (fits, has parts, within twice the reading's size) and 30 picture prompts (runaways).
+- **Their before scores:** stand-ins 19 of 40 (mostly a near neighbour: the stable lad given the barn), designs 21 of 30 (sizes off: a standing driver 0.6 m high), picture prompts 21 of 30, every miss running on to the token limit, even for "on foot".
+
 ## 2026-12-21: The night's second goal: the card, the other questions, more answers
 
 - **The card check:** the six longest answers (up to 3,363 tokens) trained in 8.4 GB of the card, 0.1 GB spilled and steady: the 3,584 cap stays. The longest take 7.8 s a step.
