@@ -43,6 +43,12 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: The other questions answered
+
+- **Claude agents answered all 2,056 other questions** in 36 chunks between 02:09 and 02:22 (picture prompts and sounds about 1.5 minutes a chunk, designs up to 13): none failed its checks.
+- **More of the same left out:** every reading has its ride, so "in a horse-drawn carriage" came 97 times in 400 sound picks. The join now keeps at most 5 answers about the same words in each question: 320 designs, 410 expected, 319 picture prompts, 106 place names, 240 sound picks and 408 stand-ins kept, 1,803 in all.
+- **Stand-ins answered "none" often:** about two in five, mostly people, animals, walls and lanterns that no made thing is like.
+
 ## 2026-12-21: The night's third goal: every reading answered, the other questions built, the last before scores
 
 - **Every reading answered:** the long run's 41 readings added (`make --more`), then 1,241 narrations answered by Claude agents in 33 chunks: 1,217 kept, 24 failed. All 24 fail the movement label (21 "still travelling" labelled staying or arriving, 3 "stopped" labelled leaving), where agents kept a reading the label disagrees with; many said they were unsure, so the labels want a look before the next retrain.

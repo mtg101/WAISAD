@@ -13,28 +13,30 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: the night of 21 Dec, in goals** (Russell, 21 Dec: all seven questions retrained, not just the reading; finished by 10:00, noon at worst; each stage prints its scores so a `/goal` can follow it; nothing pushed overnight; the game keeps today's storyteller till Russell's seen the page and played).
-   - **The fourth goal, overnight** (from about 02:30 to 10:30, noon at worst; every before score in `reports/retrain/2026-12-21/before.md`), in this order:
-     - **Claude answers the other questions:** chunks 01 to 36 in `reports/train/questions/` (400 designs, 400 picture prompts, 400 expected, 400 stand-ins, 400 sound picks, 104 place names), each checked by `questions_make.py join`; design answers placed as the game draws them (each part's position its centre less half its height, whatever the question says).
-     - **The training** (the card, about 6 hours): the 1,217 readings and about 2,150 other answers, 2 epochs, run through `train()` (not `main()`, which pushes the backup); it stops itself if it spills off the card. A failed stage is tried once more, then stops, and the page says what's left.
-     - **Into Ollama and measured:** as `waisad-storyteller-2`, the same seven scores after (the sound pick on the same answers file as before, `before_reading_answers.json`), and `reports/retrain/2026-12-21/page.md` with before and after side by side.
-     - **Done when** the page is there, every question at least as good as before (or the page says which isn't); then a playtest with it.
-2. **Then: what the retrain is for** (each checked on the page and in the playtest):
-   - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
-   - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
-   - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
-   - **The way back:** told each place's way back (draft 29), the storyteller still rides back in one stretch of its own, and reads "we head back to the mill" as still on the way: training answers that go back the way they came, arriving.
-   - **Picture prompts that end:** 9 of 30 ran on to the 2,048-token limit before, even for "on foot" (and 3 in the first playtest, 25 s each: a willow, duckweed); if training doesn't end them, a shorter cap.
-   - **The ride's size:** draft 37's `riding_size_m` in the training answers (untrained: a carriage 2.4 by 5 by 2.4 m, on foot 1.7 m tall).
-   - **The ground, the weather, what's heard:** draft 39's `own_ground`, `weather` and `heard` in the training answers, kept short (`own_ground` '' for most things: its answers are a fifth longer, and the hairpin ran out of tokens).
-   - **The expected:** expected answers that add other kinds, never more of what's drawn, and ways meeting the way wherever people live, their angles always 10 to 170 (expected draft 6 gives a right turn a negative angle 4 times in 28; untrained, draft 2: 12 of 20; three drafts couldn't stop the repeats).
-   - **Scattered things' heights:** draft 36's `height_m` on each scattered thing in the training answers (untrained, every one sensible on the dev set: trees 12 to 18 m, heather 0.6 m, reeds 1.5 m).
-   - **A plain opening fills the scene:** "We set off again from the village" got only a way and ground; even a plain setting-off should draw what's round it (seen 20 Dec).
-   - **The sides the same as the way:** in a village it said the ground everywhere was "village street", the way's own words and colour, so the road doesn't show (seen 20 Dec, plainer now there are tiles).
-   - **Its untrained questions better:** stand-ins 19 of 40 before (a near neighbour picked: the stable lad given the barn), designs 21 of 30 (sizes off: a standing driver 0.6 m high), on `tools/questions_score.py`'s held-back set.
-   - **To check in its playtest:** the Esc menu's "Quiet when the window's behind" (on unless turned off) silencing the game while another window's in front.
-   - **Done when** in a playtest the river stays put, the church isn't drawn again, and a change to something there (sails turning, a light coming on) happens to the one in view. The stand-in stays as the net meanwhile.
-3. **Then: improving, from what's noted.**
+1. **Now: retrain the storyteller tonight** (Russell, 21 Dec: all seven questions; nothing pushed; the game keeps today's model till Russell's played the new one)
+   - **The fourth goal, overnight** (Russell sets it with `/goal`):
+     - **From the goal's start, about 6 hours, training:** 1,217 readings and 1,803 other answers (in `reports/train/questions/*.jsonl`), 2 epochs, on the card; via `train()`, not `main()` (that pushes).
+     - **Then about an hour, measured:** into Ollama as `waisad-storyteller-2`, the seven scores again, `reports/retrain/2026-12-21/page.md` with before and after.
+     - **Page by 10:30, noon at the latest;** a failed stage is tried once, then the page says what's left.
+   - **Before scores** (in `reports/retrain/2026-12-21/before.md`):
+     - Reading 187 of 244; expected 16 of 28; place names 20 of 24; sound pick 149 of 222.
+     - Stand-ins 19 of 40; designs 21 of 30; picture prompts 21 of 30.
+   - **What the page and the playtest check:**
+     - Things already there marked, and keeping their words.
+     - Made-up place names in the answer.
+     - Going back: not somewhere new, back the way it came, arriving.
+     - Picture prompts that end (9 of 30 ran away); else a shorter cap.
+     - The ride's size, scattered things' heights.
+     - The ground, the weather, what's heard, kept short.
+     - The expected: other kinds, ways meeting at 10 to 170 degrees.
+     - A plain opening still fills the scene.
+     - The sides not the same ground as the way.
+     - Better stand-ins and design sizes.
+     - In the playtest: "Quiet when the window's behind" works.
+   - **Done when:**
+     - The page shows every question at least as good as before (or says which isn't).
+     - In a playtest: the river stays put, the church isn't drawn twice, a change happens to the thing in view.
+2. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The walker faced sideways** (Russell, 20 Dec: after the retrain): a made shape faces however its picture showed it. The storyteller says with each picture prompt which way the thing faces, and the shape is turned by that (TripoSR's viewer is the game's front), for every made thing. Measured by eye on `tools/made_try.py` first.
    - **More sounds:** the 121 are enough for now (Russell, 20 Dec); later, what still doesn't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.

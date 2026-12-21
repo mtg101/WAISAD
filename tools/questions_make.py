@@ -7,7 +7,7 @@ thing among the made things, a sound for each heard among the sounds. The shortl
 game's embedder and cut-offs (embeddinggemma on the processor, SceneStandIns' and SceneSound's NEAR
 and SHORTLIST). `make` writes a sample of each in chunks for Claude agents to answer blind; `join`
 checks each answer (it fits its schema; a picture prompt that doesn't run away; a place name that's a
-name) and writes reports/train/questions/<question>.jsonl: {id, messages, answer}, which
+name), keeps at most SAME_MOST about the same words in each question, and writes reports/train/questions/<question>.jsonl: {id, messages, answer}, which
 tools/language_train.py mixes in.
 
     python tools/questions_make.py make --per 10 --chunk 60      # a sample of each, one chunk
@@ -35,6 +35,7 @@ OUT = ROOT / "reports" / "train" / "questions"
 KEPT = pathlib.Path(os.path.expandvars(r"%APPDATA%\Godot\app_userdata\WAISAD\made\kept.json"))
 SOUNDS = ROOT / "assets" / "sounds" / "sounds.json"
 PREFIX = "title: none | text: "  # embeddinggemma's "document", as OllamaBackend.EMBED_PREFIXES
+SAME_MOST = 5  # answers kept about the same words in one question: every reading has its ride, so "in a horse-drawn carriage" came 97 times in 400 sound picks
 PROMPT_MOST = 700  # characters: a picture prompt longer than this has run away (3 in the first playtest ran to 2,048 tokens)
 
 
@@ -160,14 +161,25 @@ def join() -> None:
             failed[key] = found
         else:
             kept.setdefault(rows[key]["question"], []).append({"id": key, "messages": rows[key]["messages"], "answer": ans})
+    for question, rows_kept in kept.items():
+        # Balance, not content: the same thing's answers past SAME_MOST teach the model nothing new.
+        seen = {}
+        balanced = []
+        for row in rows_kept:
+            words = rows[row["id"]]["words"]
+            seen[words] = seen.get(words, 0) + 1
+            if not words or seen[words] <= SAME_MOST:
+                balanced.append(row)
+        kept[question] = balanced
     for question in sorted(set(r["question"] for r in rows.values())):
         with (OUT / ("%s.jsonl" % question)).open("w", encoding="utf-8") as f:
             for row in kept.get(question, []):
                 f.write(json.dumps(row) + "\n")
         asked = sum(1 for k in given if k in rows and rows[k]["question"] == question)
-        print("%s: %d answered of %d asked; %d kept, %d failed" % (
+        bad = sum(1 for k in failed if rows[k]["question"] == question)
+        print("%s: %d answered of %d asked; %d kept, %d failed, %d passed but left out as more of the same (over %d about the same words)" % (
             question, asked, sum(1 for r in rows.values() if r["question"] == question), len(kept.get(question, [])),
-            sum(1 for k in failed if rows[k]["question"] == question)))
+            bad, asked - bad - len(kept.get(question, [])), SAME_MOST))
     (OUT / "failed.json").write_text(json.dumps(failed, indent=1), encoding="utf-8")
 
 
