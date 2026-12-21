@@ -61,24 +61,27 @@ static func parts(family: String, given: Dictionary) -> Array:
 	var p := {}
 	for key in PARAMS[family]:
 		p[key] = given.get(key, PARAMS[family][key][0])
+	var made: Array
 	match family:
 		"creature":
-			return _creature(p)
+			made = _creature(p)
 		"vessel":
-			return _vessel(p)
+			made = _vessel(p)
 		"building":
-			return _building(p)
+			made = _building(p)
 		"tree":
-			return _tree(p)
+			made = _tree(p)
 		"tower":
-			return _tower(p)
+			made = _tower(p)
 		"arch":
-			return _arch(p)
+			made = _arch(p)
 		"vehicle":
-			return _vehicle(p)
+			made = _vehicle(p)
 		"fortress":
-			return _fortress(p)
-	return _landform(p)
+			made = _fortress(p)
+		_:
+			made = _landform(p)
+	return made
 
 
 ## The PARAMS of a family as lines for the prompt.

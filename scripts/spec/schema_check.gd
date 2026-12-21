@@ -59,23 +59,24 @@ static func _any_of_problems(value: Variant, schemas: Array, path: String) -> Ar
 static func _is_type(value: Variant, wanted: Variant) -> bool:
 	if wanted is Array:
 		return (wanted as Array).any(func(w): return _is_type(value, w))
+	var right := false
 	match str(wanted):
 		"object":
-			return value is Dictionary
+			right = value is Dictionary
 		"array":
-			return value is Array
+			right = value is Array
 		"string":
-			return value is String
+			right = value is String
 		"boolean":
-			return value is bool
+			right = value is bool
 		"null":
-			return value == null
+			right = value == null
 		"number":
-			return value is int or value is float
+			right = value is int or value is float
 		"integer":
 			# (JSON.parse_string gives every number as a float)
-			return value is int or (value is float and is_finite(value) and value == floorf(value))
-	return false
+			right = value is int or (value is float and is_finite(value) and value == floorf(value))
+	return right
 
 
 ## A number as people write it: 9, not 9.0.

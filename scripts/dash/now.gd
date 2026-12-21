@@ -38,22 +38,32 @@ static func _voice(game: Node, session: RefCounted) -> Dictionary:
 	var last := ""
 	if not session.last_heard.is_empty():
 		last = "  · last heard \"%s\" in %s" % [_short(session.last_heard["text"], 40), DashStyle.ms(session.last_heard["ms"])]
+	var state := "not working: %s" % game.speech_state
+	var level := "warning"
 	if mode == "off":
-		return {"what": "Voice (whisper)", "state": "off (Esc to turn it on)", "level": "off"}
-	if game.recorder != null and game.recorder.is_listening():
-		return {"what": "Voice (whisper)", "state": "LISTENING %.1f s, loudest %.2f%s" % [game.recorder.seconds(), game.recorder.peak(), "  (very quiet: is the microphone on?)" if game.recorder.peak() < 0.02 and game.recorder.seconds() > 1.0 else ""], "level": "busy"}
-	if game._hearing:
-		return {"what": "Voice (whisper)", "state": "hearing what was said…", "level": "busy"}
-	match str(game.speech_state):
-		"ready":
-			return {"what": "Voice (whisper)", "state": "ready, %s: hold Alt (or Y) to speak%s" % [backend, last], "level": "good"}
-		"starting":
-			return {"what": "Voice (whisper)", "state": "starting %s…" % backend, "level": "busy"}
-		"resting":
-			return {"what": "Voice (whisper)", "state": "let go to make room for a shape: back after it (Alt brings it back now)", "level": "off"}
-		"":
-			return {"what": "Voice (whisper)", "state": "not started", "level": "off"}
-	return {"what": "Voice (whisper)", "state": "not working: %s" % game.speech_state, "level": "warning"}
+		state = "off (Esc to turn it on)"
+		level = "off"
+	elif game.recorder != null and game.recorder.is_listening():
+		state = "LISTENING %.1f s, loudest %.2f%s" % [game.recorder.seconds(), game.recorder.peak(), "  (very quiet: is the microphone on?)" if game.recorder.peak() < 0.02 and game.recorder.seconds() > 1.0 else ""]
+		level = "busy"
+	elif game._hearing:
+		state = "hearing what was said…"
+		level = "busy"
+	else:
+		match str(game.speech_state):
+			"ready":
+				state = "ready, %s: hold Alt (or Y) to speak%s" % [backend, last]
+				level = "good"
+			"starting":
+				state = "starting %s…" % backend
+				level = "busy"
+			"resting":
+				state = "let go to make room for a shape: back after it (Alt brings it back now)"
+				level = "off"
+			"":
+				state = "not started"
+				level = "off"
+	return {"what": "Voice (whisper)", "state": state, "level": level}
 
 
 static func _storyteller(game: Node) -> Dictionary:
@@ -99,30 +109,41 @@ static func _journey(game: Node) -> Dictionary:
 	if journey == null:
 		return {"what": "Journey", "state": "-", "level": "off"}
 	var place := journey.arrival_progress() as Dictionary
-	var state := str(place.get("state", ""))
 	var where := "%.0f m travelled" % journey.travelled
-	match state:
+	var kind := str(place.get("type", "place"))
+	var state := "riding on · %s" % where
+	var level := "busy"
+	match str(place.get("state", "")):
 		"laying_out":
-			return {"what": "Journey", "state": "laying out the %s · %s" % [place.get("type", "place"), where], "level": "busy"}
+			state = "laying out the %s · %s" % [kind, where]
 		"building":
-			return {"what": "Journey", "state": "building the %s out of sight: %d of %d things · %s" % [place.get("type", "place"), int(place.get("built", 0)), int(place.get("things", 0)), where], "level": "busy"}
+			state = "building the %s out of sight: %d of %d things · %s" % [kind, int(place.get("built", 0)), int(place.get("things", 0)), where]
 		"ready":
-			return {"what": "Journey", "state": "the %s is ready, hurrying on to it · %s" % [place.get("type", "place"), where], "level": "busy"}
+			state = "the %s is ready, hurrying on to it · %s" % [kind, where]
 		"attached":
-			return {"what": "Journey", "state": "the %s is hidden ahead: in view in %d m" % [place.get("type", "place"), int(place.get("metres", 0))], "level": "busy"}
+			state = "the %s is hidden ahead: in view in %d m" % [kind, int(place.get("metres", 0))]
 		"revealing":
-			return {"what": "Journey", "state": "the %s is rising into view" % place.get("type", "place"), "level": "busy"}
-	if journey.place_state == "arrived":
-		var stroll = journey.on_foot.stroll
-		match str(stroll.state):
-			"out":
-				return {"what": "Journey", "state": "on foot: walking to the %s, %d m to go" % [str(stroll.target).replace("_", " "), int(stroll.left())], "level": "busy"}
-			"there":
-				return {"what": "Journey", "state": "on foot: at the %s (been to %s)" % [str(stroll.target).replace("_", " "), ", ".join(PackedStringArray(journey.on_foot.been_to))], "level": "good"}
-			"back":
-				return {"what": "Journey", "state": "on foot: walking back to the carriage, %d m to go" % int(stroll.left()), "level": "busy"}
-		return {"what": "Journey", "state": "arrived; looking round from the carriage · %s" % where, "level": "good"}
-	return {"what": "Journey", "state": "riding on · %s" % where, "level": "good"}
+			state = "the %s is rising into view" % kind
+		_:
+			level = "good"
+			if journey.place_state == "arrived":
+				state = _on_foot(journey, where)
+				level = "busy" if str(journey.on_foot.stroll.state) in ["out", "back"] else "good"
+	return {"what": "Journey", "state": state, "level": level}
+
+
+## Where the traveller's got to once arrived: walking about on foot, or looking round from the carriage.
+static func _on_foot(journey: Node, where: String) -> String:
+	var stroll = journey.on_foot.stroll
+	var state := "arrived; looking round from the carriage · %s" % where
+	match str(stroll.state):
+		"out":
+			state = "on foot: walking to the %s, %d m to go" % [str(stroll.target).replace("_", " "), int(stroll.left())]
+		"there":
+			state = "on foot: at the %s (been to %s)" % [str(stroll.target).replace("_", " "), ", ".join(PackedStringArray(journey.on_foot.been_to))]
+		"back":
+			state = "on foot: walking back to the carriage, %d m to go" % int(stroll.left())
+	return state
 
 
 static func _card(session: RefCounted) -> Dictionary:

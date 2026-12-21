@@ -54,124 +54,167 @@ static func lines(event: Dictionary) -> Array:
 
 
 static func _describe(kind: String, e: Dictionary) -> Array:
+	var described: Array
 	match kind:
 		"world":
-			return ["World: seed %d, %d places so far%s" % [int(e.get("seed", 0)), int(e.get("places", 0)), ", a new one" if e.get("new", false) else ""]]
+			described = ["World: seed %d, %d places so far%s" % [int(e.get("seed", 0)), int(e.get("places", 0)), ", a new one" if e.get("new", false) else ""]]
 		"warm_up":
-			var ready := ["Storyteller %s: %s (%.1f s)" % ["ready" if e.get("ok", false) else "not answering", e.get("backend", "?"), int(e.get("ms", 0)) / 1000.0]]
-			if str(e.get("error", "")) != "":
-				ready.append(_detail(str(e["error"])))
-			return ready
+			described = _warm_up(e)
 		"speech_warm_up":
-			return ["Ear %s: %s (%.1f s)" % ["ready" if e.get("ok", false) else "not working", e.get("backend", "?"), int(e.get("ms", 0)) / 1000.0]]
+			described = ["Ear %s: %s (%.1f s)" % ["ready" if e.get("ok", false) else "not working", e.get("backend", "?"), int(e.get("ms", 0)) / 1000.0]]
 		"settings":
-			return ["Voice narration: %s" % e.get("voice", "?")]
+			described = ["Voice narration: %s" % e.get("voice", "?")]
 		"heard":
-			if e.get("dropped", false):
-				return ["Not sent: push to talk let go with another key"]
-			if e.get("silent", false):
-				return [_problem("The microphone gave nothing")]
-			if not e.get("ok", false):
-				return [_problem("Couldn't hear it: %s" % e.get("error", "?"))]
-			return ["Heard in %.1f s (%.1f s of speech): \"%s\"" % [int(e.get("ms", 0)) / 1000.0, float(e.get("seconds", 0.0)), e.get("text", "")]]
+			described = _heard(e)
 		"sent":
-			return ["[b]Sent to the storyteller:[/b] \"%s\"" % e.get("said", "")]
+			described = ["[b]Sent to the storyteller:[/b] \"%s\"" % e.get("said", "")]
 		"queued":
-			return ["Waiting its turn (the storyteller's busy): \"%s\"" % e.get("said", "")]
+			described = ["Waiting its turn (the storyteller's busy): \"%s\"" % e.get("said", "")]
 		"ask":
-			if int(e.get("attempt", 1)) == 1:
-				return ["Asking %s" % e.get("backend", "the storyteller")]
-			return ["Asking again, try %d: %s" % [int(e["attempt"]), e.get("why", "")]]
+			described = _ask(e)
 		"reply":
-			if not e.get("ok", false):
-				return [_problem("No answer in %.1f s: %s" % [int(e.get("ms", 0)) / 1000.0, e.get("error", "?")])]
-			var problems: Array = e.get("problems", [])
-			var out := ["Answer in %.1f s: %s" % [int(e.get("ms", 0)) / 1000.0, "fits" if problems.is_empty() else "%d problem%s" % [problems.size(), "" if problems.size() == 1 else "s"]]]
-			for problem in problems:
-				out.append(_problem(str(problem)))
-			for repair in e.get("repairs", []):
-				out.append("[color=%s]Mended:[/color] %s" % [MENDED, repair])
-			return out
+			described = _reply(e)
 		"card_busy":
-			return [_problem("The graphics card's busy: %s needs %.1f GB, %.1f GB free. %s" % [e.get("role", "?"), int(e.get("need_mb", 0)) / 1024.0, int(e.get("free_mb", 0)) / 1024.0, "Waiting." if e.get("waits", true) else "Not now."])]
+			described = [_problem("The graphics card's busy: %s needs %.1f GB, %.1f GB free. %s" % [e.get("role", "?"), int(e.get("need_mb", 0)) / 1024.0, int(e.get("free_mb", 0)) / 1024.0, "Waiting." if e.get("waits", true) else "Not now."])]
 		"card_spilled":
-			return [_problem("%s didn't all fit on the graphics card (%.1f of %.1f GB)%s" % [e.get("model", "?"), int(e.get("card_mb", 0)) / 1024.0, int(e.get("mb", 0)) / 1024.0, ": let go, waiting for room" if e.get("ours", false) else ": another program's, left alone"])]
+			described = [_problem("%s didn't all fit on the graphics card (%.1f of %.1f GB)%s" % [e.get("model", "?"), int(e.get("card_mb", 0)) / 1024.0, int(e.get("mb", 0)) / 1024.0, ": let go, waiting for room" if e.get("ours", false) else ": another program's, left alone"])]
 		"card_unreadable":
-			return ["Can't read the graphics card (%s): loading %s without checking" % [e.get("error", "?"), e.get("role", "?")]]
+			described = ["Can't read the graphics card (%s): loading %s without checking" % [e.get("error", "?"), e.get("role", "?")]]
 		"model_ready":
-			return ["%s loaded (%.1f GB)%s" % [e.get("model", "?"), int(e.get("mb", 0)) / 1024.0, " after waiting %.0f s" % (int(e.get("waited_ms", 0)) / 1000.0) if int(e.get("waited_ms", 0)) > 1000 else ""]]
+			described = ["%s loaded (%.1f GB)%s" % [e.get("model", "?"), int(e.get("mb", 0)) / 1024.0, " after waiting %.0f s" % (int(e.get("waited_ms", 0)) / 1000.0) if int(e.get("waited_ms", 0)) > 1000 else ""]]
 		"model_released":
-			return ["Let go of %s" % e.get("model", "?")]
+			described = ["Let go of %s" % e.get("model", "?")]
 		"shape_wanted":
-			return ["A shape wanted for \"%s\" (built as %s for now)" % [e.get("word", "?"), e.get("instead_of", "?")]]
+			described = ["A shape wanted for \"%s\" (built as %s for now)" % [e.get("word", "?"), e.get("instead_of", "?")]]
 		"shaping":
-			return ["Shaping a %s while it's quiet" % e.get("word", "?")]
+			described = ["Shaping a %s while it's quiet" % e.get("word", "?")]
 		"shape_try":
-			if e.has("error"):
-				return [_problem("Shape try %d for %s: %s" % [int(e.get("try", 0)), e.get("word", "?"), e.get("error", "?")])]
-			var faults: Array = e.get("problems", [])
-			return ["Shape try %d for %s: %d faces in %.0f s, %s" % [int(e.get("try", 0)), e.get("word", "?"), int(e.get("faces", 0)), int(e.get("ms", 0)) / 1000.0,
-				"passes the checks" if faults.is_empty() else ", ".join(PackedStringArray(faults))]]
+			described = _shape_try(e)
 		"shape_made":
-			return ["[color=%s]Shaped:[/color] a %s (%d faces, try %d), kept in the world" % [MENDED, e.get("word", "?"), int(e.get("faces", 0)), int(e.get("tries", 0))]]
+			described = ["[color=%s]Shaped:[/color] a %s (%d faces, try %d), kept in the world" % [MENDED, e.get("word", "?"), int(e.get("faces", 0)), int(e.get("tries", 0))]]
 		"shape_failed":
-			return [_problem("No shape for %s: %s" % [e.get("word", "?"), e.get("why", "?")])]
+			described = [_problem("No shape for %s: %s" % [e.get("word", "?"), e.get("why", "?")])]
 		"stand_in":
-			return ["%s isn't in the kit: a %s stands in for it until its shape's made" % [e.get("id", "?"), e.get("asset", "?")]]
+			described = ["%s isn't in the kit: a %s stands in for it until its shape's made" % [e.get("id", "?"), e.get("asset", "?")]]
 		"shape_used":
-			return ["%s built as its made shape, in the %s's place" % [e.get("id", "?"), e.get("instead_of", "?")]]
+			described = ["%s built as its made shape, in the %s's place" % [e.get("id", "?"), e.get("instead_of", "?")]]
 		"suggested":
-			if not e.get("ok", false):
-				return ["No suggestions this time (%.1f s): %s" % [int(e.get("ms", 0)) / 1000.0, e.get("error", "?")]]
-			var said: Array = e.get("options", [])
-			var out := ["Suggested (%.1f s)%s:" % [int(e.get("ms", 0)) / 1000.0, ", with problems: " + "; ".join(PackedStringArray(e.get("problems", []))) if not e.get("problems", []).is_empty() else ""]]
-			for i in said.size():
-				out.append("  %d. %s" % [i + 1, said[i]])
-			return out
+			described = _suggested(e)
 		"suggestion_picked":
-			return ["Picked suggestion %d (%s): \"%s\"" % [int(e.get("n", 0)), e.get("kind", "?"), e.get("text", "")]]
+			described = ["Picked suggestion %d (%s): \"%s\"" % [int(e.get("n", 0)), e.get("kind", "?"), e.get("text", "")]]
 		"shape_waits":
-			return ["No room on the graphics card to shape the %s: trying again in %d s" % [e.get("word", "?"), int(e.get("seconds", 0))]]
+			described = ["No room on the graphics card to shape the %s: trying again in %d s" % [e.get("word", "?"), int(e.get("seconds", 0))]]
 		"shape_stopped":
-			return ["Shaping the %s stopped for a narration (it's tried again later)" % e.get("word", "?")]
+			described = ["Shaping the %s stopped for a narration (it's tried again later)" % e.get("word", "?")]
 		"meaning":
-			if e.get("sure", false):
-				return ["\"%s\" means the kit's %s (%.2f close)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]
-			return ["\"%s\" isn't in the kit (nearest: %s, %.2f)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]
+			described = _meaning(e)
 		"keywords":
-			return [_problem("The storyteller failed (%s): building it from the narration's keywords" % e.get("error", "?"))]
+			described = [_problem("The storyteller failed (%s): building it from the narration's keywords" % e.get("error", "?"))]
 		"narration":
-			return _spec(e)
+			described = _spec(e)
 		"recalling":
-			return ["Looking for somewhere you've been that it means"]
+			described = ["Looking for somewhere you've been that it means"]
 		"going_back":
-			return ["Going back to %s (%s): nearest in meaning of %d, %.2f; %d stretches of road narrated before" % [e.get("place", "?"), e.get("type", "?"), int(e.get("candidates", 0)), float(e.get("score", 0.0)), (e.get("route", []) as Array).size()]]
+			described = ["Going back to %s (%s): nearest in meaning of %d, %.2f; %d stretches of road narrated before" % [e.get("place", "?"), e.get("type", "?"), int(e.get("candidates", 0)), float(e.get("score", 0.0)), (e.get("route", []) as Array).size()]]
 		"story":
-			return ["[b]Made of it:[/b] %s" % e.get("made", "")]
+			described = ["[b]Made of it:[/b] %s" % e.get("made", "")]
 		"held":
-			return ["Held until after the %s: \"%s\"" % [e.get("after", "place"), e.get("said", "")]]
+			described = ["Held until after the %s: \"%s\"" % [e.get("after", "place"), e.get("said", "")]]
 		"going_on":
-			return ["Going on, after the look round%s" % ((": " + str(e["what"])) if str(e.get("what", "")) != "" else "")]
+			described = ["Going on, after the look round%s" % ((": " + str(e["what"])) if str(e.get("what", "")) != "" else "")]
 		"road":
-			var said := int(e.get("said", -1))
-			var passing: Array = e.get("passing", [])
-			var text := "Road built ahead: %s %s through %s%s" % [e.get("mode", "road"), str(e.get("feature", "?")).replace("_", " "), ", ".join(PackedStringArray(e.get("scenery", []))), (", passing " + ", ".join(PackedStringArray(passing))) if not passing.is_empty() else ""]
-			if said < 0:
-				return ["[color=%s]%s (nobody narrated it: it carries on by itself)[/color]" % [QUIET, text]]
-			return [text + " (narrated)"]
+			described = _road(e)
 		"place_laid_out":
-			return ["%s laid out, hidden: %d things (%.1f s)" % [str(e.get("type", "place")).capitalize(), int(e.get("things", 0)), int(e.get("ms", 0)) / 1000.0]]
+			described = ["%s laid out, hidden: %d things (%.1f s)" % [str(e.get("type", "place")).capitalize(), int(e.get("things", 0)), int(e.get("ms", 0)) / 1000.0]]
 		"place_built":
-			return ["%s built, hidden (%.1f s); %s" % [str(e.get("type", "place")).capitalize(), int(e.get("ms", 0)) / 1000.0, "it waits for the road narrated before it" if e.get("after_road", false) else "hurrying on to it"]]
+			described = ["%s built, hidden (%.1f s); %s" % [str(e.get("type", "place")).capitalize(), int(e.get("ms", 0)) / 1000.0, "it waits for the road narrated before it" if e.get("after_road", false) else "hurrying on to it"]]
 		"place_attached":
-			return ["%s put in the road, hidden behind a %s; it comes into view in %d m" % [str(e.get("type", "place")).capitalize(), str(e.get("hidden_by", "bend")).replace("_", " "), int(e.get("in_view_in", 0))]]
+			described = ["%s put in the road, hidden behind a %s; it comes into view in %d m" % [str(e.get("type", "place")).capitalize(), str(e.get("hidden_by", "bend")).replace("_", " "), int(e.get("in_view_in", 0))]]
 		"reveal":
-			return ["%s rising into view (%d things)" % [str(e.get("type", "place")).capitalize(), int(e.get("things", 0))]]
+			described = ["%s rising into view (%d things)" % [str(e.get("type", "place")).capitalize(), int(e.get("things", 0))]]
 		"arrived":
-			return ["[b]Arrived[/b] at the %s, %.0f s after the storyteller's answer" % [str(e.get("type", "place")).replace("_", " "), int(e.get("ms_since_narrated", 0)) / 1000.0]]
+			described = ["[b]Arrived[/b] at the %s, %.0f s after the storyteller's answer" % [str(e.get("type", "place")).replace("_", " "), int(e.get("ms_since_narrated", 0)) / 1000.0]]
 		"place":
-			return []
-	return ["%s %s" % [kind, _detail(JSON.stringify(e).left(160))]]
+			described = []
+		_:
+			described = ["%s %s" % [kind, _detail(JSON.stringify(e).left(160))]]
+	return described
+
+
+## The trail's lines for `warm_up`.
+static func _warm_up(e: Dictionary) -> Array:
+	var ready := ["Storyteller %s: %s (%.1f s)" % ["ready" if e.get("ok", false) else "not answering", e.get("backend", "?"), int(e.get("ms", 0)) / 1000.0]]
+	if str(e.get("error", "")) != "":
+		ready.append(_detail(str(e["error"])))
+	return ready
+
+
+## The trail's lines for `heard`.
+static func _heard(e: Dictionary) -> Array:
+	if e.get("dropped", false):
+		return ["Not sent: push to talk let go with another key"]
+	if e.get("silent", false):
+		return [_problem("The microphone gave nothing")]
+	if not e.get("ok", false):
+		return [_problem("Couldn't hear it: %s" % e.get("error", "?"))]
+	return ["Heard in %.1f s (%.1f s of speech): \"%s\"" % [int(e.get("ms", 0)) / 1000.0, float(e.get("seconds", 0.0)), e.get("text", "")]]
+
+
+## The trail's lines for `ask`.
+static func _ask(e: Dictionary) -> Array:
+	if int(e.get("attempt", 1)) == 1:
+		return ["Asking %s" % e.get("backend", "the storyteller")]
+	return ["Asking again, try %d: %s" % [int(e["attempt"]), e.get("why", "")]]
+
+
+## The trail's lines for `reply`.
+static func _reply(e: Dictionary) -> Array:
+	if not e.get("ok", false):
+		return [_problem("No answer in %.1f s: %s" % [int(e.get("ms", 0)) / 1000.0, e.get("error", "?")])]
+	var problems: Array = e.get("problems", [])
+	var out := ["Answer in %.1f s: %s" % [int(e.get("ms", 0)) / 1000.0, "fits" if problems.is_empty() else "%d problem%s" % [problems.size(), "" if problems.size() == 1 else "s"]]]
+	for problem in problems:
+		out.append(_problem(str(problem)))
+	for repair in e.get("repairs", []):
+		out.append("[color=%s]Mended:[/color] %s" % [MENDED, repair])
+	return out
+
+
+## The trail's lines for `shape_try`.
+static func _shape_try(e: Dictionary) -> Array:
+	if e.has("error"):
+		return [_problem("Shape try %d for %s: %s" % [int(e.get("try", 0)), e.get("word", "?"), e.get("error", "?")])]
+	var faults: Array = e.get("problems", [])
+	return ["Shape try %d for %s: %d faces in %.0f s, %s" % [int(e.get("try", 0)), e.get("word", "?"), int(e.get("faces", 0)), int(e.get("ms", 0)) / 1000.0,
+		"passes the checks" if faults.is_empty() else ", ".join(PackedStringArray(faults))]]
+
+
+## The trail's lines for `suggested`.
+static func _suggested(e: Dictionary) -> Array:
+	if not e.get("ok", false):
+		return ["No suggestions this time (%.1f s): %s" % [int(e.get("ms", 0)) / 1000.0, e.get("error", "?")]]
+	var said: Array = e.get("options", [])
+	var out := ["Suggested (%.1f s)%s:" % [int(e.get("ms", 0)) / 1000.0, ", with problems: " + "; ".join(PackedStringArray(e.get("problems", []))) if not e.get("problems", []).is_empty() else ""]]
+	for i in said.size():
+		out.append("  %d. %s" % [i + 1, said[i]])
+	return out
+
+
+## The trail's lines for `meaning`.
+static func _meaning(e: Dictionary) -> Array:
+	if e.get("sure", false):
+		return ["\"%s\" means the kit's %s (%.2f close)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]
+	return ["\"%s\" isn't in the kit (nearest: %s, %.2f)" % [e.get("word", "?"), e.get("asset", "?"), float(e.get("closeness", 0.0))]]
+
+
+## The trail's lines for `road`.
+static func _road(e: Dictionary) -> Array:
+	var said := int(e.get("said", -1))
+	var passing: Array = e.get("passing", [])
+	var text := "Road built ahead: %s %s through %s%s" % [e.get("mode", "road"), str(e.get("feature", "?")).replace("_", " "), ", ".join(PackedStringArray(e.get("scenery", []))), (", passing " + ", ".join(PackedStringArray(passing))) if not passing.is_empty() else ""]
+	if said < 0:
+		return ["[color=%s]%s (nobody narrated it: it carries on by itself)[/color]" % [QUIET, text]]
+	return [text + " (narrated)"]
 
 
 ## The spec the narration became: its kind, time and weather, a place's features or a journey's

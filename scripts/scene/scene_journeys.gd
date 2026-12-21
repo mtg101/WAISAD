@@ -12,6 +12,7 @@ extends Control
 
 signal picked(file: String)
 
+const MenuStep = preload("res://scripts/util/menu_step.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneWorld = preload("res://scripts/scene/scene_world.gd")
 const SceneDash = preload("res://scripts/scene/scene_dash.gd")
@@ -171,7 +172,7 @@ func _input(event: InputEvent) -> void:
 		step = pushed if pushed != _stick else Vector2i.ZERO
 		_stick = pushed
 	elif event.is_pressed() and not event.is_echo():
-		step = _step(event)
+		step = MenuStep.step(event)
 		if (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A) or (event is InputEventKey and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
 			get_viewport().set_input_as_handled()
 			(_rows[_at.y][_at.x] as Button).pressed.emit()
@@ -179,22 +180,6 @@ func _input(event: InputEvent) -> void:
 	if step != Vector2i.ZERO:
 		get_viewport().set_input_as_handled()
 		_move(step)
-
-
-static func _step(event: InputEvent) -> Vector2i:
-	if event is InputEventJoypadButton:
-		match event.button_index:
-			JOY_BUTTON_DPAD_UP: return Vector2i.UP
-			JOY_BUTTON_DPAD_DOWN: return Vector2i.DOWN
-			JOY_BUTTON_DPAD_LEFT: return Vector2i.LEFT
-			JOY_BUTTON_DPAD_RIGHT: return Vector2i.RIGHT
-	elif event is InputEventKey:
-		match event.keycode:
-			KEY_UP: return Vector2i.UP
-			KEY_DOWN: return Vector2i.DOWN
-			KEY_LEFT: return Vector2i.LEFT
-			KEY_RIGHT: return Vector2i.RIGHT
-	return Vector2i.ZERO
 
 
 func _move(step: Vector2i) -> void:
