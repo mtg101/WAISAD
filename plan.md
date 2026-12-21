@@ -13,15 +13,21 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: the long run overnight** (needs Russell's go: `python tools/long_run.py`, 300 narrations, a window kept behind, silent): the built run, one night.
-   - **Done when** a night's run gives the morning page, and anything that climbs is noted under "Then: improving".
-2. **Then: the retrain**, after the long run (Russell, 20 Dec): one retrain for everything noted, including the answers' new ground, weather, sound and expected words, then a playtest.
-   - **Getting ready** (Russell, 20 Dec; the answering needs Claude, not the card, so it goes on beside the long run):
-     - **The play logs' narrations added:** after the long run overnight, `python tools/language_data.py make` again, so its readings (logged with what they were asked) join the 1,200 waiting (201 written for what it gets wrong, 999 self-play).
-     - **Claude answers them blind** (agents, about 1,200 answers: hours and many tokens).
-     - **The other questions' answers:** expected (draft 6), designs, picture prompts and stand-ins, so one retrain covers everything the storyteller's asked.
-     - **The trainer on longer answers:** draft 41's are a fifth longer; checked they still fit in 8 GB of the card; and each answer put in order by its own schema (the row's `around`), since the plain one drops `already_there`.
-     - **A before score:** today's storyteller benched on draft 41 and expected draft 6 (needs the card: by day), to measure the retrain against.
+1. **Now: the night of 21 Dec, in two goals** (Russell, 21 Dec: all seven questions retrained, not just the reading; finished by 10:00, noon at worst; each stage prints its scores so a `/goal` can follow it; nothing pushed overnight; the game keeps today's storyteller till Russell's seen the page and played).
+   - **The first goal, watched** (Russell up; 00:20 to 01:20): small enough for an hour, and it tries the night's riskiest parts before a night of tokens goes on them.
+     - **The long run, shorter** (the card): `python tools/long_run.py --turns 50` (about 40 minutes), behind and silent. Done when its morning page has every figure, and anything that only climbs is noted under "Then: improving".
+     - **The trainer made ready** (beside the run, no card): each answer in order by its own schema (the row's `around`: the plain one drops `already_there`), any question's rows mixed in one run, and the longest answers' lengths in tokens printed (the card's check waits for the card).
+     - **Two chunks of readings answered** (beside the run: 2 agents, 80 narrations, one of them with things round them): joined by `tools/language_data.py join`, kept and failed printed, so the night's answering is known to work and what fails is seen.
+     - **Done when** the run's page, the trainer's lengths and the two chunks' kept and failed are printed in the chat; then Russell decides on the second goal.
+   - **The second goal, overnight** (01:30 to 10:30, noon at worst), in this order:
+     - **The other questions' inputs:** a tool that turns Claude's reading answers into each other question as the game asks it: designs and picture prompts for their things, expected for the narration and what was drawn, place names for arrivals, stand-ins against the made things, the sound pick against the sounds' shortlist.
+     - **Claude answers the rest of the readings** (agents, a few at a time): the 1,200 (201 written for what it gets wrong, 999 self-play) and the long run's own readings (`make` again first), joined and checked.
+     - **Before scores for all seven** (the card): the reading (`tools/bench.py`), expected (`tools/expected_try.py`), place names (`tools/name_try.py`), stand-ins (`tools/stand_in_try.py`), the sound pick (`tools/sound_try.py`), picture prompts (how many run away) and designs (fitting their schema, sizes sensible; no pictures); and the trainer's card check on the longest answers (under 8 GB, nothing spilled).
+     - **Claude answers the other questions:** about 400 designs, 400 picture prompts, 400 expected, 300 place names, 300 stand-ins, 300 sound picks, each checked by its try-out's own checks.
+     - **The training** (the card, about 5 hours): about 3,300 answers, 2 epochs; it stops itself if it spills off the card. A failed stage is tried once more, then stops, and the page says what's left.
+     - **Into Ollama and measured:** as `waisad-storyteller-2`, the same seven scores after, and `reports/retrain/2026-12-21/page.md` with before and after side by side.
+     - **Done when** the page is there, every question at least as good as before (or the page says which isn't); then a playtest with it.
+2. **Then: what the retrain is for** (each checked on the page and in the playtest):
    - **What's already there:** draft 27's `already_there` in the training answers (untrained, it already marks every one right on the bench), and a thing already there keeping its words ("windmill with turning sails" is designed and made again, though drawn as the one there).
    - **Places named in the answer:** made-up names in the training answers' place, so the naming question can go (asked on its own, 8 of 12 made up; in the answer, none).
    - **Back isn't somewhere new:** arriving back at a place, it says somewhere new in 4 of 6 (the game now goes by the name).
