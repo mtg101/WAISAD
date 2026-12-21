@@ -43,6 +43,16 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: The night's first goal: the trainer ready, the answering tried
+
+- **Run as a `/goal`** (Russell): an hour's worth, watched, before a night of it.
+- **The trainer:** each answer in its own schema's order (the plain one dropped `already_there`), every question's answers mixed in from `reports/train/questions/`, a tenth of each held back, and `lengths` for each question's longest in tokens without the card.
+- **Draft 41's answers are long:** the question up to 2,329 tokens, an answer up to 1,212 (median 612, about half as long again as draft 24's); 8 of the first 68 were over the 3,072 cap, so it's 3,584 now, to be checked on the card.
+- **Two chunks answered by Claude agents:** 68 of 68 kept, none failed, about 5 minutes for 40. Chunk 30 (things round them) first came to 700,000 characters, each item with its whole question; one template saying "one of this item's choices" made it 50,000.
+- **The question's unclear places:** the agents found 18 (starting inside a place, swinging things, a part's whole, the driver, riding that clashes with where), noted in plan-details for a clearer draft.
+- **The long run, shorter** (50 narrations, 34 minutes, behind and silent, the focus handed back once): no leak (the game's memory 98 to 118 MB, no orphans, objects and nodes up and down); the save the only thing that only climbs (1.7 to 59 KB); while things were made the card reached 11.4 GB of 12, 9 fps at worst, readings 10 to 18 s. Both noted under "Then: improving".
+- **`make --more`** adds the play logs' new readings and keeps what's made, so answers already written still match.
+
 ## 2026-12-20: Getting ready for the retrain
 
 - **Why:** the storyteller was trained on 1,044 answers to draft 24, but the game now asks draft 41, the expected question and three it was never trained on.

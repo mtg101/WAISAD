@@ -19,6 +19,7 @@ where it ends agrees with the movement Claude labelled for our reader, where the
 writes reports/train/language_d41/train.jsonl: {id, prompt, answer, around} per answer that passed.
 
     python tools/language_data.py make --count 1200 --chunk 40
+    python tools/language_data.py make --more      # the play logs' new narrations added, the rest kept
     python tools/language_data.py join
 """
 
@@ -52,6 +53,7 @@ RIDING = {"by road": "in a horse-drawn carriage", "on foot": "on foot", "by rive
 # (As the bench says them: language_try._ends.)
 ENDS = {"arriving": "at a place", "staying": "at a place", "leaving": "on the way", "travelling on": "on the way"}
 ANGLES = (10, 170)  # a way meeting the way turns this far from the way ahead (draft 40's guide)
+ROUND_MARK = "(one of this item's already_there_choices, word for word)"
 ASKED = ("narration", "where", "riding", "time", "weather", "been", "pointed", "around")  # list-check: not content (the question's fields)
 
 
@@ -140,30 +142,40 @@ def pick(count: int, seed: int, sources: tuple = ()) -> tuple:
     return items[:count], left_out
 
 
-def make(count: int, chunk: int, seed: int) -> None:
-    items, left_out = pick(count, seed)
-    random.Random(seed).shuffle(items)
+def make(count: int, chunk: int, seed: int, more: bool = False) -> None:
+    """more: keep the narrations and chunks already made (answers may be on the way) and add only new
+    ones (the play logs' since), as chunks numbered after them."""
+    had = json.loads((OUT / "items.json").read_text(encoding="utf-8")) if more and (OUT / "items.json").exists() else []
+    if had:
+        known = {" ".join(sorted(words(it["narration"]))) for it in had}
+        fresh, left_out = pick(10 ** 6, seed, ([], played(), []))
+        new = [it for it in fresh if " ".join(sorted(words(it["narration"]))) not in known]
+        items = had + new
+    else:
+        items, left_out = pick(count, seed)
+        random.Random(seed).shuffle(items)
+        new = items
     OUT.mkdir(parents=True, exist_ok=True)
     lang = language_try.draft(DRAFT)
-    plain = [it for it in items if not it.get("around")]
-    round_them = [it for it in items if it.get("around")]
-    n = 0
+    plain = [it for it in new if not it.get("around")]
+    round_them = [it for it in new if it.get("around")]
+    n = len(list(OUT.glob("to_answer_*.json"))) if had else 0
+    first = n
     for group, own in ((plain, False), (round_them, True)):
         for k in range(0, len(group), chunk):
-            part = {"how": "Answer each item's question with one JSON object fitting the schema, as the storyteller would."}
-            if own:
-                part["items"] = [{"id": it["id"], "question": language_try._prompt(lang, it), "schema": language_try._schema(lang, it, True)}
-                                 for it in group[k:k + chunk]]
-            else:
-                part["instructions"] = lang.instructions(())
-                part["schema"] = lang.schema(True)
-                part["items"] = [{"id": it["id"], **language_try._asked(it, lang)} for it in group[k:k + chunk]]
+            part = {"how": "Answer each item with one JSON object fitting the schema, as the storyteller would: the instructions filled in with the item's fields."}
+            # With things round them the guide lists them as already_there's choices: one template says so, each item has its own list.
+            mark = [ROUND_MARK] if own else []
+            part["instructions"] = lang.instructions(mark)
+            part["schema"] = lang.schema(True, mark)
+            part["items"] = [{"id": it["id"], **language_try._asked(it, lang), **({"already_there_choices": it["around"]} if own else {})}
+                             for it in group[k:k + chunk]]
             (OUT / ("to_answer_%02d.json" % n)).write_text(json.dumps(part, indent=1), encoding="utf-8")
             n += 1
     (OUT / "items.json").write_text(json.dumps(items, indent=1), encoding="utf-8")
     kinds = {f: sum(1 for it in items if it["from"] == f) for f in ("written", "play", "self-play")}
-    print("%d narrations (%s; %d left out as close to an exam), %d with things round them, in %d chunks in %s"
-          % (len(items), ", ".join("%d %s" % (v, k) for k, v in kinds.items()), left_out, len(round_them), n, OUT))
+    print("%d narrations (%s; %d left out as close to an exam), %d new, %d of them with things round them, in chunks %d to %d in %s"
+          % (len(items), ", ".join("%d %s" % (v, k) for k, v in kinds.items()), left_out, len(new), len(round_them), first, n - 1, OUT))
 
 
 def fits(value, schema: dict, path: str = "$") -> list:
@@ -261,9 +273,10 @@ def main() -> None:
     p.add_argument("--count", type=int, default=1200)
     p.add_argument("--chunk", type=int, default=40)
     p.add_argument("--seed", type=int, default=18)
+    p.add_argument("--more", action="store_true", help="make: keep what's made, add the play logs' new narrations")
     a = p.parse_args()
     if a.step == "make":
-        make(a.count, a.chunk, a.seed)
+        make(a.count, a.chunk, a.seed, a.more)
     else:
         join()
 

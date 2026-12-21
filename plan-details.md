@@ -70,6 +70,22 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
 - **Places:** a harbour on the sea, the shore along one side; a town by a lake; a walled town, and a castle you arrive inside; a floating island on a lake; paths and fences.
 - **Things:** a balloon with its basket hanging under it (not designed as two things, the basket aloft on its own); sails and rotors that turn; a graveyard with a wall round it; a river lock.
 
+- **Where draft 41's question is unclear** (the answering agents, 21 Dec, on 68 answers; settle each in the asking, measured on the bench):
+  - Starting inside a named place ("in the village of Larkhill"): stopped or staying, with no stretches, or passing through?
+  - A place with no name (a ferry landing): made up, or ''? Still travelling through a town: is it the place?
+  - Halted by the way (gates shut in front): stopped, with no place?
+  - Swinging, flapping and ringing things (an inn sign, a flag, a bell): no path kind fits; speed in m/s for spinning things.
+  - A part whose whole isn't in the narration (the bridge's lamps): bring the whole in to hang it on?
+  - Things only mentioned as landmarks ("from the jetty"): already there, so in the answer or not?
+  - Already-there things carry only a side, not a distance: where to put them.
+  - Riding that clashes with where (on foot, "in front of the boat"; self-play's), and getting out of a ride (into a cottage): does riding change?
+  - "Back to X", "head back to X": arrived or still going?
+  - No stretches (not moving): what heading and facing are measured from.
+  - A suggestion ("we should take a closer look"): done, or not?
+  - A ford: a stretch of water, or a stream crossing the way?
+  - The driver: a thing, or part of the ride?
+  - The reader's movement labels the join checks against can be wrong ("stepping back to let us continue", labelled staying): an answer was changed to agree.
+
 ## Specialised AIs to try
 
 Beyond the ones in use and the two above ([our own reader](#our-own-reader-trained) and [things made from pictures](#things-made-from-pictures)), each measured against what we have:
