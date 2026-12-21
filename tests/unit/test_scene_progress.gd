@@ -85,6 +85,23 @@ func test_each_thing_said_shows_where_its_got_to() -> void:
 	assert_float(game.progress.usual("read")).is_not_equal(SceneProgress.GUESS["read"])  # measured
 
 
+## Made things never hide what's waiting (Russell, 21 Dec): being made first, then waiting soonest
+## first, then finished for a minute, then gone.
+func test_the_list_shows_the_whole_queue_and_lets_finished_go() -> void:
+	var progress := SceneProgress.new()
+	var rows := [
+		{"what": "a well", "stage": "made whole", "when": ""},
+		{"what": "a barn", "stage": "a block: 2nd to be shaped", "when": "in about 30 s", "in_s": 18.0},
+		{"what": "an oak", "stage": "being made whole", "when": "about 20 s"},
+		{"what": "a cart", "stage": "made; waiting to be made whole", "when": "", "in_s": 45.0},
+		{"what": "a gate", "stage": "a block: 1st to be shaped", "when": "in about 12 s", "in_s": 0.0},
+	]
+	var listed := progress._in_order(rows, 100.0).map(func(row: Dictionary) -> String: return row["what"])
+	assert_array(listed).is_equal(["an oak", "a gate", "a barn", "a cart", "a well"])
+	listed = progress._in_order(rows, 100.0 + SceneProgress.DONE_SHOWN + 1.0).map(func(row: Dictionary) -> String: return row["what"])
+	assert_array(listed).is_equal(["an oak", "a gate", "a barn", "a cart"])  # the well, made a minute ago, gone
+
+
 func test_reading_and_what_waits_show_with_a_countdown() -> void:
 	var game := await _game()
 	FakeBackend.think_seconds = 1.0

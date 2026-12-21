@@ -22,6 +22,7 @@ What changed, what was learned, what's next.
 - **Whole things slow in play:** 50-130 s a thing against 23-40 s alone, as the game drew uncapped at 120-140 fps and shared the card's time; now capped at 60 fps (Russell's choice), and that's enough for now (Russell).
 - **The retrained storyteller stays:** played with, it's good; `waisad-storyteller-2` stays as `waisad-storyteller` till the next retrain (the old one kept as `waisad-storyteller-1`).
 - **Options forgotten between launches:** every test run loaded the default options and saved them over the player's file (a voice, a volume and a sound level chosen on 20 Dec were lost). Options now save only to where they were loaded from, so tests, which load from nowhere, never save.
+- **The debug window's list hid the queue:** it showed the newest 8 things said, so once those were made, what was still waiting dropped out of sight. Now it lists what's being made, then everything waiting, soonest first (the ride first of all), then what finished in the last minute; older finished things go. Grounds the same.
 - **Closing with X sat there:** the journey was saved and the servers stopped, then the game sat idle and not answering, without the debugger stopping it; quitting headless with the live models mid-making ended cleanly, so the cause wasn't found. Quitting now logs `quitting`, and a watcher ends the game if it's still there 10 s on.
 
 ## 2026-12-21: The ride faces the way it goes

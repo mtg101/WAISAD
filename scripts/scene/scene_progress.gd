@@ -7,16 +7,18 @@ extends RefCounted
 ## from how long each step has taken so far this play (a guess till one's been done).
 ##
 ##   progress.took("design", 11.2)          # each step's time, as it finishes
-##   progress.rows(game)                    # [{"what", "stage", "when"}], newest said first
+##   progress.rows(game)                    # [{"what", "stage", "when"}]: being made, waiting soonest first, finished lately
 
 ## How long each step's guessed to take before it's been done once this play (seconds).
 const GUESS := {"read": 12.0, "design": 12.0, "make": 90.0, "tile": 10.0}  # list-check: not content (the game's steps)
-## How many things are shown, and how many grounds after them.
-const SHOWN := 8
-const GROUNDS_SHOWN := 4
+## How long a finished thing stays listed after it's done (the game's clock, seconds): then it goes,
+## so what's waiting is never hidden behind what's made.
+const DONE_SHOWN := 60.0
 
 ## {step: [seconds, ...]}: each step's times this play.
 var times := {}
+## {what: the game's clock when it was first seen finished}, for DONE_SHOWN.
+var _done_at := {}
 
 
 func took(step: String, seconds: float) -> void:
@@ -56,32 +58,55 @@ func doing(game: Node) -> Array:
 	return out
 
 
-## Each thing said, newest first: {"what", "stage", "when"}.
+## Each thing said and each ground, {"what", "stage", "when"}: what's being made, then everything
+## waiting, soonest first (the ride first of all), then what's finished in the last DONE_SHOWN.
 func rows(game: Node) -> Array:
-	var out := []
 	var clock: float = game._clock
 	var left := {"design": 0.0, "make": 0.0}
 	if game.shaping != "":
 		left["design"] = maxf(0.0, usual("design") - (clock - game.shaping_since))
 	if game.making != "":
 		left["make"] = maxf(0.0, usual("make") - (clock - game.making_since))
-	var said: Array = game.wanted_order
-	var shown := []
-	for i in range(said.size() - 1, maxi(-1, said.size() - 1 - SHOWN), -1):
-		shown.append(str(said[i]))
+	var said: Array = game.wanted_order.duplicate()
+	said.reverse()
 	var whole: Node = game.get("whole")
-	if whole != null:  # what's being made whole, and the ride waiting to be, listed first though said long ago
-		for words in [whole.making, game.ride.vehicle.words if whole.wanted.has(game.ride.vehicle.words) else ""]:
-			if words != "" and not shown.has(words):
-				shown.push_front(words)
-	for words in shown:
-		out.append(_row(game, words, left))
+	if whole != null and whole.making != "" and not said.has(whole.making):
+		said.append(whole.making)
+	var all := []
+	for words in said:
+		var row := _row(game, str(words), left)
+		if whole != null and str(words) == game.ride.vehicle.words and whole.wanted.has(str(words)):
+			row["in_s"] = -1.0  # the ride's made whole first
+		all.append(row)
 	var tiles: Node = game.get_node_or_null("Tiles")
 	if tiles != null:
-		var grounds: Array = tiles.order
-		for i in range(grounds.size() - 1, maxi(-1, grounds.size() - 1 - GROUNDS_SHOWN), -1):
-			out.append(_ground_row(game, tiles, str(grounds[i])))
-	return out
+		var grounds: Array = tiles.order.duplicate()
+		grounds.reverse()
+		for words in grounds:
+			all.append(_ground_row(game, tiles, str(words)))
+	return _in_order(all, clock)
+
+
+## Being made, then waiting (soonest first), then finished lately; finished long ago left out.
+func _in_order(all: Array, clock: float) -> Array:
+	var being_made := []
+	var waiting := []
+	var done := []
+	for row in all:
+		var key := str(row["what"])
+		if str(row["stage"]).begins_with("being"):
+			being_made.append(row)
+		elif row["when"] == "" and not str(row["stage"]).contains("waiting"):
+			if not _done_at.has(key):
+				_done_at[key] = clock
+			if clock - float(_done_at[key]) <= DONE_SHOWN:
+				done.append(row)
+			continue
+		else:
+			waiting.append(row)
+		_done_at.erase(key)  # not finished (or finished again later): its minute starts when it is
+	waiting.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.get("in_s", INF)) < float(y.get("in_s", INF)))
+	return being_made + waiting + done
 
 
 ## A ground's tile: painted ("made"), being painted, or waiting its turn (each before the next thing).
@@ -93,7 +118,7 @@ func _ground_row(game: Node, tiles: Node, words: String) -> Dictionary:
 		return {"what": what, "stage": "being painted", "when": "about %d s" % ceili(maxf(0.0, usual("tile") - (game._clock - tiles.painting_since)))}
 	var waiting: int = tiles.to_paint.find(words)
 	if waiting >= 0 and game.can_make():
-		return {"what": what, "stage": "%s to be painted" % _nth(waiting), "when": "in about %d s" % ceili((waiting + 1) * usual("tile"))}
+		return {"what": what, "stage": "%s to be painted" % _nth(waiting), "when": "in about %d s" % ceili((waiting + 1) * usual("tile")), "in_s": waiting * usual("tile")}
 	return {"what": what, "stage": "a colour", "when": ""}
 
 
@@ -110,12 +135,12 @@ func _row(game: Node, words: String, left: Dictionary) -> Dictionary:
 	var designing := to_design.find(words)
 	if designing >= 0:
 		var wait: float = left["design"] + designing * usual("design")
-		return {"what": words, "stage": "a block: %s to be shaped" % _nth(designing), "when": "in about %d s" % ceili(wait + usual("design"))}
+		return {"what": words, "stage": "a block: %s to be shaped" % _nth(designing), "when": "in about %d s" % ceili(wait + usual("design")), "in_s": wait}
 	var making := to_make.find(words)
 	var shaped := design.has("parts")
 	if making >= 0 and game.can_make():
 		var wait: float = left["make"] + making * usual("make")
-		return {"what": words, "stage": ("shaped; " if shaped else "a block; ") + "%s to be made from a picture" % _nth(making), "when": "in about %d s" % ceili(wait + usual("make"))}
+		return {"what": words, "stage": ("shaped; " if shaped else "a block; ") + "%s to be made from a picture" % _nth(making), "when": "in about %d s" % ceili(wait + usual("make")), "in_s": wait}
 	return {"what": words, "stage": "shaped" if shaped else "a block", "when": ""}
 
 
@@ -129,7 +154,7 @@ func _whole_row(whole: Node, words: String) -> Dictionary:
 	var waiting: int = whole.wanted.find(words)
 	if waiting < 0:
 		return {"what": words, "stage": "made", "when": ""}
-	return {"what": words, "stage": "made; waiting to be made whole", "when": ""}
+	return {"what": words, "stage": "made; waiting to be made whole", "when": "", "in_s": (waiting + 1) * whole.usual()}
 
 
 static func _nth(i: int) -> String:

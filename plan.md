@@ -20,6 +20,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **What the next playtest checks:**
       - a journey saved at a place reopens stopped there, among its things (not leaving it)
       - options set once are still set on the next launch (the tests had been saving the defaults over them)
+      - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
       - closing with X ends the game within 10 s; if it sits there again, the log's last lines (after `quitting`) show where
    - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
 2. **Then: improving, from what's noted.**
