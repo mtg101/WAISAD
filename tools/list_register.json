@@ -17,8 +17,6 @@
   "scripts/dash/dashboard.gd: [narrations, understanding, model, arriving, shapes, card, frames, voice]": 8,
   "scripts/dash/line_chart.gd: PAD": 4,
   "scripts/dash/now.gd: [models, whisper, drawing]": 3,
-  "scripts/dash/now.gd: [type, place, built, things]": 4,
-  "scripts/dash/now.gd: [type, place, metres]": 3,
   "scripts/dash/session.gd: STAGES": 7,
   "scripts/dash/session.gd: STAGE_OF": 19,
   "scripts/dash/waterfall.gd: PAD": 4,

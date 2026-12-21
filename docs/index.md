@@ -43,6 +43,10 @@ What changed, what was learned, what's next.
 - **Journeys:** each journey its own save; the game opens on a list, to carry one on (by its last place and when) or begin a new one, the storyteller loading meanwhile; old ones deleted there (a second press to be sure); autoplay can carry one on too (`--journey`).
 - **A sky with a sun:** the old game's painted sky: a sun where the light is, clouds, and a moon and stars at night.
 
+## 2026-12-21: Ten long functions tidied for gdtoolkit 4.8
+
+- **Dependabot's gdtoolkit 4.8** checks that no function has more than 6 returns; 10 had (up to about 50, the trail's line for each log event). Tidied, not the limit raised (Russell): each case sets one result returned once, the longer cases are helpers of their own (the trail's heard, reply, road and others; the layout's road and river relations), and the journeys menu and the options shared one D-pad and arrow-key step (`scripts/util/menu_step.gd`).
+
 ## 2026-12-21: The frame rate: made shapes drawn light when scattered
 
 - **The playtest of the retrained storyteller** ran at 23 fps. The frame-rate log now says what the drawing costs (draw calls, triangles, things drawn, the processor's and the card's milliseconds a frame), and `tools/long_run.py --trial --no-make --every 10` runs the game with nothing made.

@@ -393,44 +393,57 @@ static func _relation(state: Dictionary, item: Dictionary, rect: Dictionary, rel
 	var target := _target(state, str(relation.get("target", "")))
 	if target.is_empty():
 		return 0.5
+	if target["kind"] == "road":
+		return _road_relation(state, item, rect, rel)
+	if target["kind"] == "river":
+		return _river_relation(state, rect, rel)
+	return _item_relation(state, rel, rect, target["item"])
+
+
+## How well a spot keeps a relation to the road, from 0 to 1 (0.5 for one that doesn't apply).
+static func _road_relation(state: Dictionary, item: Dictionary, rect: Dictionary, rel: String) -> float:
 	var terrain: Dictionary = state["terrain"]
 	var centre: Vector2 = rect["c"]
-	var front: Vector2 = rect["az"]
-	if target["kind"] == "road":
-		var gap := _road_gap(terrain, rect)
-		var toward := ((Terrain.nearest(terrain["road"]["points"], centre)["point"] as Vector2) - centre).normalized()
-		match rel:
-			"on":
-				return _band(gap, -1.0, 2.0, 8.0) if item["layer"] == "ground" else _band(gap, 0.5, 3.5, 10.0)
-			"beside":
-				return _band(gap, 0.5, 5.0, 14.0)
-			"near":
-				return _band(gap, 0.0, 10.0, 25.0)
-			"faces":
-				return _band(gap, 0.5, 12.0, 30.0) * clampf((front.dot(toward) - 0.6) / 0.3, 0.0, 1.0)
-			"along":
-				var tangent: Vector2 = Terrain.nearest(terrain["road"]["points"], centre)["tangent"]
-				return _band(gap, 0.3, 4.0, 12.0) * clampf((absf((rect["ax"] as Vector2).dot(tangent)) - 0.7) / 0.25, 0.0, 1.0)
-			"behind":
-				return _band(gap, 6.0, 25.0, 40.0)
-			"across":
-				var other_side: bool = state["main_side"] == 0 or Terrain.road_side(terrain, centre) != state["main_side"]
-				return _band(gap, 1.0, 20.0, 35.0) if other_side else 0.0
-		return 0.5
-	if target["kind"] == "river":
-		var gap := _river_gap(terrain, rect)
-		var toward := ((Terrain.nearest(terrain["river"]["points"], centre)["point"] as Vector2) - centre).normalized()
-		match rel:
-			"on", "beside", "along":
-				return _band(gap, 0.5, 5.0, 14.0)
-			"near":
-				return _band(gap, 0.0, 10.0, 25.0)
-			"faces":
-				return _band(gap, 0.5, 15.0, 30.0) * clampf((front.dot(toward) - 0.6) / 0.3, 0.0, 1.0)
-			"across", "behind":
-				return _band(gap, 0.5, 20.0, 35.0) if Terrain.river_side(terrain, centre) == 1 else 0.0
-		return 0.5
-	return _item_relation(state, rel, rect, target["item"])
+	var gap := _road_gap(terrain, rect)
+	var nearest: Dictionary = Terrain.nearest(terrain["road"]["points"], centre)
+	var toward := ((nearest["point"] as Vector2) - centre).normalized()
+	var score := 0.5
+	match rel:
+		"on":
+			score = _band(gap, -1.0, 2.0, 8.0) if item["layer"] == "ground" else _band(gap, 0.5, 3.5, 10.0)
+		"beside":
+			score = _band(gap, 0.5, 5.0, 14.0)
+		"near":
+			score = _band(gap, 0.0, 10.0, 25.0)
+		"faces":
+			score = _band(gap, 0.5, 12.0, 30.0) * clampf(((rect["az"] as Vector2).dot(toward) - 0.6) / 0.3, 0.0, 1.0)
+		"along":
+			score = _band(gap, 0.3, 4.0, 12.0) * clampf((absf((rect["ax"] as Vector2).dot(nearest["tangent"])) - 0.7) / 0.25, 0.0, 1.0)
+		"behind":
+			score = _band(gap, 6.0, 25.0, 40.0)
+		"across":
+			var other_side: bool = state["main_side"] == 0 or Terrain.road_side(terrain, centre) != state["main_side"]
+			score = _band(gap, 1.0, 20.0, 35.0) if other_side else 0.0
+	return score
+
+
+## How well a spot keeps a relation to the river, from 0 to 1 (0.5 for one that doesn't apply).
+static func _river_relation(state: Dictionary, rect: Dictionary, rel: String) -> float:
+	var terrain: Dictionary = state["terrain"]
+	var centre: Vector2 = rect["c"]
+	var gap := _river_gap(terrain, rect)
+	var toward := ((Terrain.nearest(terrain["river"]["points"], centre)["point"] as Vector2) - centre).normalized()
+	var score := 0.5
+	match rel:
+		"on", "beside", "along":
+			score = _band(gap, 0.5, 5.0, 14.0)
+		"near":
+			score = _band(gap, 0.0, 10.0, 25.0)
+		"faces":
+			score = _band(gap, 0.5, 15.0, 30.0) * clampf(((rect["az"] as Vector2).dot(toward) - 0.6) / 0.3, 0.0, 1.0)
+		"across", "behind":
+			score = _band(gap, 0.5, 20.0, 35.0) if Terrain.river_side(terrain, centre) == 1 else 0.0
+	return score
 
 
 static func _item_relation(state: Dictionary, rel: String, rect: Dictionary, other: Dictionary) -> float:
@@ -438,27 +451,29 @@ static func _item_relation(state: Dictionary, rel: String, rect: Dictionary, oth
 	var gap := _gap(rect, orect)
 	var centre: Vector2 = rect["c"]
 	var toward := ((orect["c"] as Vector2) - centre).normalized()
+	var score := 0.5
 	match rel:
 		"on":
 			if other["layer"] == "ground":
-				return 1.0 if _inside(centre, orect) else clampf(1.0 - _outside_by(centre, orect) / 3.0, 0.0, 1.0)
-			return _band(gap, -0.5, 1.5, 6.0)
+				score = 1.0 if _inside(centre, orect) else clampf(1.0 - _outside_by(centre, orect) / 3.0, 0.0, 1.0)
+			else:
+				score = _band(gap, -0.5, 1.5, 6.0)
 		"beside":
-			return _band(gap, 0.3, 4.0, 12.0)
+			score = _band(gap, 0.3, 4.0, 12.0)
 		"near":
-			return _band(gap, 0.0, 8.0, 20.0)
+			score = _band(gap, 0.0, 8.0, 20.0)
 		"faces":
-			return _band(gap, 1.0, 14.0, 30.0) * clampf(((rect["az"] as Vector2).dot(toward) - 0.6) / 0.3, 0.0, 1.0)
+			score = _band(gap, 1.0, 14.0, 30.0) * clampf(((rect["az"] as Vector2).dot(toward) - 0.6) / 0.3, 0.0, 1.0)
 		"behind":
 			var back := -((centre - (orect["c"] as Vector2)).normalized().dot(orect["az"]))
-			return _band(gap, 0.0, 10.0, 25.0) * clampf((back - 0.2) / 0.5, 0.0, 1.0)
+			score = _band(gap, 0.0, 10.0, 25.0) * clampf((back - 0.2) / 0.5, 0.0, 1.0)
 		"across":
 			var terrain: Dictionary = state["terrain"]
 			var opposite := Terrain.road_side(terrain, centre) != Terrain.road_side(terrain, orect["c"])
-			return _band(gap, 0.0, 25.0, 40.0) if opposite else 0.0
+			score = _band(gap, 0.0, 25.0, 40.0) if opposite else 0.0
 		"along":
-			return _band(gap, 0.2, 4.0, 10.0) * absf((rect["ax"] as Vector2).dot(orect["ax"]))
-	return 0.5
+			score = _band(gap, 0.2, 4.0, 10.0) * absf((rect["ax"] as Vector2).dot(orect["ax"]))
+	return score
 
 
 ## 1 between least and most, falling to 0 a metre and a half too close or at far.

@@ -11,6 +11,7 @@ extends RefCounted
 ##   # {"panel", "menu", "page", "sound", "voice", "making", "choice", "note", "resume", "quit", ...}
 ##   OptionsPanel.opened(built)    # on Esc: the pause page, Resume chosen
 
+const MenuStep = preload("res://scripts/util/menu_step.gd")
 const Settings = preload("res://scripts/game/settings.gd")
 const OptionsPanel = preload("res://scripts/game/options_panel.gd")  # (itself: what the menu class inside calls)
 
@@ -38,7 +39,7 @@ class Menu:
 			step = pushed if code != _stick else Vector2i.ZERO
 			_stick = code
 		elif event.is_pressed() and not event.is_echo():
-			step = _step(event)
+			step = MenuStep.step(event)
 			if _pressing(event):
 				get_viewport().set_input_as_handled()
 				OptionsPanel.press(get_viewport().gui_get_focus_owner())
@@ -53,21 +54,6 @@ class Menu:
 
 	static func _pressing(event: InputEvent) -> bool:
 		return (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A) or (event is InputEventKey and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE])
-
-	static func _step(event: InputEvent) -> Vector2i:
-		if event is InputEventJoypadButton:
-			match event.button_index:
-				JOY_BUTTON_DPAD_UP: return Vector2i.UP
-				JOY_BUTTON_DPAD_DOWN: return Vector2i.DOWN
-				JOY_BUTTON_DPAD_LEFT: return Vector2i.LEFT
-				JOY_BUTTON_DPAD_RIGHT: return Vector2i.RIGHT
-		elif event is InputEventKey:
-			match event.keycode:
-				KEY_UP: return Vector2i.UP
-				KEY_DOWN: return Vector2i.DOWN
-				KEY_LEFT: return Vector2i.LEFT
-				KEY_RIGHT: return Vector2i.RIGHT
-		return Vector2i.ZERO
 
 
 static func build(layer: CanvasLayer, on_voice: Callable, game: Node = null) -> Dictionary:

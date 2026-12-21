@@ -375,56 +375,49 @@ static func _mesh(shape: String) -> Mesh:
 
 
 static func _shape(shape: String) -> Mesh:
+	var mesh: Mesh
 	match shape:
-		"cylinder":
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.5
-			cylinder.bottom_radius = 0.5
-			cylinder.height = 1.0
-			cylinder.radial_segments = 16
-			return cylinder
-		"cone":
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = 0.5
-			cone.height = 1.0
-			cone.radial_segments = 16
-			return cone
+		"cylinder", "cone":
+			var tube := CylinderMesh.new()
+			tube.top_radius = 0.0 if shape == "cone" else 0.5
+			tube.bottom_radius = 0.5
+			tube.height = 1.0
+			tube.radial_segments = 16
+			mesh = tube
 		"sphere":
 			var sphere := SphereMesh.new()
 			sphere.radius = 0.5
 			sphere.height = 1.0
 			sphere.radial_segments = 16
 			sphere.rings = 8
-			return sphere
-		"wedge":
-			var wedge := PrismMesh.new()
-			wedge.size = Vector3.ONE
-			wedge.left_to_right = 0.0
-			return wedge
+			mesh = sphere
+		"wedge", "prism":
+			var prism := PrismMesh.new()
+			prism.size = Vector3.ONE
+			if shape == "wedge":
+				prism.left_to_right = 0.0
+			mesh = prism
 		"torus":
 			var torus := TorusMesh.new()
 			torus.inner_radius = 0.35
 			torus.outer_radius = 0.5
 			torus.rings = 16
 			torus.ring_segments = 8
-			return torus
+			mesh = torus
 		"capsule":
 			var capsule := CapsuleMesh.new()
 			capsule.radius = 0.25
 			capsule.height = 1.0
-			return capsule
+			mesh = capsule
 		"arch":
-			return _arch()
-		"prism":
-			var prism := PrismMesh.new()
-			prism.size = Vector3.ONE
-			return prism
+			mesh = _arch()
 		"gear":
-			return _gear()
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE
-	return box
+			mesh = _gear()
+		_:
+			var box := BoxMesh.new()
+			box.size = Vector3.ONE
+			mesh = box
+	return mesh
 
 
 ## An arch: a round bar bent in a half circle, standing in the unit box (its feet on the floor at
