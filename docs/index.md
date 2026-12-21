@@ -16,6 +16,13 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-21: The ride faces the way it goes
+
+- **Why it was sideways:** TripoSR's shape faces the way its picture showed the thing, and pictures were asked "from a little to one side", so each came in a different view (the carriage in profile, the walker the other way); the ride guessed its front from its long side.
+- **One known view:** `tools/facing_try.py` had the storyteller write prompts for ten rides and things, Klein paint two of each, and asked for the front three-quarters facing the viewer's left, about 14 of 16 came out so (the walker turned the other way). Its vision judge never named a three-quarter view, so that's by eye; a better judge is noted.
+- **Every made shape faces +x as it's made:** the shape server turns TripoSR's shape 45° from that view (checked from four sides: the carriages' horses, the ox, the mules, the boat's bow, the walker's face all at the front), and TRELLIS.2's own front, +z, a quarter. The long-side guess is gone.
+- **Left:** things kept from before today face as their picture did till TRELLIS.2 makes them whole; the leveller tipped a horse and rider onto its side.
+
 ## 2026-12-21: Made whole in play, beside the storyteller
 
 - **Too big for play as it came:** ComfyUI's TRELLIS.2 put 7 GB on the card (the oak 9). Beside the storyteller, the shape-maker, the game and Windows that's past 12 GB, and the Windows driver moved the overflow into system memory, slowing everything (Russell saw it bleed twice).

@@ -2,7 +2,7 @@
 
     .venv-3d/Scripts/python tools/made/shape_server.py [--port 8199] [--card]
 
-POST /shape {"picture": <png path>, "out": <glb path>} -> {"ok": true, "seconds": s, "faces": n}
+POST /shape {"picture": <png path>, "out": <glb path>, "turn_deg": d} -> {"ok": true, "seconds": s, "faces": n}: turned d degrees about its up
 POST /tile {"picture": <png path>, "out": <png path>} -> {"ok": true}: a painted ground made to repeat (tile.py)
 POST /rest {} -> {"ok": true, "card_mb": n}: off the card till the next shape (TRELLIS.2's turn)
 POST /whole {"made": <ComfyUI's TRELLIS.2 glb>, "out": <glb path>} -> {"ok": true, "faces": n}: in TripoSR's form (whole.py)
@@ -113,7 +113,7 @@ def rest() -> dict:
     return {"ok": True, "card_mb": round(torch.cuda.memory_reserved() / 2**20) if MAKER["device"] != "cpu" else 0}
 
 
-def make(picture: str, out: str, resolution: int = 128, levelling: bool = True) -> dict:
+def make(picture: str, out: str, resolution: int = 128, levelling: bool = True, turn_deg: float = 0.0) -> dict:
     import trimesh
     if MAKER.pop("resting", False):
         MAKER["model"].to(MAKER["device"])
@@ -131,6 +131,8 @@ def make(picture: str, out: str, resolution: int = 128, levelling: bool = True) 
         mesh = MAKER["model"].extract_mesh(codes, True, resolution=resolution)[0]
     mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))  # TripoSR's up is z; a .glb's is y
     levelled = level(mesh) if levelling else 0.0  # stood on its base: a picture painted looking down comes out tipped
+    # It faces as the picture showed it (towards +z, the picture's right +x); turned so a known view's front is +x.
+    mesh.apply_transform(trimesh.transformations.rotation_matrix(np.radians(turn_deg), [0, 1, 0]))
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     mesh.export(out)
     if MAKER["device"] != "cpu":
@@ -160,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/whole":
                 self._reply(whole.finish(asked["made"], asked["out"]))
             else:
-                self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128)), bool(asked.get("level", True))))
+                self._reply(make(asked["picture"], asked["out"], int(asked.get("resolution", 128)), bool(asked.get("level", True)), float(asked.get("turn_deg", 0.0))))
         except Exception as e:  # anything wrong goes back as the reply, and the server carries on
             self._reply({"ok": False, "error": "%s: %s" % (type(e).__name__, e)})
 

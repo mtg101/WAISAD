@@ -88,17 +88,26 @@ func test_what_is_ridden_is_seen_from_behind_and_changes_when_boarded() -> void:
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"riding":"aboard a barge"')
 
 
-func test_a_shape_made_crossways_is_turned_to_run_along_the_way() -> void:
-	var shape := Node3D.new()
-	var hull := MeshInstance3D.new()
+## A made shape faces +x as it's made (TripoSR's turned from the picture's one view, TRELLIS.2's from its
+## own front), so the ride keeps that front, though it's wider across than along (a walker's shoulders).
+func test_a_made_shape_keeps_its_own_front() -> void:
+	var holder := Node3D.new()
+	var inst := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(1.5, 0.8, 4.0)  # made from a picture of its side: long across the way
-	hull.mesh = box
-	shape.add_child(hull)
-	SceneVehicle.lengthwise(shape, Vector3(4.0, 0.8, 1.6))  # a boat 4 m long, 1.6 wide
-	var turned := SceneDrawer.extent_of(shape).size
-	assert_float(turned.x).is_equal_approx(4.0, 0.01)
-	assert_float(turned.z).is_equal_approx(1.5, 0.01)
-	SceneVehicle.lengthwise(shape, Vector3(4.0, 0.8, 1.6))  # already lengthwise: left as it is
-	assert_float(SceneDrawer.extent_of(shape).size.x).is_equal_approx(4.0, 0.01)
-	shape.free()
+	box.size = Vector3(0.5, 1.8, 0.8)  # a walker facing +x: shallow front to back, wider across
+	inst.mesh = box
+	holder.add_child(inst)
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	assert_int(doc.append_from_scene(holder, state)).is_equal(OK)
+	var paths := {}
+	for file in ["test_walker", "test_walker_whole"]:
+		paths[file] = ProjectSettings.globalize_path("user://%s.glb" % file)
+		assert_int(doc.write_to_filesystem(state, paths[file])).is_equal(OK)
+	holder.free()
+	var said := Vector3(0.5, 0.9, 1.8)  # the answer's width, depth (front to back) and height: longer along than across
+	for file in paths:
+		var shape := SceneVehicle.build({"made": paths[file]}, said)
+		var size := SceneDrawer.extent_of(shape).size
+		assert_bool(size.x < size.z).override_failure_message("%s was turned" % file).is_true()  # left facing +x, as made
+		shape.free()

@@ -74,12 +74,12 @@ func test_each_thing_said_shows_where_its_got_to() -> void:
 		var rows: Array = game.progress.rows(game).filter(func(row: Dictionary) -> bool: return row.get("what", "") == "a post by the lane")
 		if not rows.is_empty():
 			seen[rows[0]["stage"]] = true
-		if rows.size() > 0 and rows[0]["stage"] == "made":
+		if rows.size() > 0 and rows[0]["stage"] == "made whole":
 			break
 		await get_tree().process_frame
 	assert_bool(seen.has("being shaped")).override_failure_message("stages seen: %s" % seen.keys()).is_true()
-	assert_bool(seen.has("made")).override_failure_message("stages seen: %s" % seen.keys()).is_true()
-	assert_str(game.progress_text()).contains("a post by the lane: made")
+	assert_bool(seen.has("made whole")).override_failure_message("stages seen: %s" % seen.keys()).is_true()  # made, then whole from every side
+	assert_str(game.progress_text()).contains("a post by the lane: made whole")
 	assert_str(game.progress_text()).contains("Read as: ")  # the storyteller's reading: what it made of it
 	assert_str(game.progress_text()).contains("Riding on")
 	assert_float(game.progress.usual("read")).is_not_equal(SceneProgress.GUESS["read"])  # measured

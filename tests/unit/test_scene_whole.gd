@@ -111,3 +111,31 @@ func test_the_game_draws_it_whole() -> void:
 	var words: String = game.whole.whole.keys()[0]
 	assert_str(str(game.designs[words].get("made", ""))).is_equal(game.whole.whole[words])
 	assert_int(FileAccess.get_file_as_string(RunLog.path()).count('"event":"made_whole"')).is_greater_equal(1)
+
+
+class FakeVehicle extends RefCounted:
+	var words := "in a cart"
+
+
+class FakeRide extends Node:
+	var vehicle := FakeVehicle.new()
+
+	func ahead_of(words: String) -> float:
+		return 0.0 if words in [vehicle.words, "a well"] else 50.0  # the well's in the scene being ridden through
+
+
+## The ride goes first: it's urgent while it isn't whole (ahead of things still to be made), and
+## started before other wanted things, even one in the same scene (0 m ahead too); nothing else is.
+func test_the_ride_is_made_whole_first() -> void:
+	var maker := _maker()
+	var ride: FakeRide = auto_free(FakeRide.new())
+	var whole: SceneWhole = auto_free(SceneWhole.made_for(maker, ride, ""))
+	add_child(whole)
+	whole.want("a barn")
+	assert_bool(whole.urgent()).is_false()
+	whole.want("in a cart")
+	whole.want("a well")
+	assert_bool(whole.urgent()).is_true()
+	whole.next(true)
+	assert_str(whole.making).is_equal("in a cart")
+	assert_bool(whole.urgent()).is_false()

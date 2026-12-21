@@ -655,8 +655,8 @@ func _process(delta: float) -> void:
 		_design_next()
 	elif not reading and not designing and _to_design.is_empty() and not (_to_make.is_empty() and _made_later.is_empty()) and can_make() and not maker.busy:
 		_make_next()
-	elif not reading and not designing and _to_design.is_empty() and _to_make.is_empty() and _made_later.is_empty() and can_make():
-		whole.next(true)
+	if can_make() and (whole.urgent() or (not reading and not designing and _to_design.is_empty() and _to_make.is_empty() and _made_later.is_empty())):
+		whole.next(true)  # the ride made whole at once, beside reading and designing (its facing); the rest when nothing else is waiting
 
 
 ## The next design, asked while the storyteller's free; the scenes that want it drawn again.

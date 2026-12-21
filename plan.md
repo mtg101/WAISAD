@@ -16,13 +16,13 @@ What's left to build for [When All Is Said and Done](concept.md).
 1. **Now: play the retrained storyteller** (Russell, 21 Dec)
    - **`waisad-storyteller-2` is in Ollama, measured:** five of seven questions better, place names and sound pick worse ([reports/retrain/2026-12-21/page.md](reports/retrain/2026-12-21/page.md)).
    - **In the game for the playtest** (21 Dec): copied over `waisad-storyteller` in Ollama, the old one kept as `waisad-storyteller-1`; if the playtest says go back, `ollama cp waisad-storyteller-1 waisad-storyteller`.
-   - **First, from the playtest (Russell, 21 Dec: "jarring"), in order** (TRELLIS.2's whole shapes come with their own front, the carriage's horse ahead, which may settle the facing):
-     - **The ride faces the way it goes** (the walker faced left, the carriage pointed at the roadside), for every made thing: each picture asked from one known view, front three-quarter (what image-to-3D builds best from), and the shape turned so that front is the way it goes. A camera rule, not content; no retrain. Measured by eye on `tools/made_try.py`, then in play.
+   - **Next, from the playtest:**
      - **Lived in, from the asking** (Russell, 21 Dec: after TRELLIS.2 and the facing), asked in the expected question (expected draft 7), measured with `tools/expected_try.py` before and after, by eye on scene shots, then in a playtest:
        - **Signs of what's going on:** one or two things that show people at their business, beside what they belong to (a cart with a broken wheel and tools by it, a door left open, barrels half unloaded), so a scene is seen to be lived in. A new check: lived-in scenes get one, wild ones none.
        - **Small life moving:** a few small moving things among the expected, in the moving kinds the language already has (birds lifting off a roof, a dog along a wall, a boat being rowed). Things that react to the traveller (geese scattering) come later (Russell, 21 Dec). Swinging and flapping (washing, flags) waits on draft 41's open question ([plan-details.md](plan-details.md#what-the-language-must-manage)).
        - **Then the retrain:** the trained 4B learnt draft 6's answers, so draft 7 may need the next retrain's answers before it's followed well; measured first.
    - **What the playtest checks:**
+     - The ride and made things facing the way they go, from behind and when circled (TripoSR's from the picture's one view, then TRELLIS.2's own front); things kept from before today face as their picture did till they're made whole.
      - Things made whole from every side (TRELLIS.2, after TripoSR's): how they look, whether the frame rate holds while it runs, nothing spilt into system memory (the card under 11.5 GB on the dashboard), how long till most things are whole.
      - Things already there marked, and keeping their words.
      - Made-up place names in the answer.

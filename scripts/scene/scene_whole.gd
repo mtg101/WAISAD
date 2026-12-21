@@ -22,6 +22,8 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const Card = preload("res://scripts/llm/card.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const RECIPE := "res://tools/made/trellis_api.json"
+## A whole shape's file ends so.
+const SUFFIX := "_whole.glb"
 ## Free card needed to start (MB): its most measured, 4.2 GB beside the storyteller, and 1 GB to spare.
 const ROOM_MB := 5200
 ## Past this the card's about to spill (MB of the 12 GB card): stopped at once.
@@ -46,6 +48,9 @@ var whole := {}
 var wanted: Array = []
 ## The thing being made whole ("" none).
 var making := ""
+## When the one being made whole started (seconds), and how long the last few took (for the list on screen).
+var since := 0.0
+var took: Array = []
 ## Why it can't go on ("" while it can): no recipe, ComfyUI refused it.
 var broken := ""
 
@@ -103,7 +108,9 @@ func next(quiet: bool) -> void:
 		return
 	var best := str(wanted[-1])
 	var best_away := INF
-	if ride != null:
+	if urgent():
+		best = ride.vehicle.words  # the ride by name: other things in its scene are 0 m ahead too
+	elif ride != null:
 		for words in wanted:
 			var away: float = ride.ahead_of(str(words))
 			if away <= best_away:
@@ -113,6 +120,18 @@ func next(quiet: bool) -> void:
 	_make(best)
 
 
+## The ride's waiting to be made whole and could start now: it goes ahead of things still to be made,
+## since it's always in view and only its whole shape is sure to face the way it goes (kept ones from
+## before the picture's one view face as their picture did).
+func urgent() -> bool:
+	return ride != null and wanted.has(ride.vehicle.words) and making == "" and broken == "" and not maker.busy and Time.get_ticks_msec() / 1000.0 >= _not_before
+
+
+## How long making a thing whole usually takes (the last few this play, else about 45 s: measured 23 to 40, ComfyUI starting aside).
+func usual() -> float:
+	return 45.0 if took.is_empty() else took.reduce(func(a, b): return a + b, 0.0) / took.size()
+
+
 ## Stops what's being made (the card's needed, or the game's ending): it's wanted again.
 func stop() -> void:
 	_stop = true
@@ -120,10 +139,11 @@ func stop() -> void:
 
 func _make(words: String) -> void:
 	making = words
+	since = Time.get_ticks_msec() / 1000.0
 	maker.busy = true  # ComfyUI and the shape server are TRELLIS.2's till it's done
 	maker.making = words
 	var started := Time.get_ticks_msec()
-	var glb := ProjectSettings.globalize_path(maker.folder.path_join(SceneMaker.file_name(words) + "_whole.glb"))
+	var glb := ProjectSettings.globalize_path(maker.folder.path_join(SceneMaker.file_name(words) + SUFFIX))
 	var problem := ""
 	if maker.fake:
 		problem = await _fake(glb)
@@ -139,6 +159,7 @@ func _make(words: String) -> void:
 			wanted.append(words)  # tried again later
 			_not_before = Time.get_ticks_msec() / 1000.0 + WAIT_SECONDS
 		return
+	took = (took + [Time.get_ticks_msec() / 1000.0 - since]).slice(-10)
 	whole[words] = glb
 	var out := FileAccess.open(_kept_file(), FileAccess.WRITE)
 	out.store_string(JSON.stringify(whole, " "))

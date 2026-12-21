@@ -36,7 +36,7 @@ The thing: %s
 %s
 It's in this scene: "%s"
 
-The picture must show the whole thing on its own, nothing cut off, seen at eye level from a little to one side (the camera level with the thing's middle, not looking down on it), in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+The picture must show the whole thing on its own, nothing cut off, seen at eye level from its front three-quarters, facing half-way between the viewer and the viewer's left, so its front and its left side both show (the camera level with the thing's middle, not looking down on it), in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
 CHECK_ASK = """This picture was painted to be turned into a 3D model of: %s
 (in this scene: "%s")
 

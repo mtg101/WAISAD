@@ -2,7 +2,8 @@ extends RefCounted
 # gdlint: disable=max-line-length
 ## What the new game is doing, what's next and when, for playtesting (scene_game.gd's "being made"
 ## list on screen, and the dashboard's first view): each thing said with where it's got to (a block
-## waiting to be shaped, being shaped, shaped, being made from a picture, made) and a countdown,
+## waiting to be shaped, being shaped, shaped, being made from a picture, made, being made whole, made
+## whole: the ride listed while it's waiting to be, though said long ago) and a countdown,
 ## from how long each step has taken so far this play (a guess till one's been done).
 ##
 ##   progress.took("design", 11.2)          # each step's time, as it finishes
@@ -44,6 +45,9 @@ func doing(game: Node) -> Array:
 		out.append("Shaping %s: %s" % [game.shaping, _countdown(clock - game.shaping_since, usual("design"))])
 	if game.making != "":
 		out.append("Making %s from a picture: %s" % [game.making, _countdown(clock - game.making_since, usual("make"))])
+	var whole: Node = game.get("whole")
+	if whole != null and whole.making != "":
+		out.append("Making %s whole from every side: %s" % [whole.making, _countdown(Time.get_ticks_msec() / 1000.0 - whole.since, whole.usual())])
 	var tiles: Node = game.get_node_or_null("Tiles")
 	if tiles != null and tiles.painting != "":
 		out.append("Painting the ground, %s: %s" % [tiles.painting, _countdown(clock - tiles.painting_since, usual("tile"))])
@@ -62,8 +66,16 @@ func rows(game: Node) -> Array:
 	if game.making != "":
 		left["make"] = maxf(0.0, usual("make") - (clock - game.making_since))
 	var said: Array = game.wanted_order
+	var shown := []
 	for i in range(said.size() - 1, maxi(-1, said.size() - 1 - SHOWN), -1):
-		out.append(_row(game, str(said[i]), left))
+		shown.append(str(said[i]))
+	var whole: Node = game.get("whole")
+	if whole != null:  # what's being made whole, and the ride waiting to be, listed first though said long ago
+		for words in [whole.making, game.ride.vehicle.words if whole.wanted.has(game.ride.vehicle.words) else ""]:
+			if words != "" and not shown.has(words):
+				shown.push_front(words)
+	for words in shown:
+		out.append(_row(game, words, left))
 	var tiles: Node = game.get_node_or_null("Tiles")
 	if tiles != null:
 		var grounds: Array = tiles.order
@@ -90,7 +102,7 @@ func _row(game: Node, words: String, left: Dictionary) -> Dictionary:
 	var to_design: Array = game._to_design
 	var to_make: Array = game._to_make
 	if design.has("made"):
-		return {"what": words, "stage": "made", "when": ""}
+		return _whole_row(game.get("whole"), words)
 	if game.making == words:
 		return {"what": words, "stage": "being made from a picture", "when": "about %d s" % ceili(left["make"])}
 	if game.shaping == words:
@@ -105,6 +117,19 @@ func _row(game: Node, words: String, left: Dictionary) -> Dictionary:
 		var wait: float = left["make"] + making * usual("make")
 		return {"what": words, "stage": ("shaped; " if shaped else "a block; ") + "%s to be made from a picture" % _nth(making), "when": "in about %d s" % ceili(wait + usual("make"))}
 	return {"what": words, "stage": "shaped" if shaped else "a block", "when": ""}
+
+
+## A made thing: made whole from every side, being made whole, waiting to be, or made (TripoSR's only).
+func _whole_row(whole: Node, words: String) -> Dictionary:
+	if whole == null or whole.whole.has(words):
+		return {"what": words, "stage": "made" if whole == null else "made whole", "when": ""}
+	var now := Time.get_ticks_msec() / 1000.0
+	if whole.making == words:
+		return {"what": words, "stage": "being made whole", "when": "about %d s" % ceili(maxf(0.0, whole.usual() - (now - whole.since)))}
+	var waiting: int = whole.wanted.find(words)
+	if waiting < 0:
+		return {"what": words, "stage": "made", "when": ""}
+	return {"what": words, "stage": "made; waiting to be made whole", "when": ""}
 
 
 static func _nth(i: int) -> String:
@@ -130,7 +155,7 @@ func text(game: Node) -> String:
 	if waiting > 0:
 		lines.append("%d more said, waiting to be read" % waiting)
 	for row in rows(game):
-		var mark := "✔" if row["stage"] == "made" else ("◆" if row["stage"].begins_with("being") else "○")
+		var mark := "✔" if row["stage"] in ["made", "made whole"] else ("◆" if row["stage"].begins_with("being") else "○")
 		lines.append("%s  %s: %s%s" % [mark, row["what"], row["stage"], ("  —  " + row["when"]) if row["when"] != "" else ""])
 	var dash: Node = game.get("dash")
 	if dash != null and dash.get("frames") != null:

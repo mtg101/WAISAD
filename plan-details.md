@@ -49,6 +49,9 @@ The agreed pipeline, in the new game:
 - **Seen being made:** things now grow up out of the ground as they're drawn or change (20 Dec); a made shape could fill in like paint over its design instead, tried in pictures.
 - **The eye in the scene:** the storyteller looks at the made thing where it stands (does it read as what was said, size and place right?), once a local eye is shown to agree with Claude.
 
+- **The leveller tips tall thin things over:** a horse with its rider, painted from the front three-quarters, was turned 64° onto its side by `level.py` (`reports/maker_try/triposr_turned/`, 21 Dec); TRELLIS.2's whole shape replaces it, but the stopgap's wrong meanwhile.
+- **The facing judge can't see three-quarter views:** `tools/facing_try.py`'s vision model (qwen3.5:9b) said "towards the viewer" or a profile for every picture, so 21 Dec's measure was by eye (about 14 of 16); a judge that can tell them (asked differently, or a picture checked against TRELLIS.2's own front) before the view's tuned again.
+
 ## The scene right
 
 What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.

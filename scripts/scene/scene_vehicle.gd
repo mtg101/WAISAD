@@ -42,7 +42,8 @@ func show_for(ride_words: String, designs: Dictionary, size_said := Vector3.ZERO
 
 
 ## The ride's shape from its design, standing on the ground, its front towards +x: its parts, or its
-## made shape (or a like thing's standing in); a block till it's designed. Fitted side by side to the
+## made shape (or a like thing's standing in), which faces +x as made (TripoSR's turned from the picture's
+## one view, TRELLIS.2's from its own front: scene_maker.gd, scene_whole.gd); a block till it's designed. Fitted side by side to the
 ## size the answer says (as a thing is: the designer, with only the words, drew a carriage 7.6 m
 ## wide and a mule 40 m wide); with none, at the design's size, since a made shape has none of its own.
 static func build(design: Dictionary, size_said := Vector3.ZERO) -> Node3D:
@@ -55,8 +56,6 @@ static func build(design: Dictionary, size_said := Vector3.ZERO) -> Node3D:
 	if size_said != Vector3.ZERO:
 		# Sized by the answer, a made shape needn't wait for its design.
 		var fitted := SceneDrawer.build_design({"made": made} if has_made else (parts if designed else _block()))
-		if has_made:
-			lengthwise(fitted, Vector3(size_said.y, size_said.z, size_said.x))
 		SceneDrawer._fit(fitted, size_said)
 		return fitted
 	if not designed:
@@ -67,23 +66,9 @@ static func build(design: Dictionary, size_said := Vector3.ZERO) -> Node3D:
 	var sized := SceneDrawer.extent_of(shape).size
 	shape.free()
 	shape = SceneDrawer.build_design({"made": made})
-	lengthwise(shape, sized)
 	var own := SceneDrawer.extent_of(shape).size
 	shape.scale = Vector3.ONE * maxf(sized.x, maxf(sized.y, sized.z)) / maxf(0.01, maxf(own.x, maxf(own.y, own.z)))
 	return shape
-
-
-## A shape made from a picture has no front of its own (TripoSR's is wherever the picture's side
-## fell): turned a quarter so its long side lies the way `along` (length x, height, width z) says,
-## so a boat 4 m long and 1.6 wide isn't fitted crossways, squashed fat (the first playtest's boat).
-static func lengthwise(shape: Node3D, along: Vector3) -> void:
-	var own := SceneDrawer.extent_of(shape).size
-	var crossways := (own.z > own.x * 1.15 and along.x > along.z * 1.15) or (own.x > own.z * 1.15 and along.z > along.x * 1.15)
-	if not crossways:
-		return
-	for child in shape.get_children():
-		if child is Node3D:
-			(child as Node3D).transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO) * (child as Node3D).transform
 
 
 static func _block() -> Dictionary:

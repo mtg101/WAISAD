@@ -25,7 +25,12 @@ The thing: %s
 %s
 It's in this scene: "%s"
 
-The picture must show the whole thing on its own, nothing cut off, seen at eye level from a little to one side (the camera level with the thing's middle, not looking down on it), in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+The picture must show the whole thing on its own, nothing cut off, seen at eye level from its front three-quarters, facing half-way between the viewer and the viewer's left, so its front and its left side both show (the camera level with the thing's middle, not looking down on it), in soft even light, on a flat background of one bright colour that's nowhere on the thing, so it can be cut out cleanly (name the colour): no ground under it, no shadow, no other things, no text. Say plainly what it looks like as it is in this scene: its shape and parts, what it's made of, its colours. One short paragraph, in "prompt"."""
+## The picture's one view, the front three-quarters facing the viewer's left (tools/facing_try.py: about 14
+## of 16 painted so, against a different view nearly every time asked "from a little to one side"), so TripoSR's
+## shape, which faces as the picture did, is turned this far about its up to face the game's +x (checked on
+## 8 shapes from 4 sides, reports/maker_try/triposr_turned/sheet.png).
+const VIEW_TURN_DEG := 45.0
 ## A ground's tile: its own words (the storyteller's, "wet meadow grass") in a frame that makes a texture; tools/ground_try.py's, word for word.
 const TILE_ASK := "A seamless tileable texture of %s, seen from directly above, filling the whole frame edge to edge. Flat, even daylight with no shadows, no horizon, no sky, no objects standing on it, no border, no text. Photographic, detailed."
 const COMFY := "http://127.0.0.1:8188"
@@ -163,7 +168,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 			problem = await _paint(prompt, png)
 		var painted := Time.get_ticks_msec()
 		if problem == "":
-			var shaped := await ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb}), 600.0)
+			var shaped := await ask(HTTPClient.METHOD_POST, SHAPES + "/shape", JSON.stringify({"picture": png, "out": glb, "turn_deg": VIEW_TURN_DEG}), 600.0)
 			var reply = JSON.parse_string(shaped.get("body", PackedByteArray()).get_string_from_utf8()) if shaped["ok"] else null
 			cut = str(reply.get("cut", "")) if reply is Dictionary else ""
 			levelled = float(reply.get("levelled", 0.0)) if reply is Dictionary else 0.0
