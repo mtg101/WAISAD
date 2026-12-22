@@ -112,6 +112,9 @@ func test_a_made_thing_shaped_again_waits_in_the_list() -> void:
 	assert_str(str(rows[0]["stage"])).starts_with("made; shaped again")
 	assert_str(str(rows[0]["queue"])).is_equal("To be shaped")
 	assert_str(str(rows[0]["group"])).is_equal("waiting")
+	game.whole.wanted.append("a stile")  # waiting to be made whole too: still in the shaping queue (22 Dec: horses, cats)
+	rows = game.progress.rows(game).filter(func(row: Dictionary) -> bool: return row["what"] == "a stile")
+	assert_str(str(rows[0]["queue"])).is_equal("To be shaped")
 
 
 ## Made things never hide what's waiting (Russell, 21 Dec): being made first, then waiting soonest

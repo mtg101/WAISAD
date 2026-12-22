@@ -93,7 +93,7 @@ func rows(game: Node) -> Array:
 	_starts(game, whole, left)
 	var all := []
 	for words in said:
-		var now_made: bool = str(words) in [str(game.shaping), str(game.making)]  # being shaped or made comes first
+		var now_made: bool = str(words) in [str(game.shaping), str(game.making)] or game._to_design.has(words)  # being or to be shaped or made comes first
 		all.append(_whole_row(whole, str(words)) if from_whole.has(words) and not now_made else _row(game, str(words), left))
 	var tiles: Node = game.get_node_or_null("Tiles")
 	if tiles != null:
