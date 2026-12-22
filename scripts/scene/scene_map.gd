@@ -61,6 +61,7 @@ func _ready() -> void:
 	_full.gui_input.connect(_on_click)
 	add_child(_full)
 	add_child(load("res://scripts/scene/scene_place_names.gd").new())  # each place stopped at asked its own name
+	add_child(load("res://scripts/scene/scene_compass.gd").new())  # north, from the storyteller's heading
 	var trail: Array = game.world.data["trail"]
 	if not trail.is_empty():
 		_offset = Vector2(trail[-1][0], trail[-1][1])  # this play's way carries on from where the last ended
@@ -307,3 +308,16 @@ func _draw_map(on: Control, fit: Dictionary, full_size: bool) -> void:
 	var facing: Vector3 = -game.ride.camera.global_basis.z if game.ride != null else Vector3.FORWARD
 	var ahead := Vector2(facing.x, facing.z).normalized() if Vector2(facing.x, facing.z).length() > 0.01 else Vector2.UP
 	on.draw_colored_polygon(PackedVector2Array([you + ahead * 12.0, you + ahead.rotated(2.5) * 8.0, you + ahead.rotated(-2.5) * 8.0]), YOU)
+	if game.world.data.has("north"):
+		_draw_north(on, font, font_size)
+
+
+## N by the map's edge, the way north is (once the storyteller's said which way they face).
+func _draw_north(on: Control, font: Font, font_size: int) -> void:
+	var north := Vector2(cos(float(game.world.data["north"])), sin(float(game.world.data["north"])))
+	var at := on.size / 2.0 + north * (minf(on.size.x, on.size.y) / 2.0 - font_size)
+	var size := font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 2)
+	var corner := at - Vector2(size.x / 2.0, -size.y / 3.0)
+	on.draw_colored_polygon(PackedVector2Array([at - north * font_size * 1.4, at - north * font_size * 0.8 + north.orthogonal() * 4.0, at - north * font_size * 0.8 - north.orthogonal() * 4.0]), Color.WHITE)
+	on.draw_string_outline(font, corner, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 2, 5, Color.BLACK)
+	on.draw_string(font, corner, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 2, Color.WHITE)

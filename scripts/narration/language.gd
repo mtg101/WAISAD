@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 43, 22 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 46, 22 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d44.py word for word, as measured there
+## paper. This is tools/language_drafts/d46.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -19,6 +19,9 @@ const TITLE := "language"
 ## The traveller's two states at the end of a narration (the answer's "ends").
 const STILL_TRAVELLING := "still travelling"
 const STOPPED := "stopped or staying"
+## Which way the sun's going (draft 46's light sun_going).
+const CLIMBING := "climbing"
+const GOING_DOWN := "going down"
 ## How the traveller travels before the first narration, as the words after "travelling".
 const FIRST_RIDE := "in a horse-drawn carriage"
 ## What's round the traveller (draft 26): told, the storyteller keeps it, its words and its side; not
@@ -128,8 +131,10 @@ static func _thing(around: Array) -> Dictionary:
 			"path": _path(),
 			"colour": _described(_words(), "#rrggbb"),
 			"own_ground": _own_ground(),
+			"lit_windows": _described({"type": "integer"}, "how many of them have a lamp lit in a window now: at dusk and at night most that people live or stay in do; 0 by day, and for anything with no one in it"),
+			"lit_at_dusk": _described({"type": "boolean"}, "whether its people light lamps in it as it gets dark (a lived-in house, a lodge, a farmstead); false for a hay shed, a ruin, a tree, anything no one lives in"),
 		}),
-		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "facing_spread_deg", "hangs_on", "at", "path", "colour", "own_ground"],  # list-check: not content (the answer's field names)
+		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "facing_spread_deg", "hangs_on", "at", "path", "colour", "own_ground", "lit_windows", "lit_at_dusk"],  # list-check: not content (the answer's field names)
 	}
 
 
@@ -154,10 +159,12 @@ static func _ground() -> Dictionary:
 			"where": {"type": "string", "enum": ["everywhere", "left", "right", "ahead", "around the place"]},  # list-check: not content (the language's primitives: where ground lies)
 			"stretch": _described({"type": "integer"}, "the traveller's stretch it's beside, or -1 for the place"),
 			"surface": _surface(),
+			"lie": _described(_words(), "the land's shape here, in a few words: level, undulating, climbing to a brow, dropping into a hollow"),
+			"rise_m": _described(_num(), "how far the land rises from the way to the far side of this ground (- falls away), 0 flat"),
 			"scatter": {"type": "array", "items": {"type": "object", "properties": {"what": _words(), "per_100_m2": _num(),
 				"height_m": _described(_num(), "how tall one of them is, in metres, at its real size")}, "required": ["what", "per_100_m2", "height_m"]}},  # list-check: not content (the answer's field names)
 		},
-		"required": ["where", "stretch", "surface", "scatter"],  # list-check: not content (the answer's field names)
+		"required": ["where", "stretch", "surface", "lie", "rise_m", "scatter"],  # list-check: not content (the answer's field names)
 	}
 
 
@@ -216,9 +223,27 @@ static func _light() -> Dictionary:
 		"type": "object",
 		"properties": {
 			"sun_height_deg": _num(), "sky_colour": _words(),
+			"sun_going": {"type": "string", "enum": [CLIMBING, GOING_DOWN], "description": "climbing from dawn to noon; going down from noon to dusk, and at night"},
 			"cloud": _described(_num(), "0 to 1"), "haze": _described(_num(), "0 to 1: mist, fog, dust in the air"),
 		},
-		"required": ["sun_height_deg", "sky_colour", "cloud", "haze"],
+		"required": ["sun_height_deg", "sky_colour", "sun_going", "cloud", "haze"],  # list-check: not content (the answer's field names)
+	}
+
+
+## Something seen far off past the scene (draft 46): drawn as a silhouette against the sky.
+static func _far_off() -> Dictionary:
+	return {
+		"type": "object",
+		"description": "Something seen far off, past the scene, on the skyline: drawn as a silhouette against the sky.",
+		"properties": {
+			"what": _described(_words(), "what it is, in a few words (a long chalk ridge, a lone tower on a far rise, a gasworks' plume)"),
+			"colour": _described(_words(), "#rrggbb, as it looks from here, paled by the distance"),
+			"bearing_deg": _described(_num(), "which hand it's on, as for a thing: 0 straight ahead, positive right, negative left, 180 behind"),
+			"distance_m": _num(),
+			"height_m": _described(_num(), "how tall it stands above the land"),
+			"width_m": _described(_num(), "how wide it spreads along the skyline"),
+		},
+		"required": ["what", "colour", "bearing_deg", "distance_m", "height_m", "width_m"],  # list-check: not content (the answer's field names)
 	}
 
 
@@ -241,12 +266,15 @@ static func schema(around := []) -> Dictionary:
 	props["riding"] = _described(_words(), "how the traveller travels at the end, as the words that follow 'travelling' (in a cart, on a mule, aboard a ship): the same as before unless the narration changes it. Their own ride goes here, not in things")
 	props["riding_size_m"] = {"type": "array", "items": _num(), "description": "how big what carries them is (on foot, the traveller themselves): width (side to side), depth (front to back), height"}
 	props["stretches"] = {"type": "array", "items": _stretch(), "description": "the traveller's way during the narration, in order (none if they don't move)"}
+	props["heading_deg"] = _described(_num(), "which way the traveller faces at the end, as a compass bearing: 0 north, 90 east, 180 south, 270 west; as before unless the narration turns them or says which way")
 	props["side_ways"] = {"type": "array", "items": _side_way(),
 		"description": ("every other way the narration says meets the traveller's way along these stretches, by land or water: a road, track "
 			+ "or railway, or a river, stream or channel, joining it, leaving it or crossing it; none if it says of none")}
 	props["ground"] = {"type": "array", "items": _ground()}
 	props["things"] = {"type": "array", "items": _thing(around), "description": "only what's there now, not the traveller's own ride"}
 	props["particles"] = {"type": "array", "items": _particles()}
+	props["far_off"] = {"type": "array", "items": _far_off(),
+		"description": "what's seen far off past the scene, as the narration says or the land would show (a vale's far side, the edge of the sea, a town's roofs ahead); none on a closed-in road or in fog"}
 	props["light"] = _light()
 	props["weather"] = _described(_words(), "the weather now, in a few words (clear and still, a fine drizzle, snow falling thickly): the same as before unless the narration changes it")
 	props["heard"] = {"type": "object", "description": "what the traveller hears now",
@@ -287,16 +315,18 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 ## "been" (optional: the places been to, [{"called", "back": the ways back}] or their words, so going
 ## back to one names it as before and goes back the way it came: scene_world.gd),
 ## "around" (optional: what's round the traveller, as around_of gives it)}.
-## "pointed" (optional: places pointed at on the map, [{"called", "things"}], scene_map.gd).
+## "pointed" (optional: places pointed at on the map, [{"called", "things"}], scene_map.gd),
+## "heading" (optional, draft 46: which way they're heading, in words: "north-east").
 ## As draft 32 asked them (draft 29's sentences); without either, the measured prompt's unchanged.
 static func prompt(narration: String, state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
 	var been: Array = state.get("been", []) if state.get("been", []) is Array else []
 	var around: Array = state.get("around", []) if state.get("around", []) is Array else []
+	var heading := str(state.get("heading", "")).strip_edges()
 	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema(around))))
-		+ "\n\nWhere the traveller is before the narration: %s, travelling %s. It is %s, and the weather is %s.%s%s\n\n" % [
-			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, state.get("time_of_day", "day"), state.get("weather", "clear"),
+		+ "\n\nWhere the traveller is before the narration: %s, travelling %s%s. It is %s, and the weather is %s.%s%s\n\n" % [
+			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, " heading %s" % heading if heading != "" else "", state.get("time_of_day", "day"), state.get("weather", "clear"),
 			been_said(been, state.get("pointed", []) if state.get("pointed", []) is Array else []),
 			AROUND % "; ".join(PackedStringArray(around)) if not around.is_empty() else ""]
 		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
@@ -305,6 +335,14 @@ static func prompt(narration: String, state: Dictionary) -> String:
 ## What's round the traveller, from an answer (the scene just drawn), in its own words: its way
 ## ("the way, a lane"), its grounds by side ("a river on the left", "fields on both sides"), and its
 ## things by the hand they're on ("a stone church on the right"), the nearest first. [] if none.
+## The time the storyteller's told, from a light: how high the sun is, which way it's going (draft 46's
+## sun_going, if said), and the sky.
+static func time_told(light: Dictionary) -> String:
+	var way := str(light.get("sun_going", ""))
+	return "a time when the sun is %d° above the horizon%s and the sky is %s" % [int(float(light.get("sun_height_deg", 30))),
+		" and %s" % way if way in [CLIMBING, GOING_DOWN] else "", str(light.get("sky_colour", ""))]
+
+
 static func around_of(answer: Dictionary) -> Array:
 	var told := []
 	var stretches: Array = answer.get("stretches", []) if answer.get("stretches", []) is Array else []

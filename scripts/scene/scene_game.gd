@@ -320,7 +320,7 @@ func _ready() -> void:
 	whole = SceneWhole.made_for(maker, ride, str(backend.get("model")) if backend is OllamaBackend else "")
 	whole.made.connect(_made)
 	add_child(whole)
-	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd"), preload("scene_arrival.gd"), preload("scene_motion.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen; the place's name arriving; things moving as said
+	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd"), preload("scene_arrival.gd"), preload("scene_motion.gd"), preload("scene_daylight.gd"), preload("scene_cards.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen; the place's name arriving; things moving as said; the light moving on; far small things as painted cards
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
 	if stand_ins.backend is OllamaBackend:
@@ -595,7 +595,7 @@ func _after(answer: Dictionary) -> void:
 		state["riding"] = riding
 	var light: Dictionary = answer.get("light", {}) if answer.get("light", {}) is Dictionary else {}
 	if not light.is_empty():
-		state["time_of_day"] = "a time when the sun is %d° above the horizon and the sky is %s" % [int(float(light.get("sun_height_deg", 30))), str(light.get("sky_colour", ""))]
+		state["time_of_day"] = Language.time_told(light)  # how high the sun is, which way it's going, the sky
 		state["weather"] = str(answer.get("weather", "")).strip_edges() if str(answer.get("weather", "")).strip_edges() != "" else "cloud over %d%% of the sky and haze %d%%" % [int(float(light.get("cloud", 0)) * 100), int(float(light.get("haze", 0)) * 100)]
 
 

@@ -13,6 +13,8 @@ extends Node
 ## second look still to come) so the player never waits on it, asks on its own Ollama, and stops
 ## asking the moment a new narration's read (asked again after). Logged: `expected`.
 
+## The language's lamps in windows (draft 46), left out of the things expected (`tools/expected_drafts/e10.py` too).
+const LAMPS_LEFT_OUT := ["lit_windows", "lit_at_dusk"]  # list-check: not content (the answer's field names)
 const RunLog = preload("res://scripts/util/run_log.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const Language = preload("res://scripts/narration/language.gd")
@@ -114,6 +116,9 @@ static func schema() -> Dictionary:
 			"height_m": {"type": "number", "description": "how tall one of them is, in metres, at its real size"}},
 		"required": ["where", "what", "per_100_m2", "height_m"]}  # list-check: not content (the answer's field names)
 	var thing := Language._thing([])
+	for field in LAMPS_LEFT_OUT:  # the lamps make every answer longer: asked with them it fell from 20 to 12 of 28, two running out
+		thing["properties"].erase(field)
+		thing["required"].erase(field)
 	var which := {"type": "string", "enum": ["left at work", "life", "another kind of thing"],  # list-check: not content (the question's own three asks, each thing saying which it answers)
 		"description": "which it is: what people have left mid-job (never a signboard; none in wild country), small life going about (moving as it does, never still), or another kind of thing"}
 	var props := {"which": which}

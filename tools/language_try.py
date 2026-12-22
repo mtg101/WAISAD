@@ -53,6 +53,7 @@ def _asked(item: dict, lang=None) -> dict:
     said = getattr(lang, "AROUND", "")
     been = lang.been(item.get("been", []), item.get("pointed", [])) if hasattr(lang, "been") else ""
     return {"riding": "in a horse-drawn carriage", **item,
+            "heading": " heading %s" % item["heading"] if item.get("heading") else "",
             "around": said % "; ".join(around) if around and said else "", "been": been}
 
 
@@ -121,6 +122,45 @@ def _arranged(value) -> str:
         if word in value:
             return canon
     return value
+
+
+def _beyond(exp: dict, ans: dict, thing, problems: list) -> None:
+    """The world beyond the scene and signs of people (draft 46): lit windows now and at dusk, what's
+    seen far off (and not built), which way the traveller faces, the sun climbing or going down, the
+    land's shape."""
+    for word in exp.get("lit", []):
+        t = thing(word)
+        if t and not float(t.get("lit_windows", 0) or 0) > 0:
+            problems.append("%s has no lit windows" % word)
+    for word in exp.get("dark", []):
+        t = thing(word)
+        if t and float(t.get("lit_windows", 0) or 0) > 0:
+            problems.append("%s has %s lit windows" % (word, t.get("lit_windows")))
+    for word, lights in exp.get("dusk", []):
+        t = thing(word)
+        if t and bool(t.get("lit_at_dusk", False)) != (lights == "yes"):
+            problems.append("%s lit at dusk %s" % (word, t.get("lit_at_dusk")))
+    far = [str(f.get("what", "")).lower() for f in ans.get("far_off", []) if isinstance(f, dict)]
+    for word in exp.get("far", []):
+        if not any(word in f for f in far):
+            problems.append("no %s far off (%s)" % (word, "; ".join(far) or "nothing"))
+        elif thing(word):
+            problems.append("%s built as a thing" % word)
+    if "heading" in exp:
+        got = ans.get("heading_deg")
+        off = abs((float(got) - exp["heading"] + 180) % 360 - 180) if isinstance(got, (int, float)) else 999
+        if off > 45:
+            problems.append("heading %s, not %s" % (got, exp["heading"]))
+    if "sun" in exp:
+        going = str((ans.get("light") or {}).get("sun_going", "")) if isinstance(ans.get("light"), dict) else ""
+        if going != exp["sun"]:
+            problems.append("sun %r, not %s" % (going, exp["sun"]))
+    if "lie" in exp:
+        rises = [float(g.get("rise_m", 0) or 0) for g in ans.get("ground", []) if isinstance(g, dict)]
+        rises += [float(st.get("climb_m", 0) or 0) for st in ans.get("stretches", []) if isinstance(st, dict)]
+        shaped = any(abs(r) >= 3 for r in rises)
+        if (exp["lie"] == "flat") == shaped:
+            problems.append("land %s, not %s (%s)" % ("shaped" if shaped else "flat", exp["lie"], rises))
 
 
 def check(item: dict, ans: dict) -> list:
@@ -204,6 +244,7 @@ def check(item: dict, ans: dict) -> list:
             problems.append("%s doesn't react" % word)
         if t and kind == "no" and does != "nothing":
             problems.append("%s reacts (%s)" % (word, does))
+    _beyond(exp, ans, thing, problems)
     if "particles" in exp and not any(w in _words(ans, "particles") for w in exp["particles"]):
         problems.append("no particles of %s" % " or ".join(exp["particles"]))
     if "attached" in exp:

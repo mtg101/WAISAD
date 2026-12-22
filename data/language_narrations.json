@@ -2612,6 +2612,234 @@
     ]
    },
    "set": "lived"
+  },
+  {
+   "id": "beyond_dusk_hamlet",
+   "where": "on a lane between fields",
+   "time": "evening, the sun low in the west",
+   "weather": "clear",
+   "narration": "As the sun sinks we come into a hamlet where lamps are being lit in the cottage windows one by one.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "cottage"
+    ],
+    "lit": [
+     "cottage"
+    ],
+    "dusk": [
+     [
+      "cottage",
+      "yes"
+     ]
+    ],
+    "sun": "going down"
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_night_inn",
+   "where": "on a dark road",
+   "time": "night",
+   "weather": "clear",
+   "narration": "We pull up at a coaching inn late at night; light spills from its windows across the yard, but the stable beside it is dark.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "inn",
+     "stable"
+    ],
+    "lit": [
+     "inn"
+    ],
+    "dark": [
+     "stable"
+    ],
+    "dusk": [
+     [
+      "inn",
+      "yes"
+     ],
+     [
+      "stable",
+      "no"
+     ]
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_noon_village",
+   "where": "on a white dusty road",
+   "time": "noon",
+   "weather": "clear",
+   "narration": "At midday we roll into a village of whitewashed cottages, their doors open to the sun.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "cottage"
+    ],
+    "dark": [
+     "cottage"
+    ],
+    "dusk": [
+     [
+      "cottage",
+      "yes"
+     ]
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_spire",
+   "where": "on a straight road across a plain",
+   "time": "afternoon",
+   "weather": "clear",
+   "narration": "Far across the plain we can see a cathedral spire rising above the haze.",
+   "expect": {
+    "ends": "on the way",
+    "far": [
+     "spire"
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_moor_hills",
+   "where": "on a road over the moor",
+   "time": "morning",
+   "weather": "clear",
+   "narration": "The road runs on across the open moor, with blue hills all along the horizon.",
+   "expect": {
+    "ends": "on the way",
+    "far": [
+     "hill"
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_smoke_ahead",
+   "where": "on a track through woods",
+   "time": "late afternoon",
+   "weather": "clear",
+   "narration": "Beyond the trees ahead, a thin line of smoke rises from a village we can't see yet.",
+   "expect": {
+    "ends": "on the way",
+    "far": [
+     "smoke"
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_turn_north",
+   "where": "at a crossroads",
+   "time": "morning",
+   "weather": "clear",
+   "narration": "At the crossroads we turn north and take the road towards the mountains.",
+   "expect": {
+    "ends": "on the way",
+    "far": [
+     "mountain"
+    ],
+    "heading": 0
+   },
+   "set": "beyond",
+   "heading": "east"
+  },
+  {
+   "id": "beyond_into_sunset",
+   "where": "on a road across farmland",
+   "time": "evening, the sun low",
+   "weather": "clear",
+   "narration": "We ride on west, straight into the setting sun.",
+   "expect": {
+    "ends": "on the way",
+    "heading": 270,
+    "sun": "going down"
+   },
+   "set": "beyond",
+   "heading": "west"
+  },
+  {
+   "id": "beyond_first_light",
+   "where": "at a farm gate",
+   "time": "dawn",
+   "weather": "clear",
+   "narration": "We set off at first light, the sun climbing behind us as we follow the river westward.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "river"
+    ],
+    "heading": 270,
+    "sun": "climbing"
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_ridge",
+   "where": "on a track at the foot of a hill",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The track climbs steeply to the top of a ridge, and below us a green valley opens out.",
+   "expect": {
+    "ends": "on the way",
+    "lie": "shaped"
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_rolling",
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We travel on through gently rolling farmland, the road dipping and rising over the low hills.",
+   "expect": {
+    "ends": "on the way",
+    "lie": "shaped"
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_fens",
+   "where": "on a causeway",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We cross the flat fens, nothing but reeds and still water out to the horizon on every side.",
+   "expect": {
+    "ends": "on the way",
+    "lie": "flat"
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_left_turn",
+   "where": "on a road through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We turn left by the old church and carry on along the lane.",
+   "expect": {
+    "ends": "on the way",
+    "heading": 270
+   },
+   "set": "beyond",
+   "heading": "north"
+  },
+  {
+   "id": "beyond_right_turn",
+   "where": "on a village street",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Past the pond we take the right turn and follow the track out of the village.",
+   "expect": {
+    "ends": "on the way",
+    "heading": 180
+   },
+   "set": "beyond",
+   "heading": "east"
   }
  ]
 }

@@ -181,3 +181,23 @@ func test_a_name_by_the_edge_stays_on_the_map() -> void:
 	assert_object(SceneMap.label_at(Vector2(50, 40), 80, 260)).is_equal(Vector2(60, 45))  # room: to the right
 	assert_object(SceneMap.label_at(Vector2(230, 40), 80, 260)).is_equal(Vector2(140, 45))  # by the edge: to the left
 	assert_float(SceneMap.label_at(Vector2(60, 40), 300, 260).x).is_equal(4.0)  # wider than the map: from its left edge
+
+
+func test_north_is_where_the_storyteller_says_the_traveller_faces() -> void:
+	var SceneCompass: GDScript = load("res://scripts/scene/scene_compass.gd")
+	assert_float(SceneCompass.north_from(0.0, 90.0)).is_equal_approx(-PI / 2.0, 0.0001)  # facing +x, said east: north a quarter turn left
+	assert_float(SceneCompass.bearing(PI / 2.0, 0.0)).is_equal_approx(90.0, 0.0001)  # a quarter turn right of north: east
+	assert_str(SceneCompass.words(0.0)).is_equal("north")
+	assert_str(SceneCompass.words(44.0)).is_equal("north-east")
+	assert_str(SceneCompass.words(181.0)).is_equal("south")
+	assert_str(SceneCompass.words(350.0)).is_equal("north")
+	var answer := TestSceneGame.ANSWER.duplicate(true)
+	answer["heading_deg"] = 90
+	FakeBackend.language_answer = answer
+	var game := await _game()
+	var compass: Node = game.map.get_children().filter(func(c: Node) -> bool: return c.has_method("north_from"))[0]
+	compass.step()
+	var said: Dictionary = game.ride.scenes[game.ride.newest_said()]
+	var at_end: float = SceneCompass.end_angle(said["node"])
+	assert_float(SceneCompass.bearing(at_end, float(game.world.data["north"]))).is_equal_approx(90.0, 0.01)  # the way's end faces east, as said
+	assert_str(game.state["heading"]).is_equal(SceneCompass.words(SceneCompass.bearing(SceneCompass.facing_angle(game.ride), float(game.world.data["north"]))))  # told where they face now

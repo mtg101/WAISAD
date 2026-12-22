@@ -13,25 +13,27 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early.
-   - **The light moving on while you stay:** the last of "the world going on while you look round".
-   - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
-   - **The world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
-     - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
-     - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
-     - **North, and a compass on the mini-map** (Russell, 22 Dec: a narration went "south"): the world has no north yet (ways turn left and right only), so a compass would point where the story doesn't. The storyteller told which way the traveller faces and saying where a way heads (north, south...), measured on a few narrations that name directions; then the mini-map shows N.
+1. **Now: more lived in, to see in play** (Russell, 22 Dec): all built; what's left is seeing it.
+   - **To check in play** (built, not yet seen; tick off as seen):
+     - **The light moving on:** stopped a while, the sun sinks (or climbs) as the storyteller said it was going, about 4 degrees a minute, with no stutter as the sky's drawn again every few seconds (the frames log); the next narration goes on from the time it's got to.
+     - **Lamps:** at dusk and night, warm windows on the way side of houses and inns, lit one by one as the sun goes down (not barns or ruins); faint by day.
+     - **The skyline:** far hills, a spire or smoke said far off drawn as soft silhouettes past the ground (each a plain hump, smoke too: too flat, too bright at dusk?).
+     - **North:** an N at the mini-map's edge once a narration's read; "we turn north" turns the way so N lies ahead, and N stays put through turns that name no direction.
+     - **Far figures as cards:** a small thing (a walker, a dog) more than 90 m off shown as its picture on a card, its shape again as you come near (its background really cleared, whatever colour it was painted on; no hitch as it's made).
 2. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
-   - Its reading answers in the game's language then (draft 44: the facing spread, groups 180 and rows 0, and what lived in adds), measured on `tools/language_try.py` (the facing set, dev, and lived in's own) against the storyteller as it is.
+   - Its reading answers in the game's language then (draft 46: the facing spread, groups 180 and rows 0, what lived in adds, and the world beyond and people), measured on `tools/language_try.py` (the facing set, dev, lived in's own and beyond) against the storyteller as it is.
    - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **The last retrain's two losses, put right in this one** (the page, 21 Dec), measured on the same seven scores:
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
      - **Only what flies flies away** (22 Dec, draft 44): the storyteller as it is had a carter on his cart and a shepherd fly away as the traveller came (draft 45, saying so, made it worse); training answers where people leaving walk or drive off; measured on the "lived" set (`tools/language_try.py --set lived`, draft 44 14 of 24).
+     - **Draft 46's misses** (22 Dec, `tools/language_try.py --set beyond`, 20 of 28): windows lit at noon, a spire seen far off left out or built as a thing, smoke ahead missed, and a turn that names no direction leaving the heading as it was (3 of 4); training answers with lit windows only in the dark, far things only in `far_off`, the heading turned with the way. And expected things with their lamps (left out now: with them expected fell from 20 to 12 of 28).
      - **Placed sounds' question** (22 Dec, `THING_ASK`): the 160 things from play, Claude agents' answers; measured on `tools/sound_try.py --things` by eye (16 wrong of 160), once its judge agrees with the eye.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
    - **Done when** each measures at least as well as before, and a playtest finds lived in in play, the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
-3. **Then: music and the storybook** (Russell, 22 Dec), not tied to the retrain:
+3. **Then: music, the storybook and land with shape** (Russell, 22 Dec), after the retrain:
    - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it; a small set of CC0 tracks, picked by mood as sounds are now.
    - **A storybook of the journey, a first one:** a page of the narrations with a picture of each place, so a play went somewhere.
+   - **Land with shape drawn** (Russell, 22 Dec: said in draft 46, before the retrain; drawn after, 3 to 5 hours): rolling ground, a valley, a ridge to come over, as the storyteller says them (now flat off the way): every arrival a reveal; ground that isn't flat, and the way and things sitting on its slopes.
 4. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The design question says what the drawer does:** it says a part's position is its bottom centre, but the drawer lifts each part by half its height and turns it about its centre, so a laid or tilted part drawn as asked is wrong (the answering agent, 21 Dec); and it doesn't say round shapes stay round from above. Asked as drawn, measured with `tools/scene_try.py`.

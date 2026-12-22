@@ -17,6 +17,7 @@ The answer's fields:
     - water: true if it's water (a sea, lake, river, pond): flat, and boats float on it
   - way_width_m
   - hides_what_follows: does it end out of sight of what's next (a crest, a bend, a tunnel, fog)?
+- heading_deg: which way the traveller faces at the end, as a compass bearing: 0 north, 90 east, 180 south, 270 west; as before unless the narration turns them or says which way
 - side_ways: every other way the narration says meets the traveller's way along these stretches, by land or water: a road, track or railway, or a river, stream or channel, joining it, leaving it or crossing it; none if it says of none; a list
   - stretch: the traveller's stretch it meets (0 first)
   - along_m: how many metres along that stretch
@@ -34,6 +35,8 @@ The answer's fields:
     - what
     - colour: #rrggbb
     - water: true if it's water (a sea, lake, river, pond): flat, and boats float on it
+  - lie: the land's shape here, in a few words: level, undulating, climbing to a brow, dropping into a hollow
+  - rise_m: how far the land rises from the way to the far side of this ground (- falls away), 0 flat
   - scatter: a list
     - what
     - per_100_m2
@@ -71,15 +74,25 @@ The answer's fields:
     - colour: #rrggbb
     - reach_m: how far it reaches out past the thing's sides
     - path_to_way: true if a path leads from the thing to the traveller's way
+  - lit_windows: how many of them have a lamp lit in a window now: at dusk and at night most that people live or stay in do; 0 by day, and for anything with no one in it
+  - lit_at_dusk: whether its people light lamps in it as it gets dark (a lived-in house, a lodge, a farmstead); false for a hay shed, a ruin, a tree, anything no one lives in
 - particles: Only what's seen moving through the air: rain, snow, smoke, sparks, dust, falling leaves. Not the air, wind or light; birds and bats are things. Rain, snow or hail falling is the weather's: here, everywhere, never a thing.; a list
   - what
   - colour
   - per_m3
   - fall_m_s: - rises
   - where: 'everywhere', or the id of the thing it comes from
+- far_off: what's seen far off past the scene, as the narration says or the land would show (a vale's far side, the edge of the sea, a town's roofs ahead); none on a closed-in road or in fog; a list
+  - what: what it is, in a few words (a long chalk ridge, a lone tower on a far rise, a gasworks' plume)
+  - colour: #rrggbb, as it looks from here, paled by the distance
+  - bearing_deg: which hand it's on, as for a thing: 0 straight ahead, positive right, negative left, 180 behind
+  - distance_m
+  - height_m: how tall it stands above the land
+  - width_m: how wide it spreads along the skyline
 - light
   - sun_height_deg
   - sky_colour
+  - sun_going: climbing from dawn to noon; going down from noon to dusk, and at night; one of: climbing, going down
   - cloud: 0 to 1
   - haze: 0 to 1: mist, fog, dust in the air
 - weather: the weather now, in a few words (clear and still, a fine drizzle, snow falling thickly): the same as before unless the narration changes it

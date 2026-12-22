@@ -19,7 +19,8 @@ A personal exploration, built with Claude Code; progress, with pictures, is in t
   - The ground and the road are painted from their own words; what you ride in is made and seen from behind; places have names, a map of where you've been, and you can go back.
   - Things have their own ground (a cottage's garden, an inn's yard); the weather falls round you; what's heard and any music play from a folder of free sounds; and each scene fills in with what anyone would expect there but wasn't said (a village's other houses, lanes leaving the road).
   - You can narrate aloud (whisper.cpp), and the storyteller's reading is **spoken** (Kokoro).
-- **Next:** the storyteller retrained on every question (`waisad-storyteller-2`: five of seven questions better, made-up place names and the sound pick worse) to be played before the game switches to it: [plan.md](plan.md).
+  - **Lived in** (22 Dec): things move, swing and react as they're said; the light moves on while you stay; lamps come on in windows at dusk; far hills and spires stand on the skyline; small far figures are painted cards; and the map has a north.
+- **Next:** one retrain of the storyteller on everything it's now asked (about 7 to 8 hours), then music and a storybook of the journey: [plan.md](plan.md).
 
 ## How it works
 

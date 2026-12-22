@@ -22,6 +22,7 @@ For playtesting. Built, untried by ear: Kokoro on the processor says each scene'
 ## Things made from pictures
 
 The agreed pipeline, in the new game:
+- **The picture's background is any colour the image model names, and no cut-out is kept:** the far cards (`SceneCards`) clear it from the picture's border colour, inward from the edges, so a thing touching the edge or coloured like its background loses or keeps pieces; the shape service's own background removal (birefnet) saved beside each .glb as a clear .png would do for cards and painted backdrops alike.
 - **Faster** (fast enough in the 20 Dec playtests; what's left if it slows again):
   - **Where the time goes now:** a thing takes about 6 s once running; a narration every 25-30 s names one or two.
     - Painting: about 5.3 s (2 steps at 384 px); most of it is encoding the prompt with the encoder swapped onto the card (about 3 s), not the steps.
@@ -55,7 +56,7 @@ The agreed pipeline, in the new game:
 ## The scene right
 
 What's still wrong in what's drawn, for "Then: improving" in [the plan](plan.md#do-next-in-order). Each item measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
-- **The light sticks:** once dusk is said, the storyteller's told the sun's height and keeps it, even for "bright sunlight" (seen with the 9B on 15 Dec; checked again with the trained 4B before anything's done).
+- **The light sticks:** once dusk is said, the storyteller's told the sun's height and keeps it, even for "bright sunlight" (seen with the 9B on 15 Dec; checked again with the trained 4B before anything's done). Since draft 46 it's also told which way the sun's going and the light moves on while staying, so see in play whether a bright morning said after dusk still comes back dark.
 - **What the answer leaves out or misplaces** (seen with the 9B; checked again on the trained 4B's bench answers first): a walled town as two lengths of wall, a doorway inside the inn, "on a ridge" 45 m in the air, "over the bridge and on along the river" with no river. Things said to be on the right went left about 1 time in 3.
 - **The reading names what the answer leaves out:** "a dense forest on both sides" came as only leaves on the ground (17 Dec), the waterfall before it; for the retrain's answers.
 - **The same ground kept the same:** the storyteller isn't told the ground so far, so grass said again may come back another green. Tell it, measured over two narrations in a row.
@@ -93,8 +94,7 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
 
 Beyond the ones in use and the two above ([our own reader](#our-own-reader-trained) and [things made from pictures](#things-made-from-pictures)), each measured against what we have:
 - **To explain to Russell before anything's done** (his call, after the picture pipeline's test):
-  - **Painted backdrops for distance:** Klein paints a wide horizon strip for a scene (hills, a city's spires, the sea), so distant scenery is one picture rather than many shapes. Recommended first of the three: it fixes small far things and is light on the card.
-  - **Billboards for far things:** a far thing shows its painted picture on a flat card facing the traveller, and becomes its 3D shape as they near it.
+  - **Painted backdrops for distance:** the skyline's far things (draft 46's `far_off`, drawn now as plain humps, smoke too) painted by Klein as pictures on cards, as the far small things are, so a spire looks like a spire and smoke like smoke; light on the card.
   - **Better image-to-3D** (TRELLIS.2, Hunyuan3D mini), if TripoSR's shapes stay too rough (the picture pipeline's try-out).
 - **An eye in the game, local:** something on this PC that looks at what was built and says whether it shows what was said, a "no" going back with its reason. Qwen and Gemma 4 can't yet tell a better picture from a worse (13 Dec); a stronger local eye, or one trained on Claude's verdicts, would do. With one, a few made shapes per thing could be tried and the best kept.
 - **Surfaces from an image model:** a surface in the language can be a tile painted once ("concrete slabs, cracked") by the same image model, and repeated.
