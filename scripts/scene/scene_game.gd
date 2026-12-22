@@ -4,10 +4,8 @@ extends Node3D
 ## in the language is drawn where the way has got to, and ridden into. Things come as plain blocks
 ## at once, the right size and colour in the right place, and each takes its own shape as the
 ## storyteller designs it, one at a time, only while it isn't reading a narration (golden rule 5:
-## the player never waits for a design). Designs are kept by their words, so a thing said again is
-## drawn at once. Then each thing is made from a picture (`SceneMaker`: the storyteller writes the
-## picture's prompt, an image model paints it, TripoSR shapes it), and the made shape takes the
-## design's place; made shapes are kept too, so a thing said again comes made.
+## the player never waits for a design). Then it's made from a picture (`SceneMaker`), in the design's
+## place; designs and made shapes are kept by their words, between plays too: said again, it comes at once.
 ##
 ## The journey starts with a narration of its own (everything is narrated). After `--`: `--fake`
 ## (the canned AI), `--say="first||second"` (narrations in turn, as if typed), `--shots=<folder>
@@ -427,6 +425,7 @@ func _want(answer: Dictionary, text: String) -> void:
 		if not maker.kept.has(words):
 			stand_ins.want(words)  # a like thing made already stands in meanwhile
 	for words in wanted:
+		designs.merge(maker.kept_design(words, designs.get(words, {})), true)  # shaped in an earlier play: kept, not asked again
 		if not designs.get(words, {}).has("parts") and not _to_design.has(words):  # made but not designed: scatter needs the parts
 			_to_design.append(words)
 		_about[words] = wanted[words]
@@ -676,6 +675,7 @@ func _design_next() -> void:
 			_to_design.push_front(words)  # stopped for a narration: asked again after it
 		return
 	designs[words] = design.merged(SceneStandIns.shapes_of(designs.get(words, {})), true)  # a made shape, or its stand-in, stays
+	maker.keep_design(words, design)
 	for node in ride.wanting(words):
 		ride.redraw(node, words)
 	if not reading:

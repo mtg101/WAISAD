@@ -60,6 +60,9 @@ var busy := false
 var making := ""
 ## {words: .glb path}: every shape made, kept between runs.
 var kept := {}
+## {words: design}: every thing's design (its parts, as the storyteller shaped it), kept between runs,
+## so a thing shaped in an earlier play is drawn at once, not shaped again (Russell, 22 Dec).
+var shapes := {}
 ## {words: .png path}: every ground tile painted, kept between runs.
 var tiles := {}
 ## Tiles and things waiting for the painter: they take turns (a tile, then a thing, then a tile), so
@@ -82,6 +85,8 @@ func _ready() -> void:
 		_stop_leftovers()
 	kept = _kept_list("kept.json")
 	tiles = _kept_list("tiles.json")
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("designs.json"))) if FileAccess.file_exists(folder.path_join("designs.json")) else null
+	shapes = saved if saved is Dictionary else {}
 
 
 func _kept_list(file: String) -> Dictionary:
@@ -97,6 +102,17 @@ func _kept_list(file: String) -> Dictionary:
 ## kept.json written again (a thing made whole now comes whole: scene_whole.gd).
 func keep_kept() -> void:
 	_keep("kept.json", kept)
+
+
+## A design kept (designs.json written again); and {words: the design with the kept one under it} (what
+## it has already, made or a stand-in, stays), or {} if none was kept.
+func keep_design(words: String, design: Dictionary) -> void:
+	shapes[words] = design
+	_keep("designs.json", shapes)
+
+
+func kept_design(words: String, design: Dictionary) -> Dictionary:
+	return {words: design.merged(shapes[words])} if shapes.has(words) else {}
 
 
 func _keep(file: String, list: Dictionary) -> void:

@@ -14,17 +14,14 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: lived in, played** (Russell, 21 Dec): expected draft 10 is in the game (things left mid-job, small life moving: [llm-tuning.md](llm-tuning.md)); a playtest says whether it reads as lived in.
-   - **First, shapes kept across plays** (Russell, 22 Dec): after a reload, every thing made in an earlier play is shaped again before anything new is (8 things, about 35 s, at Market Town).
-     - Why: a thing's design (its parts, which the drawer needs) isn't saved, only what's made from its picture; the player waits on work already done (golden rule 5).
-     - How: each design kept beside what's made and loaded with it, so a thing made before is drawn at once with nothing to shape.
-     - Done when a reload at a place shapes nothing already made (the log shows no design for them) and the tests cover it.
-   - **Then, each its own way** (Russell, 22 Dec): before the playtest, since every horse, pigeon and cat in a town facing one way is spooky, while a row of market stalls lined up is right.
+   - **First, each its own way** (Russell, 22 Dec): before the playtest, since every horse, pigeon and cat in a town facing one way is spooky, while a row of market stalls lined up is right.
      - Why: the language gives a group one `facing_deg` and the drawer turns every one of it that way; the model can't say otherwise.
      - How (golden rules 3 and 4: the model says, code draws): the language says how much a group's facings vary (0 all one way, like stalls in a row; up to 180, each its own way, like grazing animals), each drawn turned within it, seeded.
      - Measured on the bench before and after (rule 7); done when grouped creatures face their own ways and lined-up things still line up.
    - **Then the retrain:** the trained 4B learnt draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **What the next playtest checks:**
       - a journey saved at a place reopens stopped there, among its things (not leaving it)
+      - things shaped in an earlier play come shaped at once after a reload (the list's "to be shaped" holds only new things)
       - options set once are still set on the next launch (the tests had been saving the defaults over them)
       - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
       - each its own way: animals and people in a group face different ways, while rows (stalls, a fence, houses along a street) still line up

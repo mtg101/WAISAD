@@ -85,6 +85,22 @@ func test_each_thing_said_shows_where_its_got_to() -> void:
 	assert_float(game.progress.usual("read")).is_not_equal(SceneProgress.GUESS["read"])  # measured
 
 
+## A thing shaped in one play is drawn shaped in the next, not shaped again (Russell, 22 Dec: 8 things,
+## about 35 s, shaped again at Market Town).
+func test_a_shape_is_kept_for_the_next_play() -> void:
+	FakeBackend.think_seconds = 0.5
+	var first := await _game()
+	var started := Time.get_ticks_msec()
+	while not first.designs.get("a post by the lane", {}).has("parts") and Time.get_ticks_msec() - started < 10000:
+		await get_tree().process_frame
+	assert_dict(first.maker.shapes).contains_keys(["a post by the lane"])
+	first.queue_free()
+	await get_tree().process_frame
+	var again := await _game()
+	assert_bool(again.designs.get("a post by the lane", {}).has("parts")).is_true()  # drawn shaped at once
+	assert_bool(again._to_design.has("a post by the lane") or again.shaping == "a post by the lane").is_false()  # not asked again
+
+
 ## After a reload a thing made in an earlier play is shaped again (its parts aren't kept): it waits
 ## in the shaping queue, not under done (Russell, 22 Dec: "it's making things not from a list").
 func test_a_made_thing_shaped_again_waits_in_the_list() -> void:
