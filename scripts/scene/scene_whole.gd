@@ -31,6 +31,8 @@ const FULL_MB := 11500
 ## How long between looks at the card while it runs, and before trying again when there's no room.
 const LOOK_SECONDS := 0.5
 const WAIT_SECONDS := 10.0
+## Before trying again when there's no room even with ComfyUI's models let go (other programs on the card).
+const NO_ROOM_SECONDS := 60.0
 ## A thing that filled the card this many times is left as made from its picture, in later plays too
 ## (too_big.json beside whole.json: a hedgerow filled it 13 times running, 22 Dec, the nearest ahead so
 ## always next, and again the next play): tried after the rest meanwhile.
@@ -136,7 +138,7 @@ func _failed(words: String, problem: String) -> void:
 		RunLog.write("whole_given_up", {"what": words, "full_times": _too_big[words]})  # kept as made from its picture
 		return
 	wanted.append(words)  # tried again later
-	_not_before = Time.get_ticks_msec() / 1000.0 + WAIT_SECONDS
+	_not_before = Time.get_ticks_msec() / 1000.0 + (NO_ROOM_SECONDS if problem == "no room" else WAIT_SECONDS)
 
 
 ## What's wanted, in the order it'll be made whole: the ride first (always in view, and only its whole
@@ -239,12 +241,17 @@ func _trellis(words: String, glb: String) -> String:
 	return "no shape in %d s" % LONGEST_SECONDS
 
 
-## The shape-maker off the card, then the card read: "" if there's room (for the storyteller too, if it isn't loaded).
+## The shape-maker off the card, then the card read: "" if there's room (for the storyteller too, if it
+## isn't loaded); short of it, ComfyUI's models let go first and the card read again.
 func _room() -> String:
 	await maker.ask(HTTPClient.METHOD_POST, SceneMaker.SHAPES + "/rest", "{}", 10.0)
 	await _look()
 	var there: Dictionary = await _card.loaded()
 	var keep := 0 if storyteller == "" or not there["ok"] or not Card.find(there["models"], storyteller).is_empty() else STORYTELLER_MB
+	if _total_mb - _used_mb < ROOM_MB + keep:
+		await _free()  # the painter's still on the card from the last picture (22 Dec: 150 MB short, tried every 10 s): loaded again for the next
+		await get_tree().create_timer(LOOK_SECONDS).timeout
+		await _look()
 	_again = _total_mb - _used_mb < ROOM_MB + keep
 	return "no room" if _again else ""
 

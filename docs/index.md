@@ -18,6 +18,9 @@ What changed, what was learned, what's next.
 
 ## 2026-12-22: Each its own way
 
+- **The playtest checks all passed** (Russell): reopening at the place stopped at, what's expected kept with it, shapes kept across plays, options kept, the list's queue and tables, each its own way, lived in (expected draft 10), inspecting with the green dot and the controls help, the hedgerow given up, the Esc button, and closing with X.
+- **Lived in next, in two batches** (Russell): after the retrain, life that moves (the world going on, things reacting to the traveller, swinging and flapping), a retrain, then signs of people (lit windows, far-off walkers), a retrain. A countryside that holds together (a regional note carried from village to village) is dropped: villages should differ, above all when they're said to.
+- **Making whole stuck on "no room":** 150 MB short (the painter still loaded from the last picture, other programs on the card), it tried again every 10 s, 30 times. Now, short of room, ComfyUI's models are let go and the card read again; still short, it waits a minute.
 - **What for:** a town's horses, pigeons and cats all faced the same way (Russell: spooky), while market stalls in a row should line up. The language gave a group one facing and the drawer turned every one of it that way; the model couldn't say otherwise.
 - **The model says, code draws** (golden rules 3 and 4): language drafts 42 and 43 ask how much each one's facing differs from the group's (`facing_spread_deg`), and the drawer turns each within it, the same each time it's drawn.
 - **Measured** on 11 new narrations of groups and rows, and the 51 dev ones: draft 42 gave spreads but timid ones (20 to 40 degrees); draft 43, saying 180 first for living things on their own, gave 180 in 10 of 13 groups, rows still 0 to 10, dev the same (74 of 102, draft 41 76: noise). Draft 43 is in the game ([llm-tuning.md](../llm-tuning.md)). Not yet seen in play.

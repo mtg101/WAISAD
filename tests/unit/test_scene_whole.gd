@@ -162,3 +162,4 @@ func test_one_that_fills_the_card_isnt_tried_forever() -> void:
 	assert_array(next_play.wanted).not_contains(["a well"])  # and in the next play
 	whole._failed("a barn", "no room")
 	assert_array(whole.wanted).contains(["a barn"])  # no room yet isn't its own fault: tried again
+	assert_float(whole._not_before - Time.get_ticks_msec() / 1000.0).is_greater(SceneWhole.WAIT_SECONDS)  # no room even with ComfyUI's let go: a minute, not 10 s

@@ -13,22 +13,20 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: lived in, played** (Russell, 21 Dec): expected draft 10 is in the game (things left mid-job, small life moving: [llm-tuning.md](llm-tuning.md)); a playtest says whether it reads as lived in.
-   - **Next, the retrain:** its reading answers in language draft 43, so it learns the facing spread it now only guesses (groups 180, rows 0); and the trained 4B learnt expected draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
-   - **What the next playtest checks:**
-      - a journey saved at a place reopens stopped there, among its things (not leaving it)
-      - a reopen draws what the expected question added (horses, cats, crates) with the rest at once, and doesn't ask it again there; going back to a place brings them too
-      - things shaped in an earlier play come shaped at once after a reload (the list's "to be shaped" holds only new things)
-      - options set once are still set on the next launch (the tests had been saving the defaults over them)
-      - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
-      - each its own way (language draft 43): animals and people in a group face different ways, while rows (stalls, a fence, houses along a street) still line up
-      - lived in (expected draft 10, in the game): things left mid-job by people where they live and work, small life moving about (birds circling, a cat crossing), none of the first in wild country; how often they look wrong (a signboard as work left, the copied woodpile)
-      - inspecting while stopped: the dot green over something to pick, A (or a click) on a thing circles it with the left stick (up and down nearer and further), the right stick still looks round, LB and RB hop to the next, B, clicking the right stick or setting off goes back; the controls in the top left show only what works at the time
-      - the list shows everything waiting (things passed on the road, everything to be made whole), each with its stage, in the order it'll be done; the tables read at a glance (the squares' colours, the tags)
-      - a thing that fills the card when made whole (the hedgerow bushes) is tried at most twice, after the rest, and not in later plays; the "Esc  Menu" button in the top right opens the menu
-      - closing with X ends the game within 10 s; if it sits there again, the log's last lines (after `quitting`) show where
-   - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
-2. **Then: improving, from what's noted.**
+1. **Now: the retrain** (Russell, 21 Dec): the trained 4B learnt language draft 41's readings and expected draft 6's answers; the game now asks draft 43 and expected draft 10.
+   - Its reading answers in draft 43, so it learns the facing spread it now only guesses (groups 180, rows 0), measured on `tools/language_try.py` (the facing set, dev) against the storyteller now.
+   - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
+   - **Done when** both measure at least as well as now, and a playtest finds the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
+2. **Then: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, in two batches, each item measured as it's asked, each batch ended by a retrain (the trained 4B knows only the questions it was trained on):
+   - **First batch, life that moves:**
+     - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built. First: movement's already in the language, and stopping to look round (inspecting) shows it.
+     - **Things that react to the traveller:** geese scattering as you come, a dog looking up: a movement that starts when you come near, on the same footing.
+     - **Swinging and flapping:** washing on a line, flags, an inn sign; one new kind of movement in the language ([plan-details.md](plan-details.md#what-the-language-must-manage)).
+     - **Then a retrain** on the three, measured on the expected and language sets.
+   - **Second batch, people's marks:**
+     - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
+     - **Then a retrain.**
+3. **Then: improving, from what's noted.**
    - **The next retrain's two losses** (the page, 21 Dec), measured on the same seven scores:
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
@@ -52,13 +50,7 @@ The main plan is the AI engine making the world. In this order; everything in th
 - **One world, not redrawn places:** going back to a place draws its kept things round the end of a new way, a fresh copy of it, not the spot left on the road behind; fine for the PoC (Russell, 20 Dec).
 - **Places laid out:** past the basic ground (gardens, yards, a path to each thing), what joins a place's things: streets between buildings, walls, fences and hedges, a green or a square, all written in the language like everything else (asked 20 Dec).
 - **More of the expected:** scenes filled in more fully with what anyone would expect there, past the PoC's first pass (asked 20 Dec).
-- **Lived in** (Russell, 21 Dec), each said by the model and drawn by code:
-  - **Ground worn by use:** trodden earth between doors, the well and the road; mud at gateways; grass thin where feet go and long where they don't. With places laid out.
-  - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
-  - **A countryside that holds together:** the storyteller keeps a short note of the region (its stone, roofs, trees, how people build), carried from scene to scene, so the next village looks like a neighbour of the last.
-  - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built.
-  - **Swinging and flapping:** washing on a line, flags, an inn sign; the language has no way to say it yet ([plan-details.md](plan-details.md#what-the-language-must-manage)).
-  - **Things that react to the traveller:** geese scattering as you come, a dog looking up.
+- **Ground worn by use** (lived in, Russell, 21 Dec): trodden earth between doors, the well and the road; mud at gateways; grass thin where feet go and long where they don't. With places laid out.
 - **Inside:** going into a building when it's narrated ("into the inn" takes you in, not to its door): the language describing a room as it describes a place.
 - **Time passing:** a narration that spans a night or a season, and the world showing it.
 - **Payoffs:** a storybook of the journey, with hand-drawn map, maybe illustrations of places (not just screenshots - made to look like old-timey photos (given our setting) or drawn/painted)
