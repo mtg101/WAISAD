@@ -106,6 +106,8 @@ var _recentring := false
 var _end := Vector3.ZERO
 var _heading := 0.0
 var _speed := SPEED
+## The cloud shadows last set: [cloud cover, how high the sun is] (_cloud_shade).
+var _shade := -Vector2.ONE
 var _added := 0
 
 
@@ -384,6 +386,7 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	if scenes.is_empty():
 		return
+	_shade_clouds(scenes[-1]["answer"].get("light", {}))
 	if way_left() < LEFT and stop_at == INF:
 		_goes_on()
 	var wanted := SPEED * (CAUTION if unsure else 1.0)
@@ -454,6 +457,23 @@ func circle(centre: Vector3) -> void:
 	orbit_centre = centre
 	orbiting = true
 	view_back = 0.0
+
+
+## Cloud shadows drifting over the ground (shaders/ground_tiles.gdshader): the newest scene's cloud
+## and how high its sun is, as the shader globals cloud_cover and cloud_sun, set when they change (_cloud_shade).
+func _shade_clouds(light: Dictionary) -> void:
+	var shade := _cloud_shade(light)
+	if shade == _shade:
+		return
+	_shade = shade
+	RenderingServer.global_shader_parameter_set("cloud_cover", shade.x)
+	RenderingServer.global_shader_parameter_set("cloud_sun", shade.y)
+
+
+## [how much of the sky's cloud (0 to 1), how high the sun is (0 down, 1 overhead)] of a scene's light.
+static func _cloud_shade(light: Dictionary) -> Vector2:
+	var cloud := clampf(SceneDrawer._num(light.get("cloud", 0.0)), 0.0, 1.0)
+	return Vector2(cloud, clampf(sin(deg_to_rad(SceneDrawer._num(light.get("sun_height_deg", 40.0)))), 0.0, 1.0))
 
 
 ## The view circling the point inspected, glided to from behind what's ridden and back.

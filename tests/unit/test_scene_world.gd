@@ -241,3 +241,13 @@ func test_the_view_rocks_as_it_rides_and_is_still_stopped() -> void:
 	assert_float(SceneRide._jolt(SceneRide.STRIDE_M * 0.25, 0.5).x).is_equal_approx(SceneRide.BOB_M * 0.5, 0.0001)  # half speed, half as much
 	for k in 40:
 		assert_float(absf(SceneRide._jolt(k * 0.37, 1.0).y)).is_less_equal(SceneRide.SWAY_DEG)
+
+
+func test_cloud_shadows_follow_the_newest_light() -> void:
+	assert_object(SceneRide._cloud_shade({})).is_equal(Vector2(0.0, sin(deg_to_rad(40.0))))  # unsaid: clear, the sun 40 degrees up
+	assert_object(SceneRide._cloud_shade({"cloud": 0.5, "sun_height_deg": 90})).is_equal(Vector2(0.5, 1.0))
+	assert_float(SceneRide._cloud_shade({"cloud": "0.7", "sun_height_deg": -10}).y).is_equal(0.0)  # night: no shadows
+	assert_float(SceneRide._cloud_shade({"cloud": 3}).x).is_equal(1.0)
+	var ride: SceneRide = auto_free(SceneRide.new())
+	ride._shade_clouds({"cloud": 0.4, "sun_height_deg": 30})
+	assert_object(ride._shade).is_equal(SceneRide._cloud_shade({"cloud": 0.4, "sun_height_deg": 30}))

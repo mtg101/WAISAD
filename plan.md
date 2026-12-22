@@ -14,11 +14,11 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: quick wins, in code only** (Russell, 22 Dec), each small and felt all the time; no question changes, so before or after the retrain alike:
-   - **Cloud shadows drifting over the land:** the sky's clouds cast moving shade on the fields, so the world's alive when nothing's happening.
    - **Placed sounds:** each sound from where it comes from (the mill wheel by the mill), louder as you pass, past the three layers.
    - **What the next playtest checks:**
       - the ride: the view rises, falls and rolls a little at speed (too much, too little?), sets off gently, and the hooves or wheels slow and quieten as it stops
       - arriving: the place's name fades up over the view as you stop (big enough, long enough?), once a stop, and shows the name it's given just after
+      - cloud shadows: patches of shade drift over the ground under a part-cloudy sky (too dark, too big, too fast?), none when it's clear, overcast or night; things and the way's far land aren't shaded yet
 2. **Then: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
    - **Life that moves:**
      - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built. First: movement's already in the language, and stopping to look round (inspecting) shows it.

@@ -1,7 +1,10 @@
 // The scene's ground and way (scene_drawer.gd): each ground's colour, as the storyteller said it, and over it
 // the ground's own painted tile (scene_tiles.gd), repeated at TILE_M metres and tinted towards that
 // colour, fading in when the tile arrives. Up to four grounds' tiles a strip; each corner says how
-// much of each ground it is (CUSTOM0), so where grounds meet they blend over a cell.
+// much of each ground it is (CUSTOM0), so where grounds meet they blend over a cell. Over it all, the
+// shadows of the sky's clouds drift with the wind (the ride sets cloud_cover and cloud_sun from the
+// newest scene's light): none under a clear sky or at night, patches as it clouds over, fading out
+// as the sky's covered (overcast is dim all over already).
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -20,6 +23,13 @@ uniform float tile_m = 6.0;
 uniform bool along_way = false;
 // How far the tile's own colour is pulled towards the said colour (0: as painted, 1: the said colour's).
 uniform float tint = 0.5;
+global uniform float cloud_cover;
+global uniform float cloud_sun;
+global uniform vec2 wind_direction;
+// How big a cloud's shadow is (m across, roughly), how fast it drifts (m/s), how dark at most.
+const float CLOUD_M = 160.0;
+const float DRIFT_M_S = 4.0;
+const float SHADE = 0.4;
 
 varying vec3 world;
 varying vec4 weights;
@@ -31,6 +41,24 @@ vec3 to_linear(vec3 c) {
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	weights = CUSTOM0;
+}
+
+float cloud_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+	float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+	float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// How much a cloud shades this spot of ground now: 0 in sun, 1 in a cloud's shadow.
+float cloud_shadow(vec2 xz, float time) {
+	vec2 p = (xz - normalize(wind_direction + vec2(0.0001)) * DRIFT_M_S * time) / CLOUD_M;
+	float shape = cloud_noise(p) * 0.55 + cloud_noise(p * 2.3 + 7.1) * 0.3 + cloud_noise(p * 5.1 + 3.7) * 0.15;
+	return smoothstep(1.0 - cloud_cover - 0.06, 1.0 - cloud_cover + 0.06, shape) * smoothstep(0.0, 0.08, cloud_cover);
 }
 
 vec3 tinted(vec3 painted, vec3 mean, vec3 said) {
@@ -46,6 +74,7 @@ void fragment() {
 		+ tinted(texture(tile2, uv).rgb, mean2, said) * w.z
 		+ tinted(texture(tile3, uv).rgb, mean3, said) * w.w;
 	float covered = clamp(w.x + w.y + w.z + w.w, 0.0, 1.0);
-	ALBEDO = said * (1.0 - covered) + tiles;
+	float sunlit = 1.0 - SHADE * cloud_sun * (1.0 - smoothstep(0.8, 1.0, cloud_cover)) * cloud_shadow(world.xz, TIME);
+	ALBEDO = (said * (1.0 - covered) + tiles) * sunlit;
 	ROUGHNESS = 0.95;
 }

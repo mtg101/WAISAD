@@ -58,3 +58,11 @@ window_glow={
 "type": "float",
 "value": 0.0
 }
+cloud_cover={
+"type": "float",
+"value": 0.0
+}
+cloud_sun={
+"type": "float",
+"value": 0.0
+}
