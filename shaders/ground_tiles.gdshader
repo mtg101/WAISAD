@@ -3,8 +3,8 @@
 // colour, fading in when the tile arrives. Up to four grounds' tiles a strip; each corner says how
 // much of each ground it is (CUSTOM0), so where grounds meet they blend over a cell. Over it all, the
 // shadows of the sky's clouds drift with the wind (the ride sets cloud_cover and cloud_sun from the
-// newest scene's light): none under a clear sky or at night, patches as it clouds over, fading out
-// as the sky's covered (overcast is dim all over already).
+// newest scene's light): none under a clear sky or at night, about as much ground shaded as the
+// sky's cloud cover, sunny gaps under a heavy sky, fading out only when it's wholly overcast.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -29,7 +29,7 @@ global uniform vec2 wind_direction;
 // How big a cloud's shadow is (m across, roughly), how fast it drifts (m/s), how dark at most.
 const float CLOUD_M = 160.0;
 const float DRIFT_M_S = 4.0;
-const float SHADE = 0.4;
+const float SHADE = 0.45;
 
 varying vec3 world;
 varying vec4 weights;
@@ -58,6 +58,9 @@ float cloud_noise(vec2 p) {
 float cloud_shadow(vec2 xz, float time) {
 	vec2 p = (xz - normalize(wind_direction + vec2(0.0001)) * DRIFT_M_S * time) / CLOUD_M;
 	float shape = cloud_noise(p) * 0.55 + cloud_noise(p * 2.3 + 7.1) * 0.3 + cloud_noise(p * 5.1 + 3.7) * 0.15;
+	// Spread out (it lies mostly between 0.3 and 0.7), so the share of ground shaded is about the cover:
+	// 14% at 0.1, half at 0.5, 85% at 0.9 (unspread: none below 0.3 and all of it at 0.9; 22 Dec).
+	shape = clamp((shape - 0.5) * 2.6 + 0.5, 0.0, 1.0);
 	return smoothstep(1.0 - cloud_cover - 0.06, 1.0 - cloud_cover + 0.06, shape) * smoothstep(0.0, 0.08, cloud_cover);
 }
 
@@ -74,7 +77,7 @@ void fragment() {
 		+ tinted(texture(tile2, uv).rgb, mean2, said) * w.z
 		+ tinted(texture(tile3, uv).rgb, mean3, said) * w.w;
 	float covered = clamp(w.x + w.y + w.z + w.w, 0.0, 1.0);
-	float sunlit = 1.0 - SHADE * cloud_sun * (1.0 - smoothstep(0.8, 1.0, cloud_cover)) * cloud_shadow(world.xz, TIME);
+	float sunlit = 1.0 - SHADE * smoothstep(0.0, 0.35, cloud_sun) * (1.0 - smoothstep(0.92, 1.0, cloud_cover)) * cloud_shadow(world.xz, TIME);
 	ALBEDO = (said * (1.0 - covered) + tiles) * sunlit;
 	ROUGHNESS = 0.95;
 }

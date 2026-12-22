@@ -134,6 +134,8 @@ Not part of the main plan (the AI engine making the world); picked up only when 
 
 ## Small things left over
 
+- **Cloud shadows are angular** (Russell, 22 Dec: fine for now): the ground shader's value noise shows its square cells at the patches' edges; a rounder noise (gradient or simplex, or a cloud texture) would soften them.
+
 - **The placed-sound judge disagrees with the eye** (`tools/sound_try.py --things`, 22 Dec): its silent check fits the eye, but it called 0 of about 90 picked sounds a fit (a church's bells, a smithy's anvil); reword it and score it against the eye's count before the retrain is measured on it.
 
 - The ride carried to the next sentence reads oddly ("travelling horse-drawn carriage").

@@ -13,12 +13,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: playtest the quick wins** (built 22 Dec). **What the next playtest checks:**
-   - the ride: the view rises, falls and rolls a little at speed (too much, too little?), sets off gently, and the hooves or wheels slow and quieten as it stops
-   - arriving: the place's name fades up over the view as you stop (big enough, long enough?), once a stop, and shows the name it's given just after
-   - cloud shadows: patches of shade drift over the ground under a part-cloudy sky (too dark, too big, too fast?), none when it's clear, overcast or night; things and the way's far land aren't shaded yet
-   - placed sounds: a mill's wheel, an inn's talk, a church's bells heard from where they stand, louder as you pass, at most four at once; the rest silent (a wrong one: a house playing a brook?)
-2. **Then: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
+1. **Now: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
    - **Life that moves:**
      - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built. First: movement's already in the language, and stopping to look round (inspecting) shows it.
      - **Things that react to the traveller:** geese scattering as you come, a dog looking up: a movement that starts when you come near, on the same footing.
@@ -27,7 +22,8 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Beside it, the world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
      - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
      - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
-3. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
+     - **North, and a compass on the mini-map** (Russell, 22 Dec: a narration went "south"): the world has no north yet (ways turn left and right only), so a compass would point where the story doesn't. The storyteller told which way the traveller faces and saying where a way heads (north, south...), measured on a few narrations that name directions; then the mini-map shows N.
+2. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - Its reading answers in the game's language then (draft 43's facing spread, groups 180 and rows 0, and what lived in adds), measured on `tools/language_try.py` (the facing set, dev, and lived in's own) against the storyteller as it is.
    - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **The last retrain's two losses, put right in this one** (the page, 21 Dec), measured on the same seven scores:
@@ -35,10 +31,10 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **Placed sounds' question** (22 Dec, `THING_ASK`): the 160 things from play, Claude agents' answers; measured on `tools/sound_try.py --things` by eye (16 wrong of 160), once its judge agrees with the eye.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
    - **Done when** each measures at least as well as before, and a playtest finds lived in in play, the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
-4. **Then: music and the storybook** (Russell, 22 Dec), not tied to the retrain:
+3. **Then: music and the storybook** (Russell, 22 Dec), not tied to the retrain:
    - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it; a small set of CC0 tracks, picked by mood as sounds are now.
    - **A storybook of the journey, a first one:** a page of the narrations with a picture of each place, so a play went somewhere.
-5. **Then: improving, from what's noted.**
+4. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The design question says what the drawer does:** it says a part's position is its bottom centre, but the drawer lifts each part by half its height and turns it about its centre, so a laid or tilted part drawn as asked is wrong (the answering agent, 21 Dec); and it doesn't say round shapes stay round from above. Asked as drawn, measured with `tools/scene_try.py`.
    - **The reader's movement labels checked again:** the join checks each reading against them, and the answering agents bent unsure answers to agree several times, and the 24 of 1,241 that still fail are all readings kept against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabel those that disagree.
