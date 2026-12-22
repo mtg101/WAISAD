@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 46, 22 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 47, 22 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d46.py word for word, as measured there
+## paper. This is tools/language_drafts/d47.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -22,6 +22,9 @@ const STOPPED := "stopped or staying"
 ## Which way the sun's going (draft 46's light sun_going).
 const CLIMBING := "climbing"
 const GOING_DOWN := "going down"
+## When a thing gives light (draft 47's gives_light): lit now, or lit as it gets dark.
+const LIT_NOW := "now"
+const LIT_FROM_DUSK := "from dusk"
 ## How the traveller travels before the first narration, as the words after "travelling".
 const FIRST_RIDE := "in a horse-drawn carriage"
 ## What's round the traveller (draft 26): told, the storyteller keeps it, its words and its side; not
@@ -131,10 +134,11 @@ static func _thing(around: Array) -> Dictionary:
 			"path": _path(),
 			"colour": _described(_words(), "#rrggbb"),
 			"own_ground": _own_ground(),
-			"lit_windows": _described({"type": "integer"}, "how many of them have a lamp lit in a window now: at dusk and at night most that people live or stay in do; 0 by day, and for anything with no one in it"),
-			"lit_at_dusk": _described({"type": "boolean"}, "whether its people light lamps in it as it gets dark (a lived-in house, a lodge, a farmstead); false for a hay shed, a ruin, a tree, anything no one lives in"),
+			"gives_light": {"type": "string", "enum": ["no", LIT_NOW, LIT_FROM_DUSK],  # list-check: not content (the language's primitives: when anything gives light)
+				"description": "whether it gives off light: 'now' if it's burning or shining now; 'from dusk' if it's not lit yet but people light it as it gets dark; 'no' for anything else. A building gives none itself: a light outside it is a thing of its own hanging on it (hangs_on), such as a torch in an iron wall sconce or a lamp under an archway; one standing in the open is a thing of its own too, such as a lamp on a post or a bonfire on a green"},
+			"light_colour": _described(_words(), "#rrggbb, the colour of the light it gives; '' if it gives none"),
 		}),
-		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "facing_spread_deg", "hangs_on", "at", "path", "colour", "own_ground", "lit_windows", "lit_at_dusk"],  # list-check: not content (the answer's field names)
+		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "facing_spread_deg", "hangs_on", "at", "path", "colour", "own_ground", "gives_light", "light_colour"],  # list-check: not content (the answer's field names)
 	}
 
 

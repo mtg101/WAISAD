@@ -1,14 +1,17 @@
 extends Node
 # gdlint: disable=max-line-length
-## The light moves on while the traveller stays (Russell, 22 Dec: the last of "the world going on
-## while you look round"). Stopped at a place, the sun goes on the way the storyteller said it was
-## going (the light's `sun_going`, draft 46: climbing or going down), RATE_DEG_S degrees a second, and
-## the sky, the sun's light and the dark are drawn again from it as the drawer draws any light; the
-## next narration is told the time as it's got to (`Language.time_told`), and its answer's light takes over. An
-## answer with no `sun_going` (before draft 46) keeps its light as it is: nothing here guesses which way
-## the sun goes. Stopping between climbing to MOST_DEG and going down to LEAST_DEG (deep night).
-## A child of the game; reads the ride's newest scene, and puts its Light node back drawn anew; the
-## lamps in windows (SceneLamps) and the far-off skyline (SceneHorizon) are its children, told how high the sun is.
+## The light moves on, and a clock (Russell, 22 Dec: the last of "the world going on while you look
+## round"; then: the sun moves, so time passes, and a narration still sets it). Each said answer's
+## light sets the clock (`hour_of`: its sun's height and which way it's going, draft 46's `sun_going`,
+## on a day whose sun climbs to NOON_DEG at noon and is as far below at midnight), and from there time
+## goes on by itself, an hour every HOUR_S seconds, travelling or stopped; the sun is where the clock
+## says (`light_at`), and the sky, the sun's light and the dark are drawn again from it as the drawer
+## draws any light, on the newest scene, said or more of the same. The next narration is told the time
+## as it's got to (`Language.time_told`), and its answer's light sets the clock again ("night falls":
+## a night clock). The clock in words (`clock`: "about 6 in the evening") goes in the game's state for
+## the map to show. An answer with no `sun_going` (before draft 46) keeps its light and has no clock:
+## nothing here guesses which way the sun goes. A child of the game; the lamps in windows (SceneLamps)
+## and the far-off skyline (SceneHorizon) are its children, told how high the sun is.
 
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const SceneRide = preload("res://scripts/scene/scene_ride.gd")
@@ -16,13 +19,15 @@ const Language = preload("res://scripts/narration/language.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneLamps = preload("res://scripts/scene/scene_lamps.gd")
 const SceneHorizon = preload("res://scripts/scene/scene_horizon.gd")
-## How fast the sun goes (degrees a second): about 4 degrees a minute, so a stay of a few minutes
-## shows it (the real sun's is 15 an hour).
-const RATE_DEG_S := 1.0 / 15.0
-## The light's drawn again each time it's moved this far (degrees): small steps, not a jump.
+## How long an hour on the clock takes (seconds): 4 minutes, so a stay shows the sun move (about 4
+## degrees a minute near the horizon; the real sun's is 15 an hour).
+const HOUR_S := 240.0
+## How high the sun is at noon, and as far below at midnight (degrees).
+const NOON_DEG := 60.0
+## The light's drawn again each time the sun's moved this far (degrees): small steps, not a jump; and
+## not at all while it's deeper than DEEP_DEG (night, the same dark).
 const STEP_DEG := 0.25
-const MOST_DEG := 60.0
-const LEAST_DEG := -20.0
+const DEEP_DEG := -20.0
 
 var game: Node
 var ride: SceneRide
@@ -30,11 +35,13 @@ var ride: SceneRide
 var lamps := SceneLamps.new()
 ## What's seen far off, as silhouettes, darkened as the sun goes down: told how high it is now.
 var horizon := SceneHorizon.new()
-## How far the sun's gone since the newest answer's light (degrees, less than 0 lower).
-var moved := 0.0
-## The newest scene's node it's moving the light of, and the last it drew.
+## Hours gone on the clock since the newest said answer's light.
+var hours := 0.0
+## The newest said scene's node the clock was set by, the newest scene's whose light it last drew,
+## and the sun's height it drew.
+var _said: Node = null
 var _scene: Node = null
-var _drawn := 0.0
+var _drawn := INF
 
 
 func _ready() -> void:
@@ -50,56 +57,91 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if ride == null or ride.scenes.is_empty():
 		return
-	var newest: Dictionary = ride.scenes[-1]
-	if newest["node"] != _scene:
-		_scene = newest["node"]  # a new answer, or one put right: its own light
-		moved = 0.0
-		_drawn = 0.0
-	var light: Dictionary = newest["answer"].get("light", {}) if newest["answer"].get("light", {}) is Dictionary else {}
-	lamps.sun = SceneDrawer._num(light.get("sun_height_deg", 40.0)) + moved
-	horizon.sun = lamps.sun
-	if not ride.stopped():
+	var newest_said: int = ride.newest_said()
+	if newest_said < 0:
 		return
-	moved = going(light, moved, delta)
-	if absf(moved - _drawn) >= STEP_DEG:
-		_drawn = moved
-		draw(newest, light)
+	var said: Dictionary = ride.scenes[newest_said]
+	if said["node"] != _said:
+		_said = said["node"]  # a new answer, or one put right: its light sets the clock
+		hours = 0.0
+		_drawn = INF
+	var light: Dictionary = said["answer"].get("light", {}) if said["answer"].get("light", {}) is Dictionary else {}
+	var start := hour_of(light)
+	if start < 0.0:
+		lamps.sun = SceneDrawer._num(light.get("sun_height_deg", 40.0))  # no way said: no clock, the light as it is
+		horizon.sun = lamps.sun
+		_say_clock("")
+		return
+	hours += delta / HOUR_S
+	var now := light_at(light, start + hours)
+	var sun := float(now["sun_height_deg"])
+	lamps.sun = sun
+	horizon.sun = sun
+	_say_clock(clock(start + hours))
+	var newest: Dictionary = ride.scenes[-1]
+	var deep := sun < DEEP_DEG and _drawn < DEEP_DEG
+	if newest["node"] != _scene or (absf(sun - _drawn) >= STEP_DEG and not deep):
+		_scene = newest["node"]
+		var was := _drawn
+		_drawn = sun
+		draw(newest, now, was)
 
 
-## How far the sun's gone after delta more seconds, the way the light says it's going; none if it
-## doesn't say, and never past MOST_DEG or LEAST_DEG.
-static func going(light: Dictionary, so_far: float, delta: float) -> float:
+## The clock's hour (0 to 24) a light's sun says: its height on the way up before noon or down after
+## it; -1 if it doesn't say which way it's going.
+static func hour_of(light: Dictionary) -> float:
 	var way := str(light.get("sun_going", ""))
 	if way != Language.CLIMBING and way != Language.GOING_DOWN:
-		return so_far
-	var sun := SceneDrawer._num(light.get("sun_height_deg", 40.0))
-	var by := RATE_DEG_S * delta * (1.0 if way == Language.CLIMBING else -1.0)
-	return clampf(sun + so_far + by, minf(sun, LEAST_DEG), maxf(sun, MOST_DEG)) - sun
+		return -1.0
+	var from_six := asin(clampf(SceneDrawer._num(light.get("sun_height_deg", 40.0)) / NOON_DEG, -1.0, 1.0)) * 12.0 / PI
+	return 6.0 + from_six if way == Language.CLIMBING else 18.0 - from_six
 
 
-## The light as it's got to: the answer's, its sun moved on.
-static func moved_on(light: Dictionary, by: float) -> Dictionary:
+## A light at an hour on the clock: the answer's, its sun where the clock puts it and going the way it
+## goes then (climbing from midnight to noon).
+static func light_at(light: Dictionary, hour: float) -> Dictionary:
+	var h := fposmod(hour, 24.0)
 	var out := light.duplicate()
-	out["sun_height_deg"] = SceneDrawer._num(light.get("sun_height_deg", 40.0)) + by
+	out["sun_height_deg"] = NOON_DEG * sin((h - 6.0) * PI / 12.0)
+	out["sun_going"] = Language.CLIMBING if h < 12.0 else Language.GOING_DOWN
 	return out
 
 
-## The newest scene's light drawn again with the sun moved on, and the time told on.
-func draw(newest: Dictionary, light: Dictionary) -> void:
+## The clock in words, to the nearest hour: "about noon", "about 6 in the evening".
+static func clock(hour: float) -> String:
+	var h := posmod(int(round(hour)), 24)
+	if h == 0:
+		return "about midnight"
+	if h == 12:
+		return "about noon"
+	var on_face := h if h < 12 else h - 12
+	var part := "in the night" if h < 5 else "in the morning" if h < 12 else "in the afternoon" if h < 18 else "in the evening" if h < 22 else "at night"
+	return "about %d %s" % [on_face, part]
+
+
+func _say_clock(words: String) -> void:
+	if game.get("state") is Dictionary:
+		if words == "":
+			game.state.erase("clock")
+		else:
+			game.state["clock"] = words
+
+
+## The newest scene's light drawn again as the clock has it now, and the time told on.
+func draw(newest: Dictionary, now: Dictionary, was: float) -> void:
 	var node: Node3D = newest["node"]
 	var old := node.get_node_or_null("Light")
 	if old == null:
 		return
-	var now := moved_on(light, moved)
 	var fresh := SceneDrawer._light(now, _land(node, newest["answer"]))
 	node.remove_child(old)
 	old.queue_free()
 	node.add_child(fresh)
 	if game.get("state") is Dictionary:
 		game.state["time_of_day"] = Language.time_told(now)
-	if floorf(moved) == floorf(moved - signf(moved) * STEP_DEG):
+	if was < INF and floorf(was) == floorf(float(now["sun_height_deg"])):
 		return  # logged once a degree
-	RunLog.write("light_moved", {"sun_height_deg": snappedf(now["sun_height_deg"], 0.1), "going": str(light.get("sun_going", ""))})
+	RunLog.write("light_moved", {"sun_height_deg": snappedf(now["sun_height_deg"], 0.1), "going": str(now.get("sun_going", "")), "clock": str(game.state.get("clock", "")) if game.get("state") is Dictionary else ""})
 
 
 ## The land far off, as the drawer colours it: the ground just past where the way ends.

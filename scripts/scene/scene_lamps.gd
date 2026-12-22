@@ -1,28 +1,35 @@
 extends Node
 # gdlint: disable=max-line-length
-## Signs of people before people (Russell, 22 Dec; draft 46): lamps lit in windows. Each thing says how
-## many of its ones have a lamp lit now (`lit_windows`) and whether its people light lamps as it gets
-## dark (`lit_at_dusk`); the first lit_windows of its ones glow from the start, and as the sun goes
-## down past DUSK_FROM_DEG to DUSK_TO_DEG each of the rest lights at its own moment (seeded by the
-## thing's words, so the same each play), one by one down a village. A lamp is two warm windows on the
-## side of the thing that faces the way, on its wall, and a little light spilling from them, seen only
-## as it gets dark. Nothing here decides what has lamps: the answer says (golden rules 3 and 4). A child of
-## SceneDaylight, which says how high the sun is now (`sun`).
+## Lights as things (Russell, 22 Dec; draft 47): what the storyteller says gives light (a lamp over a
+## door, a glowing window, a brazier, a forge's fire: `gives_light`) glows in its own colours and casts
+## its light (`light_colour`); "now" from the start, "from dusk" each of its ones at its own moment as
+## the sun goes down past DUSK_FROM_DEG to DUSK_TO_DEG (seeded by its words, so the same each play),
+## one by one down a village. One that hangs on another (`hangs_on`: a lit window, a lamp on a wall)
+## goes on that one's wall facing the way, at its said height up it, where a ray meets the model (the
+## box round a building stands out past its walls by the eaves), several spread across it. Its light
+## is the scene's child, not the piece's (a made piece is stretched unevenly: a light under it was
+## sheared). Nothing here decides what gives light: the answer says (golden rules 3 and 4). Draft
+## 46's lit windows were rectangles at guessed spots on buildings whose windows are only painted on.
+## A child of SceneDaylight, which says how high the sun is now (`sun`).
 
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const SceneNames = preload("res://scripts/scene/scene_names.gd")
-## Lamps come on between these heights of the sun (degrees), each of its ones at its own.
+const Language = preload("res://scripts/narration/language.gd")
+## Lights from dusk come on between these heights of the sun (degrees), each of its ones at its own.
 const DUSK_FROM_DEG := 6.0
 const DUSK_TO_DEG := -4.0
-## How often it looks (s), and at most how many lamps are lit at once (the nearest the traveller).
+## How often it looks (s), and at most how many lights cast light at once (the nearest the traveller).
 const EVERY := 0.5
 const MOST := 32
+## A light whose colour isn't said.
 const WARM := Color(1.0, 0.72, 0.38)
 
 var ride: Node
-## How high the sun is now (degrees), set by SceneDaylight; INF before it's known (no dusk lamps).
+## How high the sun is now (degrees), set by SceneDaylight; INF before it's known (no dusk lights).
 var sun := INF
 var _due := 0.0
+## Each lit piece and its light: [piece, OmniLight3D], the light freed when its piece goes.
+var _lights: Array = []
 
 
 func _process(delta: float) -> void:
@@ -33,10 +40,17 @@ func _process(delta: float) -> void:
 	step()
 
 
-## Lights and puts out every scene's lamps as said, the nearest MOST of them.
+## Lights and puts out every scene's lights as said, the nearest MOST casting light.
 func step() -> void:
 	if ride == null:
 		return
+	_lights = _lights.filter(func(pair: Array) -> bool:
+		if is_instance_valid(pair[0]):
+			return true
+		if is_instance_valid(pair[1]):
+			(pair[1] as Node).queue_free()
+		return false)
+	var glow := brightness(sun)
 	var shown := []
 	for scene in ride.scenes:
 		var node := scene["node"] as Node3D
@@ -48,99 +62,142 @@ func step() -> void:
 		if placed.size() != things.size():
 			continue
 		for i in placed.size():
-			if is_instance_valid(placed[i]) and things[i] is Dictionary:
-				shown.append_array(_lit_ones(placed[i], things[i], node))
+			if is_instance_valid(placed[i]) and things[i] is Dictionary and str(things[i].get("gives_light", "")) in [Language.LIT_NOW, Language.LIT_FROM_DUSK]:
+				shown.append_array(_lit_ones(placed[i], things[i], _whole(things, placed, things[i]), node, glow))
 	var at: Vector3 = ride.vehicle.global_position
 	shown.sort_custom(func(x: Node3D, y: Node3D) -> bool: return x.global_position.distance_to(at) < y.global_position.distance_to(at))
-	var glow := brightness(sun)
 	for k in shown.size():
-		var lamp: Node3D = shown[k]
-		lamp.visible = k < MOST
-		_brighten(lamp, glow)
+		var light: OmniLight3D = shown[k]
+		light.visible = k < MOST and glow > 0.02
+		light.light_energy = 1.5 * glow
 
 
-## A thing's ones lit now: their lamps (made where missing), the rest put out.
-func _lit_ones(group: Node3D, thing: Dictionary, scene_node: Node3D) -> Array:
-	var now := int(SceneDrawer._num(thing.get("lit_windows", 0)))
-	var at_dusk := bool(thing.get("lit_at_dusk", false))
+## The group a thing hangs on (its `hangs_on` id), or null.
+static func _whole(things: Array, placed: Array, thing: Dictionary) -> Node3D:
+	var id := str(thing.get("hangs_on", "")).strip_edges()
+	for k in things.size():
+		if id != "" and things[k] is Dictionary and str(things[k].get("id", "")) == id and is_instance_valid(placed[k]):
+			return placed[k]
+	return null
+
+
+## A thing's ones: hung on their whole once, glowing or not as they're lit now; the lights of those lit.
+func _lit_ones(group: Node3D, thing: Dictionary, whole: Node3D, scene_node: Node3D, glow: float) -> Array:
+	var ones := _pieces(group)
+	var walls := _pieces(whole) if whole != null else []
+	var colour := SceneDrawer._colour(thing.get("light_colour", ""), WARM)
 	var out := []
-	var k := 0
-	for piece in group.get_children():
-		if not piece is Node3D or piece is Label3D:
-			continue
-		var on := lit(k, now, at_dusk, sun, thing)
-		k += 1
-		var lamp := (piece as Node3D).get_node_or_null("Lamp") as Node3D
-		if on and lamp == null:
-			lamp = _lamp(piece, scene_node)
-		if lamp != null:
-			lamp.visible = on
-			if on:
-				out.append(lamp)
+	for k in ones.size():
+		var piece: Node3D = ones[k]
+		var wall: Node3D = walls[k % walls.size()] if not walls.is_empty() else null
+		var shape := SceneNames._box(wall).size if wall != null else Vector3.ZERO
+		var on_now := "%d %s %s" % [wall.get_instance_id(), shape.snapped(Vector3.ONE * 0.1), SceneNames._box(piece).size.snapped(Vector3.ONE * 0.1)] if wall != null else ""
+		if wall != null and shape.y >= 0.5 and str(piece.get_meta("hung", "")) != on_now:  # hung again as what it's on takes its made shape and as both grow in
+			var per := ceili(float(ones.size()) / walls.size())
+			if hang(piece, wall, SceneDrawer._num(_at(thing).get("height_m", 0.0)), floori(float(k) / walls.size()), per, scene_node):
+				piece.set_meta("hung", on_now)
+		var on := lit(k, str(thing.get("gives_light", "no")), sun, thing)
+		_glow(piece, colour, glow if on else 0.0)
+		if on:
+			out.append(_light_of(piece, colour, scene_node))
 	return out
 
 
-## Whether the k-th one of a thing has its lamp lit: one of the first `now` said lit, or it lights at
-## dusk and the sun's gone below its own moment.
-static func lit(k: int, now: int, at_dusk: bool, sun_deg: float, thing: Dictionary) -> bool:
-	return k < now or (at_dusk and sun_deg < moment(thing, k))
+static func _at(thing: Dictionary) -> Dictionary:
+	return thing.get("at", {}) if thing.get("at", {}) is Dictionary else {}
 
 
-## The height of the sun (degrees) the k-th one of a thing lights its lamp at: between DUSK_FROM_DEG
-## and DUSK_TO_DEG, its own, the same each play.
+static func _pieces(group: Node3D) -> Array:
+	return group.get_children().filter(func(c: Node) -> bool: return c is Node3D and not c is Label3D)
+
+
+## Whether the k-th one of a thing is lit: all of one lit now, and one lit from dusk once the sun's
+## gone below its own moment.
+static func lit(k: int, gives: String, sun_deg: float, thing: Dictionary) -> bool:
+	return gives == Language.LIT_NOW or (gives == Language.LIT_FROM_DUSK and sun_deg < moment(thing, k))
+
+
+## The height of the sun (degrees) the k-th one of a thing is lit at: between DUSK_FROM_DEG and
+## DUSK_TO_DEG, its own, the same each play.
 static func moment(thing: Dictionary, k: int) -> float:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(thing.get("what", "")) + "#" + str(k))
 	return lerpf(DUSK_FROM_DEG, DUSK_TO_DEG, rng.randf())
 
 
-## How bright a lamp shows for the sun's height: not at all by day (above about 15°), full in the dark.
+## How bright a light shows for the sun's height: not at all by day (above about 15°), full in the dark.
 static func brightness(sun_deg: float) -> float:
 	return 1.0 - clampf(sin(deg_to_rad(sun_deg if sun_deg < INF else 40.0)) * 4.0, 0.0, 1.0)
 
 
-## Two warm windows on the side of a piece that faces its scene's way, each on the piece's own wall
-## where a ray toward it meets the model (the box round it stands out past the walls by its eaves:
-## lamps floated, Russell, 22 Dec), and light spilling from them; a child of the piece, so it goes
-## where the piece goes. A window whose ray meets nothing isn't drawn.
-func _lamp(piece: Node3D, scene_node: Node3D) -> Node3D:
-	var box := SceneNames._box(piece)
+## A piece put on its whole's wall facing the way, `up` metres up it, the k-th of `per` on that wall
+## spread across it, turned out from the wall. Whether a wall was met.
+static func hang(piece: Node3D, whole: Node3D, up: float, k: int, per: int, scene_node: Node3D) -> bool:
+	var box := SceneNames._box(whole)
 	var centre := box.get_center()
 	var toward := _toward_way(centre, scene_node)
-	var half := absf(toward.x) * box.size.x * 0.5 + absf(toward.z) * box.size.z * 0.5
-	var lamp := Node3D.new()
-	lamp.name = "Lamp"
-	piece.add_child(lamp)
-	var height := box.position.y + box.size.y * 0.35
-	var outside := Vector3(centre.x, height, centre.z) + toward * (half + 2.0)
-	lamp.global_transform = Transform3D(Basis.looking_at(-toward, Vector3.UP), outside - toward * 2.0)
-	var across := maxf(minf(box.size.x, box.size.z), 1.0)
 	var side_way := toward.cross(Vector3.UP).normalized()
-	for side in [-1.0, 1.0]:
-		var hit := on_wall(piece, outside + side_way * side * across * 0.22, -toward)
-		if hit.is_empty():
-			continue
-		var window := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(clampf(across * 0.14, 0.4, 1.0), clampf(box.size.y * 0.18, 0.5, 1.2))
-		window.mesh = quad
-		var glass := StandardMaterial3D.new()
-		glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glass.albedo_color = WARM
-		window.material_override = glass
-		window.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamp.add_child(window)
-		var out: Vector3 = hit["normal"]
-		out = Vector3(out.x, 0.0, out.z).normalized() if Vector2(out.x, out.z).length() > 0.3 else toward
-		window.global_transform = Transform3D(Basis.looking_at(-out, Vector3.UP), hit["position"] + out * 0.04)
-	var spill := OmniLight3D.new()
-	spill.light_color = WARM
-	spill.omni_range = clampf(box.size.y * 1.5, 4.0, 12.0)
-	lamp.add_child(spill)
-	spill.global_position = outside - toward * 1.0
-	return lamp
+	var half := absf(toward.x) * box.size.x * 0.5 + absf(toward.z) * box.size.z * 0.5
+	var across := absf(side_way.x) * box.size.x + absf(side_way.z) * box.size.z
+	var y := clampf(box.position.y + up, box.position.y + 0.3, box.end.y - 0.3)
+	var from := Vector3(centre.x, y, centre.z) + toward * (half + 2.0) + side_way * across * 0.7 * ((k + 0.5) / maxi(per, 1) - 0.5)
+	var hit := on_wall(whole, from, -toward)
+	if hit.is_empty():
+		return false
+	var out: Vector3 = hit["normal"]
+	out = Vector3(out.x, 0.0, out.z).normalized() if Vector2(out.x, out.z).length() > 0.3 else toward
+	var turned := (piece.get_parent() as Node3D).global_basis.orthonormalized().inverse() * Basis(Vector3.UP, -atan2(out.z, out.x))
+	piece.basis = turned * Basis.from_scale(piece.scale)  # its front (+x) out from the wall, in its group (which grows in)
+	var own := SceneNames._box(piece)
+	var depth := absf(out.x) * own.size.x + absf(out.z) * own.size.z
+	piece.global_position += (hit["position"] as Vector3) + out * (depth * 0.5 + 0.02) - own.get_center()
+	return true
+
+
+## A piece glowing in its own colours (or its light's, with no picture), as bright as given: 0 dark.
+static func _glow(piece: Node3D, colour: Color, glow: float) -> void:
+	if not piece.has_meta("glows"):
+		var glows := []
+		var meshes := piece.find_children("*", "MeshInstance3D", true, false)
+		if piece is MeshInstance3D:
+			meshes.append(piece)
+		for each in meshes:
+			var mesh := each as MeshInstance3D
+			if mesh.material_override != null:  # one for the whole mesh (a block's colour): it wins over a surface's
+				mesh.material_override = _lit_up(mesh.material_override, colour)
+				glows.append(mesh.material_override)
+				continue
+			for s in mesh.get_surface_override_material_count():
+				var lit_up := _lit_up(mesh.get_active_material(s), colour)
+				mesh.set_surface_override_material(s, lit_up)
+				glows.append(lit_up)
+		piece.set_meta("glows", glows)
+	for each in piece.get_meta("glows"):
+		(each as StandardMaterial3D).emission_energy_multiplier = 0.3 + 1.7 * glow if glow > 0.0 else 0.0
+
+
+## A copy of a material that can glow: in its own picture's colours, or the light's with none.
+static func _lit_up(was: Material, colour: Color) -> StandardMaterial3D:
+	var lit_up := (was as StandardMaterial3D).duplicate() as StandardMaterial3D if was is StandardMaterial3D else StandardMaterial3D.new()
+	lit_up.emission_enabled = true
+	lit_up.emission = Color.WHITE if lit_up.albedo_texture != null else colour
+	lit_up.emission_texture = lit_up.albedo_texture
+	return lit_up
+
+
+## A lit piece's light, made once: the scene's child, just out from the piece, its said colour.
+func _light_of(piece: Node3D, colour: Color, scene_node: Node3D) -> OmniLight3D:
+	if piece.has_meta("light") and is_instance_valid(piece.get_meta("light")):
+		return piece.get_meta("light")
+	var box := SceneNames._box(piece)
+	var light := OmniLight3D.new()
+	light.light_color = colour
+	light.omni_range = clampf(box.get_longest_axis_size() * 6.0, 3.0, 12.0)
+	scene_node.add_child(light)
+	light.global_position = box.get_center() + (piece.global_basis.x.normalized() if piece.has_meta("hung") else Vector3.UP) * 0.6
+	piece.set_meta("light", light)
+	_lights.append([piece, light])
+	return light
 
 
 ## Where a ray from a point along a way first meets a piece's own surface: {"position", "normal"} in
@@ -153,7 +210,7 @@ static func on_wall(piece: Node3D, from: Vector3, way: Vector3) -> Dictionary:
 		meshes.append(piece)
 	for each in meshes:
 		var mesh := each as MeshInstance3D
-		if mesh.mesh == null or mesh.name == "Lamp" or mesh.get_parent().name == "Lamp":
+		if mesh.mesh == null:
 			continue
 		var faces := mesh.mesh.generate_triangle_mesh()
 		if faces == null:
@@ -168,17 +225,6 @@ static func on_wall(piece: Node3D, from: Vector3, way: Vector3) -> Dictionary:
 			var normal: Vector3 = (mesh.global_transform.basis.inverse().transposed() * (hit["normal"] as Vector3)).normalized()
 			best = {"position": at, "normal": normal if normal.dot(way) < 0.0 else -normal}
 	return best
-
-
-## Lamps show by how dark it is: none by day (a lamp in a window at noon can't be seen), more and more
-## through dusk, full at night.
-static func _brighten(lamp: Node3D, glow: float) -> void:
-	for part in lamp.get_children():
-		(part as Node3D).visible = glow > 0.02
-		if part is OmniLight3D:
-			(part as OmniLight3D).light_energy = 1.5 * glow
-		elif part is MeshInstance3D:
-			((part as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(WARM, glow)
 
 
 ## The flat way from a point to the nearest of its scene's way (out to the side when it's on it).

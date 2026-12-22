@@ -224,6 +224,8 @@ func correct(node: Node3D, better: Dictionary) -> Dictionary:
 		return {"corrected": false, "how": "the scene's gone"}
 	better = SceneDrawer.in_sight(better)
 	var newest := newest_said() == i
+	if newest and i > 0 and not scenes[i - 1]["filler"] and _stops(better) and not _stops(scenes[i]["answer"]) and _stops(scenes[i - 1]["answer"]):
+		return _never_left(i, better)
 	if newest and along < float(scenes[i]["start"]):
 		var was_seed: int = scenes[i]["seed"]
 		_cut_from(i)
@@ -261,6 +263,37 @@ func correct(node: Node3D, better: Dictionary) -> Dictionary:
 	each["answer"] = answer
 	RunLog.write("corrected", {"how": how, "stops": stop_at < INF, "things": answer.get("things", []).size()})
 	return {"corrected": true, "how": how}
+
+
+## Stopped at a place, set off, and read again as staying: it never left (Russell, 22 Dec: "night
+## falls" set off, and the stop came 150 m down the road, nowhere). The way it set off on goes, the
+## traveller's back where they stopped, and that place is drawn again with the better reading's sky
+## (its light, weather, what falls and what's seen far off: night falls there) and the things it adds,
+## round the place.
+func _never_left(i: int, better: Dictionary) -> Dictionary:
+	_cut_from(i)
+	var there: Dictionary = scenes[i - 1]
+	var stay: Dictionary = there["answer"].duplicate(true)
+	for key in ["light", "weather", "particles", "far_off"]:  # list-check: not content (the language's sky fields)
+		if better.has(key):
+			stay[key] = better[key]
+	var kept_ids: Array = (stay.get("things", []) as Array).map(func(t): return str(t.get("id", "")) if t is Dictionary else "")
+	for thing in better.get("things", []) if better.get("things", []) is Array else []:
+		if thing is Dictionary and not kept_ids.has(str(thing.get("id", ""))):  # what the reading adds there too ("the landlord brings out a lantern")
+			var here: Dictionary = thing.duplicate(true)
+			if here.get("at", {}) is Dictionary:
+				here["at"]["stretch"] = -1
+			stay["things"].append(here)
+	along = (path.size() - 1) * SceneDrawer.STEP
+	_speed = 0.0
+	var said := correct(there["node"], stay)
+	step(0.0)
+	RunLog.write("never_left", {"place": str(stay.get("place", "")), "along": snappedf(along, 0.1)})
+	return {"corrected": said["corrected"], "how": "back where it stopped", "answer": stay}
+
+
+static func _stops(answer: Dictionary) -> bool:
+	return str(answer.get("ends", STILL_TRAVELLING)) != STILL_TRAVELLING
 
 
 ## A better answer's stretches on the way already drawn: each keeps the drawn one's length, turn and

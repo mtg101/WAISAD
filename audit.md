@@ -1,29 +1,22 @@
 # WAISAD: The audit: what goes
 
-Every piece of old list-style code, against the [golden rules](golden-rules.md) and the language: what it decides, what replaces it, and when it goes. A working file: each row comes out when its code is deleted (the plan's "The rest of the game brought over"), and the file goes when it's empty. Taken 11 Dec 2026 over all 107 `.gd` files in `scripts/` (17,692 lines) and the night tools.
+Every piece of old list-style code, against the [golden rules](golden-rules.md) and the language: what it decides, what replaces it, and when it goes. A working file: each row comes out when its code is deleted, and the file goes when it's empty. The old game went on 15 Dec, and its rows with it; what's left is the old spec pipeline, still used by the console, the rig, the sketches and the bench, and in part by the game (`NarrationService`, `Suggestions`). Taken 11 Dec 2026 over all 107 `.gd` files in `scripts/` (17,692 lines) and the night tools.
 
 **Kinds:** READER (code reads the narration's words to decide what it means), CORRECTION (code repairs or second-guesses the model's answer), MENU (content the model must pick from, or that code decides by kind), Everything not listed is kept: geometry, shaders, the journey and the reveal, layout scoring, the camera, voice, saving, model loading, the dashboard, the run log.
 
-**When:** **J** (with the journey stretch's move), **P** (with the place's move), **Last** (once nothing calls it).
+**When:** the journey and the place have moved to the new game, so **J** and **P** now go with the old pipeline; **Last** once nothing calls it.
 
 ## J: with the journey stretch
 
 | What | Kind | Lines | Replaced by |
 |---|---|---|---|
 | `spec_schema.gd` travel enums: `TRAVEL_MODE`, `SEGMENT_FEATURE`, `SIDE`, `SCENERY`, `TIME_OF_DAY`, `WEATHER`, `_travel`, `_change` | MENU | ~70 | the language's stretches, ground, light, particles |
-| `route.gd` `MODES`, `WET`, `LENGTH`, `AS`, `FEATURES`, `BENDS`, `EYE`, `CLIMBS`, `MOST_LEVEL`, `HALF`, `TURNS`, `FORKS`; the `next_piece` feature switch | MENU | ~170 | pieces from `turn_deg`, `climb_m`, `length_m`; the geometry and the safety caps stay |
-| `scenery.gd` `OAKS`…`REEDS`, `KINDS`, `DEAD_IN`, `ISLAND`, `GROUND`, `GROUND_KINDS`, `CLEAR`; `plan` keyed by scenery; `ground_kinds`, `_made`; `moving()` (code decides what flies) | MENU | ~190 | `ground[].surface` and `scatter`; things placed by `at`; `path.kind` |
-| `ground_cover.gd` `KINDS`, `CARPET` | MENU | 21 | `ground.scatter` |
-| `vehicles.gd` (carriage, boat, train by mode) | MENU | 92 | a designed thing on a path; `_box` stays |
 | `make/sightings.gd` (`AIR_WORDS`, `PLANTS`, `LAND`, `kit_piece`) | READER, CORRECTION | 152 | the language's `things` with `stretch` and `path` |
 | `atmosphere.gd` `TIMES_OF_DAY`, `WEATHERS`, `TIME_LOOKS`, `WEATHER_LOOKS`, `MOOD_LOOKS` | MENU | ~60 | `light` numbers and `particles`; the rendering stays |
-| `sky_sights.gd` (`SIGHTS`, `MOODS`, `named`, `mood_in`, `after`) | READER | 77 | the model's light, particles and things |
 | `narration_service.gd` `LEAVING`, `INTO_THE_LAND`, `COMPASS`, `staying`, `elsewhere`, `ROAD_WORDS`, `BOAT_WORDS`, `kept_way` | READER | ~110 | the model's `ends`, `place`, the stretch's way |
 | `spec_repair.gd` `_unsaid_changes`, `_unsaid_passing`, `_said_sides`, `_named_way`, `_own_ride`, `_already_there`, `TIME_SAID`, `WEATHER_SAID`, `FOG_SAID` | CORRECTION | ~170 | the model's answer |
 | `mends.gd` `passed_on_the_way` | CORRECTION | ~70 | the model's answer |
 | `coverage.gd` journey parts: `said_passed`, `own`, `RIDE_WORDS`, `VEHICLES`, `SCENERY_ASSETS` | READER | ~120 | bench expectations |
-| `journey.gd` feature-name reveal timing (`hill_crest`, `tunnel`, `fog_bank`) | MENU | ~10 | the stretch's `hides_what_follows` |
-| `game.gd` `GOING_ON`, `ON_THE`, `START_STATE`; its `FallbackSpec.mode_named`, `SkySights.after` calls; `story_words.gd` `WAYS` | MENU, READER | ~40 | text from the model's words |
 | `bench.gd` `score`, `ways_met` | (rewrite) | ~62 | language expectations |
 
 ## P: with the place
@@ -40,7 +33,6 @@ Every piece of old list-style code, against the [golden rules](golden-rules.md) 
 | `designer.gd` `PLAIN_FAMILIES`, `plain_family`, `named_first`, `DEAD_WORDS`, `_bare_if_dead`, `_just_before`; `MATERIALS`, `GROUNDS`, `ARRANGEMENTS`, `family_schema`, `family_thing_schema` | READER, MENU | ~105 | the model's design; the language's surface and arrangement |
 | `families.gd` (9 families with code-written body plans) | MENU | 511 | free parts design, once the bench shows it holds up |
 | `part_builder.gd` `MATERIAL_COLOURS`, `SHINY`; the narration count check in `problems` | MENU, CORRECTION | ~13 | the model's colour and roughness; a bench expectation |
-| `recall.gd` `RETURN_WORDS`, `RETURN_PHRASES`, `NOT_NAMING`, `wants_return`, `naming_words` | READER | ~60 | the model names a known place, given the list |
 | `mends.gd` visits; `narration_service.gd` `already_there`, `mend_visit`, `check`, `judge`, `built_now`, `_in_brief` | CORRECTION | ~230 | the model's answer, checked by schema only |
 | `spec_rules.gd` the rest (`WHOLE_PLACES`, arrival rules) | READER, CORRECTION | ~40 | the model's `ends`; schema `required` |
 | `spec_repair.gd` the rest (`RIVER_NAMES`, `ROAD_NAMES`, people and parts taken out, implied features) | CORRECTION | ~170 | the model's answer |
@@ -60,4 +52,4 @@ Every piece of old list-style code, against the [golden rules](golden-rules.md) 
 
 `tools/list_check.py` holds every word list in `scripts/` to `tools/list_register.json` (209 lists, 2,937 words on 11 Dec; 193 and 2,674 on 12 Dec), which may only shrink: it fails on a new list or a grown one. When a row here goes, `python tools/list_check.py --shrink` takes its lists out of the register. Its regular expressions are caught too (`INTO_THE_LAND`, `COMPASS`, `SHAPED_LIKE`, `MADE_OF`, `ON_STILTS`); the fake AI, the prompts and whisper's tag cleaning are exempt. The night report's quest words (`GOAL_PLACES`, `NAMED_LAND`) are in Python, outside it.
 
-**In all:** about 3,600 lines (4,400 before the dead ones went on 11 Dec; the stop readers went on 12 Dec) of list-style game code, a quarter of `scripts/`, most of it in ten files: coverage, spec_rules, spec_repair, fallback_spec, narration_service, stand_ins, designer, scenery, route, atmosphere.
+**In all:** 4,400 lines of list-style code on 11 Dec, a quarter of `scripts/`; the dead ones went on 11 Dec, the stop readers on 12 Dec, the old game's (route, scenery, the journey, going back by keywords, the sky's sights) on 15 Dec. Most of what's left is in coverage, spec_rules, spec_repair, fallback_spec, narration_service, stand_ins, designer and atmosphere.

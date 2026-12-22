@@ -55,7 +55,7 @@ What's drawn: {drawn}
 
 def schema(lang) -> dict:
     thing = lang.thing()
-    left_out = ("lit_windows", "lit_at_dusk")  # draft 46's lamps: asked with them, 20 of 28 fell to 12 (longer answers, two ran out)
+    left_out = ("lit_windows", "lit_at_dusk", "gives_light", "light_colour")  # draft 46's lamps and draft 47's lights: asked with them, 20 of 28 fell to 12 (longer answers, two ran out)
     thing = {**thing, "properties": {k: v for k, v in thing["properties"].items() if k not in left_out},
              "required": [k for k in thing.get("required", []) if k not in left_out]}
     which = {"type": "string", "enum": ["left at work", "life", "another kind of thing"],

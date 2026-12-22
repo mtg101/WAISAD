@@ -37,7 +37,7 @@ import language_try  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TRAIN = ROOT / "reports" / "train"
-DRAFT = "d46"  # the game's question (scripts/narration/language.gd, on paper in tests/data/language_prompt_d46.txt)
+DRAFT = "d47"  # the game's question (scripts/narration/language.gd, on paper in tests/data/language_prompt_d47.txt)
 OUT = TRAIN / ("language_" + DRAFT)  # (draft 24's answers stay in reports/train/language)
 WRITTEN = OUT / "written.json"
 LOGS = ROOT / "logs"

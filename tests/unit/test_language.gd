@@ -10,7 +10,7 @@ const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## Draft 19's prompt for this narration, from tools/language_drafts/d19.py.
-const PAPER := "res://tests/data/language_prompt_d46.txt"
+const PAPER := "res://tests/data/language_prompt_d47.txt"
 const ROAD := "The road winds down through the woods towards a river."
 
 var backend: Node
@@ -54,14 +54,14 @@ func test_the_prompt_is_the_one_measured_on_paper() -> void:
 
 
 func test_told_whats_round_them_it_is_the_draft_on_paper() -> void:
-	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d46_around.txt")
+	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d47_around.txt")
 	var ours := Language.prompt("A light comes on in a window of the inn.", {"where": "on the road through farmland", "time_of_day": "dusk", "weather": "clear",
 		"around": ["the way, a road", "a stone inn on the right", "an oak tree on the left"]})
 	assert_str(ours).is_equal(paper)
 
 
 func test_told_the_places_been_to_it_is_the_draft_on_paper() -> void:
-	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d46_been.txt")
+	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d47_been.txt")
 	var ours := Language.prompt("We pass a church built like the one at the mill.", {"where": "on the road through farmland", "time_of_day": "day", "weather": "clear",
 		"around": ["the way, a road", "an oak tree on the left"], "been": [{"called": "the mill", "back": ["a river towpath", "a lane"]}, {"called": "a ford", "back": []}],
 		"pointed": [{"called": "the mill", "things": ["a stone watermill", "a millpond"]}], "heading": "north-east"})

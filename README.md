@@ -13,13 +13,13 @@ Everything runs on your own PC: the AI models that read what you say, design wha
 A personal exploration, built with Claude Code; progress, with pictures, is in the [devlog](https://mtg101.github.io/WAISAD/).
 
 - **The proof of concept** (5 Dec 2026) answered its one question: going round the corner into a place you've just described feels good. It built places from a list of kit pieces with rules in code, so it was rebuilt without lists (15 Dec).
-- **Now** (20 Dec 2026), whatever you say is drawn, not just what a list has:
+- **Now** (22 Dec 2026), whatever you say is drawn, not just what a list has:
   - Our own **storyteller** (Qwen 3.5 4B, trained on this PC) writes each narration in the game's own language: the way, the ground, the things and where they are, their sizes, the light.
-  - Each thing appears at once as a block, then as a like thing already made, then as its own: **painted** by FLUX.2 Klein and **shaped** by TripoSR, about 6 seconds a thing, and kept.
+  - Each thing appears at once as a block, then as a like thing already made, then as its own: **painted** by FLUX.2 Klein and **shaped** by TripoSR, about 6 seconds a thing, then made whole from every side by **TRELLIS.2** when the card's free, and kept.
   - The ground and the road are painted from their own words; what you ride in is made and seen from behind; places have names, a map of where you've been, and you can go back.
   - Things have their own ground (a cottage's garden, an inn's yard); the weather falls round you; what's heard and any music play from a folder of free sounds; and each scene fills in with what anyone would expect there but wasn't said (a village's other houses, lanes leaving the road).
   - You can narrate aloud (whisper.cpp), and the storyteller's reading is **spoken** (Kokoro).
-  - **Lived in** (22 Dec): things move, swing and react as they're said; the light moves on while you stay; lamps come on in windows at dusk; far hills and spires stand on the skyline; small far figures are painted cards; and the map has a north.
+  - **Lived in** (22 Dec): things move, swing and react as they're said; a clock on the map moves the sun on, travelling or staying, and a narration still sets it; lanterns and lamps on buildings glow and come on at dusk; far hills and spires stand on the skyline; small far figures are painted cards; and the map has a north.
 - **Next:** one retrain of the storyteller on everything it's now asked (about 7 to 8 hours), then music and a storybook of the journey: [plan.md](plan.md).
 
 ## How it works
@@ -50,7 +50,7 @@ The world is kept between plays: the next one sets off again from the last place
 
 - **Windows** with an **NVIDIA card with 12 GB** (built on an RTX 3080 Ti). The storyteller, the painter and the shape-maker take turns on it.
 - [Godot 4.7](https://godotengine.org) (standard build), [Ollama](https://ollama.com), Python, and VS Code with the Godot Tools extension.
-- To make things from pictures: ComfyUI with FLUX.2 Klein, and TripoSR (in [toolchain.md](toolchain.md#setting-up)). Without them, things stay as blocks and stand-ins.
+- To make things from pictures: ComfyUI with FLUX.2 Klein and TRELLIS.2, and TripoSR (in [toolchain.md](toolchain.md#setting-up)). Without them, things stay as blocks and stand-ins.
 - No card at all? The game falls back to a **fake AI** (canned answers from `data/canned/`) and says so; the tests use it too.
 
 ## Getting started
@@ -59,7 +59,6 @@ The world is kept between plays: the next one sets off again from the last place
 2. `git lfs install`, then clone, so the 3D models arrive as real files.
 3. Pull the models:
    ```sh
-   ollama pull qwen3.5:9b
    ollama pull embeddinggemma
    ```
 4. **The storyteller** is a model called `waisad-storyteller`. Ours is trained on this PC and isn't shared: neither the trained models nor the play logs and answers they're trained on. Start with the untrained 4B under that name:
@@ -69,7 +68,7 @@ The world is kept between plays: the next one sets off again from the last place
    ```
    It answers in the game's language, only less often right. Then train your own from your own play ([toolchain.md](toolchain.md#setting-up), "Training our own reader"): your narrations are kept in `logs/`; `tools/language_data.py` picks them and writes them out to be answered (we had Claude answer them, on our own account; any model you trust will do); `tools/language_train.py` trains the 4B on the answers; `tools/reader_to_ollama.py` puts it into Ollama as `waisad-storyteller`.
 5. Python tools: `python -m venv .venv`, then `.venv\Scripts\pip install -r tools/requirements.txt`.
-6. Optional: whisper.cpp for narrating aloud, Kokoro for the spoken reading, ComfyUI and TripoSR for things made from pictures: all in [toolchain.md](toolchain.md#setting-up). The game starts each itself when it needs it.
+6. Optional: whisper.cpp for narrating aloud, Kokoro for the spoken reading, ComfyUI (Klein, TRELLIS.2) and TripoSR for things made from pictures: all in [toolchain.md](toolchain.md#setting-up). The game starts each itself when it needs it.
 7. In VS Code set `godotTools.editorPath.godot4` in `.vscode/settings.json`, then press **F5**. You're on the road: say what happens next.
 
 Assets are imported automatically before play and tests; there's no need to open Godot's editor.

@@ -2840,6 +2840,79 @@
    },
    "set": "beyond",
    "heading": "east"
+  },
+  {
+   "id": "beyond_forge_night",
+   "where": "on a village street",
+   "time": "night",
+   "weather": "clear",
+   "narration": "Past the smithy in the dark, where the forge fire glows red through the open doors.",
+   "expect": {
+    "ends": "on the way",
+    "lit": [
+     "(smithy|forge)"
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_toll_lantern",
+   "where": "on a turnpike road",
+   "time": "late evening, the sun gone",
+   "weather": "clear",
+   "narration": "We halt at the toll house after dark; a lantern hangs beside its door.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "toll"
+    ],
+    "lit": [
+     "toll"
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_ruin_candle",
+   "where": "on a moor track",
+   "time": "evening, the light failing",
+   "weather": "overcast",
+   "narration": "In the gloom we pass a roofless chapel, long abandoned, and beyond it a farmhouse with a candle in one window.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "chapel",
+     "farmhouse"
+    ],
+    "lit": [
+     "farmhouse"
+    ],
+    "dark": [
+     "chapel"
+    ],
+    "dusk": [
+     [
+      "chapel",
+      "no"
+     ]
+    ]
+   },
+   "set": "beyond"
+  },
+  {
+   "id": "beyond_lanterns_out",
+   "where": "in an inn yard",
+   "time": "early morning, the sun just up",
+   "weather": "clear",
+   "narration": "At first light the ostler goes round the inn yard putting out the lanterns, and we set off.",
+   "expect": {
+    "ends": "on the way",
+    "dark": [
+     "inn"
+    ],
+    "sun": "climbing"
+   },
+   "set": "beyond"
   }
  ]
 }

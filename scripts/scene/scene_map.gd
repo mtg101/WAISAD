@@ -279,6 +279,12 @@ func _draw_mini() -> void:
 	_mini.draw_rect(Rect2(Vector2.ZERO, Vector2(MINI, MINI)), Color(0, 0, 0, 0.45))
 	_draw_map(_mini, fit, false)
 	_mini.draw_rect(Rect2(Vector2.ZERO, Vector2(MINI, MINI)), Color(1, 1, 1, 0.5), false, 2.0)
+	var clock := str(game.state.get("clock", "")) if game.get("state") is Dictionary else ""
+	if clock != "":  # the time on the clock (SceneDaylight), along the map's foot
+		var font := ThemeDB.fallback_font
+		var at := Vector2((MINI - font.get_string_size(clock, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) / 2.0, MINI - 8.0)
+		_mini.draw_string_outline(font, at, clock, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
+		_mini.draw_string(font, at, clock, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
 
 func _draw_full() -> void:

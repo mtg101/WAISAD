@@ -125,21 +125,32 @@ def _arranged(value) -> str:
 
 
 def _beyond(exp: dict, ans: dict, thing, problems: list) -> None:
-    """The world beyond the scene and signs of people (draft 46): lit windows now and at dusk, what's
-    seen far off (and not built), which way the traveller faces, the sun climbing or going down, the
-    land's shape."""
+    """The world beyond the scene and signs of people (drafts 46 and 47): lit now, dark, lit at dusk;
+    what's seen far off (and not built), which way the traveller faces, the sun climbing or going
+    down, the land's shape. A thing's lights: draft 46's lit windows on it, or draft 47's lights,
+    the thing itself or one hanging on it giving light."""
+    things = [t for t in ans.get("things", []) if isinstance(t, dict)]
+
+    def lit(word, when):
+        whole = next((t for t in things if not t.get("hangs_on") and re.search(r"(?<![a-z])" + word, (str(t.get("what", "")) + " " + str(t.get("id", ""))).lower())), None) or thing(word)
+        if whole is None:
+            return None
+        windows = float(whole.get("lit_windows", 0) or 0) > 0
+        old = windows if when == "now" else windows or bool(whole.get("lit_at_dusk", False))
+        ways = ("now",) if when == "now" else ("now", "from dusk")
+        own = str(whole.get("id", ""))
+        on = [t for t in things if t is whole or (own and str(t.get("hangs_on", "")) == own)]
+        return old or any(str(t.get("gives_light", "no")) in ways for t in on)
     for word in exp.get("lit", []):
-        t = thing(word)
-        if t and not float(t.get("lit_windows", 0) or 0) > 0:
-            problems.append("%s has no lit windows" % word)
+        if lit(word, "now") is False:
+            problems.append("%s not lit" % word)
     for word in exp.get("dark", []):
-        t = thing(word)
-        if t and float(t.get("lit_windows", 0) or 0) > 0:
-            problems.append("%s has %s lit windows" % (word, t.get("lit_windows")))
+        if lit(word, "now"):
+            problems.append("%s lit" % word)
     for word, lights in exp.get("dusk", []):
-        t = thing(word)
-        if t and bool(t.get("lit_at_dusk", False)) != (lights == "yes"):
-            problems.append("%s lit at dusk %s" % (word, t.get("lit_at_dusk")))
+        got = lit(word, "dusk")
+        if got is not None and got != (lights == "yes"):
+            problems.append("%s lit at dusk %s" % (word, got))
     far = [str(f.get("what", "")).lower() for f in ans.get("far_off", []) if isinstance(f, dict)]
     for word in exp.get("far", []):
         if not any(word in f for f in far):

@@ -67,10 +67,11 @@ func _exit_tree() -> void:
 	RunLog.watchers.erase(_on_logged)
 
 
-## A new set's due after each narration's been understood (or not), and on arriving at a place or
-## leaving it.
+## A new set's due after each narration's been understood (or not), on arriving at a place or leaving
+## it, and when a reading's put right (it can stop or start the traveller: a set made for travelling
+## isn't shown stopped, and the bar stayed empty, Russell, 22 Dec).
 func _on_logged(line: Dictionary) -> void:
-	if str(line.get("event", "")) in ["game_narration", "arrived", "left_place", "language"]:
+	if str(line.get("event", "")) in ["game_narration", "arrived", "left_place", "language", "corrected"]:  # list-check: not content (the run log's events)
 		_due = true
 
 

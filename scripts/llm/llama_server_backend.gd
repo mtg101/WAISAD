@@ -18,7 +18,7 @@ const PATH_FILE := "res://tools/llama_path.txt"
 @export var chat_seconds := 120.0
 @export var start_seconds := 180.0
 @export var options := {"temperature": 0.7, "seed": 1}
-@export var reply_tokens := 2048
+@export var reply_tokens := 3072  # as OllamaBackend's (22 Dec)
 
 var _started := -1
 var _flying: Array = []

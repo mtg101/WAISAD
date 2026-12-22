@@ -1,63 +1,70 @@
-# Training our own reader, explained
+# Training our own models, explained
 
-What training a model is, what tonight's run does, and how to read what it finds. Written before the results, so it says what to look for, not what happened (that goes in the [devlog](docs/index.md)).
+What training a model is, what the game's two trained models learn, and how a retrain is done and judged. What each run found goes in the [devlog](docs/index.md); the scores in [llm-tuning.md](llm-tuning.md).
 
-## What we're fixing
+## What's trained
 
-The storyteller (Qwen 3.5 9B) gets the hardest question wrong about one time in four: **what does the narration make happen?** Does the traveller arrive somewhere, leave, stay where they are, or ride on? Claude, reading the same narrations blind, gets it wrong about one time in twenty-five. Bigger local models were no better, and asking it more cleverly helped a little but not much. The 9B was never taught our game: it's reading a long description of our language every time and doing its best.
+Both are Qwen 3.5 4B, trained on this PC; neither is shared ([the README](README.md#getting-started) says how to train your own).
+- **Our reader** (`waisad-reader`): answers one question, what the narration makes happen (arriving, leaving, staying, travelling on). Trained on Claude's blind labels (14 Dec): 98% on the exam, against 67% untrained, the 9B's 75% and Claude's own 96%. In play it checks the storyteller every narration (`--pair`, on F5).
+- **The storyteller** (`waisad-storyteller`): answers everything the game asks, in the game's own language: the reading of each narration, designs, picture prompts, what's expected, stand-ins, sounds, place names, the suggestions. Trained on Claude agents' answers to the game's own questions: first on readings (19 Dec: beat the 9B, 142 of 164 against 130, in 2.5 s an answer against 6.3, on half the card), then on every question (21 Dec, the one the game asks now).
 
-Training is the other way round: instead of describing the job better, we **show the model many examples of the job done right**, and it changes itself to do it.
+The game never calls Claude: Claude only writes the answers the models learn from, on our own account.
 
 ## What training is
 
-A model is billions of numbers (weights). When it reads text, those numbers decide what it writes next. Training shows it an example (a narration, and the right answer) and asks: how much would each number have to move for the model to have written the right answer? Every number is nudged a tiny way in that direction. Thousands of examples later, the nudges add up: the model has learnt the pattern.
+A model is billions of numbers (weights). When it reads text, those numbers decide what it writes next. Training shows it an example (a question, and the right answer) and asks: how much would each number have to move for the model to have written the right answer? Every number is nudged a tiny way in that direction. Thousands of examples later, the nudges add up: the model has learnt the pattern.
 
-The number that tells us it's learning is the **loss**: how surprised the model is by the right answer. It starts high (on tonight's smoke test, about 2.1) and should fall as training goes on. If it falls to nearly zero, the model may have **memorised** the examples rather than learnt the pattern; that's what the exam is for.
+The number that tells us it's learning is the **loss**: how surprised the model is by the right answer. It starts high and should fall as training goes on (the retrain of 21 Dec: 0.89 to about 0.3). If it falls to nearly zero, the model may have **memorised** the examples rather than learnt the pattern; that's what the exam is for.
 
 ## LoRA: training without a supercomputer
 
 Changing all 4 billion numbers needs far more memory than this PC has. **LoRA** (low-rank adaptation) leaves the model's own numbers exactly as they are and trains a small set of extra numbers beside them, about 32 million for the 4B (under 1%), that adjust what it does. The result is an **adapter**: a small file (about 130 MB) that's added to the unchanged model when it's used. Take it away and the model is as it was.
 
-**QLoRA** goes one step further: the model itself is loaded squeezed into 4 bits a number (as Ollama runs it), so the 4B takes about 3 GB of the card instead of 8, and training fits in about 6 GB.
+**QLoRA** goes one step further: the model itself is loaded squeezed into 4 bits a number (as Ollama runs it), so the 4B takes about 3 GB of the card instead of 8, and training fits in about 8 to 9 GB.
 
-## Why the 4B, not the 9B
+## Why the 4B
 
-- It trains in about an hour and a half a pass on this card; the 9B would be tight and slow.
-- If it works, it's fast to ask (about a second) and fits on the card beside the 9B, which a second 9B wouldn't.
-- Untrained, it's worse than the 9B (66% against 77%), so if training lifts it above the 9B, that's clearly the training's doing.
+- It fits on the card beside the painter and the shape-makers, which the 9B doesn't, and answers in about 2.5 s.
+- It trains overnight on this card (the retrain of every question: about 5 hours).
+- Untrained it's worse than the 9B, so where the trained one beats the 9B, that's the training's doing.
 
 ## What it learns from
 
-Tonight, two sources, trained separately so we can compare them:
+- **Real narrations:** the play logs (every reading is logged with what it was asked, so each playtest and long run can be answered again), the old game's self-play, and narrations a Claude agent wrote for what it gets wrong (going back, town streets, changing rides). Narrations written to a known answer and read back made our reader worse (53%): they read unlike play.
+- **Answered blind by Claude agents,** from the game's own question, in chunks of 40 to 80: the readings first (`tools/language_data.py`), then every other question built from them as the game builds it (`tools/questions_make.py` and `.gd`).
+- **Checked before it's kept:** each answer must fit the language, and where the traveller ends must agree with Claude's movement label for the same narration; at most 5 answers about the same words in each question, so one ride or one thing doesn't swamp the rest.
+- **Never the exams,** nor anything close to them: each narration's closeness to the test narrations is measured by its shared words, weighed by how rare they are, and near-copies are left out. A model that's seen the exam would pass it without having learnt anything.
 
-1. **Claude's labels:** 1,283 narrations from the old game's overnight autoplays, each read blind by Claude and labelled (arriving, leaving, staying, travelling on). Claude's 96% means these are mostly right. Most are "travelling on" (60%), so the rarer ones are repeated in training, or the model would learn that "travelling on" is a safe guess.
-2. **Narrations written to a known answer:** the answer is chosen first ("arrives at a mill"), and the 9B writes a narration that makes it happen, told to say it the way players do. Nobody labels these: the answer is known because it was chosen. If these teach as well as Claude's labels, we can make as many as we like. The risk: if the writing doesn't really say what was chosen, the model learns wrong answers. Tonight also measures that, by having the 9B read them back.
+## A retrain, step by step
 
-None of the test narrations, nor anything close to them, is ever trained on: they're the exam, and a model that's seen the exam would pass it without having learnt anything.
+1. The question as the game asks it now (the language's draft, the other questions), and the narrations to answer, written out by `tools/language_data.py` and `tools/questions_make.py`.
+2. Claude agents answer them; the answers are checked and joined.
+3. `tools/language_train.py` (on `.venv-train`, [toolchain.md](toolchain.md)): `lengths` and `smoke` first (does it fit the card without spilling?), then `train`, a tenth held back. A run that spills past the card into the PC's memory stops itself.
+4. `tools/reader_to_ollama.py` puts it into Ollama under a new name (`waisad-storyteller-3`), beside the one the game asks.
+5. Measured against the one the game asks, on each question's own scores (below); copied over `waisad-storyteller` only once Russell's played it, the old one kept under its number.
 
-## The exam
+## The exams
 
-The same 47 test narrations every reader has been scored on (the 9B, the 35B, the 4B, Claude), asked the same way. The trained 4B is examined before and after training, so the difference is the training's. It also answers a tenth of the labelled narrations that were held back from training, to see whether it learnt Claude's way of reading them.
+Each question has its own set, never trained on, measured before and after:
+- **The reading:** `tools/language_try.py` (the bench, dev, and sets for facing, lived in and the world beyond).
+- **Expected:** `tools/expected_try.py`. **Place names:** `tools/name_try.py`. **Sounds:** `tools/sound_try.py`.
+- **Stand-ins, designs and picture prompts:** `tools/questions_score.py`.
 
-**Kept if** the trained reader beats the untrained 9B and the best of the other tricks by at least 8 points on what happens, and is no worse at the rest. One answer each on 47 narrations is about 2 points a narration, so a gain of 2 or 4 points could be chance; 8 is about four narrations' worth.
+**Kept if** each measures at least as well as before; a loss on any one is put right in the next retrain's answers, not with a rule in code.
 
 ## What can go wrong, and how we'd see it
 
 | What | How it shows |
 |---|---|
-| It learns the examples, not the pattern | Loss near zero, held-back labels right, the exam no better |
-| It learns the written narrations' habits | Trained on them, good on them, poor on the exam |
-| It learns "travelling on" is safest | Says "travelling on" far more than the exam has it |
-| It forgets other things it knew | Not tested tonight: it's only asked the one question. Kept as its own model, beside the 9B, so nothing else is lost |
-| The tools don't handle Qwen 3.5 | It didn't train at all: the night's log says why (the smoke test passed, so unlikely) |
+| It learns the examples, not the pattern | Loss near zero, held-back answers right, the exam no better |
+| It copies what the answers always did | A score falls where every training answer did the same thing (21 Dec: every place was already a name, so it learnt to copy the place, and made-up names fell from 8 of 12 to 2 of 12) |
+| It learns written narrations' habits | Trained on them, good on them, poor on the exam |
+| It forgets a question | That question's own score falls: every question is measured, not only the reading |
+| The run spills off the card | Steps slow three-fold; every progress line shows what's spilled, and past 1 GB it stops |
+| An unclear question, answered differently each time | The agents say they were unsure; answers checked against a label get bent to agree |
 
-## The other readers tonight
+## The first night (14 Dec), for the record
 
-- **The meaning reader:** not a language model at all. The game already turns sentences into lists of numbers for their meaning (embeddinggemma); a tiny classifier learns which meanings go with which movement. It trains in seconds and answers in milliseconds, and on its first try it beat the 9B (83% against 77%). Better still, it goes wrong in different places: where it and the 9B agreed, the 9B was right every time.
-- **Read, then decide:** the meaning reader trained on the 9B's own words for what happened (its reading), instead of on the narration. The 9B is bad at answering without its reading first (a coin toss), so the reading may hold its understanding better than its answer does.
-
-## What happened (the night of 14 Dec)
-
-- **Claude's labels won:** the 4B trained on them gets 98% on the exam (through Ollama, three seeds), against 67% untrained, the 9B's 75% and Claude's own 96%. Its loss fell from 0.56 to about 0.02 in an hour, and it still read narrations it had never seen, so it learnt to read rather than to remember.
-- **The narrations written to order lost:** trained on them, the 4B falls to 53%. They read unlike real play, so it learnt their habits.
-- **Into Ollama and the game:** it's `waisad-reader` in Ollama, and the game asks it where the 9B and the meaning reader disagree. Alone it's better than the pair, so the next choice is to ask it every time.
+- **Claude's labels won:** our reader trained on them got 98% on the exam (through Ollama, three seeds). Its loss fell from 0.56 to about 0.02 in an hour, and it still read narrations it had never seen, so it learnt to read rather than to remember.
+- **The narrations written to order lost:** trained on them, the 4B fell to 53%.
+- **The meaning reader** (a tiny classifier on embeddinggemma's meanings, trained in seconds) beat the 9B too (83% against 77%), and goes wrong in different places: it's what the game asks when there's no reader of our own.

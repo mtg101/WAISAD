@@ -74,8 +74,8 @@ The answer's fields:
     - colour: #rrggbb
     - reach_m: how far it reaches out past the thing's sides
     - path_to_way: true if a path leads from the thing to the traveller's way
-  - lit_windows: how many of them have a lamp lit in a window now: at dusk and at night most that people live or stay in do; 0 by day, and for anything with no one in it
-  - lit_at_dusk: whether its people light lamps in it as it gets dark (a lived-in house, a lodge, a farmstead); false for a hay shed, a ruin, a tree, anything no one lives in
+  - gives_light: whether it gives off light: 'now' if it's burning or shining now; 'from dusk' if it's not lit yet but people light it as it gets dark; 'no' for anything else. A building gives none itself: a light outside it is a thing of its own hanging on it (hangs_on), such as a torch in an iron wall sconce or a lamp under an archway; one standing in the open is a thing of its own too, such as a lamp on a post or a bonfire on a green; one of: no, now, from dusk
+  - light_colour: #rrggbb, the colour of the light it gives; '' if it gives none
 - particles: Only what's seen moving through the air: rain, snow, smoke, sparks, dust, falling leaves. Not the air, wind or light; birds and bats are things. Rain, snow or hail falling is the weather's: here, everywhere, never a thing.; a list
   - what
   - colour

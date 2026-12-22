@@ -52,12 +52,12 @@ These give the most mood for the least effort: mostly shaders, particles and lig
 
 The LLM never places anything at coordinates. It describes **what** is there and **how things relate**, and ordinary code works out where.
 
-1. **Narration in.** The player types (voice comes later).
-2. **The LLM writes a structured spec.** It covers time, weather, the type of place, features, buildings and how they relate ("near the square", "on the river"), plus **implied details** the player didn't say (a carriage arriving at an inn means a yard and stables).
-3. **The spec is validated.** Structured output (a JSON schema or grammar) limits the LLM to asset IDs that actually exist.
-4. **Layout code** handles terrain, the road or river path, plots, placing buildings by scoring their constraints, and scattering props and foliage by rules.
-5. **Building** assembles kit pieces: walls, roofs, doors facing the road, lanterns, chimney smoke.
-6. **The reveal.** It's built out of sight, then the corner, tunnel, fog or horizon shows it.
+1. **Narration in.** The player says it (push to talk) or types it.
+2. **The storyteller writes it in the game's own language:** the way, the ground, the light and the weather, each thing there with its size, where it stands and how it moves, plus **implied details** the player didn't say (a carriage arriving at an inn means a yard and stables). It's a local model trained for the language; nothing it says is picked from a list.
+3. **The answer is checked** against the language's schema, only for whether it can be built; code never corrects what it means.
+4. **Layout code** draws it where the road has got to: the way, the ground either side, each thing where it was said, at the size said.
+5. **Making:** every thing appears at once as a block, then as a like thing already made, then as its own: designed, painted as a picture and made into a 3D shape from it, all on the player's own PC.
+6. **The reveal.** It's built as you come, the corner, tunnel, fog or horizon showing it.
 
 Example narration:
 
@@ -71,15 +71,9 @@ The resulting spec includes: dusk turning to night, rain starting, the carriage 
 - **Add one twist** the world chose itself: the inn is shut, the innkeeper's missing, a traveller keeps watching you.
 - **Show it being built** (roads drawing out, buildings rising, smoke starting) rather than fading in a finished scene.
 
-## When an asset doesn't exist
+## Nothing's missing
 
-The kit sets the limit. If the player asks for a hovercraft or a tent:
-- **Give the LLM the catalogue** so it picks the nearest real asset (a ferry with lots of spray, a market stall with a canvas roof).
-- **Explain it in the story:** "the hovercraft was laid up for repairs, so an old ferryman rowed you across."
-- **Build simple things from parts:** tents, fences, stalls, rafts and signposts from basic shapes and materials.
-- **Let the setting guide what people ask for:** a clearly rustic, painterly world makes hovercraft requests unlikely.
-- **Log every substitution** ("asked for tent, used stall"). That log is the list of assets to add next.
-- Later: generate missing assets in the background so they appear on your next visit.
+Early on, a kit of pieces set the limit, and anything it hadn't got was swapped for the nearest piece. Now anything said is made: designed by the storyteller, painted by an image model and shaped by an image-to-3D model, with a like thing already made standing in meanwhile. So the hovercraft comes as a hovercraft; the setting (rustic pastoral with a light early-railway edge) still makes it an unlikely thing to ask for.
 
 ## Art direction
 
@@ -91,12 +85,14 @@ The kit sets the limit. If the player asks for a hovercraft or a tent:
 ## Technology
 
 - **Engine:** Godot 4.7, GDScript.
-- **LLM:** local, through Ollama (qwen3.5:9b; llama3.1:8b to start).
-- **Assets:** CC0 / free kit packs first; Blender for fixes and scripted generation.
-- **Voice (later):** Whisper (whisper.cpp) for speech to text, Piper for NPC voices, all running locally.
+- **AI:** all local: the storyteller (Qwen 3.5 4B trained for the language) through Ollama; FLUX.2 Klein paints, TripoSR and TRELLIS.2 shape (llama3.1:8b, then qwen3.5:9b, before the trained 4B).
+- **Assets:** made in play from what's said; CC0 sounds.
+- **Voice:** whisper.cpp for speech to text and Kokoro for the storyteller's reading; Piper for people's voices later; all local.
 - **Habits carried over from KTBT:** tests with a fake AI and seeded randomness, an offline canned mode, logging everything so the logs can confirm what was built where, docs kept up to date.
 
 ## First proof of concept: world only, no people
+
+Done (5 Dec 2026): the reveal felt good. It was built from a kit with rules in code, so it was rebuilt without them (15 Dec). What it set out to be:
 
 Goal: find out whether going round the corner into a river you just described gives you a little thrill.
 
@@ -131,7 +127,6 @@ There's no goal (19 Dec 2026): you narrate, and see it come to life. A creative 
 
 ## Open questions
 
-- What's the setting? Rustic pastoral, early railway, light fantasy?
 - How much should the world push back before it stops feeling like *your* story?
 - How quickly does generation need to happen to feel instant, and what's the fallback when it's slow?
 

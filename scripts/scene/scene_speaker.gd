@@ -5,7 +5,10 @@ extends Node
 ## here with no window if it isn't running, and stopped with the game). A reading is said a
 ## sentence at a time, the next made while one plays, so the first words come quickly; a new
 ## reading drops what's not yet said of the last (it's out of date). Off with no Kokoro, headless
-## and in the tests: the game goes on in silence, and says why once in the run log.
+## and in the tests: the game goes on in silence, and says why once in the run log. The server stops
+## itself when nobody's asked for 2 minutes (so it goes when the game does): while the game's on it's
+## asked how it is every KEEP_SECONDS (a quiet spell stopped it: Russell, 22 Dec, readings unsaid),
+## and if a sentence can't be said it's started again.
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 
@@ -14,6 +17,7 @@ const SERVER := "res://tools/speak_server.py"
 const URL := "http://127.0.0.1:8198"
 const START_SECONDS := 60.0
 const SAY_SECONDS := 30.0
+const KEEP_SECONDS := 30.0
 
 ## "off", "starting", "ready" or "failed".
 var state := "off"
@@ -28,11 +32,21 @@ var _made: Array = []
 var _started := -1
 ## Counts readings: a sentence made for an older one is dropped when it comes.
 var _reading := 0
+var _keep := KEEP_SECONDS
 
 
 func _ready() -> void:
 	add_child(player)
 	player.finished.connect(_play_next)
+
+
+func _process(delta: float) -> void:
+	if state != "ready":
+		return
+	_keep -= delta
+	if _keep <= 0.0:
+		_keep = KEEP_SECONDS
+		_healthy()  # kept going: being asked is what keeps it
 
 
 ## The service made ready: answering already, or started and waited for.
@@ -114,6 +128,12 @@ func _make_next() -> void:
 			_play_next()
 	else:
 		RunLog.write("spoken_failed", {"text": line, "result": int(result[0]), "http": int(result[1])})
+		if result[0] != HTTPRequest.RESULT_SUCCESS and state == "ready":
+			waiting.push_front(line)  # not there: started again, and said then
+			state = "off"
+			await start()
+			if state != "ready":
+				return
 	_make_next()
 
 

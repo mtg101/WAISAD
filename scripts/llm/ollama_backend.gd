@@ -35,7 +35,10 @@ const EMBED_PREFIXES := {
 ## 99,000 replies in Ollama's logs to 10 Dec). The third night, a runaway (JSON that never closed)
 ## ran 3,500 tokens at 130 a second until the 30 s timeout, and its retry did the same: 18 turns
 ## stuck a minute. Cut at this, a runaway's over in about 16 s, and its text comes back to log.
-@export var reply_tokens := 2048
+## 3,072 since 22 Dec: at a place with 8 or more things round the traveller, readings that give them
+## all again ran past 2,048 (5 of 15 that day), well formed and near their end, not loops; the
+## storyteller "didn't catch" them twice running in play (Russell). A runaway now takes about 24 s.
+@export var reply_tokens := 3072
 ## After a runaway or a timeout, the next ask (its retry) is seeded differently: the night's stuck
 ## sightings ran away on both tries, asked the same thing with the same seed.
 var _reseed := false
