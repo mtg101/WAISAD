@@ -8,7 +8,9 @@ extends Node
 ## called that in the world, on the map and in what the storyteller's told next (SceneWorld.rename).
 ## 22 Dec: told the place as the storyteller put it too, it handed that back ("A village by the river",
 ## "Market Town"): 12 of 36 on name_try's 12 cases (none of 24 made up). Asked from the narration
-## alone: 23 of 36 (11 of 24 made up, given names all kept); the made-up names repeat (Hartley's, Tolley's).
+## alone: 23 of 36 (11 of 24 made up, given names all kept); the made-up names repeat (Hartley's, Tolley's),
+## so a name another place has is asked once more, seeded otherwise: 22 of 36 counting a repeat wrong,
+## 1 repeat in 36 (20 and 6 without; told the names used, it copied them: 13).
 ##
 ## A child of the map: it asks while nothing's being read, one place at a time, each place once.
 
@@ -43,13 +45,22 @@ func _name(key: String) -> void:
 	_asking = true
 	var kept: Dictionary = game.world.data["places"][key]
 	var given := await ask(game.service.backend, str(kept.get("said", "")))
+	var others: Array = game.world.data["places"].keys().filter(func(k: String) -> bool: return k != key).map(func(k: String) -> String: return str(game.world.data["places"][k]["called"]).to_lower())
+	var again := others.has(given.to_lower())
+	if again:
+		# A name another place has (22 Dec: Hartley's 4 times in 24; places are kept by name, so two
+		# would be one): asked once more, seeded otherwise. Told the names used, it copied one.
+		if "_reseed" in game.service.backend:
+			game.service.backend._reseed = true
+		given = await ask(game.service.backend, str(kept.get("said", "")))
 	_asking = false
 	if not game.world.data["places"].has(key):
 		return
 	var was: String = game.world.rename(key, given)
 	if was != "" and str(game.state.get("where", "")) == was:
 		game.state["where"] = given.strip_edges()  # what the storyteller's told next
-	RunLog.write("place_name", {"was": str(kept.get("was", kept["called"])), "asked": given, "renamed": was != ""})
+	RunLog.write("place_name", {"was": str(kept.get("was", kept["called"])), "asked": given, "renamed": was != "", "asked_again": again,
+		"still_used": others.has(given.to_lower())})
 
 
 ## The place's own name, as the storyteller answers ("" if it doesn't).

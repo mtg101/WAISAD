@@ -13,18 +13,22 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
-   - **First, made-up names that repeat** (22 Dec): asked from the narration alone, the storyteller made up Hartley's 4 times and Tolley's 3 times in 24, and places are kept by their names, so two villages called the same would be taken for one. Tell the naming question the names already used (one wording round, `tools/name_try.py`, scored on repeats too).
-   - **What the next playtest checks:** places get made-up names, not "Village" or "Market Town" (and two places never the same name); the window opens inside the screen, the typing box in view. Smoke and sparks rise from the top of what they come from, bend downwind, spread and fade (too thin, too square?); leaves falling from a tree. And draft 44: a cart or boat setting off a while after you arrive; washing, signs and flags swinging from their tops; pigeons scattering (geese seen scattering as the ride came in), a heron flying off, a dog looking up or coming over as you ride in or inspect them (and anything wrongly flying away: a carter, a shepherd).
-   - **Life that moves:**
-     - **The world going on while you look round:** the light moving on while you stay (what's left of it: things now move as said, smoke rises, and something can set off a while after).
-   - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
-   - **Beside it, the world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
-     - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
-     - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
-     - **North, and a compass on the mini-map** (Russell, 22 Dec: a narration went "south"): the world has no north yet (ways turn left and right only), so a compass would point where the story doesn't. The storyteller told which way the traveller faces and saying where a way heads (north, south...), measured on a few narrations that name directions; then the mini-map shows N.
+1. **Now: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early.
+   - **To check in play** (built, not yet seen; tick off as seen):
+     - **Place names:** places get made-up names, not "Village" or "Market Town"; a second village gets its own name, not the first's.
+     - **The window:** it opens inside the screen, the typing box in view.
+     - **Smoke and sparks:** rise from the top of what they come from, bend downwind, spread and fade (too thin, too square?); leaves fall from a tree.
+     - **Setting off later:** a cart or boat moves off a while after you arrive.
+     - **Swinging:** washing, signs and flags sway from their tops.
+   - **To build next:**
+     - **The light moving on while you stay:** the last of "the world going on while you look round".
+     - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
+     - **The world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
+       - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
+       - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
+       - **North, and a compass on the mini-map** (Russell, 22 Dec: a narration went "south"): the world has no north yet (ways turn left and right only), so a compass would point where the story doesn't. The storyteller told which way the traveller faces and saying where a way heads (north, south...), measured on a few narrations that name directions; then the mini-map shows N.
 2. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
-   - Its reading answers in the game's language then (draft 43's facing spread, groups 180 and rows 0, and what lived in adds), measured on `tools/language_try.py` (the facing set, dev, and lived in's own) against the storyteller as it is.
+   - Its reading answers in the game's language then (draft 44: the facing spread, groups 180 and rows 0, and what lived in adds), measured on `tools/language_try.py` (the facing set, dev, and lived in's own) against the storyteller as it is.
    - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **The last retrain's two losses, put right in this one** (the page, 21 Dec), measured on the same seven scores:
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.

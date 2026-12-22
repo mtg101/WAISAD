@@ -5,7 +5,11 @@ narration gave but never made one up ("the large village"). So it's asked on its
 are: the narration, the place as the storyteller put it, and the question. Scored: a given name kept
 word for word; with none given, a proper name made up, not the place's own words ("Large Village").
 
-    python tools/name_try.py [--model waisad-storyteller] [--seeds 3] [--ask wording.txt --label name]
+    python tools/name_try.py [--model waisad-storyteller] [--seeds 3] [--ask wording.txt --label name] [--used]
+
+Each seed's cases are one journey: a made-up name another place already has counts as wrong ("used
+already"). --used tells the question the names given so far (USED); --again N asks again, otherwise seeded, when a
+name's already another place's, as the game does.
 
 The game's question is scripts/scene/scene_place_names.gd's ASK, word for word.
 """
@@ -28,6 +32,9 @@ ASK = ("A traveller in a story has just arrived somewhere new.\n"
        "What is this place's own name? If the narration calls it by a proper name, one you would find on a map or a sign, give that name, "
        "word for word. If not, make up a name of its own for it, as real places and inns have: a proper name that suits it, not made "
        "from the words of what it is.")
+# Told the names already given in the story, so a made-up one isn't used twice (22 Dec: Hartley's 4 times
+# in 24; places are kept by name, so two of the same would be one place). Only when there are some.
+USED = "\nNames other places in this story already have, so not one of these: %s."
 SCHEMA = {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}
 
 # (narration, the place as draft 32 put it, the name given or "" for one to make up)
@@ -82,15 +89,29 @@ def main() -> None:
     p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--ask", help="a wording to try instead (a file, with the two %s)")
     p.add_argument("--label", default="")
+    p.add_argument("--used", action="store_true", help="tell the question the names already given (USED)")
+    p.add_argument("--again", type=int, default=0, help="a name another place has: asked again, otherwise seeded, up to this many times (as the game does)")
     a = p.parse_args()
     asking = pathlib.Path(a.ask).read_text(encoding="utf-8").strip() if a.ask else ASK
     OUT.mkdir(parents=True, exist_ok=True)
     rows, right, times = [], 0, []
-    for narration, place, given in CASES:
-        for seed in range(1, a.seeds + 1):
-            name, secs = ask(a.model, asking % ((narration, place) if asking.count("%s") == 2 else (narration,)), seed)
+    for seed in range(1, a.seeds + 1):
+        used = []
+        for narration, place, given in CASES:
+            prompt = asking % ((narration, place) if asking.count("%s") == 2 else (narration,))
+            if a.used and used:
+                prompt += USED % ", ".join(used)
+            name, secs = ask(a.model, prompt, seed)
+            for tries in range(a.again):
+                if given or name.lower() not in [u.lower() for u in used]:
+                    break
+                name, more = ask(a.model, prompt, seed + 7919 * (tries + 1))
+                secs += more
             times.append(secs)
             wrong = check(name, place, given, narration)
+            if not wrong and not given and name.lower() in [u.lower() for u in used]:
+                wrong = "used already"
+            used.append(name)
             right += not wrong
             rows.append({"narration": narration, "place": place, "given": given, "name": name, "wrong": wrong})
             print("%-70s %-28s %s" % (narration[:70], name, wrong or "ok"))

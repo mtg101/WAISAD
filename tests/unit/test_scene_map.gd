@@ -162,6 +162,20 @@ func test_a_place_reached_is_asked_its_own_name() -> void:
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains("\"event\":\"place_named\"")
 
 
+## A name another place has is asked once more (22 Dec: made-up names repeat, and places are kept by name).
+func test_a_name_another_place_has_is_asked_again() -> void:
+	FakeBackend.place_name = "Millbury"
+	var game := await _game()
+	game.world.data["places"]["millbury"] = {"called": "Millbury", "things": [], "ground": [], "said": "", "named": true}
+	await _at_the_mill(game)
+	var until := Time.get_ticks_msec() + 5000
+	while not FileAccess.get_file_as_string(RunLog.path()).contains("\"event\":\"place_name\"") and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	var log_text := FileAccess.get_file_as_string(RunLog.path())
+	assert_str(log_text).contains("\"asked_again\":true")
+	assert_str(log_text).contains("\"still_used\":true")  # the fake gives the same name again: kept, and said so
+
+
 ## A place's name by the map's right edge goes left of its dot, not off the map (22 Dec: "A village by the r").
 func test_a_name_by_the_edge_stays_on_the_map() -> void:
 	assert_object(SceneMap.label_at(Vector2(50, 40), 80, 260)).is_equal(Vector2(60, 45))  # room: to the right
