@@ -262,7 +262,7 @@ def join() -> None:
 
 def labels() -> dict:
     found = {}
-    for path in TRAIN.glob("labels_*.json"):
+    for path in sorted(TRAIN.glob("labels_*.json"), key=lambda p: ("relabel" in p.name, p.name)):  # relabels last: they put earlier ones right
         found.update(json.loads(path.read_text(encoding="utf-8")))
     return found
 

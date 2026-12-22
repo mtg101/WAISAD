@@ -16,9 +16,6 @@ What's left to build for [When All Is Said and Done](concept.md).
 1. **Now: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - **Overnight, as a goal** (Russell, 22 Dec): about 23:00 to 09:30, each stage committed and pushed as it's done; nothing on screen; a stage that fails its measure ends the night there (stage 2 instead keeps draft 47 and goes on), and the morning page says why.
      - **Before it starts:** the card free (no KTBT, no game left open).
-     - **Stage 1, the measures ready** (about an hour):
-       - **The placed-sound judge agreeing with the eye** (`tools/sound_try.py --things`): its silent check fits the eye, but it called 0 of about 90 picked sounds a fit (a church's bells, a smithy's anvil); reworded and scored against the eye's count, so the retrain can be measured on it.
-       - **The movement labels checked again:** the 24 of 1,241 readings that fail the join all kept a reading against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabelled by Claude agents reading blind, so no wrong label is trained in.
      - **Stage 2, the reading's question made clearer** (about 2 hours): draft 48 settles the places the answering agents found unclear (21 Dec, on 68 answers), so the answers it learns from agree; one wording round, kept if at least as good as draft 47 on dev, beyond, facing and lived in:
          - Starting inside a named place ("in the village of Larkhill"): stopped or staying, with no stretches, or passing through?
          - A place with no name (a ferry landing): made up, or ''? Still travelling through a town: is it the place?
@@ -33,7 +30,7 @@ What's left to build for [When All Is Said and Done](concept.md).
          - A suggestion ("we should take a closer look"): done, or not?
          - A ford: a stretch of water, or a stream crossing the way?
          - The driver: a thing, or part of the ride?
-         - The reader's movement labels the join checks against can be wrong ("stepping back to let us continue", labelled staying): an answer was changed to agree.
+         - Answers bent to agree with a movement label: of the 24 that failed it, 18 labels stood when relabelled blind (23 Dec), so the answers were wrong; the question says when the traveller is still somewhere and when they've moved on.
      - **Stage 3, the answers** (about an hour): every reading and every other question built from the game's question as it then is, answered by Claude agents, checked and joined (if agents are refused or rate-limited: a few backed-off tries, then stop and say what's left):
        - **Readings** in the draft kept in stage 2 (the facing spread, groups 180 and rows 0, what lived in adds, the world beyond and people, lights as things).
        - **Expected answers** with what's left mid-job (never a signboard or an animal) and life moving, no example copied.
@@ -48,7 +45,7 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **Drafts 46 and 47's misses** (22 Dec, `tools/language_try.py --set beyond`, 25 of 36): lanterns put out at first light still lit, a noon village's lamps not said lit from dusk, a spire seen far off left out or built as a thing, smoke ahead missed, and a turn that names no direction leaving the heading as it was (3 of 4); training answers with lights lit only when they would be, far things only in `far_off`, the heading turned with the way. And expected things with their lights (left out now: with draft 46's lamps expected fell from 20 to 12 of 28).
      - **Only the time or weather changing isn't leaving** (22 Dec, play): stopped at Hartley's, "night falls" was read as rolling on from it (our own reader said staying, and disagreed); training answers where a narration of only the time or weather keeps the traveller where they are.
      - **Readings with many things round the traveller run long** (22 Dec, play at Hartley's): with 8 or more things round them, 5 of 15 readings ran past 2,048 tokens giving every thing again (the limit's 3,072 now); training answers that give the things already there briefly, measured on how long readings with 10 or more round them run.
-     - **Placed sounds' question** (22 Dec, `THING_ASK`): the 160 things from play, Claude agents' answers; measured on `tools/sound_try.py --things` by eye (16 wrong of 160), and by its judge once that agrees with the eye.
+     - **Placed sounds' question** (22 Dec, `THING_ASK`): the 160 things from play, Claude agents' answers; measured on `tools/sound_try.py --things --kept=reports/retrain/2026-12-23/kept.json` by its judge, and by eye.
    - **Done when** each measures at least as well as before (where one doesn't, it's put right in the next answers, or Russell goes back to `waisad-storyteller-2`), and a playtest finds lived in in play, the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
 2. **Then: music, the storybook and land with shape** (Russell, 22 Dec), after the retrain:
    - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it; a small set of CC0 tracks, picked by mood as sounds are now.

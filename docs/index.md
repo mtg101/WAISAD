@@ -16,6 +16,11 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The night's first stage: a sound judge that agrees with the eye, and the labels looked at
+
+- **The placed-sound judge** called none of the 40 sounds the eye says fit a fit (a church's bells, a watermill's wheel): asked "fits, rough or wrong", the 4B said rough. Now it says first what a passer-by would hear from the thing, then fits or wrong: 54 of 66 with the eye (from 26) on the picks it was worded on, and 32 of 42 on picks judged after (the golden-rule reviewer: a score on the wording's own set isn't a measure), lenient on wrong ones (birdsong for cottages). Before the retrain: 222 of 276 things fit (80%). Pinned to today's storyteller, so tomorrow's is judged by the same judge.
+- **The 24 movement labels** the join turned answers down by: two Claude agents relabelled them blind; 18 of the old labels stand, 6 change. So most of the 24 were the answers' mistakes, and the clearer question (the next stage) is where they're settled.
+
 ## 2026-12-22: The plan and docs brought up to date before the retrain
 
 The docs still had the 9B as the storyteller, TRELLIS.2 as untried and the old kit's pipeline as the game's. Now the plan's improving step holds everything in one place (the scene's faults and the question's unclear places were off in plan-details); the retrain step has what must come before it (the placed-sound judge agreeing with the eye) and the right baseline for expected (20 of 28 with draft 46); training.md explains both trained models and a retrain step by step; architecture.md opens on the game as it runs, its old pipeline marked as the console's and the rig's; concept.md's pipeline is the language's; audit.md lost the rows whose code went with the old game. Russell decided two things: the asking's settled before the retrain (the 24 disagreeing movement labels and the question's unclear places), and nothing from the proof of concept is deleted till it's explained file by file (the suggestions' bench, for one, is still needed). Lights as things are checked off unseen (Russell: anything wrong turns up in a later playtest), so the retrain is what's next, planned as an overnight goal in stages, each committed and pushed; once measured, the new storyteller is what F5 plays, the one before kept to compare with or go back to.

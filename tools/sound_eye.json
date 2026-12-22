@@ -1,0 +1,539 @@
+{
+ "what": "The eye's verdict on each placed sound the storyteller picked (22 Dec, the trained 4B, THING_ASK's second wording, reports/sound_try/things_latest.txt): fits (a passer-by takes it as the thing's own sound), wrong, or either (borderline: not scored). sound_try.py --things scores its judge against these. held_out: 42 more, judged by eye after the judge's wording was settled (23 Dec), never used to word it: its honest score.",
+ "sounds": {
+  "Riverview town": {
+   "sound": "a river flowing, its water lapping at the banks",
+   "eye": "wrong"
+  },
+  "a stone church": {
+   "sound": "small church bells ringing",
+   "eye": "fits"
+  },
+  "barking dogs": {
+   "sound": "a dog barking close by",
+   "eye": "fits"
+  },
+  "bonfire": {
+   "sound": "a fire popping and crackling",
+   "eye": "fits"
+  },
+  "bridge over the stream": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "carts": {
+   "sound": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "either"
+  },
+  "castle": {
+   "sound": "flags flapping in the wind",
+   "eye": "either"
+  },
+  "chapel": {
+   "sound": "a choir singing, heavenly",
+   "eye": "either"
+  },
+  "churchyard trees": {
+   "sound": "wind rustling the leaves of the trees",
+   "eye": "either"
+  },
+  "churchyard wall": {
+   "sound": "small church bells ringing",
+   "eye": "wrong"
+  },
+  "cottages": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "cows grazing": {
+   "sound": "a farmyard: hens, a cockerel, cows and sheep",
+   "eye": "either"
+  },
+  "dog barking": {
+   "sound": "a dog barking close by",
+   "eye": "fits"
+  },
+  "duck in a field pond": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "fallen leaves": {
+   "sound": "dry autumn leaves crunching and rustling",
+   "eye": "wrong"
+  },
+  "farm": {
+   "sound": "a farmyard: hens, a cockerel, cows and sheep",
+   "eye": "fits"
+  },
+  "farm with a red barn": {
+   "sound": "a farmyard: hens, a cockerel, cows and sheep",
+   "eye": "fits"
+  },
+  "farmhouse and red barn": {
+   "sound": "a farmyard: hens, a cockerel, cows and sheep",
+   "eye": "fits"
+  },
+  "ferry": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "ferry boat": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "ferry rope stretched across the river": {
+   "sound": "a wooden boat creaking on the water, ropes straining",
+   "eye": "either"
+  },
+  "ferry rowing boat": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "ferryman rowing": {
+   "sound": "oars dipping and pulling, a rowing boat on the water",
+   "eye": "fits"
+  },
+  "fir tree": {
+   "sound": "a tree creaking in the wind",
+   "eye": "either"
+  },
+  "fishing boats": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "flower flow": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "gate stile between posts": {
+   "sound": "a wooden door creaking open",
+   "eye": "wrong"
+  },
+  "gate with a broken latch": {
+   "sound": "a wooden door creaking open",
+   "eye": "either"
+  },
+  "giant stone statue gazing at the road": {
+   "sound": "footsteps walking on a hard road",
+   "eye": "wrong"
+  },
+  "gulls": {
+   "sound": "seagulls crying",
+   "eye": "fits"
+  },
+  "houses": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "in a horse-drawn carriage": {
+   "sound": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  "in a rowing boat": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "large church": {
+   "sound": "a big steam whistle",
+   "eye": "wrong"
+  },
+  "large town": {
+   "sound": "a town square: people talking, footsteps, a cart passing",
+   "eye": "fits"
+  },
+  "leaning signpost": {
+   "sound": "flags flapping in the wind",
+   "eye": "wrong"
+  },
+  "lonely windmill": {
+   "sound": "a howling windstorm",
+   "eye": "wrong"
+  },
+  "market square": {
+   "sound": "a bustling market-day tune",
+   "eye": "wrong"
+  },
+  "market stall in a square": {
+   "sound": "a town square: people talking, footsteps, a cart passing",
+   "eye": "either"
+  },
+  "mill": {
+   "sound": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  "oak tree": {
+   "sound": "a tree creaking in the wind",
+   "eye": "either"
+  },
+  "on foot": {
+   "sound": "footsteps walking on a gravel road",
+   "eye": "fits"
+  },
+  "people in period clothes": {
+   "sound": "a crowd of people talking and shouting",
+   "eye": "fits"
+  },
+  "pigeons going round the square": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "post and rail fence along the road": {
+   "sound": "footsteps walking on a hard road",
+   "eye": "wrong"
+  },
+  "red brick church": {
+   "sound": "small church bells ringing",
+   "eye": "fits"
+  },
+  "reeds": {
+   "sound": "wind in the reeds and long grass",
+   "eye": "fits"
+  },
+  "river": {
+   "sound": "a river flowing, its water lapping at the banks",
+   "eye": "fits"
+  },
+  "river stones": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "road leading south": {
+   "sound": "footsteps walking on a hard road",
+   "eye": "wrong"
+  },
+  "rocks": {
+   "sound": "waves crashing on rocks below the cliffs",
+   "eye": "wrong"
+  },
+  "rocks in the river": {
+   "sound": "a brook babbling over stones",
+   "eye": "either"
+  },
+  "ruined windmill with torn sails standing on a ridge": {
+   "sound": "a tree creaking in the wind",
+   "eye": "wrong"
+  },
+  "shepherd's hut with smoke chimney": {
+   "sound": "a fire crackling in a hearth",
+   "eye": "either"
+  },
+  "sky": {
+   "sound": "a light drizzle falling",
+   "eye": "wrong"
+  },
+  "small chapel": {
+   "sound": "small church bells ringing",
+   "eye": "fits"
+  },
+  "small ferry shore": {
+   "sound": "water lapping gently at a lake shore",
+   "eye": "either"
+  },
+  "small rowing boat tied to a post": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "small town building": {
+   "sound": "small church bells ringing",
+   "eye": "wrong"
+  },
+  "small village houses": {
+   "sound": "small church bells ringing",
+   "eye": "wrong"
+  },
+  "stone and timber smithy building": {
+   "sound": "a smith hammering on an anvil",
+   "eye": "fits"
+  },
+  "stone bridge across the river": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "stone church": {
+   "sound": "small church bells ringing",
+   "eye": "fits"
+  },
+  "stone inn building": {
+   "sound": "an inn full of people: talk, laughter, cups clinking",
+   "eye": "fits"
+  },
+  "stone inn with a chimney": {
+   "sound": "an inn full of people: talk, laughter, cups clinking",
+   "eye": "fits"
+  },
+  "stone quay": {
+   "sound": "water lapping against a boat",
+   "eye": "either"
+  },
+  "strange machine with wheels turning by themselves": {
+   "sound": "a steam engine chugging",
+   "eye": "either"
+  },
+  "the inn on the green": {
+   "sound": "an inn full of people: talk, laughter, cups clinking",
+   "eye": "fits"
+  },
+  "the village inn": {
+   "sound": "an inn full of people: talk, laughter, cups clinking",
+   "eye": "fits"
+  },
+  "town gate": {
+   "sound": "a town square: people talking, footsteps, a cart passing",
+   "eye": "either"
+  },
+  "train": {
+   "sound": "a train passing by in open country",
+   "eye": "fits"
+  },
+  "train station": {
+   "sound": "a train passing by in open country",
+   "eye": "either"
+  },
+  "tree": {
+   "sound": "a tree creaking in the wind",
+   "eye": "either"
+  },
+  "trees": {
+   "sound": "wind rustling the leaves of the trees",
+   "eye": "either"
+  },
+  "village": {
+   "sound": "a village: distant voices, a dog, birds",
+   "eye": "fits"
+  },
+  "village church": {
+   "sound": "small church bells ringing",
+   "eye": "fits"
+  },
+  "village cottage": {
+   "sound": "a village: distant voices, a dog, birds",
+   "eye": "either"
+  },
+  "village cottages": {
+   "sound": "a village: distant voices, a dog, birds",
+   "eye": "fits"
+  },
+  "village houses": {
+   "sound": "a village: distant voices, a dog, birds",
+   "eye": "fits"
+  },
+  "village inn": {
+   "sound": "an inn full of people: talk, laughter, cups clinking",
+   "eye": "fits"
+  },
+  "village market square": {
+   "sound": "a town square: people talking, footsteps, a cart passing",
+   "eye": "fits"
+  },
+  "village pond": {
+   "sound": "water lapping gently at a lake shore",
+   "eye": "fits"
+  },
+  "watermill": {
+   "sound": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  "willow trees by the water": {
+   "sound": "wind rustling the leaves of the trees",
+   "eye": "either"
+  },
+  "willow trees leaning over the river": {
+   "sound": "a river flowing, its water lapping at the banks",
+   "eye": "wrong"
+  },
+  "willows leaning over the water": {
+   "sound": "water lapping against a boat",
+   "eye": "wrong"
+  },
+  "windmill": {
+   "sound": "wind in pine trees",
+   "eye": "wrong"
+  },
+  "wooden bridge crossing the river": {
+   "sound": "a river flowing, its water lapping at the banks",
+   "eye": "wrong"
+  },
+  "wooden cart with a broken wheel": {
+   "sound": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "wrong"
+  },
+  "wooden ferry": {
+   "sound": "a wooden boat creaking on the water, ropes straining",
+   "eye": "fits"
+  },
+  "wooden gate in the fence": {
+   "sound": "a wooden door creaking open",
+   "eye": "either"
+  }
+ },
+ "held_out": {
+  "a heron standing in the shallows": {
+   "sound": "water lapping gently at a lake shore",
+   "eye": "wrong"
+  },
+  "birds flying": {
+   "sound": "birds singing in the countryside",
+   "eye": "fits"
+  },
+  "birds going round the station": {
+   "sound": "birds singing in the countryside",
+   "eye": "fits"
+  },
+  "birds on the hedgerows": {
+   "sound": "birds singing in the countryside",
+   "eye": "fits"
+  },
+  "cat walking on the lane": {
+   "sound": "footsteps walking on a gravel road",
+   "eye": "wrong"
+  },
+  "collapsed stone archway spanning a chasm": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "cottages with fields round them": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "cows in the cowshed": {
+   "sound": "a farmyard: hens, a cockerel, cows and sheep",
+   "eye": "fits"
+  },
+  "crows flying off": {
+   "sound": "a helicopter flying",
+   "eye": "wrong"
+  },
+  "distant mountains on the horizon": {
+   "sound": "a quiet morning outdoors, birds far off",
+   "eye": "wrong"
+  },
+  "dog barking at the gate": {
+   "sound": "a dog barking close by",
+   "eye": "fits"
+  },
+  "dog trotting over the green": {
+   "sound": "a dog barking close by",
+   "eye": "fits"
+  },
+  "dog wandering": {
+   "sound": "a dog barking close by",
+   "eye": "fits"
+  },
+  "duck waddling in the green": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "ducks waddling on the grass": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "field birds": {
+   "sound": "birds singing in the countryside",
+   "eye": "fits"
+  },
+  "field flowers": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "fishing boats in the harbour": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "fishing cottages": {
+   "sound": "seagulls crying",
+   "eye": "wrong"
+  },
+  "foot passengers": {
+   "sound": "footsteps walking on a gravel road",
+   "eye": "fits"
+  },
+  "geese wandering across the lane": {
+   "sound": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "wrong"
+  },
+  "hedgehogs in the hedgerow": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "hedgerow trees": {
+   "sound": "wind rustling the leaves of the trees",
+   "eye": "fits"
+  },
+  "horse-drawn coach at the station": {
+   "sound": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  "hound trotting along the road": {
+   "sound": "a horse trotting",
+   "eye": "wrong"
+  },
+  "lark flying": {
+   "sound": "a helicopter flying",
+   "eye": "wrong"
+  },
+  "mountains on the horizon": {
+   "sound": "a quiet morning outdoors, birds far off",
+   "eye": "wrong"
+  },
+  "on a train": {
+   "sound": "riding in a steam train, wheels clattering",
+   "eye": "fits"
+  },
+  "rowing boat tied up on the river": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "seagulls skimming low over the harbour": {
+   "sound": "seagulls crying",
+   "eye": "fits"
+  },
+  "sheep grazing": {
+   "sound": "sheep bleating",
+   "eye": "fits"
+  },
+  "sheep grazing in the fields": {
+   "sound": "sheep bleating",
+   "eye": "fits"
+  },
+  "shops and buildings": {
+   "sound": "a town square: people talking, footsteps, a cart passing",
+   "eye": "fits"
+  },
+  "small fishing boats pulled up on the cobbles": {
+   "sound": "water lapping against a boat",
+   "eye": "wrong"
+  },
+  "small stone cottage": {
+   "sound": "small church bells ringing",
+   "eye": "wrong"
+  },
+  "stone fishing cottages": {
+   "sound": "a brook babbling over stones",
+   "eye": "wrong"
+  },
+  "stone fishing harbour": {
+   "sound": "water lapping against a boat",
+   "eye": "fits"
+  },
+  "two small thatched cottages": {
+   "sound": "small church bells ringing",
+   "eye": "wrong"
+  },
+  "village cottages with thatched roofs": {
+   "sound": "a village: distant voices, a dog, birds",
+   "eye": "fits"
+  },
+  "wildflowers": {
+   "sound": "birds singing in the countryside",
+   "eye": "wrong"
+  },
+  "woman on horseback with a basket": {
+   "sound": "a horse trotting",
+   "eye": "fits"
+  },
+  "wooden stile over the lane": {
+   "sound": "a wooden door creaking open",
+   "eye": "wrong"
+  }
+ }
+}
