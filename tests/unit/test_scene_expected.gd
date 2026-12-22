@@ -12,7 +12,7 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## A crossroads with an inn and elms (the answer the paper prompt is written for: tools/expected_try.py --paper).
 const FIXED := "res://tests/data/expected_answer.json"
-const PAPER := "res://tests/data/expected_prompt_e6.txt"
+const PAPER := "res://tests/data/expected_prompt_e10.txt"
 
 const EXPECTED := {
 	"things": [{"id": "cottages", "what": "a thatched cottage", "count": 3, "size_m": [6, 5, 5], "arrangement": "in a line", "extent_m": 30, "facing_deg": 90, "hangs_on": "",

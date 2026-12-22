@@ -70,6 +70,16 @@ def check(item: dict, said: dict, ans: dict) -> list:
     for sw in ans.get("side_ways", []):
         if isinstance(sw, dict) and not 10 <= float(sw.get("angle_deg", 90) or 0) <= 170:
             problems.append("%s at %s degrees" % (sw.get("what", "a side way"), sw.get("angle_deg")))
+    signs = [t for t in ans.get("left_at_work", ans.get("signs", [])) if isinstance(t, dict)]  # drafts 8 and 9; draft 7 called it signs
+    signs += [t for t in new if t.get("which") == "left at work"]  # draft 10 on: one list, each saying which it is
+    if len(signs) < exp.get("signs", 0):
+        problems.append("%d signs of what's going on, not %d" % (len(signs), exp["signs"]))
+    if len(signs) > exp.get("most_signs", 99):
+        problems.append("%d signs of what's going on in wild country" % len(signs))
+    life = [t for t in ans.get("life", []) if isinstance(t, dict)]  # draft 9 on
+    moving = [t for t in new + [x for x in signs if x not in new] + life if str((t.get("path") or {}).get("kind", "still")) != "still"]
+    if len(moving) < exp.get("moving", 0):
+        problems.append("%d moving, not %d" % (len(moving), exp["moving"]))
     for w in exp.get("none", []):
         if any(re.search(r"(?<![a-z])" + w, x) for x in whats):
             problems.append("%s, though the narration rules it out" % w)
@@ -130,8 +140,11 @@ def main() -> None:
     for k, runs in out.items():
         for r in runs:
             e = r["expected"]
-            lines.append("- **%s**: %s | scatter: %s | side ways: %s | %s" % (
-                k, "; ".join("%s x%s" % (t.get("what"), t.get("count")) for t in e.get("things", []) if isinstance(t, dict)),
+            lines.append("- **%s**: %s | life: %s | at work: %s | scatter: %s | side ways: %s | %s" % (
+                k, "; ".join("%s x%s%s" % (t.get("what"), t.get("count"), "" if str((t.get("path") or {}).get("kind", "still")) == "still" else " (%s)" % t["path"]["kind"])
+                             for t in e.get("things", []) if isinstance(t, dict)),
+                "; ".join("%s (%s)" % (t.get("what"), (t.get("path") or {}).get("kind", "still")) for t in e.get("life", []) if isinstance(t, dict)),
+                "; ".join(str(t.get("what")) for t in e.get("left_at_work", e.get("signs", [])) + [x for x in e.get("things", []) if isinstance(x, dict) and x.get("which") == "left at work"] if isinstance(t, dict)),
                 "; ".join(str(s.get("what")) for s in e.get("scatter", []) if isinstance(s, dict)),
                 "; ".join(str(s.get("what")) for s in e.get("side_ways", []) if isinstance(s, dict)), "; ".join(r["problems"]) or "ok"))
     (OUT / ("%s.md" % label)).write_text("\n".join(lines) + "\n", encoding="utf-8")

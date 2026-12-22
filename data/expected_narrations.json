@@ -1,12 +1,14 @@
 {
- "note": "Narrations for the expected filled in (tools/expected_try.py): each first read in the language, then asked what anyone would expect there that wasn't said. Checks: new (at least this many new things), kinds (at least this many different new things), side_ways (at least this many side roads, tracks or streams meeting the way), most_side_ways (at most this many: wild country has none), none (words no new thing may have: what the narration rules out).",
+ "note": "Narrations for the expected filled in (tools/expected_try.py): each first read in the language, then asked what anyone would expect there that wasn't said. Checks: new (at least this many new things), kinds (at least this many different new things), side_ways (at least this many side roads, tracks or streams meeting the way), most_side_ways (at most this many: wild country has none), none (words no new thing may have: what the narration rules out). Expected draft 7 added signs (at least this many signs of what's going on: lived-in scenes), most_signs (at most: wild ones have none) and moving (at least this many things that move).",
  "narrations": [
   {
    "id": "village_inn_church",
    "narration": "We roll into a village with an inn and a church.",
    "expect": {
     "new": 2,
-    "kinds": 2
+    "kinds": 2,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -20,7 +22,9 @@
    "id": "between_fields",
    "narration": "The road runs on between wide fields.",
    "expect": {
-    "side_ways": 1
+    "side_ways": 1,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -28,7 +32,9 @@
    "narration": "We arrive in a market town.",
    "expect": {
     "new": 3,
-    "kinds": 3
+    "kinds": 3,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -36,7 +42,9 @@
    "narration": "We come down to a little fishing harbour.",
    "expect": {
     "new": 2,
-    "kinds": 2
+    "kinds": 2,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -44,7 +52,9 @@
    "narration": "We pass through a hamlet of a few cottages.",
    "expect": {
     "new": 1,
-    "side_ways": 1
+    "side_ways": 1,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -63,7 +73,8 @@
      "wall",
      "fence"
     ],
-    "most_side_ways": 0
+    "most_side_ways": 0,
+    "most_signs": 0
    }
   },
   {
@@ -80,14 +91,17 @@
      "shop",
      "tower"
     ],
-    "most_side_ways": 0
+    "most_side_ways": 0,
+    "most_signs": 0
    }
   },
   {
    "id": "watermill",
    "narration": "We pass a watermill on the river.",
    "expect": {
-    "new": 1
+    "new": 1,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -101,7 +115,9 @@
    "id": "farm_lane",
    "narration": "We trundle on down the lane past a farm.",
    "expect": {
-    "side_ways": 1
+    "side_ways": 1,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -109,7 +125,9 @@
    "narration": "The road brings us to the edge of a town.",
    "expect": {
     "new": 1,
-    "side_ways": 1
+    "side_ways": 1,
+    "signs": 1,
+    "moving": 1
    }
   },
   {
@@ -123,7 +141,8 @@
    "id": "desert_track",
    "narration": "The track crosses a bare desert of stones.",
    "expect": {
-    "most_side_ways": 0
+    "most_side_ways": 0,
+    "most_signs": 0
    }
   }
  ]

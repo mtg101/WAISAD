@@ -13,14 +13,14 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: lived in, from the asking** (Russell, 21 Dec: after TRELLIS.2 and the facing), asked in the expected question (expected draft 7), measured with `tools/expected_try.py` before and after, by eye on scene shots, then in a playtest:
-   - **Signs of what's going on:** one or two things that show people at their business, beside what they belong to (a cart with a broken wheel and tools by it, a door left open, barrels half unloaded), so a scene is seen to be lived in. A new check: lived-in scenes get one, wild ones none.
-   - **Small life moving:** a few small moving things among the expected, in the moving kinds the language already has (birds lifting off a roof, a dog along a wall, a boat being rowed). Things that react to the traveller (geese scattering) come later (Russell, 21 Dec). Swinging and flapping (washing, flags) waits on draft 41's open question ([plan-details.md](plan-details.md#what-the-language-must-manage)).
-   - **Then the retrain:** the trained 4B learnt draft 6's answers, so draft 7 may need the next retrain's answers before it's followed well; measured first.
+1. **Now: lived in, played** (Russell, 21 Dec): expected draft 10 is in the game (things left mid-job, small life moving: [llm-tuning.md](llm-tuning.md)); a playtest says whether it reads as lived in.
+   - **Things that react to the traveller** (geese scattering) come later (Russell, 21 Dec). Swinging and flapping (washing, flags) waits on draft 41's open question ([plan-details.md](plan-details.md#what-the-language-must-manage)).
+   - **Then the retrain:** the trained 4B learnt draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **What the next playtest checks:**
       - a journey saved at a place reopens stopped there, among its things (not leaving it)
       - options set once are still set on the next launch (the tests had been saving the defaults over them)
       - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
+      - lived in (expected draft 10, in the game): things left mid-job by people where they live and work, small life moving about (birds circling, a cat crossing), none of the first in wild country; how often they look wrong (a signboard as work left, the copied woodpile)
       - closing with X ends the game within 10 s; if it sits there again, the log's last lines (after `quitting`) show where
    - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
 2. **Then: improving, from what's noted.**

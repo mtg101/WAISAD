@@ -1,7 +1,8 @@
 extends Node
 # gdlint: disable=max-line-length
-## What's expected filled in (from expected draft 6, tools/expected_drafts/e6.py): what anyone would expect round a scene that
-## wasn't said (a village's other houses, a wood's undergrowth, lanes, forks, crossroads and brooks meeting the road), asked of the
+## What's expected filled in (from expected draft 10, tools/expected_drafts/e10.py): what anyone would expect round a scene that
+## wasn't said (a village's other houses, a wood's undergrowth, what people have left mid-job, small life going about, lanes, forks,
+## crossroads and brooks meeting the road), asked of the
 ## storyteller after the scene's own reading, with the narration and a short account of what was
 ## drawn. Kept apart from the reading (the measured prompt stays as it is) and it only adds: other
 ## things in the language's own thing, scatter on the ground beside the way, and side ways (drawn by
@@ -17,8 +18,10 @@ const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const Language = preload("res://scripts/narration/language.gd")
 
 const TITLE := "expected"
-const ASK := """A player narrates a journey and a game builds what they say. A narration says only what's worth saying; the rest anyone would expect is left unsaid. Below is a narration and what the game drew for it. Say what else anyone would expect to see there that wasn't said, so the scene looks right and full:
-- other kinds of thing, not more of what's drawn: a town with a castle has streets of houses, a market cross, a horse trough; a beech wood has holly, brambles and saplings of other kinds under the beeches, a fallen bough; a railway station has a signal, a water tower, benches.
+const ASK := """A player narrates a journey and a game builds what they say. A narration says only what's worth saying; the rest anyone would expect is left unsaid. Below is a narration and what the game drew for it. Say what else anyone would expect to see there that wasn't said, so the scene looks right and full, in one list of things, each saying first which of these it is:
+- left at work: wherever people live or work, one or two things that show someone in the middle of a job, beside what the job is on: a woodpile half split with the axe in the block by a mountain hut, a ladder against an orchard tree with a full basket under it, a half-painted boat on trestles with a paint pot by it, a hide stretched on a frame outside a tent. Never a signboard or a notice: what's left mid-job. None in wild country.
+- life: a few small living things going about, only what belongs there, each moving as it does (never still): pigeons going round over a square, a cat crossing a yard, goats wandering across a hillside, a heron flying off a pond.
+- another kind of thing: other kinds of thing, not more of what's drawn: a town with a castle has streets of houses, a market cross, a horse trough; a beech wood has holly, brambles and saplings of other kinds under the beeches, a fallen bough; a railway station has a signal, a water tower, benches.
 - side ways: wherever people live or farm, other ways meet the road now and then, each its own kind: one crosses it (side both: a crossroads, a stream under a bridge), one bears off at a slant (a fork), one joins from a side (a drove road, a sunken lane), and water is a way too (a ditch, a brook, a mill race). A village or town has its streets meeting the road. Give one or two along the way; none in wild country, where nobody goes. Its angle is how far it turns from the way ahead, always from 10 to 170, whichever side it goes: a crossroads 90, a fork 25, never 0 (that runs along the road) and never below 0.
 - what's scattered on the ground, if it's not there yet.
 Never anything the narration rules out: "empty", "lone", "nothing else" or "nothing but" mean nothing more is there. Nothing already drawn, nothing far-fetched: only the ordinary and expected. Sizes in metres, colours as #rrggbb.
@@ -101,15 +104,22 @@ static func prompt(narration: String, answer: Dictionary) -> String:
 	return ASK.format({"guide": "\n".join(PackedStringArray(Language.guide(schema()))), "narration": narration, "drawn": drawn(answer)})
 
 
-## The answer's fields: other things (the language's own thing), scatter, side ways.
+## The answer's fields: things (the language's own thing, each saying first which ask it answers), scatter, side ways.
 static func schema() -> Dictionary:
 	var scatter := {"type": "object", "description": "something many of lie scattered on the ground",
 		"properties": {"where": {"type": "string", "enum": ["everywhere", "left", "right", "around the place"]},  # list-check: not content (the language's primitives: where ground lies)
 			"what": {"type": "string"}, "per_100_m2": {"type": "number"},
 			"height_m": {"type": "number", "description": "how tall one of them is, in metres, at its real size"}},
 		"required": ["where", "what", "per_100_m2", "height_m"]}  # list-check: not content (the answer's field names)
+	var thing := Language._thing([])
+	var which := {"type": "string", "enum": ["left at work", "life", "another kind of thing"],  # list-check: not content (the question's own three asks, each thing saying which it answers)
+		"description": "which it is: what people have left mid-job (never a signboard; none in wild country), small life going about (moving as it does, never still), or another kind of thing"}
+	var props := {"which": which}
+	props.merge(thing["properties"])
+	thing["properties"] = props
+	thing["required"] = ["which"] + thing["required"]
 	return {"title": TITLE, "type": "object", "properties": {
-		"things": {"type": "array", "items": Language._thing([]), "description": "other things anyone would expect there, not said and not drawn"},
+		"things": {"type": "array", "items": thing, "description": "what anyone would expect there, not said and not drawn: left at work and life first, then other kinds of thing"},
 		"scatter": {"type": "array", "items": scatter},
 		"side_ways": {"type": "array", "items": Language._side_way()}},
 		"required": ["things", "scatter", "side_ways"]}  # list-check: not content (the answer's field names)

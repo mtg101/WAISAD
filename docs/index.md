@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Lived in, from the asking
+
+- **What for:** scenes that look lived in: things people have left mid-job, and small life moving about. Asked in the expected question (what anyone would expect that wasn't said), measured with `tools/expected_try.py` on its 14 narrations, two seeds each, with new checks: something left at work and something moving in the 8 lived-in places, nothing left at work in the 3 wild ones.
+- **Four drafts:** draft 6 (the game's) 6 of 28 on these checks. Draft 7 asked for "signs" (read as signboards) 10; draft 8 asked plainly (the list mostly left empty) 8; draft 9 asked them first 12, but each list repeated the thing's whole description and 11 lived-in answers were cut off. Draft 10, one list with each thing saying which ask it answers, 14 of 28, none cut off: life moving in 13 of 16 lived-in runs, things left at work in 12, mostly right (fish drying on racks, a plough half turned in a furrow, a saw on a stump).
+- **In the game:** draft 10. Left for the retrain: a signboard or animal now and then given as work left, and one example copied. Not yet played.
+
 ## 2026-12-21: Carried on where you stopped, options kept, a 60 fps cap
 
 - **Reloading at a place:** a journey saved and quit at a place opened leaving it ("We set off again from the village": the place drawn on a short stretch and the ride carrying on out). Now the opening is "We are at the village, stopped there." and the first scene is the place itself, stopped, with its kept things and ground (`SceneWorld.stay_at`, logged `stay_at`), the traveller already there and still (`SceneRide.be_there`). The storyteller's answer still gives the light and the reading. Not yet played.
