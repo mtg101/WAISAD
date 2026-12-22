@@ -14,18 +14,14 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: lived in, played** (Russell, 21 Dec): expected draft 10 is in the game (things left mid-job, small life moving: [llm-tuning.md](llm-tuning.md)); a playtest says whether it reads as lived in.
-   - **First, each its own way** (Russell, 22 Dec): before the playtest, since every horse, pigeon and cat in a town facing one way is spooky, while a row of market stalls lined up is right.
-     - Why: the language gives a group one `facing_deg` and the drawer turns every one of it that way; the model can't say otherwise.
-     - How (golden rules 3 and 4: the model says, code draws): the language says how much a group's facings vary (0 all one way, like stalls in a row; up to 180, each its own way, like grazing animals), each drawn turned within it, seeded.
-     - Measured on the bench before and after (rule 7); done when grouped creatures face their own ways and lined-up things still line up.
-   - **Then the retrain:** the trained 4B learnt draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
+   - **Next, the retrain:** its reading answers in language draft 43, so it learns the facing spread it now only guesses (groups 180, rows 0); and the trained 4B learnt expected draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **What the next playtest checks:**
       - a journey saved at a place reopens stopped there, among its things (not leaving it)
       - a reopen draws what the expected question added (horses, cats, crates) with the rest at once, and doesn't ask it again there; going back to a place brings them too
       - things shaped in an earlier play come shaped at once after a reload (the list's "to be shaped" holds only new things)
       - options set once are still set on the next launch (the tests had been saving the defaults over them)
       - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
-      - each its own way: animals and people in a group face different ways, while rows (stalls, a fence, houses along a street) still line up
+      - each its own way (language draft 43): animals and people in a group face different ways, while rows (stalls, a fence, houses along a street) still line up
       - lived in (expected draft 10, in the game): things left mid-job by people where they live and work, small life moving about (birds circling, a cat crossing), none of the first in wild country; how often they look wrong (a signboard as work left, the copied woodpile)
       - inspecting while stopped: the dot green over something to pick, A (or a click) on a thing circles it with the left stick (up and down nearer and further), the right stick still looks round, LB and RB hop to the next, B, clicking the right stick or setting off goes back; the controls in the top left show only what works at the time
       - the list shows everything waiting (things passed on the road, everything to be made whole), each with its stage, in the order it'll be done; the tables read at a glance (the squares' colours, the tags)

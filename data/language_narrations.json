@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells). back (20 Dec): narrations about what's already round the traveller, given as around (from draft 25); same: words a thing already there must keep (not named again); sides: which hand a thing or ground is on. \"return\" (20 Dec): going back to a place been to, told its way back (`been`), and a thing like one at a place pointed at on the map (`pointed`); checked by `ways` (the way back in that order) and `like` (the thing has the look). \"names\" (20 Dec): arriving somewhere, its place a name (`named`: the one given, or \"\" for one made up, not a description).",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells). back (20 Dec): narrations about what's already round the traveller, given as around (from draft 25); same: words a thing already there must keep (not named again); sides: which hand a thing or ground is on. \"return\" (20 Dec): going back to a place been to, told its way back (`been`), and a thing like one at a place pointed at on the map (`pointed`); checked by `ways` (the way back in that order) and `like` (the thing has the look). \"names\" (20 Dec): arriving somewhere, its place a name (`named`: the one given, or \"\" for one made up, not a description). The \"facing\" set (22 Dec, draft 42): groups that face every which way (animals, birds, children) and rows that line up (huts, terraces, moored boats, tents); expect spread: [word, varied or lined].",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -2149,6 +2149,231 @@
     "no_side_ways": true
    },
    "set": "junctions"
+  },
+  {
+   "id": "facing_ducks",
+   "where": "on a lane into a village",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We pull up at the village green, where a dozen ducks are pecking about in the grass by the pond.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "duck"
+    ],
+    "spread": [
+     [
+      "duck",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_goats",
+   "where": "on a mountain track",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The track climbs past a hillside where a herd of goats is nibbling at the scrub.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "goat"
+    ],
+    "spread": [
+     [
+      "goat",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_chickens",
+   "where": "on a farm lane",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop in the farmyard. Chickens scratch in the dirt all around the cart.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "chicken"
+    ],
+    "spread": [
+     [
+      "chicken",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_deer",
+   "where": "on a forest road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "In a clearing beside the road a small group of deer stand about, lifting their heads as we pass.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "deer"
+    ],
+    "spread": [
+     [
+      "deer",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_children",
+   "where": "on the road into a town",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We arrive in a schoolyard full of children running and playing.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "child"
+    ],
+    "spread": [
+     [
+      "child",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_gulls",
+   "where": "on a coast road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We reach the harbour. Gulls stand about on the quay squabbling over scraps.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "gull"
+    ],
+    "spread": [
+     [
+      "gull",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_huts",
+   "where": "on a coast road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "The road runs beside a beach with a long row of painted beach huts.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "hut"
+    ],
+    "spread": [
+     [
+      "hut",
+      "lined"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_terrace",
+   "where": "on a lane",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We ride into a street of terraced cottages, all their doors facing the road.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "cottage"
+    ],
+    "spread": [
+     [
+      "cottage",
+      "lined"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_boats",
+   "where": "on a river path",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop at the quay where fishing boats are moored side by side.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "boat"
+    ],
+    "spread": [
+     [
+      "boat",
+      "lined"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_tents",
+   "where": "on a moorland road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We come upon an army camp, its tents pitched in neat rows.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "tent"
+    ],
+    "spread": [
+     [
+      "tent",
+      "lined"
+     ]
+    ]
+   },
+   "set": "facing"
+  },
+  {
+   "id": "facing_dock",
+   "where": "on a road to the docks",
+   "time": "day",
+   "weather": "clear",
+   "narration": "At the dock barrels stand lined up along the wall, and a few dogs wander between them.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "barrel",
+     "dog"
+    ],
+    "spread": [
+     [
+      "barrel",
+      "lined"
+     ],
+     [
+      "dog",
+      "varied"
+     ]
+    ]
+   },
+   "set": "facing"
   }
  ]
 }

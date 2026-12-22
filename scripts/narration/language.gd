@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 41, 20 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 43, 22 Dec): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d41.py word for word, as measured there
+## paper. This is tools/language_drafts/d43.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -113,13 +113,14 @@ static func _thing(around: Array) -> Dictionary:
 				"description": "how it's laid out: a wall or fence enclosing something, or stones in a circle, is one thing laid out as a ring round, not separate pieces"},
 			"extent_m": _described(_num(), "how far the arrangement spreads: a ring's radius, a line's length, a cluster's or a scattering's width; 0 for just one"),
 			"facing_deg": _described(_num(), "which way its front or its length points, from the way ahead: 0 along the way, 90 across it"),
+			"facing_spread_deg": _described(_num(), "how much each one's facing differs from facing_deg, either way: 180 when each faces any way at all, as living things standing or moving about on their own do (animals, birds, people milling); 0 when all face the same way, as things set out in order do (stalls in a row, houses along a street, a parked line of carts); 90 for a loose group facing roughly one way; 0 for just one"),
 			"hangs_on": _described(_words(), "the id of the thing it's part of or hangs from, or ''"),
 			"at": _at(),
 			"path": _path(),
 			"colour": _described(_words(), "#rrggbb"),
 			"own_ground": _own_ground(),
 		}),
-		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "hangs_on", "at", "path", "colour", "own_ground"],  # list-check: not content (the answer's field names)
+		"required": props.keys() + ["what", "count", "size_m", "arrangement", "extent_m", "facing_deg", "facing_spread_deg", "hangs_on", "at", "path", "colour", "own_ground"],  # list-check: not content (the answer's field names)
 	}
 
 

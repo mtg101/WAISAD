@@ -373,6 +373,8 @@ static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: 
 	var count := clampi(int(_num(thing.get("count", 1))), 1, 200)
 	var extent := maxf(0.0, _num(thing.get("extent_m", 0.0)))
 	var facing := heading + _num(thing.get("facing_deg", 0.0))
+	# Each of a group turned its own way within the spread the language gives (0: all one way, a row; up to 180: grazing animals).
+	var spread := clampf(_num(thing.get("facing_spread_deg", 0.0)), 0.0, 180.0)
 	var size := _vec(thing.get("size_m", []), Vector3(1, 1, 1))
 	var arrangement := str(thing.get("arrangement", ""))
 	var at := _dict(thing.get("at", {}))
@@ -405,16 +407,26 @@ static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: 
 			var length := extent if extent > 0.0 else count * 4.0
 			var here := _along_way(at, way, length * (float(k) / maxi(count - 1, 1) - 0.5) if count > 1 else 0.0)
 			one.position = here[0] + _off_the_way(at, way, size, arrangement, extent, turned, here[1])
-			one.rotation_degrees.y = -(float(here[1]) + turned)
+			one.rotation_degrees.y = -(float(here[1]) + turned) - _own_turn(thing, k, spread)
 		else:
 			_fit(one, size)
 			one.position = centre + _arranged(arrangement, k, count, extent, rng)
 			# Round a ring, each one faces along it.
-			one.rotation_degrees.y = -facing - (360.0 * k / count if arrangement == "ring round" else 0.0)
+			one.rotation_degrees.y = -facing - (360.0 * k / count if arrangement == "ring round" else 0.0) - _own_turn(thing, k, spread)
 		group.add_child(one)
 	group.set_meta("centre", centre)
 	group.set_meta("reach", maxf(maxf(size.x, maxf(size.y, size.z)), extent))
 	return group
+
+
+## How far one of a group turns from the group's facing, within the spread: the same every time it's
+## drawn (from its id and its number, not the scene's random numbers, so the rest are laid out as before).
+static func _own_turn(thing: Dictionary, k: int, spread: float) -> float:
+	if spread <= 0.0:
+		return 0.0
+	var own := RandomNumberGenerator.new()
+	own.seed = hash("%s %d" % [str(thing.get("id", thing.get("what", ""))), k])
+	return own.randf_range(-spread, spread)
 
 
 ## Where `at` says, moved `offset` metres along the way (following its bends; past either end, straight

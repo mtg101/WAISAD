@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Each its own way
+
+- **What for:** a town's horses, pigeons and cats all faced the same way (Russell: spooky), while market stalls in a row should line up. The language gave a group one facing and the drawer turned every one of it that way; the model couldn't say otherwise.
+- **The model says, code draws** (golden rules 3 and 4): language drafts 42 and 43 ask how much each one's facing differs from the group's (`facing_spread_deg`), and the drawer turns each within it, the same each time it's drawn.
+- **Measured** on 11 new narrations of groups and rows, and the 51 dev ones: draft 42 gave spreads but timid ones (20 to 40 degrees); draft 43, saying 180 first for living things on their own, gave 180 in 10 of 13 groups, rows still 0 to 10, dev the same (74 of 102, draft 41 76: noise). Draft 43 is in the game ([llm-tuning.md](../llm-tuning.md)). Not yet seen in play.
+
 ## 2026-12-22: Inspecting a thing at a place; the list's queue whole
 
 - **What's expected kept with the place** (Russell: object permanence, for restarting and going back): on a reopen the church and stalls (said there) came at once and the horses, cats and well (added by the expected question) 10 s later, asked again every time. Now what the question added is kept with the place as the model made it (`SceneWorld.keep_expected`: its things round the place, or on the last stretch within 70 m of its end, kept round the end; its ground with what's scattered): a reopen draws it all at once and doesn't ask again, and a return brings it with the place's other kept things. Side ways aren't kept yet. Not yet seen in play.

@@ -156,6 +156,17 @@ func test_a_cluster_spreads_as_wide_as_said() -> void:
 			assert_float(v.length()).is_less_equal(15.0)
 			widest = maxf(widest, v.length())
 	assert_float(widest).is_greater(12.0)
+	# Each its own way (draft 42): a group with a spread faces every which way within it, the same each
+	# time it's drawn; with none, all one way (22 Dec: a town's horses, pigeons and cats all faced one way).
+	var flock := (ANSWER["things"][0] as Dictionary).merged({"id": "geese", "count": 8, "arrangement": "scattered", "facing_spread_deg": 180}, true)
+	var turns := {}
+	var geese: Node3D = auto_free(SceneDrawer._thing(flock, {}, SceneDrawer.way_points(ANSWER["stretches"]), rng))
+	for one in geese.get_children():
+		turns[snappedf((one as Node3D).rotation_degrees.y, 1.0)] = true
+	assert_int(turns.size()).is_greater(5)
+	assert_float(SceneDrawer._own_turn(flock, 3, 180.0)).is_equal(SceneDrawer._own_turn(flock, 3, 180.0))
+	assert_float(absf(SceneDrawer._own_turn(flock, 3, 30.0))).is_less_equal(30.0)
+	assert_float(SceneDrawer._own_turn(flock, 3, 0.0)).is_equal(0.0)  # no spread: the group's own facing
 
 
 func test_the_ground_is_what_each_side_says() -> void:

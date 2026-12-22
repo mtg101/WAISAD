@@ -174,6 +174,14 @@ def check(item: dict, ans: dict) -> list:
         t = thing(exp["arranged"][0])
         if t and _arranged(t.get("arrangement")) != exp["arranged"][1]:
             problems.append("%s not a %s (%s)" % (exp["arranged"][0], exp["arranged"][1], t.get("arrangement")))
+    for word, kind in exp.get("spread", []):
+        # Each of a group its own way (draft 42): grouped creatures varied, rows lined up; no spread is all one way.
+        t = thing(word)
+        spread = float((t or {}).get("facing_spread_deg", 0) or 0)
+        if t and kind == "varied" and spread < 45:
+            problems.append("%s all one way (spread %g)" % (word, spread))
+        if t and kind == "lined" and spread > 15:
+            problems.append("%s not lined up (spread %g)" % (word, spread))
     if "particles" in exp and not any(w in _words(ans, "particles") for w in exp["particles"]):
         problems.append("no particles of %s" % " or ".join(exp["particles"]))
     if "attached" in exp:

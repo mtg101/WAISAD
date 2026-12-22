@@ -93,7 +93,7 @@ def check(item: dict, said: dict, ans: dict) -> list:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--draft", default="e1")
-    p.add_argument("--language", default="d41")
+    p.add_argument("--language", default="d43")
     p.add_argument("--model", default="waisad-storyteller")
     p.add_argument("--seeds", type=int, default=2)
     p.add_argument("--label")
