@@ -18,6 +18,11 @@ extends Node
 ## stand-ins' embedder (on the processor). Logged: `sound` (layer, words, what was picked, how near).
 ## It also silences the whole game (the master bus, the storyteller's voice too): always with `--mute`
 ## (long runs), and while the window isn't the one in front if the option says so (on unless turned off).
+##
+## Placed sounds (Russell, 22 Dec): past the three layers, each thing drawn within HEAR_M is asked,
+## nearest first and once a play, which sound it makes itself (THING_ASK, the same shortlist and pick),
+## or none; the PLACED nearest with one are heard from where they stand (a 3D player moved to the
+## nearest of its pieces), louder as you pass. Logged: `sound_placed` (the thing, what was picked).
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
@@ -31,6 +36,18 @@ const SHORTLIST := 5
 const NEAR := 0.45
 const TITLE := "sound"
 const ASK := "Something is heard in a story, described below. Below are recorded sounds to play for it. Which one sounds most like what's heard, so a listener would take it for that? It must be the same kind of sound (rain for rain, a horse for hooves), not just share a word. Answer \"none\" if none of them sounds like it: silence is better than the wrong sound."
+## Placed sounds (Russell, 22 Dec): each thing drawn is asked, the same way, which sound it makes
+## itself where it stands, or none (most things are silent). Measured 22 Dec on the 160 things made in
+## play (tools/sound_try.py --things): by eye about 35 right, 95 rightly silent, 16 wrong (a large
+## church as a steam whistle, houses as a brook); this wording 4 better and 1 worse than the first.
+const THING_ASK := "A thing stands in a scene of a story, described below. Below are recorded sounds. Which of them is the sound this thing itself makes as it stands there, so a listener would hear it coming from it (a mill's wheel turning, a smith hammering on the anvil, a flock bleating, an inn full of talk)? Not the sound of something near it (a house by a stream is silent: the stream has its own sound), not one it makes only when it's used or moving (a cart standing, a gate shut, a road), and not music or the weather. Most things are silent: a wall, a house, a well, a fence, a statue, a bench. Answer \"none\" for those, and if none of the sounds is the thing's own."
+## How far a thing's sound carries (m), how many are heard at once, how loud one is (dB, at its level
+## "around") within PLACED_NEAR_M of it, and how often what's near is looked for (s).
+const HEAR_M := 60.0
+const PLACED := 4
+const PLACED_DB := -8.0
+const PLACED_NEAR_M := 8.0
+const LOOK_EVERY := 0.25
 ## Seconds to fade a layer in or out.
 const FADE := 2.0
 ## How loud each layer is at level 1 (dB): what's round them under the ride under the music, all
@@ -60,11 +77,16 @@ var asker: Node = null
 var muted := false
 var quiet_behind := true
 var in_front := true
+## {thing words: the sound it makes (its about), "" for none}, as the storyteller picked, this play.
+var made_sound := {}
+## {thing words: its player}, for the things heard now.
+var placed := {}
 var _stopped := false
 var _vectors := {}
 ## {layer: player} for each layer's sound now; players fading out, freed when silent.
 var _players := {}
 var _fading: Array[AudioStreamPlayer] = []
+var _look_due := 0.0
 
 
 func _ready() -> void:
@@ -158,6 +180,12 @@ func _process(delta: float) -> void:
 	_fade(delta)
 	if sounds.is_empty() or game == null:
 		return
+	_look_due -= delta
+	var near := {}
+	if _look_due <= 0.0:
+		_look_due = LOOK_EVERY
+		near = things_near()
+		_place(near)
 	var now := words_now()
 	for layer in now:
 		wanted[layer] = now[layer]
@@ -170,6 +198,77 @@ func _process(delta: float) -> void:
 		if wanted[layer] != playing.get(layer, ""):
 			_pick(layer, wanted[layer])
 			return
+	for words in near:
+		if not made_sound.has(words):
+			_pick_thing(words)  # nearest first
+			return
+
+
+## The sound a thing makes itself, asked once a play.
+func _pick_thing(words: String) -> void:
+	busy = true
+	_stopped = false
+	var best: Array = await nearest(words, THING_ASK, "Thing")
+	busy = false
+	if _stopped:
+		return  # stopped for a narration: asked again after
+	made_sound[words] = best[0]
+	RunLog.write("sound_placed", {"thing": words, "picked": best[0], "near": snappedf(best[1], 0.01)})
+
+
+## The things drawn within HEAR_M of the view, nearest first: {words: the nearest of its pieces}.
+func things_near() -> Dictionary:
+	var ride: Node = game.get("ride") if game != null else null
+	if ride == null or ride.get("camera") == null:
+		return {}
+	var ear: Vector3 = ride.camera.global_position
+	var found := []
+	for scene in ride.scenes:
+		var made := (scene["node"] as Node).get_node_or_null("Made")
+		for thing in made.get_meta("placed", []) if made != null else []:
+			if not is_instance_valid(thing) or str(thing.get_meta("what", "")) == "":
+				continue
+			for piece in thing.get_children():
+				if piece is Node3D and not piece is Label3D and (piece as Node3D).global_position.distance_to(ear) < HEAR_M:
+					found.append([(piece as Node3D).global_position.distance_to(ear), str(thing.get_meta("what")), piece])
+	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var out := {}
+	for each in found:
+		if not out.has(each[1]):
+			out[each[1]] = each[2]
+	return out
+
+
+## The PLACED nearest things that make a sound heard from where they stand (not one the layer round
+## the traveller already plays); the rest fade out.
+func _place(near: Dictionary) -> void:
+	var heard := {}
+	for words in near:
+		var about := str(made_sound.get(words, ""))
+		if about != "" and about != picked.get("around", "") and heard.size() < PLACED:
+			heard[words] = near[words]
+	for words in placed.keys():
+		if not heard.has(words):
+			var going: AudioStreamPlayer3D = placed[words]
+			placed.erase(words)
+			going.create_tween().tween_property(going, "volume_db", -60.0, FADE).finished.connect(going.queue_free)
+	for words in heard:
+		if not placed.has(words):
+			placed[words] = _player_3d(made_sound[words])
+		placed[words].global_position = (heard[words] as Node3D).global_position
+		placed[words].volume_db = PLACED_DB + linear_to_db(maxf(float(levels.get("around", 1.0)), 0.001))
+
+
+## A sound heard from a spot: louder the nearer, silent past HEAR_M.
+func _player_3d(about: String) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.name = "Placed"
+	player.stream = _stream(about)
+	player.unit_size = PLACED_NEAR_M
+	player.max_distance = HEAR_M
+	add_child(player, true)
+	player.play()
+	return player
 
 
 ## A layer's sound for these words: the nearest by meaning, faded in; none near enough, or no
@@ -197,7 +296,7 @@ func _pick(layer: String, words: String) -> void:
 
 ## The sound for the words, as [its about, how near]: the storyteller's pick from those nearest by
 ## meaning, or ["", 0] for none.
-func nearest(words: String) -> Array:
+func nearest(words: String, question := ASK, said := "Heard") -> Array:
 	var backend: Node = game.stand_ins.backend if game != null and game.get("stand_ins") != null else null
 	if backend == null:
 		return ["", 0.0]
@@ -218,7 +317,7 @@ func nearest(words: String) -> Array:
 	if near.is_empty():
 		return ["", 0.0]
 	var shortlist: Array = near.map(func(pair: Array) -> String: return pair[1])
-	var choice := await ask(asker if asker != null else backend, words, shortlist)
+	var choice := await ask(asker if asker != null else backend, words, shortlist, question, said)
 	for pair in near:
 		if pair[1] == choice:
 			return [choice, pair[0]]
@@ -226,9 +325,9 @@ func nearest(words: String) -> Array:
 
 
 ## The storyteller's pick from the shortlist ("none" if none sounds like it, or the ask failed).
-static func ask(asked: Node, words: String, shortlist: Array) -> String:
+static func ask(asked: Node, words: String, shortlist: Array, question := ASK, said := "Heard") -> String:
 	var schema := {"title": TITLE, "type": "object", "properties": {"sound": {"type": "string", "enum": shortlist + ["none"]}}, "required": ["sound"]}
-	var messages := [{"role": "system", "content": ASK}, {"role": "user", "content": "Heard: %s\nSounds: %s" % [words, "; ".join(shortlist)]}]  # list-check: not content (a chat message's keys)
+	var messages := [{"role": "system", "content": question}, {"role": "user", "content": "%s: %s\nSounds: %s" % [said, words, "; ".join(shortlist)]}]  # list-check: not content (a chat message's keys)
 	var reply: Dictionary = await asked.ask_json(messages, schema)
 	var parsed = JSON.parse_string(str(reply.get("text", ""))) if reply.get("ok", false) else null
 	var choice := str(parsed.get("sound", "none")) if parsed is Dictionary else "none"
@@ -242,15 +341,9 @@ func _play(layer: String, about: String) -> void:
 		_players.erase(layer)
 	if about == "":
 		return
-	var sound: Dictionary = sounds.filter(func(s: Dictionary) -> bool: return s["about"] == about)[0]
-	var stream: AudioStream = load(str(sound["file"]))
+	var stream := _stream(about)
 	if stream == null:
 		return
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = sound.get("loop", true) == true
-	elif stream is AudioStreamWAV and sound.get("loop", true) == true:
-		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
-		(stream as AudioStreamWAV).loop_end = int((stream as AudioStreamWAV).get_length() * (stream as AudioStreamWAV).mix_rate)
 	var player := AudioStreamPlayer.new()
 	player.name = "Sound_" + layer
 	player.stream = stream
@@ -259,6 +352,18 @@ func _play(layer: String, about: String) -> void:
 	add_child(player)
 	player.play()
 	_players[layer] = player
+
+
+## A sound of the list by its about, set to loop if the list says so.
+func _stream(about: String) -> AudioStream:
+	var sound: Dictionary = sounds.filter(func(s: Dictionary) -> bool: return s["about"] == about)[0]
+	var stream: AudioStream = load(str(sound["file"]))
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = sound.get("loop", true) == true
+	elif stream is AudioStreamWAV and sound.get("loop", true) == true:
+		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		(stream as AudioStreamWAV).loop_end = int((stream as AudioStreamWAV).get_length() * (stream as AudioStreamWAV).mix_rate)
+	return stream
 
 
 ## How much of full speed what's ridden is going (1 with no ride: tests, the old game).

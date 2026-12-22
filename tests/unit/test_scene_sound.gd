@@ -34,8 +34,8 @@ func after_test() -> void:
 	RunLog.new_file()
 
 
-func _game() -> SceneGame:
-	FakeBackend.language_answer = HEARD
+func _game(answer := HEARD) -> SceneGame:
+	FakeBackend.language_answer = answer
 	var game: SceneGame = auto_free(SceneGame.new())
 	game.start_fake = true
 	add_child(game)
@@ -149,3 +149,32 @@ func test_the_ride_sounds_as_fast_as_it_goes() -> void:
 	game.ride._speed = game.ride.SPEED
 	assert_float(sound.pace()).is_equal(1.0)
 	assert_float(sound._pace_db()).is_equal(0.0)
+
+
+## Placed sounds: each thing near asked which sound it makes itself (the fake picks the nearest by
+## meaning), heard from where it stands; a thing with nothing like its sound silent.
+func test_a_thing_is_heard_from_where_it_stands() -> void:
+	var with_things := HEARD.duplicate(true)
+	with_things["heard"] = {"around": "", "music": ""}
+	var thing := {"id": "cart", "what": "carriage wheels", "count": 1, "size_m": [2, 3, 2], "arrangement": "just one", "extent_m": 0, "facing_deg": 0, "facing_spread_deg": 0, "hangs_on": "",
+		"at": {"stretch": 0, "along_m": 20, "bearing_deg": 90, "distance_m": 5, "height_m": 0}, "path": {"kind": "still", "speed_m_s": 0}, "colour": "#806040", "own_ground": {}}
+	var silent := thing.duplicate(true)
+	silent["id"] = "stone"
+	silent["what"] = "a heap of grey stones"
+	with_things["things"] = [thing, silent]
+	var game := await _game(with_things)
+	var sound := _sound(game)
+	for i in 1500:
+		if sound.made_sound.has("carriage wheels") and sound.made_sound.has("a heap of grey stones") and sound.placed.has("carriage wheels"):
+			break
+		await get_tree().process_frame
+	var state := "made_sound %s, placed %s, near %s, busy %s, reading %s, playing %s, along %s, scenes %d, things %s" % [sound.made_sound, sound.placed, sound.things_near().keys(), sound.busy, game.reading, sound.playing, game.ride.along,
+		game.ride.scenes.size(), game.ride.scenes.map(func(sc: Dictionary) -> int: return sc["answer"].get("things", []).size())]
+	assert_str(str(sound.made_sound.get("carriage wheels", "?"))).override_failure_message(state).is_equal("carriage wheels rolling on a road")
+	assert_str(str(sound.made_sound.get("a heap of grey stones", "?"))).is_equal("")
+	assert_bool(sound.placed.has("carriage wheels")).is_true()
+	assert_bool(sound.placed.has("a heap of grey stones")).is_false()
+	var player: AudioStreamPlayer3D = sound.placed["carriage wheels"]
+	var near: Node3D = sound.things_near()["carriage wheels"]
+	assert_float(player.global_position.distance_to(near.global_position)).is_less(0.01)  # where the thing stands
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"sound_placed"')

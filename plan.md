@@ -13,12 +13,11 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: quick wins, in code only** (Russell, 22 Dec), each small and felt all the time; no question changes, so before or after the retrain alike:
-   - **Placed sounds:** each sound from where it comes from (the mill wheel by the mill), louder as you pass, past the three layers.
-   - **What the next playtest checks:**
-      - the ride: the view rises, falls and rolls a little at speed (too much, too little?), sets off gently, and the hooves or wheels slow and quieten as it stops
-      - arriving: the place's name fades up over the view as you stop (big enough, long enough?), once a stop, and shows the name it's given just after
-      - cloud shadows: patches of shade drift over the ground under a part-cloudy sky (too dark, too big, too fast?), none when it's clear, overcast or night; things and the way's far land aren't shaded yet
+1. **Now: playtest the quick wins** (built 22 Dec). **What the next playtest checks:**
+   - the ride: the view rises, falls and rolls a little at speed (too much, too little?), sets off gently, and the hooves or wheels slow and quieten as it stops
+   - arriving: the place's name fades up over the view as you stop (big enough, long enough?), once a stop, and shows the name it's given just after
+   - cloud shadows: patches of shade drift over the ground under a part-cloudy sky (too dark, too big, too fast?), none when it's clear, overcast or night; things and the way's far land aren't shaded yet
+   - placed sounds: a mill's wheel, an inn's talk, a church's bells heard from where they stand, louder as you pass, at most four at once; the rest silent (a wrong one: a house playing a brook?)
 2. **Then: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
    - **Life that moves:**
      - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built. First: movement's already in the language, and stopping to look round (inspecting) shows it.
@@ -33,6 +32,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **The last retrain's two losses, put right in this one** (the page, 21 Dec), measured on the same seven scores:
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
+     - **Placed sounds' question** (22 Dec, `THING_ASK`): the 160 things from play, Claude agents' answers; measured on `tools/sound_try.py --things` by eye (16 wrong of 160), once its judge agrees with the eye.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
    - **Done when** each measures at least as well as before, and a playtest finds lived in in play, the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
 4. **Then: music and the storybook** (Russell, 22 Dec), not tied to the retrain:

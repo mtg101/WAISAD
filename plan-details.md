@@ -134,4 +134,6 @@ Not part of the main plan (the AI engine making the world); picked up only when 
 
 ## Small things left over
 
+- **The placed-sound judge disagrees with the eye** (`tools/sound_try.py --things`, 22 Dec): its silent check fits the eye, but it called 0 of about 90 picked sounds a fit (a church's bells, a smithy's anvil); reword it and score it against the eye's count before the retrain is measured on it.
+
 - The ride carried to the next sentence reads oddly ("travelling horse-drawn carriage").
