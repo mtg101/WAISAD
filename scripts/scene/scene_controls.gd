@@ -10,6 +10,8 @@ const SceneMap = preload("res://scripts/scene/scene_map.gd")
 
 ## How often it's looked at again (s).
 const EVERY := 0.25
+## How tall a window's frame is above what it draws (px): kept in the screen's room too.
+const TITLE_PX := 32
 
 var game: Node
 var label := Label.new()
@@ -21,6 +23,7 @@ var _due := 0.0
 func _ready() -> void:
 	game = get_parent()
 	layer = 5
+	_inside_the_screen()
 	Backing.on(label)
 	label.position = Vector2(10, 52)  # under the frame rate (scene_frames.gd)
 	label.add_theme_font_size_override("font_size", 15)
@@ -86,3 +89,29 @@ func _talks() -> bool:
 func _open_menu() -> void:
 	if game.has_method("_show_options"):
 		game._show_options(true)
+
+
+## The window inside the screen's room (Russell, 22 Dec: the typing box half under the taskbar, the
+## window taller than the screen): shrunk to fit and centred if it's bigger; maximized or fullscreen,
+## or headless (no room said), left alone.
+func _inside_the_screen() -> void:
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var screen := DisplayServer.window_get_current_screen()
+	var room := DisplayServer.screen_get_usable_rect(screen)
+	var fitted := fit_window(DisplayServer.window_get_size(), DisplayServer.window_get_position(), room)
+	if fitted.size != DisplayServer.window_get_size():
+		DisplayServer.window_set_size(fitted.size)
+		DisplayServer.window_set_position(fitted.position)
+
+
+## The window's place and size (outer, with its frame about TITLE_PX on top) kept inside `room`: as it
+## is if it fits, else shrunk to fit, centred.
+static func fit_window(size: Vector2i, at: Vector2i, room: Rect2i) -> Rect2i:
+	if room.size.x <= 0 or room.size.y <= 0:
+		return Rect2i(at, size)
+	var most := room.size - Vector2i(0, TITLE_PX)
+	if size.x <= most.x and size.y <= most.y:
+		return Rect2i(at, size)
+	var fitted := Vector2i(mini(size.x, most.x), mini(size.y, most.y))
+	return Rect2i(room.position + Vector2i((Vector2(room.size - fitted) * 0.5).floor()) + Vector2i(0, int(TITLE_PX * 0.5)), fitted)

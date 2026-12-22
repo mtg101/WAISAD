@@ -102,3 +102,15 @@ func test_the_menu_button_opens_the_menu() -> void:
 	game.add_child(controls)
 	controls.menu_button.pressed.emit()
 	assert_bool(game.menu_shown).is_true()
+
+
+## The window kept inside the screen's room (22 Dec: the typing box under the taskbar): as it is if it
+## fits, else shrunk and centred; nothing said of the room (headless), left alone.
+func test_the_window_is_kept_inside_the_screen() -> void:
+	var room := Rect2i(0, 0, 1920, 1032)  # a 1080 screen less its taskbar
+	assert_object(SceneControls.fit_window(Vector2i(1600, 900), Vector2i(100, 50), room)).is_equal(Rect2i(100, 50, 1600, 900))
+	var fitted := SceneControls.fit_window(Vector2i(1922, 1112), Vector2i(0, 0), room)
+	assert_int(fitted.size.y + SceneControls.TITLE_PX).is_less_equal(room.size.y)
+	assert_int(fitted.size.x).is_less_equal(room.size.x)
+	assert_bool(room.encloses(Rect2i(fitted.position - Vector2i(0, SceneControls.TITLE_PX), fitted.size + Vector2i(0, SceneControls.TITLE_PX)))).is_true()
+	assert_object(SceneControls.fit_window(Vector2i(3000, 2000), Vector2i(5, 5), Rect2i())).is_equal(Rect2i(5, 5, 3000, 2000))

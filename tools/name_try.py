@@ -5,7 +5,7 @@ narration gave but never made one up ("the large village"). So it's asked on its
 are: the narration, the place as the storyteller put it, and the question. Scored: a given name kept
 word for word; with none given, a proper name made up, not the place's own words ("Large Village").
 
-    python tools/name_try.py [--model waisad-storyteller] [--seeds 3]
+    python tools/name_try.py [--model waisad-storyteller] [--seeds 3] [--ask wording.txt --label name]
 
 The game's question is scripts/scene/scene_place_names.gd's ASK, word for word.
 """
@@ -21,11 +21,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "name_try"
 SERVER = "http://127.0.0.1:11434"
 
+# The game's question since 22 Dec: the narration alone (told the place as the storyteller put it too, it
+# handed that back as the name: 12 of 36, against this 23 of 36).
 ASK = ("A traveller in a story has just arrived somewhere new.\n"
        "The narration: \"%s\"\n"
-       "The place, as the storyteller put it: %s.\n"
-       "What is this place's own name? If the narration gives it a name, that name, word for word. If not, make up a name of its own "
-       "for it, as real places and inns have: a proper name that suits it, not made from the words of what it is.")
+       "What is this place's own name? If the narration calls it by a proper name, one you would find on a map or a sign, give that name, "
+       "word for word. If not, make up a name of its own for it, as real places and inns have: a proper name that suits it, not made "
+       "from the words of what it is.")
 SCHEMA = {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}
 
 # (narration, the place as draft 32 put it, the name given or "" for one to make up)
@@ -38,6 +40,11 @@ CASES = [
     ("We come down to a fishing harbour.", "the fishing harbour", ""),
     ("We stop at an inn at a crossroads for the night.", "the crossroads inn", ""),
     ("High in the mountains we reach a monastery.", "the mountain monastery", ""),
+    # From play (22 Dec): the storyteller's place capitalised, kept as if it were a name.
+    ("We rode on through fields of wheat and past a row of beech trees until we reached a village.", "Village", ""),
+    ("We came to a market town with a busy square, a stone church and stalls of fruit.", "Market Town", ""),
+    ("We stop at a busy market square full of stalls.", "Market Square", ""),
+    ("We ride into a village by a river, where geese are wandering across the lane and a heron stands in the shallows.", "A village by the river", ""),
 ]
 
 
@@ -54,12 +61,12 @@ def ask(model: str, prompt: str, seed: int) -> tuple:
         return "", time.time() - started
 
 
-def check(name: str, place: str, given: str) -> str:
-    """'' if right, else what's wrong."""
+def check(name: str, place: str, given: str, narration: str = "") -> str:
+    """'' if right, else what's wrong (made of the place's words, or the narration's: 22 Dec)."""
     if given:
         return "" if name == given else "not the name given (%s)" % given
     words = set(re.findall(r"[a-z]+", name.lower())) - {"the", "a", "an", "of"}
-    theirs = set(re.findall(r"[a-z]+", place.lower())) - {"the", "a", "an", "of"}
+    theirs = set(re.findall(r"[a-z]+", (place + " " + narration).lower())) - {"the", "a", "an", "of"}
     if not name or name[0] != name[0].upper() or name.lower().split()[0] in ("a", "an"):
         return "no proper name"
     if name.lower() in ("thornbury", "ashcombe"):
@@ -73,19 +80,22 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="waisad-storyteller")
     p.add_argument("--seeds", type=int, default=3)
+    p.add_argument("--ask", help="a wording to try instead (a file, with the two %s)")
+    p.add_argument("--label", default="")
     a = p.parse_args()
+    asking = pathlib.Path(a.ask).read_text(encoding="utf-8").strip() if a.ask else ASK
     OUT.mkdir(parents=True, exist_ok=True)
     rows, right, times = [], 0, []
     for narration, place, given in CASES:
         for seed in range(1, a.seeds + 1):
-            name, secs = ask(a.model, ASK % (narration, place), seed)
+            name, secs = ask(a.model, asking % ((narration, place) if asking.count("%s") == 2 else (narration,)), seed)
             times.append(secs)
-            wrong = check(name, place, given)
+            wrong = check(name, place, given, narration)
             right += not wrong
             rows.append({"narration": narration, "place": place, "given": given, "name": name, "wrong": wrong})
             print("%-70s %-28s %s" % (narration[:70], name, wrong or "ok"))
     times.sort()
-    summary = {"when": time.strftime("%Y-%m-%d %H:%M"), "right": right, "of": len(rows), "median_s": round(times[len(times) // 2], 2)}
+    summary = {"when": time.strftime("%Y-%m-%d %H:%M"), "label": a.label, "right": right, "of": len(rows), "median_s": round(times[len(times) // 2], 2)}
     (OUT / "latest.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1), encoding="utf-8")
     with (OUT / "history.jsonl").open("a", encoding="utf-8") as h:
         h.write(json.dumps(summary) + "\n")

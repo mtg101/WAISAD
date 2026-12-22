@@ -6,18 +6,21 @@ extends Node
 ## up ("the large village", so the next large village was the same place); asked on its own, it keeps
 ## every given name and makes up a proper one in most (tools/name_try.py: 20 of 24). The place is then
 ## called that in the world, on the map and in what the storyteller's told next (SceneWorld.rename).
+## 22 Dec: told the place as the storyteller put it too, it handed that back ("A village by the river",
+## "Market Town"): 12 of 36 on name_try's 12 cases (none of 24 made up). Asked from the narration
+## alone: 23 of 36 (11 of 24 made up, given names all kept); the made-up names repeat (Hartley's, Tolley's).
 ##
 ## A child of the map: it asks while nothing's being read, one place at a time, each place once.
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 const TITLE := "place name"
-## tools/name_try.py's ASK, word for word, as measured there.
+## tools/name_try.py's wording, word for word, as measured there (the game's since 22 Dec).
 const ASK := ("A traveller in a story has just arrived somewhere new.\n"
 	+ "The narration: \"%s\"\n"
-	+ "The place, as the storyteller put it: %s.\n"
-	+ "What is this place's own name? If the narration gives it a name, that name, word for word. If not, make up a name of its own "
-	+ "for it, as real places and inns have: a proper name that suits it, not made from the words of what it is.")
+	+ "What is this place's own name? If the narration calls it by a proper name, one you would find on a map or a sign, give that name, "
+	+ "word for word. If not, make up a name of its own for it, as real places and inns have: a proper name that suits it, not made "
+	+ "from the words of what it is.")
 
 var game: Node
 var _asking := false
@@ -39,7 +42,7 @@ func _process(_delta: float) -> void:
 func _name(key: String) -> void:
 	_asking = true
 	var kept: Dictionary = game.world.data["places"][key]
-	var given := await ask(game.service.backend, str(kept.get("said", "")), str(kept["called"]))
+	var given := await ask(game.service.backend, str(kept.get("said", "")))
 	_asking = false
 	if not game.world.data["places"].has(key):
 		return
@@ -50,8 +53,8 @@ func _name(key: String) -> void:
 
 
 ## The place's own name, as the storyteller answers ("" if it doesn't).
-static func ask(backend: Node, said: String, called: String) -> String:
+static func ask(backend: Node, said: String) -> String:
 	var schema := {"title": TITLE, "type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}
-	var reply: Dictionary = await backend.ask_json([{"role": "user", "content": ASK % [said, called]}], schema)  # list-check: not content (the chat's keys)
+	var reply: Dictionary = await backend.ask_json([{"role": "user", "content": ASK % said}], schema)  # list-check: not content (the chat's keys)
 	var parsed: Variant = JSON.parse_string(str(reply.get("text", ""))) if reply.get("ok", false) else null
 	return str(parsed.get("name", "")).strip_edges() if parsed is Dictionary else ""
