@@ -18,6 +18,8 @@ What changed, what was learned, what's next.
 
 ## 2026-12-22: Quick wins: the ride feels like riding
 
+- **Arriving feels like arriving:** as the traveller stops at a place the storyteller named, its name fades up over the view for a second, stays three and fades away ("Market Town"). Once a stop: staying and saying more doesn't show it again; a name given just after ("the large village" becoming "Ravensby") takes its place while it shows; pulling up by a gate with no place shows nothing. Not yet seen in play.
+
 - **The ride feels like riding** (Russell: quick wins in code, felt all the time): at full speed the view rises and falls 5 cm once every 3 m ridden and rolls 0.6 degrees either way over two of those, less as it slows, still when stopped; setting off now eases up to speed (1.5 m/s each second, not 4); and what's ridden is heard keeping time, played slower (down to 0.8) and quieter (down 14 dB) as it slows. Not yet seen in play.
 
 ## 2026-12-22: Each its own way
