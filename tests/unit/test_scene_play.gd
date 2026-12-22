@@ -117,9 +117,9 @@ func test_the_stick_and_mouse_look_round_and_a_click_looks_ahead() -> void:
 func test_the_left_stick_moves_the_view_out_and_a_click_puts_it_back() -> void:
 	var game := await _game()
 	var ride: Node = game.ride
-	ride.view_input = 1.0  # pulled back: out
+	ride.view_input = Vector2(0, 1)  # pulled back: out
 	ride.step(1.0)
-	ride.view_input = 0.0
+	ride.view_input = Vector2.ZERO
 	assert_float(ride.view_back).is_equal(SceneRide.VIEW_RATE)
 	ride.move_view(1000.0)
 	assert_float(ride.view_back).is_equal(SceneRide.VIEW_MOST_OUT)  # no further than that
@@ -134,6 +134,39 @@ func test_the_left_stick_moves_the_view_out_and_a_click_puts_it_back() -> void:
 	ride.move_view(-10.0)
 	ride.step(0.0)
 	assert_float(back.distance_to(ride.camera.global_position)).is_equal_approx(10.0, 0.5)  # moved back along the look
+
+
+func test_the_left_stick_across_goes_round_whats_ridden_travelling_and_a_click_puts_it_back() -> void:
+	var game := await _game()
+	var ride: Node = game.ride
+	ride.step(0.1)
+	var behind: Vector3 = ride.camera.global_position
+	ride.view_input = Vector2(1, 0)
+	for i in 30:
+		ride.step(0.1)  # 3 s at full tilt: 210 degrees round, still moving
+	ride.view_input = Vector2.ZERO
+	assert_float(absf(ride.round_angle)).is_greater(2.0)
+	var middle: Vector3 = ride.vehicle.global_position
+	var to_view: Vector3 = ride.camera.global_position - middle
+	var was: Vector3 = behind - middle
+	assert_float(Vector2(to_view.x, to_view.z).normalized().dot(Vector2(was.x, was.z).normalized())).is_less(0.0)  # round to its other side
+	var looking: Vector3 = -ride.camera.global_basis.z
+	assert_float(looking.dot((middle - ride.camera.global_position).normalized())).is_greater(0.9)  # looking at it
+	var click := InputEventJoypadButton.new()
+	click.button_index = JOY_BUTTON_LEFT_STICK
+	click.pressed = true
+	game._input(click)
+	assert_float(ride.round_angle).is_equal(0.0)
+
+
+func test_round_ridden_turns_the_view_round_the_middle_and_looks_at_it() -> void:
+	var middle := Vector3(0, 1, 0)
+	var same := SceneRide._round_ridden(middle, Vector3(-10, 3, 0), Vector3(20, 1, 0), 0.0)
+	assert_vector(same[0]).is_equal(Vector3(-10, 3, 0))
+	assert_vector(same[1]).is_equal(Vector3(20, 1, 0))
+	var half := SceneRide._round_ridden(middle, Vector3(-10, 3, 0), Vector3(20, 1, 0), PI)
+	assert_vector(half[0]).is_equal_approx(Vector3(10, 3, 0), Vector3.ONE * 0.001)
+	assert_vector(half[1]).is_equal(middle)
 
 
 func test_x_shows_each_things_name_above_it() -> void:

@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Going round the train; a playtest of what's lived in
+
+- **Going round what's ridden** (Russell, on a train: "I want to circle around it to see it from all sides"): the left stick across now goes round the carriage, train or boat, travelling or stopped, as it goes round a thing inspected, looking at it once turned a little; up and down still nearer and further; its click puts the view back behind.
+- **Seen in play, all checked off** (Russell): place names as good as they'll get till the retrain (Hartley, made up); the window inside the screen; smoke big but working well enough for now; a cart setting off a while after arriving; the inn sign swinging from its top (with no inn: the retrain's); going round the train while travelling.
+- **Found, noted in the plan's "Then: improving", not chased:** the reading takes parts apart from their wholes (smoke from chimneys as 6 free-standing chimneys, 6 solid flying smoke shapes and smoke everywhere; an inn sign hung on nothing with no inn); a 60 m train made from a picture of one coach and stretched into a wedge (the picture's question carrying "a painted inn sign" from the scene before); and a large city read as "Hartley", the village just left, so the game took it for going back there and drew the village round it.
+
 ## 2026-12-22: Life that moves: later, swinging and reacting (language draft 44)
 
 - **What for** (Russell): something leaving a while after (a cart off down the lane), washing, signs and flags moving, and things noticing the traveller, though the traveller is mostly stopped (so: as they ride in or set off, and when they look at a thing).

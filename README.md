@@ -36,7 +36,7 @@ A personal exploration, built with Claude Code; progress, with pictures, is in t
 | Say what happens next | hold Alt and speak, or type and press Enter | hold Y and speak |
 | Pick a suggestion | 1 to 4, or click | d-pad |
 | Look round / look ahead again | right mouse button held / its click | right stick / its click |
-| Move the view in and out / put it back | mouse wheel | left stick / its click |
+| Move the view in and out, round what's ridden / put it back | mouse wheel | left stick / its click |
 | Show each thing's name | F3 | X |
 | At a place, go to one of its things | 5 to 8 | LB and the d-pad |
 | The map of where you've been | Tab (click a place to go back there) | View |

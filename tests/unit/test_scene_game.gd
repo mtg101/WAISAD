@@ -62,7 +62,7 @@ func _game() -> SceneGame:
 func test_the_opening_is_drawn_and_ridden() -> void:
 	var game := await _game()
 	assert_int(game.ride.scenes.size()).is_greater_equal(1)
-	assert_float(game.ride.way_left()).is_greater(30.0)
+	assert_float(game.ride._way_left()).is_greater(30.0)
 	game.ride.step(1.0)
 	assert_float(game.ride.along).is_greater(0.0)
 

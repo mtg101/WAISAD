@@ -60,6 +60,9 @@ const ORBIT_TURN := 70.0
 const ORBIT_NEAREST := 3.0
 const ORBIT_FARTHEST := 120.0
 const ORBIT_GLIDE := 0.6
+## Going round what's ridden (the left stick across), the view looks at it rather than ahead once
+## turned this far (radians), at the same rate as round a thing inspected.
+const ROUND_LOOK := 0.6
 ## Riding feels like riding (Russell, 22 Dec): at full speed the view rises and falls BOB_M once every
 ## STRIDE_M ridden and rolls SWAY_DEG either way over two of them, less as it slows, none stopped.
 const BOB_M := 0.05
@@ -89,8 +92,10 @@ var unsure := false
 var look_input := Vector2.ZERO
 ## The head's turn and tilt from the way ahead (radians).
 var head := Vector2.ZERO
-## The left stick this frame, -1 (pushed forward: in) to 1 (pulled back: out).
-var view_input := 0.0
+## The left stick this frame: across, -1 to 1, round what's ridden; up and down, -1 (pushed forward: in) to 1 (pulled back: out).
+var view_input := Vector2.ZERO
+## How far the view's gone round what's ridden (radians, the way orbit_angle turns; 0 behind it).
+var round_angle := 0.0
 ## How far the view is moved back along where it looks (m; less than 0 is forward).
 var view_back := 0.0
 ## Inspecting: the point circled, whether it is (false: back to the view behind what's ridden, glided), how far round (radians, from +x) and how far off (m),
@@ -375,7 +380,7 @@ func stopped() -> bool:
 	return stop_at < INF and along >= stop_at - 0.05
 
 
-func way_left() -> float:
+func _way_left() -> float:
 	return (path.size() - 1) * SceneDrawer.STEP - along
 
 
@@ -387,7 +392,7 @@ func step(delta: float) -> void:
 	if scenes.is_empty():
 		return
 	_shade_clouds(scenes[-1]["answer"].get("light", {}))
-	if way_left() < LEFT and stop_at == INF:
+	if _way_left() < LEFT and stop_at == INF:
 		_goes_on()
 	var wanted := SPEED * (CAUTION if unsure else 1.0)
 	if stop_at < INF:
@@ -414,6 +419,11 @@ func step(delta: float) -> void:
 	var ahead := point_at(along + look) + Vector3.UP * (EYE - drop)
 	if along + look > end:
 		ahead = here + facing * look + Vector3.UP * (EYE - drop)
+	if not orbiting:
+		round_angle = wrapf(round_angle + view_input.x * deg_to_rad(ORBIT_TURN) * delta, -PI, PI)
+	var turned := _round_ridden(here + Vector3.UP * span.y * 0.5, at, ahead, round_angle)
+	at = turned[0]
+	ahead = turned[1]
 	camera.look_at_from_position(at, ahead)
 	var jolt := _jolt(along, _speed / SPEED)
 	camera.global_position += Vector3.UP * jolt.x
@@ -423,7 +433,7 @@ func step(delta: float) -> void:
 	_turn_head(delta)
 	if head != Vector2.ZERO:
 		camera.global_basis = (Basis(Vector3.UP, head.x) * camera.global_basis * Basis(Vector3.RIGHT, head.y)).orthonormalized()
-	move_view(view_input * VIEW_RATE * delta)
+	move_view(view_input.y * VIEW_RATE * delta)
 	camera.global_position += camera.global_basis.z * view_back  # the camera looks down -z: back is +z
 
 
@@ -444,6 +454,21 @@ func move_view(back: float) -> void:
 		orbit_distance = clampf(orbit_distance + back, ORBIT_NEAREST, ORBIT_FARTHEST)
 		return
 	view_back = clampf(view_back + back, -VIEW_MOST_IN, VIEW_MOST_OUT)
+
+
+## The view back behind what's ridden, where the traveller is (the left stick's click).
+func view_home() -> void:
+	view_back = 0.0
+	round_angle = 0.0
+
+
+## [where the view is, where it looks], turned round what's ridden (its middle, centre) by an angle
+## (radians, as orbit_angle turns): turned, it looks at what's ridden rather than the way ahead.
+static func _round_ridden(centre: Vector3, at: Vector3, ahead: Vector3, angle: float) -> Array[Vector3]:
+	if angle == 0.0:
+		return [at, ahead]
+	var turned := centre + (at - centre).rotated(Vector3.UP, -angle)
+	return [turned, ahead.lerp(centre, smoothstep(0.0, ROUND_LOOK, absf(angle)))]
 
 
 ## Starts circling a point (inspecting a thing), from where the view is now; a new point while

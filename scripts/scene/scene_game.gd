@@ -620,7 +620,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_intro) and _status != null:
 		_intro.doing(_status.text)
 	ride.look_input = look_stick()
-	ride.view_input = look_stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y).y
+	ride.view_input = look_stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
 	if reading:
 		# Heard, and being read: said at once and counted, so the wait is never a silence.
 		var waiting := "  (%d more after it)" % _waiting.size() if not _waiting.is_empty() else ""
@@ -837,7 +837,7 @@ func _view_event(event: InputEvent) -> bool:
 		ride.recentre()  # looking ahead again
 		return true
 	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_LEFT_STICK and event.pressed:
-		ride.view_back = 0.0  # the view back where the traveller is
+		ride.view_home()  # the view back behind what's ridden
 		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		ride.move_view(WHEEL_STEP * (-1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0))

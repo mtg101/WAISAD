@@ -66,7 +66,7 @@ static func lines(pad: bool, stopped: bool, inspecting: bool, talks: bool) -> Ar
 		return out
 	if stopped:
 		out.append("A: inspect the thing under the dot" if pad else "Click a thing: inspect it")
-	out += ["Right stick: look round  ·  click: look ahead", "Left stick: view in and out  ·  click: back"] if pad \
+	out += ["Right stick: look round  ·  click: look ahead", "Left stick: round the ride, in and out  ·  click: back"] if pad \
 		else ["Right-drag: look round  ·  middle click: look ahead", "Wheel: view in and out"]
 	if talks:
 		out.append("Hold Y: talk" if pad else "Hold Alt: talk")

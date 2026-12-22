@@ -14,19 +14,12 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early.
-   - **To check in play** (built, not yet seen; tick off as seen):
-     - **Place names:** places get made-up names, not "Village" or "Market Town"; a second village gets its own name, not the first's.
-     - **The window:** it opens inside the screen, the typing box in view.
-     - **Smoke and sparks:** rise from the top of what they come from, bend downwind, spread and fade (too thin, too square?); leaves fall from a tree.
-     - **Setting off later:** a cart or boat moves off a while after you arrive.
-     - **Swinging:** washing, signs and flags sway from their tops.
-   - **To build next:**
-     - **The light moving on while you stay:** the last of "the world going on while you look round".
-     - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
-     - **The world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
-       - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
-       - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
-       - **North, and a compass on the mini-map** (Russell, 22 Dec: a narration went "south"): the world has no north yet (ways turn left and right only), so a compass would point where the story doesn't. The storyteller told which way the traveller faces and saying where a way heads (north, south...), measured on a few narrations that name directions; then the mini-map shows N.
+   - **The light moving on while you stay:** the last of "the world going on while you look round".
+   - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
+   - **The world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
+     - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
+     - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
+     - **North, and a compass on the mini-map** (Russell, 22 Dec: a narration went "south"): the world has no north yet (ways turn left and right only), so a compass would point where the story doesn't. The storyteller told which way the traveller faces and saying where a way heads (north, south...), measured on a few narrations that name directions; then the mini-map shows N.
 2. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - Its reading answers in the game's language then (draft 44: the facing spread, groups 180 and rows 0, and what lived in adds), measured on `tools/language_try.py` (the facing set, dev, and lived in's own) against the storyteller as it is.
    - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
@@ -45,6 +38,10 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **The reader's movement labels checked again:** the join checks each reading against them, and the answering agents bent unsure answers to agree several times, and the 24 of 1,241 that still fail are all readings kept against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabel those that disagree.
    - **The reading's question made clearer:** the answering agents found draft 41 unclear in 18 places (starting inside a place, a part's whole brought in, a ford, the driver, riding that clashes with where): a draft that settles them, measured on the bench ([plan-details.md](plan-details.md#what-the-language-must-manage)).
    - **The save grows a little faster than the journey** (same run: 1.7 to 59 KB, about 1.2 KB a narration and rising): see what it keeps.
+   - **Smoke from chimneys read as three things** (play, 22 Dec, Hartley): "smoke drifting from the chimneys" gave 6 free-standing 6 m chimneys apart from the cottages, 6 solid 4 m smoke shapes flying in circles, and smoke everywhere like weather, none of it from a chimney; the reading should keep a chimney part of its house and give smoke as particles from it. Likewise "an inn sign creaks on its bracket" gave a sign hanging in the air on nothing (`hangs_on` empty) and no inn. Asked or trained, measured on `tools/language_try.py`.
+   - **A train made as one stretched wedge** (play, 22 Dec): read as 60 m long, designed as one 25 m coach, its picture (one coach seen three-quarters on, with "a painted inn sign" from the scene before) made into a shape and stretched to 60 m: a long thing in carriages to be made as one carriage repeated, and the picture's question kept to the thing.
+   - **A large city read as "Hartley"**, the village just left (play, 22 Dec): the reading said somewhere new but gave the last place's name, and going back goes by the name alone, so the village's 11 kept things were drawn round the city. Asked or trained, as made-up names are (going back can't go by the reading's "somewhere new": back, it said new in 4 of 6).
+   - **The story panel names the place by its reading** ("stopped at Thatched Cottage Village") while the map calls it Hartley: the panel to show the place's name.
    - **The scene right:** what's still wrong in what's drawn, in [plan-details.md](plan-details.md#the-scene-right).
    - **Done when** a playtest after the retrain finds nothing here worth doing before the stages; then [after the PoC](#after-the-poc-two-stages).
 

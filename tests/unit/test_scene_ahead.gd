@@ -19,7 +19,7 @@ func test_more_of_the_same_far_ahead_gives_way_to_what_is_said() -> void:
 	ride.add(TestSceneGame.ANSWER)
 	for i in 20:
 		ride.step(0.0)
-	assert_float(ride.way_left()).is_greater_equal(SceneRide.LEFT)  # drawn far ahead, a piece a frame
+	assert_float(ride._way_left()).is_greater_equal(SceneRide.LEFT)  # drawn far ahead, a piece a frame
 	assert_bool(ride.scenes[-1]["filler"]).is_true()
 	ride.along = float(ride.scenes[1]["start"]) + 5.0  # into the first piece of more of the same
 	var said := ride.add(TestSceneGame._windmill())
