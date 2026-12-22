@@ -54,6 +54,12 @@ const LOOK_RECENTRE := 6.0
 const VIEW_RATE := 20.0
 const VIEW_MOST_IN := 20.0
 const VIEW_MOST_OUT := 80.0
+## Inspecting a thing while stopped (SceneInspect): the view circles it at degrees a second at full
+## tilt, between these distances (m), a little above it, and glides there and back in this long (s).
+const ORBIT_TURN := 70.0
+const ORBIT_NEAREST := 3.0
+const ORBIT_FARTHEST := 120.0
+const ORBIT_GLIDE := 0.6
 
 var camera := Camera3D.new()
 ## What the traveller rides in, on the way under the camera.
@@ -80,6 +86,15 @@ var head := Vector2.ZERO
 var view_input := 0.0
 ## How far the view is moved back along where it looks (m; less than 0 is forward).
 var view_back := 0.0
+## Inspecting: the point circled, whether it is (false: back to the view behind what's ridden, glided), how far round (radians, from +x) and how far off (m),
+## and this frame's turn round it (-1 to 1: the left stick across, the arrow keys).
+var orbit_centre := Vector3.ZERO
+var orbiting := false
+var orbit_angle := 0.0
+var orbit_distance := 12.0
+var orbit_turn := 0.0
+var _orbit := 0.0
+var _seen_centre := Vector3.ZERO
 var _recentring := false
 var _end := Vector3.ZERO
 var _heading := 0.0
@@ -323,17 +338,19 @@ func wanting(words: String) -> Array:
 
 ## How far ahead of the traveller the nearest scene with these words begins: 0 for the one they're
 ## in, INF if every scene with them is behind them (or gone).
-func ahead_of(words: String) -> float:
-	if words == vehicle.words:
-		return 0.0  # ridden in now
-	var nearest := INF
+## How far ahead each thing wanted in a scene not yet passed is (m, 0 once in it; not there: passed, or never said).
+func ahead_all() -> Dictionary:
+	var out := {}
 	var way_end := (path.size() - 1) * SceneDrawer.STEP
 	for i in scenes.size():
 		var ends: float = float(scenes[i + 1]["start"]) if i + 1 < scenes.size() else way_end
-		if ends < along or not SceneDrawer.wanted_designs(scenes[i]["answer"]).has(words):
+		if ends < along:
 			continue
-		nearest = minf(nearest, maxf(float(scenes[i]["start"]) - along, 0.0))
-	return nearest
+		var away := maxf(float(scenes[i]["start"]) - along, 0.0)
+		for words in SceneDrawer.wanted_designs(scenes[i]["answer"]):
+			out[words] = minf(float(out.get(words, INF)), away)
+	out[vehicle.words] = 0.0  # ridden in now
+	return out
 
 
 ## Already where the newest scene stops, standing still (a journey carried on, at the place it
@@ -388,6 +405,7 @@ func step(delta: float) -> void:
 	if along + look > end:
 		ahead = here + facing * look + Vector3.UP * (EYE - drop)
 	camera.look_at_from_position(at, ahead)
+	_circle(delta, at, ahead)
 	weather.position = at
 	_turn_head(delta)
 	if head != Vector2.ZERO:
@@ -407,9 +425,38 @@ func _facing() -> Vector3:
 	return on.normalized()
 
 
-## Moves the view back (m; less than 0 forward), within its limits.
+## Moves the view back (m; less than 0 forward), within its limits; inspecting, nearer or further.
 func move_view(back: float) -> void:
+	if orbiting:
+		orbit_distance = clampf(orbit_distance + back, ORBIT_NEAREST, ORBIT_FARTHEST)
+		return
 	view_back = clampf(view_back + back, -VIEW_MOST_IN, VIEW_MOST_OUT)
+
+
+## Starts circling a point (inspecting a thing), from where the view is now; a new point while
+## circling is glided over to.
+func circle(centre: Vector3) -> void:
+	if _orbit <= 0.0:
+		_seen_centre = centre
+		var from := camera.global_position - centre
+		orbit_angle = atan2(from.z, from.x)
+		orbit_distance = clampf(Vector2(from.x, from.z).length(), ORBIT_NEAREST, ORBIT_FARTHEST)
+	orbit_centre = centre
+	orbiting = true
+	view_back = 0.0
+
+
+## The view circling the point inspected, glided to from behind what's ridden and back.
+func _circle(delta: float, behind: Vector3, ahead: Vector3) -> void:
+	if orbiting:
+		orbit_angle = wrapf(orbit_angle + orbit_turn * deg_to_rad(ORBIT_TURN) * delta, -PI, PI)
+	_orbit = move_toward(_orbit, 1.0 if orbiting else 0.0, delta / ORBIT_GLIDE)
+	if _orbit <= 0.0:
+		return
+	_seen_centre = _seen_centre.lerp(orbit_centre, 1.0 - exp(-delta * 4.0)) if delta > 0.0 else _seen_centre
+	var round_it := _seen_centre + Vector3(cos(orbit_angle), 0.0, sin(orbit_angle)) * orbit_distance + Vector3.UP * (orbit_distance * 0.35 + 1.0)
+	var t := smoothstep(0.0, 1.0, _orbit)
+	camera.look_at_from_position(behind.lerp(round_it, t), ahead.lerp(_seen_centre, t))
 
 
 ## Turns the head by the stick (faster the further it's pushed), or eases it back to the way ahead.

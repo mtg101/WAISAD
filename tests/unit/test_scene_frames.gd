@@ -45,4 +45,5 @@ func test_the_frame_rate_is_shown_at_the_top_left() -> void:
 	frames.tick(0.016)
 	var label: Label = parent.get_child(0).get_child(0)
 	assert_str(label.text).ends_with(" fps")
-	assert_vector(label.position).is_equal(Vector2(10, 6))
+	assert_vector(label.position).is_equal(Vector2(10, 8))
+	assert_object(label.get_theme_stylebox("normal")).is_instanceof(StyleBoxFlat)  # on a dark backing, to read over the scene

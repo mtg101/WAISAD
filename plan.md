@@ -14,13 +14,23 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: lived in, played** (Russell, 21 Dec): expected draft 10 is in the game (things left mid-job, small life moving: [llm-tuning.md](llm-tuning.md)); a playtest says whether it reads as lived in.
-   - **Things that react to the traveller** (geese scattering) come later (Russell, 21 Dec). Swinging and flapping (washing, flags) waits on draft 41's open question ([plan-details.md](plan-details.md#what-the-language-must-manage)).
+   - **First, shapes kept across plays** (Russell, 22 Dec): after a reload, every thing made in an earlier play is shaped again before anything new is (8 things, about 35 s, at Market Town).
+     - Why: a thing's design (its parts, which the drawer needs) isn't saved, only what's made from its picture; the player waits on work already done (golden rule 5).
+     - How: each design kept beside what's made and loaded with it, so a thing made before is drawn at once with nothing to shape.
+     - Done when a reload at a place shapes nothing already made (the log shows no design for them) and the tests cover it.
+   - **Then, each its own way** (Russell, 22 Dec): before the playtest, since every horse, pigeon and cat in a town facing one way is spooky, while a row of market stalls lined up is right.
+     - Why: the language gives a group one `facing_deg` and the drawer turns every one of it that way; the model can't say otherwise.
+     - How (golden rules 3 and 4: the model says, code draws): the language says how much a group's facings vary (0 all one way, like stalls in a row; up to 180, each its own way, like grazing animals), each drawn turned within it, seeded.
+     - Measured on the bench before and after (rule 7); done when grouped creatures face their own ways and lined-up things still line up.
    - **Then the retrain:** the trained 4B learnt draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **What the next playtest checks:**
       - a journey saved at a place reopens stopped there, among its things (not leaving it)
       - options set once are still set on the next launch (the tests had been saving the defaults over them)
       - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
+      - each its own way: animals and people in a group face different ways, while rows (stalls, a fence, houses along a street) still line up
       - lived in (expected draft 10, in the game): things left mid-job by people where they live and work, small life moving about (birds circling, a cat crossing), none of the first in wild country; how often they look wrong (a signboard as work left, the copied woodpile)
+      - inspecting while stopped: the dot green over something to pick, A (or a click) on a thing circles it with the left stick (up and down nearer and further), the right stick still looks round, LB and RB hop to the next, B, clicking the right stick or setting off goes back; the controls in the top left show only what works at the time
+      - the list shows everything waiting (things passed on the road, everything to be made whole), each with its stage, in the order it'll be done; the tables read at a glance (the squares' colours, the tags)
       - closing with X ends the game within 10 s; if it sits there again, the log's last lines (after `quitting`) show where
    - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
 2. **Then: improving, from what's noted.**
@@ -28,10 +38,9 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
-   - **More sounds:** the 121 are enough for now (Russell, 20 Dec); later, what still doesn't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.
    - **The design question says what the drawer does:** it says a part's position is its bottom centre, but the drawer lifts each part by half its height and turns it about its centre, so a laid or tilted part drawn as asked is wrong (the answering agent, 21 Dec); and it doesn't say round shapes stay round from above. Asked as drawn, measured with `tools/scene_try.py`.
    - **The reader's movement labels checked again:** the join checks each reading against them, and the answering agents bent unsure answers to agree several times, and the 24 of 1,241 that still fail are all readings kept against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabel those that disagree.
-   - **The reading's question made clearer:** the answering agents found draft 41 unclear in 18 places (starting inside a place, swinging and flapping things, a part's whole brought in, a ford, the driver, riding that clashes with where): a draft that settles them, measured on the bench ([plan-details.md](plan-details.md#what-the-language-must-manage)).
+   - **The reading's question made clearer:** the answering agents found draft 41 unclear in 18 places (starting inside a place, a part's whole brought in, a ford, the driver, riding that clashes with where): a draft that settles them, measured on the bench ([plan-details.md](plan-details.md#what-the-language-must-manage)).
    - **The save grows a little faster than the journey** (same run: 1.7 to 59 KB, about 1.2 KB a narration and rising): see what it keeps.
    - **The scene right:** what's still wrong in what's drawn, in [plan-details.md](plan-details.md#the-scene-right).
    - **Done when** a playtest after the retrain finds nothing here worth doing before the stages; then [after the PoC](#after-the-poc-two-stages).
@@ -53,14 +62,18 @@ The main plan is the AI engine making the world. In this order; everything in th
   - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
   - **A countryside that holds together:** the storyteller keeps a short note of the region (its stone, roofs, trees, how people build), carried from scene to scene, so the next village looks like a neighbour of the last.
   - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built.
+  - **Swinging and flapping:** washing on a line, flags, an inn sign; the language has no way to say it yet ([plan-details.md](plan-details.md#what-the-language-must-manage)).
+  - **Things that react to the traveller:** geese scattering as you come, a dog looking up.
 - **Inside:** going into a building when it's narrated ("into the inn" takes you in, not to its door): the language describing a room as it describes a place.
 - **Time passing:** a narration that spans a night or a season, and the world showing it.
 - **Payoffs:** a storybook of the journey, with hand-drawn map, maybe illustrations of places (not just screenshots - made to look like old-timey photos (given our setting) or drawn/painted)
-- **Sound, fuller:** past the basic three layers, sounds placed where they come from (the mill wheel by the mill).
-- **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it (fine for the PoC).
-- **Sound made by AI, like the pictures** (Russell, 20 Dec): a local sound model makes each sound from the storyteller's words in the game; the nearest CC0 sound plays at once and the made one replaces it when ready, as stand-ins and made things do now. We know how from the picture engine, so it waits till after the PoC.
-  - **Our own starter sounds:** made by the same model to sit beside or replace the CC0 folder, more in keeping with golden rule 3.
-  - **Open, decided then:** keep the CC0 sounds as stand-ins, or remove them once ours cover enough.
+- **Sound and music:**
+  - **Placed:** past the basic three layers, sounds placed where they come from (the mill wheel by the mill).
+  - **More sounds:** what the 121 don't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.
+  - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it.
+  - **Made by AI, like the pictures** (Russell, 20 Dec): a local sound model makes each sound from the storyteller's words in the game; the nearest CC0 sound plays at once and the made one replaces it when ready, as stand-ins and made things do now.
+    - **Our own starter sounds:** made by the same model to sit beside or replace the CC0 folder, more in keeping with golden rule 3.
+    - **Open, decided then:** keep the CC0 sounds as stand-ins, or remove them once ours cover enough.
 - **Inside what you ride:** first person inside the train or carriage, with going inside buildings.
 - **Other views:** second person, an onlooker at the place watching you arrive.
 

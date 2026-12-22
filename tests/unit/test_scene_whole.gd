@@ -120,8 +120,8 @@ class FakeVehicle extends RefCounted:
 class FakeRide extends Node:
 	var vehicle := FakeVehicle.new()
 
-	func ahead_of(words: String) -> float:
-		return 0.0 if words in [vehicle.words, "a well"] else 50.0  # the well's in the scene being ridden through
+	func ahead_all() -> Dictionary:
+		return {vehicle.words: 0.0, "a well": 0.0}  # the well's in the scene being ridden through; the rest further
 
 
 ## The ride goes first: it's urgent while it isn't whole (ahead of things still to be made), and

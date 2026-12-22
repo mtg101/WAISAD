@@ -160,12 +160,12 @@ func test_the_nearest_thing_ahead_is_made_first_and_passed_ones_dropped() -> voi
 	var ride := _ride()
 	ride.add(ANSWER)
 	ride.add(_windmill())
-	assert_float(ride.ahead_of("a post by the lane")).is_equal(0.0)  # the scene being ridden through
-	assert_float(ride.ahead_of("a windmill")).is_equal_approx(float(ride.scenes[1]["start"]), 0.01)
-	assert_float(ride.ahead_of("nothing said")).is_equal(INF)
+	assert_float(float(ride.ahead_all().get("a post by the lane", INF))).is_equal(0.0)  # the scene being ridden through
+	assert_float(float(ride.ahead_all().get("a windmill", INF))).is_equal_approx(float(ride.scenes[1]["start"]), 0.01)
+	assert_float(float(ride.ahead_all().get("nothing said", INF))).is_equal(INF)
 	ride.along = float(ride.scenes[1]["start"]) + 1.0
-	assert_float(ride.ahead_of("a post by the lane")).is_equal(INF)  # passed
-	assert_float(ride.ahead_of("a windmill")).is_equal(0.0)
+	assert_float(float(ride.ahead_all().get("a post by the lane", INF))).is_equal(INF)  # passed
+	assert_float(float(ride.ahead_all().get("a windmill", INF))).is_equal(0.0)
 	# The game makes the nearest ahead first, and drops what's behind.
 	var game := await _game()
 	game.ride.add(_windmill())

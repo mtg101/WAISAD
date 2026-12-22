@@ -79,10 +79,23 @@ func test_each_thing_said_shows_where_its_got_to() -> void:
 		await get_tree().process_frame
 	assert_bool(seen.has("being shaped")).override_failure_message("stages seen: %s" % seen.keys()).is_true()
 	assert_bool(seen.has("made whole")).override_failure_message("stages seen: %s" % seen.keys()).is_true()  # made, then whole from every side
-	assert_str(game.progress_text()).contains("a post by the lane: made whole")
+	assert_str(game.progress_text()).contains("a post by the lane").contains("[table=6]").contains("whole")  # in the table, made whole
 	assert_str(game.progress_text()).contains("Read as: ")  # the storyteller's reading: what it made of it
 	assert_str(game.progress_text()).contains("Riding on")
 	assert_float(game.progress.usual("read")).is_not_equal(SceneProgress.GUESS["read"])  # measured
+
+
+## After a reload a thing made in an earlier play is shaped again (its parts aren't kept): it waits
+## in the shaping queue, not under done (Russell, 22 Dec: "it's making things not from a list").
+func test_a_made_thing_shaped_again_waits_in_the_list() -> void:
+	var game := await _game()
+	game.wanted_order.append("a stile")
+	game.designs["a stile"] = {"made": "res://made/a_stile.glb"}
+	game._to_design.append("a stile")
+	var rows: Array = game.progress.rows(game).filter(func(row: Dictionary) -> bool: return row["what"] == "a stile")
+	assert_str(str(rows[0]["stage"])).starts_with("made; shaped again")
+	assert_str(str(rows[0]["queue"])).is_equal("To be shaped")
+	assert_str(str(rows[0]["group"])).is_equal("waiting")
 
 
 ## Made things never hide what's waiting (Russell, 21 Dec): being made first, then waiting soonest
@@ -91,15 +104,64 @@ func test_the_list_shows_the_whole_queue_and_lets_finished_go() -> void:
 	var progress := SceneProgress.new()
 	var rows := [
 		{"what": "a well", "stage": "made whole", "when": ""},
-		{"what": "a barn", "stage": "a block: 2nd to be shaped", "when": "in about 30 s", "in_s": 18.0},
+		{"what": "a barn", "stage": "a block: 2nd to be shaped", "when": "takes about 12 s", "in_s": 18.0},
 		{"what": "an oak", "stage": "being made whole", "when": "about 20 s"},
 		{"what": "a cart", "stage": "made; waiting to be made whole", "when": "", "in_s": 45.0},
-		{"what": "a gate", "stage": "a block: 1st to be shaped", "when": "in about 12 s", "in_s": 0.0},
+		{"what": "a gate", "stage": "a block: 1st to be shaped", "when": "takes about 12 s", "in_s": 0.0},
+		{"what": "a stile", "stage": "shaped; to be made from a picture when nothing's ahead", "when": "", "in_s": 1e6},  # passed on the road: made later, still waiting (21 Dec: these went after a minute)
 	]
-	var listed := progress._in_order(rows, 100.0).map(func(row: Dictionary) -> String: return row["what"])
-	assert_array(listed).is_equal(["an oak", "a gate", "a barn", "a cart", "a well"])
+	var ordered := progress._in_order(rows, 100.0)
+	assert_str(str(ordered[-1]["group"])).is_equal("done")  # the well, made whole: under "done in the last minute", not a queue
+	assert_str(SceneProgress._section(ordered[-1])).is_equal("Done in the last minute")
+	var listed := ordered.map(func(row: Dictionary) -> String: return row["what"])
+	assert_array(listed).is_equal(["an oak", "a gate", "a barn", "a cart", "a stile", "a well"])
 	listed = progress._in_order(rows, 100.0 + SceneProgress.DONE_SHOWN + 1.0).map(func(row: Dictionary) -> String: return row["what"])
-	assert_array(listed).is_equal(["an oak", "a gate", "a barn", "a cart"])  # the well, made a minute ago, gone
+	assert_array(listed).is_equal(["an oak", "a gate", "a barn", "a cart", "a stile"])  # the well, made a minute ago, gone; what waits stays
+
+
+class FakeWhole extends Node:
+	var whole := {}
+	var took: Array = []
+	var making := ""
+	var since := 0.0
+	var ride: Node = null
+
+	func usual() -> float:
+		return 40.0
+
+
+class FakeMaking extends Node:
+	var _to_design := ["a barn", "a mill"]
+	var _to_make := ["a well"]
+	var _made_later := ["a stile", "a gate"]
+
+	func can_make() -> bool:
+		return true
+
+
+## Each queue waits for those before it, as the game starts them (Russell, 22 Dec): making from a
+## picture after the shaping, the pile passed on the road after that, making whole after all of it.
+func test_each_queue_waits_for_the_ones_before_it() -> void:
+	var progress := SceneProgress.new()
+	var game: FakeMaking = auto_free(FakeMaking.new())
+	var whole: FakeWhole = auto_free(FakeWhole.new())
+	progress._whole_queue = ["an oak"]
+	progress._starts(game, whole, {"design": 5.0, "make": 0.0})
+	var shaping := 5.0 + 2 * progress.usual("design")
+	var well: Dictionary = progress._to_make_row(game, "a well", true, {"design": 5.0, "make": 0.0})
+	assert_float(float(well["in_s"])).is_equal(shaping)  # after both are shaped
+	assert_str(str(well["when"])).is_empty()  # no time on each row: one heading per queue
+	assert_str(str(well["queue"])).is_equal("To be made from a picture")
+	assert_float(float(well["each"])).is_equal(progress.usual("make"))
+	assert_bool(well["guessed"]).is_true()  # none made this play
+	var stile: Dictionary = progress._to_make_row(game, "a stile", true, {"design": 5.0, "make": 0.0})
+	var gate: Dictionary = progress._to_make_row(game, "a gate", true, {"design": 5.0, "make": 0.0})
+	assert_float(float(gate["in_s"])).is_equal(shaping + progress.usual("make"))  # the newest passed first, after the well
+	assert_float(float(stile["in_s"])).is_greater(float(gate["in_s"]))
+	var oak: Dictionary = progress._whole_row(whole, "an oak")
+	assert_float(float(oak["in_s"])).is_equal(shaping + 3 * progress.usual("make"))  # after all of it
+	whole.took = [60.0]
+	assert_bool(progress._whole_row(whole, "an oak")["guessed"]).is_false()  # measured: no longer a guess
 
 
 func test_reading_and_what_waits_show_with_a_countdown() -> void:
@@ -156,3 +218,16 @@ func test_closing_the_window_keeps_the_journey() -> void:
 	game.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)  # closed with X (Save and quit does the same, then quits)
 	assert_bool(FileAccess.file_exists(kept)).is_true()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(kept))
+
+
+func test_the_table_shows_each_thing_by_step_and_part() -> void:
+	var making := {"what": "an oak", "stage": "being made whole", "when": "20 s, about 25 s left", "group": "now", "from": ""}
+	var waiting := {"what": "a barn", "stage": "a block: 2nd to be shaped", "when": "", "group": "waiting", "place": 1, "queue": "To be shaped", "from": "expected"}
+	var done := {"what": "the ground: a meadow", "stage": "made", "when": "", "group": "done", "from": ""}
+	assert_str(SceneProgress._cells(making)).contains("◆").contains("an oak").contains("making whole")
+	assert_str(SceneProgress._cells(waiting)).contains("[cell padding=4,1,18,1]2[/cell]").contains("a barn").contains("expected")  # second in its queue, added by the expected question
+	assert_str(SceneProgress._cells(done)).contains("✔")
+	assert_int(SceneProgress._bar(false, 2, false).count("■")).is_equal(2)  # a block and shaped of the four steps
+	assert_int(SceneProgress._bar(false, 2, false).count("□")).is_equal(2)
+	assert_int(SceneProgress._bar(true, 2, false).count("■")).is_equal(2)  # a ground: a colour, then painted
+	assert_str(SceneProgress.summary([making, waiting, done])).contains("1 making now").contains("1 to be shaped").contains("1 done in the last minute")

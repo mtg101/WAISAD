@@ -86,8 +86,8 @@ func shown(parent: Node) -> void:
 	RenderingServer.viewport_set_measure_render_time(_viewport, true)
 	var layer := CanvasLayer.new()
 	layer.layer = 4
-	_label = Label.new()
-	_label.position = Vector2(10, 6)
+	_label = preload("res://scripts/util/backing.gd").on(Label.new())
+	_label.position = Vector2(10, 8)
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 4)

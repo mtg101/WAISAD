@@ -16,6 +16,7 @@ signal picked(text: String)
 const Suggestions = preload("res://scripts/narration/suggestions.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const OptionsPanel = preload("res://scripts/game/options_panel.gd")
+const Backing = preload("res://scripts/util/backing.gd")
 const PADS := [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT]
 const MARKS := ["1  ▲", "2  ▶", "3  ▼", "4  ◀"]
 const KEYS := [[KEY_1, KEY_KP_1], [KEY_2, KEY_KP_2], [KEY_3, KEY_KP_3], [KEY_4, KEY_KP_4]]
@@ -40,9 +41,7 @@ var _lines: Array[Label] = []
 
 
 func _ready() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.05, 0.08, 0.55)
-	style.set_corner_radius_all(6)
+	var style := Backing.style()
 	style.set_content_margin_all(12)
 	add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()

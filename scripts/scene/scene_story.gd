@@ -1,4 +1,4 @@
-extends VBoxContainer
+extends PanelContainer
 # gdlint: disable=max-line-length
 ## The story so far, above the box (scene_game.gd): the last few narrations, newest at the bottom,
 ## each with what came of it in a few words ("stopped at the mill: 120 m, 6 things", "still
@@ -6,6 +6,7 @@ extends VBoxContainer
 ## `said` on sending, `made` once read, `put_right` when a second look changes it.
 
 const Language = preload("res://scripts/narration/language.gd")
+const Backing = preload("res://scripts/util/backing.gd")
 
 ## How many narrations are shown.
 const SHOWN := 5
@@ -14,11 +15,17 @@ const SHOWN := 5
 ## "journey" (still travelling), "arrive" (stopped somewhere it wasn't), "visit" (stopped again
 ## where it was) or "failed".
 var entries: Array = []
+## The lines, on a dark backing (hidden till there's a narration).
+var column := VBoxContainer.new()
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 2)
+	Backing.on(self)
+	column.add_theme_constant_override("separation", 2)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(column)
+	visible = false
 
 
 func said(text: String) -> void:
@@ -86,9 +93,11 @@ static func kind_of(answer: Dictionary, where_before: String) -> String:
 
 
 func _show() -> void:
-	for child in get_children():
+	for child in column.get_children():
+		column.remove_child(child)
 		child.queue_free()
 	var shown := entries.slice(-SHOWN)
+	visible = not shown.is_empty()
 	for i in shown.size():
 		var newest := i == shown.size() - 1
 		var line := Label.new()
@@ -98,4 +107,4 @@ func _show() -> void:
 		line.add_theme_color_override("font_color", Color(1, 1, 1, 0.9 if newest else 0.45 + 0.1 * i))
 		line.add_theme_color_override("font_outline_color", Color.BLACK)
 		line.add_theme_constant_override("outline_size", 5)
-		add_child(line)
+		column.add_child(line)

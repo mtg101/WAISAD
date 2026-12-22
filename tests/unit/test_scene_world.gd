@@ -166,7 +166,7 @@ func test_the_story_list_says_what_came_of_each() -> void:
 	assert_str(str(game.story.entries[-1]["made"])).is_equal("stopped at the mill: 40 m, 3 things")
 	assert_str(str(game.story.entries[-1]["kind"])).is_equal("arrive")
 	await get_tree().process_frame  # the old lines gone
-	assert_int(game.story.get_child_count()).is_equal(2)
+	assert_int(game.story.column.get_child_count()).is_equal(2)
 	assert_str(SceneStory.made_of({})).contains("not caught")
 
 

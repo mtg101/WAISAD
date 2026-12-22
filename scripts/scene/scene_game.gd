@@ -322,7 +322,7 @@ func _ready() -> void:
 	whole = SceneWhole.made_for(maker, ride, str(backend.get("model")) if backend is OllamaBackend else "")
 	whole.made.connect(_made)
 	add_child(whole)
-	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd")]: add_child(part.new())  # and health, logged
+	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
 	if stand_ins.backend is OllamaBackend:
@@ -729,7 +729,7 @@ func _next_to_make() -> String:
 	var best := ""
 	var best_away := INF
 	for words in _to_make.duplicate():
-		var away := ride.ahead_of(str(words))
+		var away: float = ride.ahead_all().get(str(words), INF)
 		if away == INF:
 			_to_make.erase(words)
 			if not _made_later.has(words):
@@ -765,7 +765,7 @@ func _build_ui() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_outline_color", Color.BLACK)
 	_status.add_theme_constant_override("outline_size", 6)
-	box.add_child(_status)
+	box.add_child(preload("res://scripts/util/backing.gd").on(_status))  # on a dark backing, to read over the scene
 	_entry = LineEdit.new()
 	_entry.placeholder_text = "Say what happens next, and press Enter"
 	_entry.editable = false
@@ -787,7 +787,7 @@ func _build_ui() -> void:
 	suggest_bar.custom_minimum_size = Vector2(380, 0)  # narrow, the lines wrapping: it hid what you looked at
 	suggest_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	suggest_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	suggest_bar.offset_right = -40
+	suggest_bar.offset_right = -12  # near the edge: room for the scene
 	suggest_bar.offset_bottom = -130
 	suggest_bar.picked.connect(_to_send)
 	layer.add_child(suggest_bar)

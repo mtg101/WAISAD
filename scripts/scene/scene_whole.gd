@@ -38,7 +38,7 @@ const STORYTELLER_MB := 3500
 
 ## The maker: its ComfyUI, its shape server and its kept shapes.
 var maker: Node
-## The ride, for what's nearest ahead (ahead_of); null in tests that don't need it.
+## The ride, for what's nearest ahead (ahead_all); null in tests that don't need it.
 var ride: Node
 ## The storyteller's Ollama model: measured loaded beside TRELLIS.2, so if it isn't loaded, its room's kept for it too.
 var storyteller := ""
@@ -106,18 +106,24 @@ func _picture(words: String) -> String:
 func next(quiet: bool) -> void:
 	if not quiet or making != "" or wanted.is_empty() or broken != "" or maker.busy or Time.get_ticks_msec() / 1000.0 < _not_before:
 		return
-	var best := str(wanted[-1])
-	var best_away := INF
-	if urgent():
-		best = ride.vehicle.words  # the ride by name: other things in its scene are 0 m ahead too
-	elif ride != null:
-		for words in wanted:
-			var away: float = ride.ahead_of(str(words))
-			if away <= best_away:
-				best = str(words)
-				best_away = away
+	var best: String = in_order()[0]
 	wanted.erase(best)
 	_make(best)
+
+
+## What's wanted, in the order it'll be made whole: the ride first (always in view, and only its whole
+## shape is sure to face the way it goes), then the nearest ahead, then the rest, newest wanted first.
+func in_order() -> Array:
+	var away: Dictionary = ride.ahead_all() if ride != null else {}
+	var order := []
+	for i in range(wanted.size() - 1, -1, -1):
+		order.append(str(wanted[i]))
+	var ridden: String = ride.vehicle.words if ride != null else ""
+	order.sort_custom(func(x: String, y: String) -> bool:
+		var ax: float = -1.0 if x == ridden else float(away.get(x, INF))
+		var ay: float = -1.0 if y == ridden else float(away.get(y, INF))
+		return ax < ay)
+	return order
 
 
 ## The ride's waiting to be made whole and could start now: it goes ahead of things still to be made,
