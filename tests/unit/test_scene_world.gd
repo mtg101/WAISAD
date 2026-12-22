@@ -92,6 +92,25 @@ func test_a_place_is_kept_between_plays_and_gone_back_to() -> void:
 	assert_dict(SceneWorld.open("").stay_at(TestSceneGame.ANSWER)).is_equal(TestSceneGame.ANSWER)  # nowhere kept: the answer as it was
 
 
+## What the expected question added at a place is kept with it: a reopen draws it with the rest and
+## doesn't ask again (Russell, 22 Dec: the horses and cats came 10 s after the church and stalls).
+func test_whats_expected_is_kept_with_the_place() -> void:
+	var world: RefCounted = SceneWorld.open(FILE)
+	world.after("We came to the mill.", MILL, {"where": "the mill"})
+	var with_expected := MILL.duplicate(true)
+	var still := {"kind": "still", "speed_m_s": 0}
+	with_expected["things"] += [
+		{"id": "cat", "what": "a cat on the wall", "count": 1, "at": {"stretch": -1, "along_m": 0, "bearing_deg": 20, "distance_m": 6, "height_m": 0}, "path": still},
+		{"id": "sacks", "what": "flour sacks", "count": 3, "at": {"stretch": 0, "along_m": 35, "bearing_deg": 50, "distance_m": 8, "height_m": 0}, "path": still},
+		{"id": "stile", "what": "a stile", "count": 1, "at": {"stretch": 0, "along_m": 35, "bearing_deg": -90, "distance_m": 4, "height_m": 0}, "path": still}]
+	with_expected["expected"] = {"things": ["a cat on the wall", "flour sacks"], "scatter": [], "side_ways": []}
+	world.keep_expected(with_expected)
+	var at: Dictionary = SceneWorld.open(FILE).stay_at(TestSceneGame.ANSWER)  # the next play
+	assert_array(at["things"].map(func(t): return t["id"])).contains_exactly(["mill", "pond", "cat", "sacks"])  # not the stile: never added by the question
+	assert_int(int(at["things"][3]["at"]["stretch"])).is_equal(-1)  # near the end of the way in: round the place
+	assert_array(at["expected"]["things"]).contains_exactly(["a cat on the wall", "flour sacks"])  # asked before: not again
+
+
 ## A journey carried on opens at the place it stopped at, already there and still: not riding in, not leaving.
 func test_carried_on_the_traveller_is_already_there() -> void:
 	var ride: SceneRide = auto_free(SceneRide.new())

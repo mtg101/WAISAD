@@ -13,9 +13,13 @@ const SceneControls = preload("res://scripts/scene/scene_controls.gd")
 
 class FakeGame extends Node:
 	var ride: SceneRide
+	var menu_shown := false
 
 	func keys_free() -> bool:
 		return false
+
+	func _show_options(on: bool) -> void:
+		menu_shown = on
 
 
 func _inspecting(stops: bool) -> SceneInspect:
@@ -88,3 +92,13 @@ func test_the_controls_shown_are_only_what_works_now() -> void:
 	assert_str(inspecting).contains("Left stick: round it").contains("LB / RB").contains("back to the carriage").contains("under the dot instead")
 	var keys := "\n".join(SceneControls.lines(false, true, false, true))
 	assert_str(keys).contains("Click a thing: inspect it").contains("Hold Alt: talk").contains("Tab: the map").not_contains("stick")
+
+
+## The menu has a button on screen too, for the mouse (Russell, 22 Dec).
+func test_the_menu_button_opens_the_menu() -> void:
+	var game: FakeGame = auto_free(FakeGame.new())
+	add_child(game)
+	var controls := SceneControls.new()
+	game.add_child(controls)
+	controls.menu_button.pressed.emit()
+	assert_bool(game.menu_shown).is_true()

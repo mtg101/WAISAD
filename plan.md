@@ -21,6 +21,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **Then the retrain:** the trained 4B learnt draft 6's answers; answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, then measured on `tools/expected_try.py` against draft 10's 14 of 28.
    - **What the next playtest checks:**
       - a journey saved at a place reopens stopped there, among its things (not leaving it)
+      - a reopen draws what the expected question added (horses, cats, crates) with the rest at once, and doesn't ask it again there; going back to a place brings them too
       - things shaped in an earlier play come shaped at once after a reload (the list's "to be shaped" holds only new things)
       - options set once are still set on the next launch (the tests had been saving the defaults over them)
       - the debug window's list keeps what's waiting in view as things are made (finished things go after a minute)
@@ -28,6 +29,7 @@ What's left to build for [When All Is Said and Done](concept.md).
       - lived in (expected draft 10, in the game): things left mid-job by people where they live and work, small life moving about (birds circling, a cat crossing), none of the first in wild country; how often they look wrong (a signboard as work left, the copied woodpile)
       - inspecting while stopped: the dot green over something to pick, A (or a click) on a thing circles it with the left stick (up and down nearer and further), the right stick still looks round, LB and RB hop to the next, B, clicking the right stick or setting off goes back; the controls in the top left show only what works at the time
       - the list shows everything waiting (things passed on the road, everything to be made whole), each with its stage, in the order it'll be done; the tables read at a glance (the squares' colours, the tags)
+      - a thing that fills the card when made whole (the hedgerow bushes) is tried at most twice, after the rest, and not in later plays; the "Esc  Menu" button in the top right opens the menu
       - closing with X ends the game within 10 s; if it sits there again, the log's last lines (after `quitting`) show where
    - **Done when** a playtest has checked those, and the river stays put, the church isn't drawn twice, a change happens to the thing in view.
 2. **Then: improving, from what's noted.**

@@ -3,7 +3,9 @@ extends RefCounted
 ## The new game's world, kept between plays (a journey's file, SceneJourneys): where the traveller's got to
 ## (the storyteller's state), the last narrations, and each place stopped at, with what the
 ## storyteller put round the traveller there (the things and ground at stretch -1, in its own words
-## and numbers). Next play carries on from the last place.
+## and numbers). Next play carries on from the last place. What the expected question added there
+## (SceneExpected: the horses, a cat, crates on the cobbles) is kept with it too (`keep_expected`), so a
+## reopen or a return draws it at once, as the model made it (Russell, 22 Dec: object permanence).
 ##
 ## Going back: the storyteller's told the places been to (`been`, in Language.prompt), so it can
 ## name one again; an answer that stops at a place kept before, by its name, coming from somewhere
@@ -16,6 +18,7 @@ extends RefCounted
 ##
 ##   var world := SceneWorld.open(file)   # a journey's file (SceneJourneys); "" keeps nothing (tests, --say, --shots)
 ##   answer = world.back_to(answer, where_before); world.after(text, answer, state)
+##   world.keep_expected(scene_answer_with_what_was_expected)
 
 const Language = preload("res://scripts/narration/language.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
@@ -28,6 +31,8 @@ const TRAIL_EVERY := 10.0
 const STORY_KEPT := 20
 ## Carrying on, the place stopped at is drawn at the end of this much of the way in, in metres.
 const SET_OFF_M := 20.0
+## An expected thing on the last stretch this near its end (m) is at the place: kept round its end.
+const AT_PLACE_M := 70.0
 
 ## {"state": the storyteller's state, "places": {key: {"called", "things", "ground", "at": [x, z] on
 ## the map}}, "last": the last place's words, "story": the last narrations, "trail": the way ridden,
@@ -182,6 +187,35 @@ func after(text: String, answer: Dictionary, state: Dictionary) -> void:
 	save()
 
 
+## What the expected question added to a scene that stops at a place, kept with the place: its things
+## round the end (on the last stretch, near its end, kept round the end too), its ground with what's
+## scattered on it, and what was added (so the question isn't asked there again on a reopen).
+func keep_expected(answer: Dictionary) -> void:
+	var kept := place(str(answer.get("place", "")))
+	if not Language.stops(answer) or kept.is_empty() or not answer.get("expected", null) is Dictionary:
+		return
+	var stretches: Array = answer.get("stretches", []) if answer.get("stretches", []) is Array else []
+	var last := stretches.size() - 1
+	var added: Array = answer["expected"].get("things", [])
+	for thing in answer.get("things", []) if answer.get("things", []) is Array else []:
+		var at: Dictionary = thing.get("at", {}) if thing is Dictionary and thing.get("at", {}) is Dictionary else {}
+		var on := int(at.get("stretch", -1)) if at.get("stretch", -1) is float or at.get("stretch", -1) is int else -1
+		var near_end := on == last and last >= 0 and float(stretches[last].get("length_m", 0.0)) - float(at.get("along_m", 0.0)) <= AT_PLACE_M
+		if not added.has(str(thing.get("what", ""))) or not (on == -1 or near_end):
+			continue
+		var kept_thing: Dictionary = thing.duplicate(true)
+		kept_thing["at"]["stretch"] = -1
+		var id := str(kept_thing.get("id", ""))
+		kept["things"] = kept["things"].filter(func(t): return str(t.get("what", "")) != str(kept_thing.get("what", "")) and (id == "" or str(t.get("id", "")) != id))
+		kept["things"].append(kept_thing)
+	var ground: Array = around(answer)["ground"]
+	if not ground.is_empty():
+		kept["ground"] = ground
+	kept["expected"] = answer["expected"].duplicate(true)
+	RunLog.write("expected_kept", {"place": kept["called"], "things": kept["things"].size()})
+	save()
+
+
 ## The things and ground round where an answer ends (stretch -1).
 static func around(answer: Dictionary) -> Dictionary:
 	var things := []
@@ -217,6 +251,8 @@ func stay_at(answer: Dictionary) -> Dictionary:
 	var out := answer.duplicate(true)
 	out.merge({"ends": Language.STOPPED, "place": kept["called"], "stretches": [first], "ground": ground.duplicate(true),
 		"things": kept["things"].duplicate(true), "particles": [], "only_mentioned": []}, true)
+	if kept.has("expected"):
+		out["expected"] = kept["expected"].duplicate(true)  # asked here before: drawn with the rest, not asked again
 	return out
 
 

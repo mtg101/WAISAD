@@ -6,12 +6,15 @@ extends CanvasLayer
 
 const SceneInspect = preload("res://scripts/scene/scene_inspect.gd")
 const Backing = preload("res://scripts/util/backing.gd")
+const SceneMap = preload("res://scripts/scene/scene_map.gd")
 
 ## How often it's looked at again (s).
 const EVERY := 0.25
 
 var game: Node
 var label := Label.new()
+## The menu as a button in the top right, for the mouse (Russell, 22 Dec): what Esc or Start opens.
+var menu_button := Button.new()
 var _due := 0.0
 
 
@@ -26,6 +29,16 @@ func _ready() -> void:
 	label.add_theme_constant_override("outline_size", 5)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
+	menu_button.text = "Esc  Menu"
+	menu_button.focus_mode = Control.FOCUS_NONE  # never takes the pad's or the typing's focus
+	menu_button.add_theme_font_size_override("font_size", 15)
+	menu_button.add_theme_stylebox_override("normal", Backing.style())
+	menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	menu_button.offset_left = -SceneMap.MINI - 16 - 96  # left of the map (scene_map.gd), level with its top
+	menu_button.offset_right = -SceneMap.MINI - 16 - 8
+	menu_button.offset_top = 16
+	menu_button.pressed.connect(_open_menu)
+	add_child(menu_button)
 
 
 func _process(delta: float) -> void:
@@ -68,3 +81,8 @@ func _inspect() -> Node:
 func _talks() -> bool:
 	var settings = game.get("settings")
 	return game.get("voice") != null and settings is ConfigFile and str(settings.get_value("voice", "narration", "")) == "push"
+
+
+func _open_menu() -> void:
+	if game.has_method("_show_options"):
+		game._show_options(true)

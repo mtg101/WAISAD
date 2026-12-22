@@ -139,3 +139,26 @@ func test_the_ride_is_made_whole_first() -> void:
 	whole.next(true)
 	assert_str(whole.making).is_equal("in a cart")
 	assert_bool(whole.urgent()).is_false()
+
+
+## A thing that fills the card goes after the rest, and after MOST_FULL times it's left as made from its
+## picture this play (22 Dec: hedgerow bushes filled it 13 times running, always next as the nearest).
+func test_one_that_fills_the_card_isnt_tried_forever() -> void:
+	var maker := _maker()
+	var ride: FakeRide = auto_free(FakeRide.new())
+	var whole: SceneWhole = auto_free(SceneWhole.made_for(maker, ride, ""))
+	add_child(whole)
+	whole.want("a barn")
+	whole._again = true
+	whole._failed("a well", "the card was nearly full")
+	assert_array(whole.wanted).contains(["a well"])
+	assert_array(whole.in_order()).is_equal(["a barn", "a well"])  # the well, nearer, after the barn now
+	whole.wanted.erase("a well")  # taken to be tried (next)
+	whole._failed("a well", "the card was nearly full")
+	assert_array(whole.wanted).not_contains(["a well"])  # twice: left as it is
+	var next_play: SceneWhole = auto_free(SceneWhole.made_for(maker, ride, ""))
+	add_child(next_play)
+	next_play.want("a well")
+	assert_array(next_play.wanted).not_contains(["a well"])  # and in the next play
+	whole._failed("a barn", "no room")
+	assert_array(whole.wanted).contains(["a barn"])  # no room yet isn't its own fault: tried again

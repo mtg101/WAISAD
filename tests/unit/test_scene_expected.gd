@@ -9,6 +9,7 @@ const SceneExpected = preload("res://scripts/scene/scene_expected.gd")
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
 const FakeBackend = preload("res://scripts/llm/fake_backend.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
+const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 
 ## A crossroads with an inn and elms (the answer the paper prompt is written for: tools/expected_try.py --paper).
 const FIXED := "res://tests/data/expected_answer.json"
@@ -111,3 +112,32 @@ func test_a_way_crossing_on_both_sides_is_one_line_through_the_way() -> void:
 	var jb := Vector2(b.x - junction.x, b.z - junction.z).normalized()
 	assert_float(ja.dot(jb)).is_equal_approx(-1.0, 0.01)  # out either side in one straight line
 	scene.free()
+
+
+## A thing the expected question adds that was shaped in an earlier play is drawn shaped at once, not
+## as a block (22 Dec: after a restart the horses, cats and well stayed blocks, nothing queued).
+func test_an_added_thing_shaped_before_comes_shaped() -> void:
+	SceneMaker.fake_folder = "user://test_scene_expected_made"
+	DirAccess.make_dir_recursive_absolute(SceneMaker.fake_folder)
+	var box := {"shape": "box", "size_m": [1, 1, 1], "at_m": [0, 0, 0], "turn_deg": [0, 0, 0], "colour": "#806040"}
+	var kept := FileAccess.open(SceneMaker.fake_folder.path_join("designs.json"), FileAccess.WRITE)
+	kept.store_string(JSON.stringify({"a thatched cottage": {"looks": "", "parts": [box, box.merged({"at_m": [0, 1, 0]}, true)]}}))
+	kept.close()
+	FakeBackend.language_answer = village
+	FakeBackend.expected = EXPECTED
+	var game: SceneGame = auto_free(SceneGame.new())
+	game.start_fake = true
+	add_child(game)
+	var answer := {}
+	for i in 300:
+		await get_tree().process_frame
+		var last: int = game.ride.newest_said() if game.ride != null else -1
+		answer = game.ride.scenes[last]["answer"] if last >= 0 else {}
+		if answer.has("expected"):
+			break
+	var cottages: Node3D = game.ride.scenes[game.ride.newest_said()]["node"].find_child("cottages", true, false)
+	var drawn := cottages.get_child(0)
+	for f in DirAccess.get_files_at(SceneMaker.fake_folder):
+		DirAccess.remove_absolute(SceneMaker.fake_folder.path_join(f))
+	SceneMaker.fake_folder = "user://made_fake"
+	assert_int(drawn.get_child_count()).is_equal(2)  # its two kept parts, not one block

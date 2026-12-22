@@ -461,11 +461,11 @@ func _put_right() -> void:
 		return
 	var last := ride.newest_said()
 	var newest: bool = last >= 0 and ride.scenes[last]["node"] == was["node"]
+	_want(better, str(was["text"]))  # first, so what's kept is drawn as it is (shaped, made) at once
 	var said := ride.correct(was["node"], better)
 	RunLog.write("right", {"text": was["text"], "ms": read.get("ms", 0), "how": said["how"], "newest": newest})
 	if not said["corrected"]:
 		return
-	_want(better, str(was["text"]))
 	if newest:
 		_after(better)
 		speaker.say(str(better.get("reading", "")))

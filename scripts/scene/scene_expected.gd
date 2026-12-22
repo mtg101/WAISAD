@@ -81,9 +81,11 @@ func ask_about(node: Node3D, narration: String, answer: Dictionary) -> void:
 		for each in ride.scenes.filter(func(s: Dictionary) -> bool: return s["node"] == node):
 			each["answer"]["expected"] = added  # nothing to add: drawn as it is, and not asked again
 		return
+	game._want(better, narration)  # its new things designed and made like any other; first, so what's kept is drawn as it is (shaped, made) at once
 	var said: Dictionary = ride.correct(node, better)
 	if said.get("corrected", false):
-		game._want(better, narration)  # its new things designed and made like any other
+		if game.get("world") != null:
+			game.world.keep_expected(better)  # kept with the place: drawn at once on a reopen or a return
 		_log_side_ways(ride)
 
 

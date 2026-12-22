@@ -31,6 +31,10 @@ const FULL_MB := 11500
 ## How long between looks at the card while it runs, and before trying again when there's no room.
 const LOOK_SECONDS := 0.5
 const WAIT_SECONDS := 10.0
+## A thing that filled the card this many times is left as made from its picture, in later plays too
+## (too_big.json beside whole.json: a hedgerow filled it 13 times running, 22 Dec, the nearest ahead so
+## always next, and again the next play): tried after the rest meanwhile.
+const MOST_FULL := 2
 ## Longest a thing may take (the slowest measured: 39 s).
 const LONGEST_SECONDS := 300.0
 ## Room kept for the storyteller when it isn't loaded (MB; models.gd's guess).
@@ -62,6 +66,8 @@ var _not_before := 0.0
 var _stop := false
 ## The last try was cut short (no room, the card nearly full, stopped): it's wanted again.
 var _again := false
+## {words: times it filled the card}, kept between plays.
+var _too_big := {}
 ## ComfyUI's id for what's being made.
 var _id := ""
 
@@ -81,6 +87,8 @@ func _ready() -> void:
 		for words in saved:
 			if FileAccess.file_exists(str(saved[words])):
 				whole[words] = str(saved[words])
+	var full = JSON.parse_string(FileAccess.get_file_as_string(_too_big_file())) if FileAccess.file_exists(_too_big_file()) else null
+	_too_big = full if full is Dictionary else {}
 	for words in maker.kept:  # made before, in an earlier play, but not yet whole
 		want(str(words))
 
@@ -89,9 +97,13 @@ func _kept_file() -> String:
 	return maker.folder.path_join("whole.json")
 
 
+func _too_big_file() -> String:
+	return maker.folder.path_join("too_big.json")
+
+
 ## A made thing, to be made whole when there's time (nothing if it's whole already or has no picture).
 func want(words: String) -> void:
-	if whole.has(words) or wanted.has(words) or making == words or not (maker.fake or FileAccess.file_exists(_picture(words))):
+	if whole.has(words) or wanted.has(words) or making == words or int(_too_big.get(words, 0)) >= MOST_FULL or not (maker.fake or FileAccess.file_exists(_picture(words))):
 		return
 	wanted.append(words)
 
@@ -111,8 +123,25 @@ func next(quiet: bool) -> void:
 	_make(best)
 
 
+## A try cut short: wanted again later, unless it's filled the card MOST_FULL times this play.
+func _failed(words: String, problem: String) -> void:
+	if problem == "the card was nearly full":
+		_too_big[words] = int(_too_big.get(words, 0)) + 1
+		var out := FileAccess.open(_too_big_file(), FileAccess.WRITE)
+		out.store_string(JSON.stringify(_too_big, " "))
+		out.close()
+	if not _again:
+		return
+	if int(_too_big.get(words, 0)) >= MOST_FULL:
+		RunLog.write("whole_given_up", {"what": words, "full_times": _too_big[words]})  # kept as made from its picture
+		return
+	wanted.append(words)  # tried again later
+	_not_before = Time.get_ticks_msec() / 1000.0 + WAIT_SECONDS
+
+
 ## What's wanted, in the order it'll be made whole: the ride first (always in view, and only its whole
-## shape is sure to face the way it goes), then the nearest ahead, then the rest, newest wanted first.
+## shape is sure to face the way it goes), then the nearest ahead, then the rest, newest wanted first;
+## one that's filled the card after all of them.
 func in_order() -> Array:
 	var away: Dictionary = ride.ahead_all() if ride != null else {}
 	var order := []
@@ -120,6 +149,8 @@ func in_order() -> Array:
 		order.append(str(wanted[i]))
 	var ridden: String = ride.vehicle.words if ride != null else ""
 	order.sort_custom(func(x: String, y: String) -> bool:
+		if _too_big.has(x) != _too_big.has(y):
+			return _too_big.has(y)
 		var ax: float = -1.0 if x == ridden else float(away.get(x, INF))
 		var ay: float = -1.0 if y == ridden else float(away.get(y, INF))
 		return ax < ay)
@@ -161,9 +192,7 @@ func _make(words: String) -> void:
 	var ok := problem == "" and FileAccess.file_exists(glb)
 	RunLog.write("made_whole", {"what": words, "ok": ok, "ms": Time.get_ticks_msec() - started, "problem": problem, "card_mb": _used_mb, "glb": glb if ok else ""})
 	if not ok:
-		if _again:
-			wanted.append(words)  # tried again later
-			_not_before = Time.get_ticks_msec() / 1000.0 + WAIT_SECONDS
+		_failed(words, problem)
 		return
 	took = (took + [Time.get_ticks_msec() / 1000.0 - since]).slice(-10)
 	whole[words] = glb
