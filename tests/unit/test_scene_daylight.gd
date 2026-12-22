@@ -75,7 +75,26 @@ func test_lamps_lit_as_said_and_the_rest_one_by_one_at_dusk() -> void:
 	assert_int(moments.duplicate().filter(func(m): return m == moments[0]).size()).is_equal(1)  # each its own moment
 	assert_float(SceneLamps.moment(house, 3)).is_equal(moments[3])  # the same each play
 	assert_float(SceneLamps.brightness(-10.0)).is_equal(1.0)
-	assert_float(SceneLamps.brightness(40.0)).is_less(0.3)
+	assert_float(SceneLamps.brightness(40.0)).is_equal(0.0)  # a lamp at noon can't be seen
+	assert_float(SceneLamps.brightness(5.0)).is_between(0.2, 0.9)  # fading in through dusk
+
+
+func test_a_lamp_sits_on_the_wall_not_the_box_round_its_eaves() -> void:
+	var house: Node3D = auto_free(Node3D.new())
+	add_child(house)
+	var walls := MeshInstance3D.new()
+	walls.mesh = BoxMesh.new()
+	(walls.mesh as BoxMesh).size = Vector3(4, 3, 4)
+	house.add_child(walls)
+	var roof := MeshInstance3D.new()
+	roof.mesh = BoxMesh.new()
+	(roof.mesh as BoxMesh).size = Vector3(6, 1, 6)  # eaves standing out a metre each side
+	roof.position = Vector3(0, 2, 0)
+	house.add_child(roof)
+	var hit := SceneLamps.on_wall(house, Vector3(10, 0.5, 0), Vector3.LEFT)
+	assert_float((hit["position"] as Vector3).x).is_equal_approx(2.0, 0.001)  # the wall, not the eaves at 3
+	assert_float((hit["normal"] as Vector3).x).is_equal_approx(1.0, 0.001)  # facing out
+	assert_bool(SceneLamps.on_wall(house, Vector3(10, 9, 0), Vector3.LEFT).is_empty()).is_true()  # above it: nothing
 
 
 func test_a_lit_thing_gets_lamps_on_its_ones_and_dusk_lights_the_rest() -> void:

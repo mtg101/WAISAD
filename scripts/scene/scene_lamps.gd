@@ -5,8 +5,8 @@ extends Node
 ## dark (`lit_at_dusk`); the first lit_windows of its ones glow from the start, and as the sun goes
 ## down past DUSK_FROM_DEG to DUSK_TO_DEG each of the rest lights at its own moment (seeded by the
 ## thing's words, so the same each play), one by one down a village. A lamp is two warm windows on the
-## side of the thing that faces the way and a little light spilling from them, brighter the darker it
-## is. Nothing here decides what has lamps: the answer says (golden rules 3 and 4). A child of
+## side of the thing that faces the way, on its wall, and a little light spilling from them, seen only
+## as it gets dark. Nothing here decides what has lamps: the answer says (golden rules 3 and 4). A child of
 ## SceneDaylight, which says how high the sun is now (`sun`).
 
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
@@ -94,14 +94,15 @@ static func moment(thing: Dictionary, k: int) -> float:
 	return lerpf(DUSK_FROM_DEG, DUSK_TO_DEG, rng.randf())
 
 
-## How bright a lamp shows for the sun's height: faint by day, full in the dark.
+## How bright a lamp shows for the sun's height: not at all by day (above about 15°), full in the dark.
 static func brightness(sun_deg: float) -> float:
-	var up := clampf(sin(deg_to_rad(sun_deg if sun_deg < INF else 40.0)) * 3.0, 0.0, 1.0)
-	return lerpf(1.0, 0.15, up)
+	return 1.0 - clampf(sin(deg_to_rad(sun_deg if sun_deg < INF else 40.0)) * 4.0, 0.0, 1.0)
 
 
-## Two warm windows on the side of a piece that faces its scene's way, and light spilling from them;
-## a child of the piece, so it goes where the piece goes.
+## Two warm windows on the side of a piece that faces its scene's way, each on the piece's own wall
+## where a ray toward it meets the model (the box round it stands out past the walls by its eaves:
+## lamps floated, Russell, 22 Dec), and light spilling from them; a child of the piece, so it goes
+## where the piece goes. A window whose ray meets nothing isn't drawn.
 func _lamp(piece: Node3D, scene_node: Node3D) -> Node3D:
 	var box := SceneNames._box(piece)
 	var centre := box.get_center()
@@ -110,11 +111,15 @@ func _lamp(piece: Node3D, scene_node: Node3D) -> Node3D:
 	var lamp := Node3D.new()
 	lamp.name = "Lamp"
 	piece.add_child(lamp)
-	var face := centre + toward * (half + 0.05)
-	face.y = box.position.y + box.size.y * 0.35
-	lamp.global_transform = Transform3D(Basis.looking_at(-toward, Vector3.UP), face)  # its +z out from the face
+	var height := box.position.y + box.size.y * 0.35
+	var outside := Vector3(centre.x, height, centre.z) + toward * (half + 2.0)
+	lamp.global_transform = Transform3D(Basis.looking_at(-toward, Vector3.UP), outside - toward * 2.0)
 	var across := maxf(minf(box.size.x, box.size.z), 1.0)
+	var side_way := toward.cross(Vector3.UP).normalized()
 	for side in [-1.0, 1.0]:
+		var hit := on_wall(piece, outside + side_way * side * across * 0.22, -toward)
+		if hit.is_empty():
+			continue
 		var window := MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = Vector2(clampf(across * 0.14, 0.4, 1.0), clampf(box.size.y * 0.18, 0.5, 1.2))
@@ -122,25 +127,58 @@ func _lamp(piece: Node3D, scene_node: Node3D) -> Node3D:
 		var glass := StandardMaterial3D.new()
 		glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		glass.albedo_color = WARM
 		window.material_override = glass
-		window.position = Vector3(side * across * 0.22, 0.0, 0.0)
 		window.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		lamp.add_child(window)
+		var out: Vector3 = hit["normal"]
+		out = Vector3(out.x, 0.0, out.z).normalized() if Vector2(out.x, out.z).length() > 0.3 else toward
+		window.global_transform = Transform3D(Basis.looking_at(-out, Vector3.UP), hit["position"] + out * 0.04)
 	var spill := OmniLight3D.new()
 	spill.light_color = WARM
 	spill.omni_range = clampf(box.size.y * 1.5, 4.0, 12.0)
-	spill.position = Vector3(0.0, 0.0, 1.0)
 	lamp.add_child(spill)
+	spill.global_position = outside - toward * 1.0
 	return lamp
 
 
+## Where a ray from a point along a way first meets a piece's own surface: {"position", "normal"} in
+## the world, {} when it meets nothing. Each mesh's triangles are found once (Godot keeps them).
+static func on_wall(piece: Node3D, from: Vector3, way: Vector3) -> Dictionary:
+	var best := {}
+	var nearest := INF
+	var meshes := piece.find_children("*", "MeshInstance3D", true, false)
+	if piece is MeshInstance3D:
+		meshes.append(piece)
+	for each in meshes:
+		var mesh := each as MeshInstance3D
+		if mesh.mesh == null or mesh.name == "Lamp" or mesh.get_parent().name == "Lamp":
+			continue
+		var faces := mesh.mesh.generate_triangle_mesh()
+		if faces == null:
+			continue
+		var back := mesh.global_transform.affine_inverse()
+		var hit := faces.intersect_ray(back * from, back.basis * way)
+		if hit.is_empty():
+			continue
+		var at: Vector3 = mesh.global_transform * (hit["position"] as Vector3)
+		if at.distance_to(from) < nearest:
+			nearest = at.distance_to(from)
+			var normal: Vector3 = (mesh.global_transform.basis.inverse().transposed() * (hit["normal"] as Vector3)).normalized()
+			best = {"position": at, "normal": normal if normal.dot(way) < 0.0 else -normal}
+	return best
+
+
+## Lamps show by how dark it is: none by day (a lamp in a window at noon can't be seen), more and more
+## through dusk, full at night.
 static func _brighten(lamp: Node3D, glow: float) -> void:
 	for part in lamp.get_children():
+		(part as Node3D).visible = glow > 0.02
 		if part is OmniLight3D:
 			(part as OmniLight3D).light_energy = 1.5 * glow
 		elif part is MeshInstance3D:
-			((part as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = WARM.darkened(0.55 * (1.0 - glow))
+			((part as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(WARM, glow)
 
 
 ## The flat way from a point to the nearest of its scene's way (out to the side when it's on it).

@@ -201,3 +201,8 @@ func test_north_is_where_the_storyteller_says_the_traveller_faces() -> void:
 	var at_end: float = SceneCompass.end_angle(said["node"])
 	assert_float(SceneCompass.bearing(at_end, float(game.world.data["north"]))).is_equal_approx(90.0, 0.01)  # the way's end faces east, as said
 	assert_str(game.state["heading"]).is_equal(SceneCompass.words(SceneCompass.bearing(SceneCompass.facing_angle(game.ride), float(game.world.data["north"]))))  # told where they face now
+	var north := float(game.world.data["north"])
+	var fit := {"screen": Vector2.ZERO, "middle": Vector2.ZERO, "scale": 1.0, "turn": game.map._turn()}
+	var up := SceneMap._on(fit, Vector2(cos(north), sin(north)))
+	assert_float(up.x).is_equal_approx(0.0, 0.0001)  # the map turned so north is at its top
+	assert_float(up.y).is_equal_approx(-1.0, 0.0001)

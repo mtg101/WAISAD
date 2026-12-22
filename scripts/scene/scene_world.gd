@@ -153,6 +153,16 @@ func place(words: String) -> Dictionary:
 	return data["places"].get(key_of(words), {})
 
 
+## What's kept of a place by its words now, or by the words it had before it was named; {} if neither.
+func called_or_was(words: String) -> Dictionary:
+	var kept := place(words)
+	if kept.is_empty() and key_of(words) != "":
+		for each in data["places"].values():
+			if key_of(str(each.get("was", ""))) == key_of(words):
+				return each
+	return kept
+
+
 static func key_of(words: String) -> String:
 	return words.strip_edges().to_lower().trim_prefix("the ")
 
@@ -189,9 +199,11 @@ func after(text: String, answer: Dictionary, state: Dictionary) -> void:
 
 ## What the expected question added to a scene that stops at a place, kept with the place: its things
 ## round the end (on the last stretch, near its end, kept round the end too), its ground with what's
-## scattered on it, and what was added (so the question isn't asked there again on a reopen).
+## scattered on it, and what was added (so the question isn't asked there again on a reopen). The
+## place found by its name now or the words it had before it was named (the answer was read before:
+## Russell, 22 Dec, what Hartshorn had was lost when it became Hartley's).
 func keep_expected(answer: Dictionary) -> void:
-	var kept := place(str(answer.get("place", "")))
+	var kept := called_or_was(str(answer.get("place", "")))
 	if not Language.stops(answer) or kept.is_empty() or not answer.get("expected", null) is Dictionary:
 		return
 	var stretches: Array = answer.get("stretches", []) if answer.get("stretches", []) is Array else []

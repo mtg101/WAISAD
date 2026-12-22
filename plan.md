@@ -16,9 +16,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 1. **Now: more lived in, to see in play** (Russell, 22 Dec): all built; what's left is seeing it.
    - **To check in play** (built, not yet seen; tick off as seen):
      - **The light moving on:** stopped a while, the sun sinks (or climbs) as the storyteller said it was going, about 4 degrees a minute, with no stutter as the sky's drawn again every few seconds (the frames log); the next narration goes on from the time it's got to.
-     - **Lamps:** at dusk and night, warm windows on the way side of houses and inns, lit one by one as the sun goes down (not barns or ruins); faint by day.
-     - **The skyline:** far hills, a spire or smoke said far off drawn as soft silhouettes past the ground (each a plain hump, smoke too: too flat, too bright at dusk?).
-     - **North:** an N at the mini-map's edge once a narration's read; "we turn north" turns the way so N lies ahead, and N stays put through turns that name no direction.
+     - **Lamps:** at dusk and night, warm windows on the way side of houses and inns, on their walls (not floating out at the eaves), lit one by one as the sun goes down (not barns or ruins); none seen by day. Try "at dusk we came to a hamlet" and wait.
+     - **The skyline:** far hills, a spire or smoke said far off drawn as soft silhouettes past the ground (each a plain hump, smoke too: too flat, too bright at dusk?). Only what a narration says is seen far off: try "far off across the vale a spire stood on a ridge".
+     - **North:** the map turned so north is at its top, N there, once a narration's read; "we turn north" points the way up the map, and the map doesn't spin through turns that name no direction.
      - **Far figures as cards:** a small thing (a walker, a dog) more than 90 m off shown as its picture on a card, its shape again as you come near (its background really cleared, whatever colour it was painted on; no hitch as it's made).
 2. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - Its reading answers in the game's language then (draft 46: the facing spread, groups 180 and rows 0, what lived in adds, and the world beyond and people), measured on `tools/language_try.py` (the facing set, dev, lived in's own and beyond) against the storyteller as it is.

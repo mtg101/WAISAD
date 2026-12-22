@@ -254,20 +254,28 @@ func _spot_at(point: Vector2) -> Dictionary:
 ## The full map's scale and middle: the whole diagram fits, with room round it.
 func _fit() -> Dictionary:
 	var drawn := layout()
-	var bounds := Rect2(drawn["you"], Vector2.ZERO)
+	var turn := _turn()
+	var bounds := Rect2((drawn["you"] as Vector2).rotated(turn), Vector2.ZERO)
 	for spot in drawn["spots"]:
-		bounds = bounds.expand(spot["at"])
+		bounds = bounds.expand((spot["at"] as Vector2).rotated(turn))
 	var room := _full.size - Vector2(320, 200)
 	var zoom := minf(minf(room.x / maxf(bounds.size.x, 0.01), room.y / maxf(bounds.size.y, 0.01)), 140.0)
-	return {"scale": zoom, "middle": bounds.get_center(), "screen": _full.size / 2.0}
+	return {"scale": zoom, "middle": bounds.get_center(), "screen": _full.size / 2.0, "turn": turn}
 
 
+## How far the map's turned so north is at its top (radians), once the storyteller's said which way
+## they face (Russell, 22 Dec: north pointed right); unturned before.
+func _turn() -> float:
+	return -PI / 2.0 - float(game.world.data["north"]) if game.world.data.has("north") else 0.0
+
+
+## Where a point of the diagram is on the map: turned so north's up, scaled, about the middle.
 static func _on(fit: Dictionary, at: Vector2) -> Vector2:
-	return fit["screen"] + (at - fit["middle"]) * float(fit["scale"])
+	return fit["screen"] + (at.rotated(float(fit.get("turn", 0.0))) - fit["middle"]) * float(fit["scale"])
 
 
 func _draw_mini() -> void:
-	var fit := {"scale": MINI_LINK, "middle": layout()["you"], "screen": Vector2(MINI, MINI) / 2.0}
+	var fit := {"scale": MINI_LINK, "middle": (layout()["you"] as Vector2).rotated(_turn()), "screen": Vector2(MINI, MINI) / 2.0, "turn": _turn()}
 	_mini.draw_rect(Rect2(Vector2.ZERO, Vector2(MINI, MINI)), Color(0, 0, 0, 0.45))
 	_draw_map(_mini, fit, false)
 	_mini.draw_rect(Rect2(Vector2.ZERO, Vector2(MINI, MINI)), Color(1, 1, 1, 0.5), false, 2.0)
@@ -306,15 +314,15 @@ func _draw_map(on: Control, fit: Dictionary, full_size: bool) -> void:
 		on.draw_string_outline(font, label, called, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color.BLACK)
 		on.draw_string(font, label, called, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 	var facing: Vector3 = -game.ride.camera.global_basis.z if game.ride != null else Vector3.FORWARD
-	var ahead := Vector2(facing.x, facing.z).normalized() if Vector2(facing.x, facing.z).length() > 0.01 else Vector2.UP
+	var ahead := Vector2(facing.x, facing.z).normalized().rotated(float(fit.get("turn", 0.0))) if Vector2(facing.x, facing.z).length() > 0.01 else Vector2.UP
 	on.draw_colored_polygon(PackedVector2Array([you + ahead * 12.0, you + ahead.rotated(2.5) * 8.0, you + ahead.rotated(-2.5) * 8.0]), YOU)
 	if game.world.data.has("north"):
 		_draw_north(on, font, font_size)
 
 
-## N by the map's edge, the way north is (once the storyteller's said which way they face).
-func _draw_north(on: Control, font: Font, font_size: int) -> void:
-	var north := Vector2(cos(float(game.world.data["north"])), sin(float(game.world.data["north"])))
+## N at the top of the map, the map turned so north's up (once the storyteller's said which way they face).
+static func _draw_north(on: Control, font: Font, font_size: int) -> void:
+	var north := Vector2.UP
 	var at := on.size / 2.0 + north * (minf(on.size.x, on.size.y) / 2.0 - font_size)
 	var size := font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size + 2)
 	var corner := at - Vector2(size.x / 2.0, -size.y / 3.0)

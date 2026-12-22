@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Lamps on the walls, north at the top, a named place keeping its things
+
+A first look at draft 46 in play (a coach to a village with a church, a well and a bakery, on a bright morning) found three things. The orange squares floating by the church and the bakery were lamps: the storyteller lit 2 and 3 windows on a bright morning (one of draft 46's misses, for the retrain), and they were drawn on the box round each building, which stands out past the walls by the eaves. Now each window goes where a ray toward the building meets its own mesh (`SceneLamps.on_wall`), and a lamp isn't seen by day (above about 15° of sun), fading in through dusk, as a real one would. North pointed right on the mini-map: the map now turns so north is at its top. The skyline was empty because neither narration said anything far off (`far_off` was empty both times), so it needs a narration that does. And on starting again, the village's sheep, cats, pigeons and bread were gone, new things designed in their place, drawn as blocks till made: the village was read as Hartshorn, named Hartley's 3 s later, and what the expected question added came back 16 s after that, filed under Hartshorn, which no longer was. The world now finds a place by the words it had before it was named too (`called_or_was`).
+
 ## 2026-12-22: Draft 46: the light going on, lamps, the skyline, north and far figures
 
 - **What for** (Russell): the last of "more lived in" before the one retrain, said by the storyteller now so the retrain learns it: the light moving on while you stay, signs of people (lit windows, lamps at dusk, far-off figures), a horizon with things on it, and north with a compass; the land's shape said now, drawn after the retrain.

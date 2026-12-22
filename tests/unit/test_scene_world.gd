@@ -109,6 +109,11 @@ func test_whats_expected_is_kept_with_the_place() -> void:
 	assert_array(at["things"].map(func(t): return t["id"])).contains_exactly(["mill", "pond", "cat", "sacks"])  # not the stile: never added by the question
 	assert_int(int(at["things"][3]["at"]["stretch"])).is_equal(-1)  # near the end of the way in: round the place
 	assert_array(at["expected"]["things"]).contains_exactly(["a cat on the wall", "flour sacks"])  # asked before: not again
+	var named: RefCounted = SceneWorld.open("")
+	named.after("We came to the mill.", MILL, {"where": "the mill"})
+	named.rename("mill", "Millbury")  # named after the answer was read, before the question came back
+	named.keep_expected(with_expected)
+	assert_array(named.place("Millbury")["things"].map(func(t): return t["id"])).contains(["cat", "sacks"])  # kept with it all the same
 
 
 ## A journey carried on opens at the place it stopped at, already there and still: not riding in, not leaving.
