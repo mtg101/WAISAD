@@ -17,7 +17,7 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **What the next playtest checks:** things move as they're said (seagulls circling seen): things passing go across and come round again; a dog following keeps beside you; still things (cats) stay still; spinning things turn whole, but a windmill's sails stay still.
    - **Life that moves:**
      - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built (things now move as their path says; what's left is change over time: smoke, light, something leaving).
-     - **Things that react to the traveller:** geese scattering as you come, a dog looking up: a movement that starts when you come near, on the same footing.
+     - **Things that react to the traveller** (Russell, 22 Dec: mostly stopped, so when?): each thing's reaction said by the storyteller (a new field: scatters, flies off, looks up, comes over or none, and how near), played by code on two triggers: the traveller coming near (riding in, setting off, passing on the road) and being looked at (inspecting it). What's narrated ("I call to the dog") the storyteller already answers with movement. Never waits for the traveller or needs steering (golden rule 5).
      - **Swinging and flapping:** washing on a line, flags, an inn sign; one new kind of movement in the language ([plan-details.md](plan-details.md#what-the-language-must-manage)).
    - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
    - **Beside it, the world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
