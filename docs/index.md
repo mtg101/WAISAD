@@ -18,9 +18,11 @@ What changed, what was learned, what's next.
 
 ## 2026-12-22: Things move as they're said
 
+- **Smoke rises** (life that moves: the world going on): particles from a thing were drawn as still specks hanging in the air; now they move as the answer says (fall_m_s, less than 0 rising), from the thing's top: rising ones bend downwind with the game's wind, spread to four times as wide and fade; falling ones drop to the ground. What falls everywhere stays the weather's, round the traveller. Not yet seen in play.
+
 - **What for** (Russell): still cats in a village are boring but work; still seagulls look like they're falling out of the sky.
 - **The language already said how each thing moves** (its path: still, flying or circling, passing across, following the traveller, spinning in place, with speed, heading and distance), and the drawer ignored it. Now `SceneMotion` moves every piece of every thing that moves, code only (golden rules 3 and 4: the answer says, code draws): fliers wheel round their spot, each its own way round and nearer or further, banking into the turn, and up in the air squash and bob as if flapping (real wings need shapes with joints); passing things cross the scene along their heading and come round again; following things keep beside the traveller once they come near, for the distance said; spinning things turn whole, but a named part (a windmill's sails) can't turn alone in one mesh yet, so stays still.
-- **A flock in step, caught by the test:** each one's place in the circle came from a hash of its name and number, and "gulls 0" and "gulls 1" hash almost alike; now drawn from a generator seeded by it, as the drawer turns each one its own way. Seen in play (Russell): the seagulls move around.
+- **A flock in step, caught by the test:** each one's place in the circle came from a hash of its name and number, and "gulls 0" and "gulls 1" hash almost alike; now drawn from a generator seeded by it, as the drawer turns each one its own way. Seen in play (Russell): the seagulls move around, and the basic movements tested.
 
 ## 2026-12-22: Quick wins: the ride, arriving, cloud shadows and placed sounds
 

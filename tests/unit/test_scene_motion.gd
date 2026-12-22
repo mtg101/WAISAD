@@ -111,3 +111,26 @@ func test_following_keeps_beside_the_traveller() -> void:
 	assert_float(ride.along).is_greater(5.0)
 	assert_bool(piece.has_meta("following_from")).is_true()
 	assert_float(piece.global_position.distance_to(ride.vehicle.global_position)).is_less_equal(SceneMotion.FOLLOW_BESIDE_M + 0.01)
+
+
+## Particles move (the world going on): smoke rises from the top of what it comes from, bent
+## downwind and fading; leaves fall from it; dust from nothing drawn drifts round the scene (what's
+## everywhere is the weather's, round the traveller).
+func test_particles_rise_from_the_top_of_their_thing_fall_or_drift() -> void:
+	var SceneDrawer = load("res://scripts/scene/scene_drawer.gd")
+	var answer := TestSceneGame.ANSWER.duplicate(true)
+	answer["things"][0]["size_m"] = [4, 6, 7]
+	answer["particles"] = [{"what": "smoke", "colour": "#808080", "per_m3": 0.01, "fall_m_s": -1, "where": "post"},
+		{"what": "leaves", "colour": "#a06020", "per_m3": 0.01, "fall_m_s": 0.5, "where": "post"},
+		{"what": "dust", "colour": "#c0b090", "per_m3": 0.0001, "fall_m_s": 0, "where": "the old mill"}]  # (nothing drawn by that id: round the scene's middle)
+	var scene: Node3D = auto_free(SceneDrawer.draw(answer, {}, 1))
+	var specks := scene.find_children("*", "CPUParticles3D", true, false)
+	assert_int(specks.size()).is_equal(3)
+	var smoke: CPUParticles3D = specks[0]
+	var post: Node3D = scene.get_node("Made").get_meta("placed")[0]
+	assert_float(smoke.position.y).is_equal_approx((post.get_meta("centre") as Vector3).y + 7.0, 0.01)  # from its top
+	assert_object(smoke.direction).is_equal(Vector3.UP)
+	assert_float(Vector2(smoke.gravity.x, smoke.gravity.z).length()).is_greater(0.0)  # downwind
+	assert_float(smoke.color_ramp.get_color(1).a).is_equal(0.0)  # fading as it goes
+	assert_object((specks[1] as CPUParticles3D).direction).is_equal(Vector3.DOWN)
+	assert_float((specks[2] as CPUParticles3D).spread).is_equal(180.0)  # drifting, not falling

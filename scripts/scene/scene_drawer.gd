@@ -811,15 +811,15 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 	return group
 
 
-## Particles as a still picture (SceneParticles): through the air, or rising from the thing they come from.
+## Particles moving (SceneParticles): through the air, or rising or falling from the top of the thing they come from.
 static func _particles(p: Dictionary, things: Array, placed: Array, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var source := Vector3.INF
 	var from := str(p.get("where", ""))
 	for i in things.size():
 		if str(things[i].get("id", "")) == from and from != "":
-			source = placed[i].get_meta("centre")
+			source = placed[i].get_meta("centre") + Vector3.UP * _vec(things[i].get("size_m", []), Vector3.ONE).z  # from its top
 	var points: Array = way["points"]
-	return SceneParticles.still(_colour(p.get("colour", ""), UNSAID), _num(p.get("fall_m_s", 0.0)), _num(p.get("per_m3", 0.0)), source,
+	return SceneParticles.moving(_colour(p.get("colour", ""), UNSAID), _num(p.get("fall_m_s", 0.0)), _num(p.get("per_m3", 0.0)), source,
 		points[int(points.size() / 2.0)], MOST_PARTICLES, rng)
 
 
