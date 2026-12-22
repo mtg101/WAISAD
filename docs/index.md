@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Quick wins: the ride feels like riding
+
+- **The ride feels like riding** (Russell: quick wins in code, felt all the time): at full speed the view rises and falls 5 cm once every 3 m ridden and rolls 0.6 degrees either way over two of those, less as it slows, still when stopped; setting off now eases up to speed (1.5 m/s each second, not 4); and what's ridden is heard keeping time, played slower (down to 0.8) and quieter (down 14 dB) as it slows. Not yet seen in play.
+
 ## 2026-12-22: Each its own way
 
 - **A crash after reopening at a place** (Russell, feeding the pigeons): the scene a reopen draws can have a stretch with no way, and telling the next reading what's round the traveller read the way without looking first. Now a stretch with no way just isn't mentioned (tested).

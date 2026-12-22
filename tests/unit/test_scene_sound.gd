@@ -137,3 +137,15 @@ func test_what_is_heard_goes_on_after_the_said_scene_is_let_go() -> void:
 	assert_int(game.ride.newest_said()).is_equal(-1)  # let go behind
 	assert_str(sound.words_now()["around"]).is_equal("wind in the reeds")
 	assert_str(sound.words_now()["music"]).is_equal("a fiddler playing a jig")
+
+
+## What's ridden is heard keeping time with its speed (22 Dec): slower and quieter stopped, as it is at full speed.
+func test_the_ride_sounds_as_fast_as_it_goes() -> void:
+	var game := await _game()
+	var sound := _sound(game)
+	game.ride._speed = 0.0
+	assert_float(sound.pace()).is_equal(0.0)
+	assert_float(sound._pace_db()).is_equal(SceneSound.RIDE_STILL_DB)
+	game.ride._speed = game.ride.SPEED
+	assert_float(sound.pace()).is_equal(1.0)
+	assert_float(sound._pace_db()).is_equal(0.0)

@@ -35,6 +35,10 @@ const ASK := "Something is heard in a story, described below. Below are recorded
 const FADE := 2.0
 ## How loud each layer is at level 1 (dB): what's round them under the ride under the music, all
 ## under the storyteller (too loud at -6 to -10 in the first playtest). Each has a level in the options.
+## The ride's sound keeps time with its speed (Russell, 22 Dec): played this much slower and quieter
+## stopped than at full speed (its pitch and loudness), easing between.
+const RIDE_SLOWEST := 0.8
+const RIDE_STILL_DB := -14.0
 const LOUD := {"around": -18.0, "ride": -22.0, "music": -18.0}  # list-check: not content (the three layers' mix)
 
 ## The list of sounds: [{"file": "res://…", "about": "what it sounds like", "loop": true}].
@@ -257,12 +261,27 @@ func _play(layer: String, about: String) -> void:
 	_players[layer] = player
 
 
+## How much of full speed what's ridden is going (1 with no ride: tests, the old game).
+func pace() -> float:
+	var ride: Node = game.get("ride") if game != null else null
+	if ride == null or ride.get("_speed") == null:
+		return 1.0
+	return clampf(float(ride._speed) / float(ride.SPEED), 0.0, 1.0)
+
+
+func _pace_db() -> float:
+	return lerpf(RIDE_STILL_DB, 0.0, pace())
+
+
 ## Each layer's sound eases to full, those fading out to silence (then freed).
 func _fade(delta: float) -> void:
 	var step := 60.0 * delta / FADE
 	for layer in _players:
 		var player: AudioStreamPlayer = _players[layer]
-		player.volume_db = minf(loudness(layer), player.volume_db + step) if player.volume_db <= loudness(layer) else loudness(layer)
+		var full := loudness(layer) + (_pace_db() if layer == "ride" else 0.0)
+		player.volume_db = minf(full, player.volume_db + step) if player.volume_db <= full else move_toward(player.volume_db, full, step)
+		if layer == "ride":
+			player.pitch_scale = lerpf(RIDE_SLOWEST, 1.0, pace())
 	for player in _fading.duplicate():
 		player.volume_db -= step
 		if player.volume_db <= -60.0:

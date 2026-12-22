@@ -60,6 +60,13 @@ const ORBIT_TURN := 70.0
 const ORBIT_NEAREST := 3.0
 const ORBIT_FARTHEST := 120.0
 const ORBIT_GLIDE := 0.6
+## Riding feels like riding (Russell, 22 Dec): at full speed the view rises and falls BOB_M once every
+## STRIDE_M ridden and rolls SWAY_DEG either way over two of them, less as it slows, none stopped.
+const BOB_M := 0.05
+const STRIDE_M := 3.0
+const SWAY_DEG := 0.6
+## Setting off, the speed comes up this fast (m/s each second): gentler than braking for a stop.
+const SET_OFF := 1.5
 
 var camera := Camera3D.new()
 ## What the traveller rides in, on the way under the camera.
@@ -383,7 +390,7 @@ func step(delta: float) -> void:
 	if stop_at < INF:
 		wanted = minf(wanted, sqrt(2.0 * BRAKE * maxf(0.0, stop_at - along)))
 	if wanted > _speed:
-		_speed = move_toward(_speed, wanted, BRAKE * 2.0 * delta)
+		_speed = move_toward(_speed, wanted, SET_OFF * delta)  # setting off: easing up to speed
 	elif stop_at < INF:
 		_speed = wanted  # braking for a stop: as the stop needs
 	else:
@@ -405,8 +412,11 @@ func step(delta: float) -> void:
 	if along + look > end:
 		ahead = here + facing * look + Vector3.UP * (EYE - drop)
 	camera.look_at_from_position(at, ahead)
+	var jolt := _jolt(along, _speed / SPEED)
+	camera.global_position += Vector3.UP * jolt.x
+	camera.rotate_object_local(Vector3.FORWARD, deg_to_rad(jolt.y))
 	_circle(delta, at, ahead)
-	weather.position = at
+	weather.position = at + Vector3.UP * jolt.x  # round the view, rocking with it
 	_turn_head(delta)
 	if head != Vector2.ZERO:
 		camera.global_basis = (Basis(Vector3.UP, head.x) * camera.global_basis * Basis(Vector3.RIGHT, head.y)).orthonormalized()
@@ -447,6 +457,14 @@ func circle(centre: Vector3) -> void:
 
 
 ## The view circling the point inspected, glided to from behind what's ridden and back.
+## How the view's jolted at this point of the way: [how far up (m), how far rolled (degrees)], scaled by
+## how much of full speed it's going (0 stopped: still).
+static func _jolt(at: float, moving: float) -> Vector2:
+	var pace := clampf(moving, 0.0, 1.0)
+	var phase := at * TAU / STRIDE_M
+	return Vector2(sin(phase) * BOB_M * pace, sin(phase * 0.5) * SWAY_DEG * pace)
+
+
 func _circle(delta: float, behind: Vector3, ahead: Vector3) -> void:
 	if orbiting:
 		orbit_angle = wrapf(orbit_angle + orbit_turn * deg_to_rad(ORBIT_TURN) * delta, -PI, PI)

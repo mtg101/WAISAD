@@ -231,3 +231,13 @@ func test_the_game_plays_itself() -> void:
 	var events := Array(FileAccess.get_file_as_string(RunLog.path()).split("\n", false)).map(func(l): return str(JSON.parse_string(l).get("event", "")))
 	assert_int(events.count("autoplay_said")).is_equal(2)
 	assert_int(events.count("autoplay_stuck")).is_equal(0)
+
+
+## Riding feels like riding (22 Dec): the view rises and falls and rolls a little at speed, less as it
+## slows, and not at all stopped.
+func test_the_view_rocks_as_it_rides_and_is_still_stopped() -> void:
+	assert_object(SceneRide._jolt(12.3, 0.0)).is_equal(Vector2.ZERO)
+	assert_float(SceneRide._jolt(SceneRide.STRIDE_M * 0.25, 1.0).x).is_equal_approx(SceneRide.BOB_M, 0.0001)  # a quarter stride on: at the top
+	assert_float(SceneRide._jolt(SceneRide.STRIDE_M * 0.25, 0.5).x).is_equal_approx(SceneRide.BOB_M * 0.5, 0.0001)  # half speed, half as much
+	for k in 40:
+		assert_float(absf(SceneRide._jolt(k * 0.37, 1.0).y)).is_less_equal(SceneRide.SWAY_DEG)
