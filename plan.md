@@ -13,14 +13,9 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: more lived in, to see in play** (Russell, 22 Dec): all built; what's left is seeing it.
-   - **To check in play** (built, not yet seen; tick off as seen):
-     - **Lights as things:** lanterns and lamps said hanging on a building (by its door, on a bracket) on its wall facing the road, at their said height, glowing in their own colours with a warm light of their said colour round them; those "from dusk" lit one by one as the sun goes down below about 6°, those lit "now" from the start, none seen by day; a lamp on a post or a bonfire glowing where it stands; they settle on the wall once the building's made (not left where its block was). Try "at dusk we come to an inn with a lantern by its door" and wait a few minutes, or "on a dark night we arrive at a village where lamps hang over the shop fronts".
-2. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
-   - Its reading answers in the game's language then (draft 47: the facing spread, groups 180 and rows 0, what lived in adds, the world beyond and people, and lights as things), measured on `tools/language_try.py` (the facing set, dev, lived in's own and beyond) against the storyteller as it is.
-   - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 20 of 28 (asked with language draft 46, the same with 47 as the lights are left out; its 14 was with draft 41).
+1. **Now: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - **Overnight, as a goal** (Russell, 22 Dec): about 23:00 to 09:30, each stage committed and pushed as it's done; nothing on screen; a stage that fails its measure ends the night there (stage 2 instead keeps draft 47 and goes on), and the morning page says why.
-     - **Before it starts:** draft 47 committed by the lamps session (and the docs' tidy with it), and the card free (no KTBT, no game left open).
+     - **Before it starts:** the card free (no KTBT, no game left open).
      - **Stage 1, the measures ready** (about an hour):
        - **The placed-sound judge agreeing with the eye** (`tools/sound_try.py --things`): its silent check fits the eye, but it called 0 of about 90 picked sounds a fit (a church's bells, a smithy's anvil); reworded and scored against the eye's count, so the retrain can be measured on it.
        - **The movement labels checked again:** the 24 of 1,241 readings that fail the join all kept a reading against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabelled by Claude agents reading blind, so no wrong label is trained in.
@@ -39,9 +34,13 @@ What's left to build for [When All Is Said and Done](concept.md).
          - A ford: a stretch of water, or a stream crossing the way?
          - The driver: a thing, or part of the ride?
          - The reader's movement labels the join checks against can be wrong ("stepping back to let us continue", labelled staying): an answer was changed to agree.
-     - **Stage 3, the answers** (about an hour): every reading and every other question built from the game's question as it then is, answered by Claude agents, checked and joined (if agents are refused or rate-limited: a few backed-off tries, then stop and say what's left).
+     - **Stage 3, the answers** (about an hour): every reading and every other question built from the game's question as it then is, answered by Claude agents, checked and joined (if agents are refused or rate-limited: a few backed-off tries, then stop and say what's left):
+       - **Readings** in the draft kept in stage 2 (the facing spread, groups 180 and rows 0, what lived in adds, the world beyond and people, lights as things).
+       - **Expected answers** with what's left mid-job (never a signboard or an animal) and life moving, no example copied.
      - **Stage 4, training** (about 5 hours): the 4B on everything, as `waisad-storyteller-3`; stops itself if it spills off the card. Models and answers stay private: nothing of them committed.
-     - **Stage 5, measured and switched** (about 1½ hours): every score below, before and after, on a morning page; then the new one copied over `waisad-storyteller`, so F5 plays it, and the one before kept as `waisad-storyteller-2` to compare with or go back to.
+     - **Stage 5, measured and switched** (about 1½ hours): every score below, before and after, on a morning page; then the new one copied over `waisad-storyteller`, so F5 plays it, and the one before kept as `waisad-storyteller-2` to compare with or go back to. Among them:
+       - **The reading** on `tools/language_try.py` (the facing set, dev, lived in's own and beyond), against the storyteller as it is.
+       - **Expected** on `tools/expected_try.py`, against draft 10's 20 of 28 (asked with language draft 46, the same with 47 as the lights are left out; its 14 was with draft 41).
    - **Put right in this one**, measured on the same seven scores; the last retrain's two losses (the page, 21 Dec) first:
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
@@ -51,11 +50,11 @@ What's left to build for [When All Is Said and Done](concept.md).
      - **Readings with many things round the traveller run long** (22 Dec, play at Hartley's): with 8 or more things round them, 5 of 15 readings ran past 2,048 tokens giving every thing again (the limit's 3,072 now); training answers that give the things already there briefly, measured on how long readings with 10 or more round them run.
      - **Placed sounds' question** (22 Dec, `THING_ASK`): the 160 things from play, Claude agents' answers; measured on `tools/sound_try.py --things` by eye (16 wrong of 160), and by its judge once that agrees with the eye.
    - **Done when** each measures at least as well as before (where one doesn't, it's put right in the next answers, or Russell goes back to `waisad-storyteller-2`), and a playtest finds lived in in play, the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
-3. **Then: music, the storybook and land with shape** (Russell, 22 Dec), after the retrain:
+2. **Then: music, the storybook and land with shape** (Russell, 22 Dec), after the retrain:
    - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it; a small set of CC0 tracks, picked by mood as sounds are now.
    - **A storybook of the journey, a first one:** a page of the narrations with a picture of each place, so a play went somewhere.
    - **Land with shape drawn** (Russell, 22 Dec: said in draft 46, before the retrain; drawn after, 3 to 5 hours): rolling ground, a valley, a ridge to come over, as the storyteller says them (now flat off the way): every arrival a reveal; ground that isn't flat, and the way and things sitting on its slopes.
-4. **Then: improving, from what's noted.**
+3. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The design question says what the drawer does:** it says a part's position is its bottom centre, but the drawer lifts each part by half its height and turns it about its centre, so a laid or tilted part drawn as asked is wrong (the answering agent, 21 Dec); and it doesn't say round shapes stay round from above. Asked as drawn, measured with `tools/scene_try.py`.
    - **The save grows a little faster than the journey** (same run: 1.7 to 59 KB, about 1.2 KB a narration and rising): see what it keeps.
