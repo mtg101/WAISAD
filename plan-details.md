@@ -134,6 +134,9 @@ Not part of the main plan (the AI engine making the world); picked up only when 
 
 ## Small things left over
 
+- **A part that spins can't spin alone** (22 Dec): a made shape is one mesh, so a windmill's sails or a waterwheel (`what_spins`) stay still while only a whole thing can turn; needs shapes in parts (or a spinning part made apart from the rest).
+- **Things passing pop round:** something passing across shrinks away at the end and grows in at the start again (`SceneMotion.EASE_M`), not leaving and new ones coming.
+
 - **Cloud shadows are angular** (Russell, 22 Dec: fine for now): the ground shader's value noise shows its square cells at the patches' edges; a rounder noise (gradient or simplex, or a cloud texture) would soften them.
 
 - **The placed-sound judge disagrees with the eye** (`tools/sound_try.py --things`, 22 Dec): its silent check fits the eye, but it called 0 of about 90 picked sounds a fit (a church's bells, a smithy's anvil); reword it and score it against the eye's count before the retrain is measured on it.

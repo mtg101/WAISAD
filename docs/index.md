@@ -16,6 +16,12 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Things move as they're said
+
+- **What for** (Russell): still cats in a village are boring but work; still seagulls look like they're falling out of the sky.
+- **The language already said how each thing moves** (its path: still, flying or circling, passing across, following the traveller, spinning in place, with speed, heading and distance), and the drawer ignored it. Now `SceneMotion` moves every piece of every thing that moves, code only (golden rules 3 and 4: the answer says, code draws): fliers wheel round their spot, each its own way round and nearer or further, banking into the turn, and up in the air squash and bob as if flapping (real wings need shapes with joints); passing things cross the scene along their heading and come round again; following things keep beside the traveller once they come near, for the distance said; spinning things turn whole, but a named part (a windmill's sails) can't turn alone in one mesh yet, so stays still.
+- **A flock in step, caught by the test:** each one's place in the circle came from a hash of its name and number, and "gulls 0" and "gulls 1" hash almost alike; now drawn from a generator seeded by it, as the drawer turns each one its own way. Seen in play (Russell): the seagulls move around.
+
 ## 2026-12-22: Quick wins: the ride, arriving, cloud shadows and placed sounds
 
 - **Arriving feels like arriving:** as the traveller stops at a place the storyteller named, its name fades up over the view for a second, stays three and fades away ("Market Town"). Once a stop: staying and saying more doesn't show it again; a name given just after ("the large village" becoming "Ravensby") takes its place while it shows; pulling up by a gate with no place shows nothing. Not yet seen in play.
