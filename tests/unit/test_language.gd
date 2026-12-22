@@ -64,6 +64,7 @@ func test_whats_round_them_is_read_from_the_scene() -> void:
 			{"what": "its bell", "hangs_on": "church", "at": {"bearing_deg": 60, "distance_m": 30}}, {"what": "a hill", "at": {"bearing_deg": 0, "distance_m": 300}}]}
 	assert_array(Language.around_of(answer)).is_equal(["the way, a towpath", "a river on the left", "meadow on both sides", "a well on the left", "a stone church on the right", "a hill ahead"])  # nearest first, parts left out
 	assert_array(Language.around_of({})).is_empty()
+	assert_array(Language.around_of({"stretches": [{"length_m": 20}], "things": [{"what": "a well", "at": {"bearing_deg": -90, "distance_m": 8}}]})).is_equal(["a well on the left"])  # a stretch with no way (22 Dec: carried on at a place, the next narration crashed)
 
 
 func test_every_field_is_required_and_in_the_guide() -> void:

@@ -300,7 +300,7 @@ static func around_of(answer: Dictionary) -> Array:
 	var told := []
 	var stretches: Array = answer.get("stretches", []) if answer.get("stretches", []) is Array else []
 	if not stretches.is_empty() and stretches[-1] is Dictionary and stretches[-1].get("way", {}) is Dictionary:
-		var way := str(stretches[-1]["way"].get("what", "")).strip_edges()
+		var way := str(stretches[-1].get("way", {}).get("what", "")).strip_edges()  # a stretch with no way (22 Dec: carried on at a place, then fed the pigeons)
 		if way != "":
 			told.append("the way, %s" % way)
 	for g in answer.get("ground", []) if answer.get("ground", []) is Array else []:

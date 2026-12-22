@@ -13,23 +13,31 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
-1. **Now: the retrain** (Russell, 21 Dec): the trained 4B learnt language draft 41's readings and expected draft 6's answers; the game now asks draft 43 and expected draft 10.
-   - Its reading answers in draft 43, so it learns the facing spread it now only guesses (groups 180, rows 0), measured on `tools/language_try.py` (the facing set, dev) against the storyteller now.
-   - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
-   - **Done when** both measure at least as well as now, and a playtest finds the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
-2. **Then: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, in two batches, each item measured as it's asked, each batch ended by a retrain (the trained 4B knows only the questions it was trained on):
-   - **First batch, life that moves:**
+1. **Now: quick wins, in code only** (Russell, 22 Dec), each small and felt all the time; no question changes, so before or after the retrain alike:
+   - **The ride feels like riding:** the view sways and bobs a little, eases into and out of stops, and the hooves (or wheels) keep time with the speed.
+   - **Arriving feels like arriving:** the place's name fades up for a moment as you pull in ("Market Town").
+   - **Cloud shadows drifting over the land:** the sky's clouds cast moving shade on the fields, so the world's alive when nothing's happening.
+   - **Placed sounds:** each sound from where it comes from (the mill wheel by the mill), louder as you pass, past the three layers.
+2. **Then: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
+   - **Life that moves:**
      - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built. First: movement's already in the language, and stopping to look round (inspecting) shows it.
      - **Things that react to the traveller:** geese scattering as you come, a dog looking up: a movement that starts when you come near, on the same footing.
      - **Swinging and flapping:** washing on a line, flags, an inn sign; one new kind of movement in the language ([plan-details.md](plan-details.md#what-the-language-must-manage)).
-     - **Then a retrain** on the three, measured on the expected and language sets.
-   - **Second batch, people's marks:**
-     - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
-     - **Then a retrain.**
-3. **Then: improving, from what's noted.**
-   - **The next retrain's two losses** (the page, 21 Dec), measured on the same seven scores:
+   - **Signs of people before people:** lit windows chosen house by house, lights coming on one by one at dusk, far-off figures walking a lane as painted cards; a bridge to Stage 2.
+   - **Beside it, the world beyond the scene** (Russell, 22 Dec), also asked of the storyteller, so before the retrain:
+     - **A horizon with things on it:** distant hills, a far spire, smoke over a village ahead, said by the storyteller and drawn as soft silhouettes past the drawn ground (now flat colour to the sky): a world bigger than what's built.
+     - **Land with shape:** rolling ground, a valley, a ridge to come over, said by the storyteller (now flat off the way): every arrival a reveal.
+3. **Then: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
+   - Its reading answers in the game's language then (draft 43's facing spread, groups 180 and rows 0, and what lived in adds), measured on `tools/language_try.py` (the facing set, dev, and lived in's own) against the storyteller as it is.
+   - Expected answers with what's left mid-job (never a signboard or an animal) and life moving, no example copied, measured on `tools/expected_try.py` against draft 10's 14 of 28.
+   - **The last retrain's two losses, put right in this one** (the page, 21 Dec), measured on the same seven scores:
      - **Made-up place names (8 of 12 to 2 of 12):** every training answer's place was already a name and 67 of 106 copied it; place-name questions with the place put as a description ("the large village"), so making a name up is practised.
      - **Sound pick (149 to 140 of 222):** the new model says "none" 12 times, mostly honestly (hail, bees: nothing in the library); see whether the score should count an honest "none" apart from a wrong pick.
+   - **Done when** each measures at least as well as before, and a playtest finds lived in in play, the river stays put, the church isn't drawn twice, and a change happens to the thing in view.
+4. **Then: music and the storybook** (Russell, 22 Dec), not tied to the retrain:
+   - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it; a small set of CC0 tracks, picked by mood as sounds are now.
+   - **A storybook of the journey, a first one:** a page of the narrations with a picture of each place, so a play went somewhere.
+5. **Then: improving, from what's noted.**
    - **A lost reading asked again:** a reading that times out is dropped, so what was said never happens (golden rule 1; the opening, 20 Dec): ask it once more.
    - **The design question says what the drawer does:** it says a part's position is its bottom centre, but the drawer lifts each part by half its height and turns it about its centre, so a laid or tilted part drawn as asked is wrong (the answering agent, 21 Dec); and it doesn't say round shapes stay round from above. Asked as drawn, measured with `tools/scene_try.py`.
    - **The reader's movement labels checked again:** the join checks each reading against them, and the answering agents bent unsure answers to agree several times, and the 24 of 1,241 that still fail are all readings kept against the label, many unsure ("we continue down the main street": labelled staying; `reports/train/language_d41/failed.json`); relabel those that disagree.
@@ -53,11 +61,9 @@ The main plan is the AI engine making the world. In this order; everything in th
 - **Ground worn by use** (lived in, Russell, 21 Dec): trodden earth between doors, the well and the road; mud at gateways; grass thin where feet go and long where they don't. With places laid out.
 - **Inside:** going into a building when it's narrated ("into the inn" takes you in, not to its door): the language describing a room as it describes a place.
 - **Time passing:** a narration that spans a night or a season, and the world showing it.
-- **Payoffs:** a storybook of the journey, with hand-drawn map, maybe illustrations of places (not just screenshots - made to look like old-timey photos (given our setting) or drawn/painted)
+- **Payoffs, past the first storybook:** a hand-drawn map, illustrations of places (not just screenshots: made to look like old-timey photos, given our setting, or drawn or painted).
 - **Sound and music:**
-  - **Placed:** past the basic three layers, sounds placed where they come from (the mill wheel by the mill).
   - **More sounds:** what the 121 don't fit (hooves on cobbles, a harbour, a waterfall, hail), from Freesound and the sounds waiting on Wikimedia, a few at a time.
-  - **Music always playing** (Russell, 20 Dec): a backing track that never stops and changes as the scene does, not music now and then when something calls for it.
   - **Made by AI, like the pictures** (Russell, 20 Dec): a local sound model makes each sound from the storyteller's words in the game; the nearest CC0 sound plays at once and the made one replaces it when ready, as stand-ins and made things do now.
     - **Our own starter sounds:** made by the same model to sit beside or replace the CC0 folder, more in keeping with golden rule 3.
     - **Open, decided then:** keep the CC0 sounds as stand-ins, or remove them once ours cover enough.
