@@ -134,3 +134,57 @@ func test_particles_rise_from_the_top_of_their_thing_fall_or_drift() -> void:
 	assert_float(smoke.color_ramp.get_color(1).a).is_equal(0.0)  # fading as it goes
 	assert_object((specks[1] as CPUParticles3D).direction).is_equal(Vector3.DOWN)
 	assert_float((specks[2] as CPUParticles3D).spread).is_equal(180.0)  # drifting, not falling
+
+
+## Draft 44: swinging from its top, and starting a while after.
+func test_a_sign_swings_from_its_top_and_a_cart_leaves_later() -> void:
+	var inn_sign := _thing("sign", SceneMotion.SWINGING, {"size_m": [1, 0.1, 2]})
+	var home := Transform3D(Basis(), Vector3(2, 3, 4))
+	var tops := []
+	var bottoms := []
+	for t in 20:
+		var at := SceneMotion.moved(SceneMotion.SWINGING, home, inn_sign, 0.0, t * 0.1)
+		tops.append(at * Vector3(0, 2, 0))
+		bottoms.append(at.origin)
+	for top in tops:
+		assert_float((top as Vector3).distance_to(home * Vector3(0, 2, 0))).is_less(0.001)  # hangs from its top
+	assert_float(bottoms.map(func(b: Vector3) -> float: return b.distance_to(home.origin)).max()).is_greater(0.2)  # swinging
+	var cart := _thing("cart", SceneMotion.PASSING, {"path": {"kind": SceneMotion.PASSING, "speed_m_s": 3, "heading_deg": 0, "for_m": 60, "starts_after_s": 5}})
+	var made := _ride_with([cart])
+	var motion: SceneMotion = made[1]
+	var piece: Node3D = _pieces(made[0], 0)[0]
+	var drawn_at := piece.transform
+	motion.step(0.0)
+	motion.step(4.0)
+	assert_object(piece.transform).is_equal(drawn_at)  # not off yet
+	motion.step(2.0)
+	assert_object(piece.transform).is_not_equal(drawn_at)  # off
+
+
+## Draft 44's when_near: scattering away, flying off and gone, looking a while and back, coming over.
+func test_things_react_as_the_traveller_comes() -> void:
+	var from := Transform3D(Basis(), Vector3(10, 0, 0))
+	var to := Vector3(-10, 0, 0)  # the traveller 10 m off, at the middle
+	var geese := _thing("geese", "still")
+	assert_float(SceneMotion.reacted(SceneMotion.SCATTERS, from, to, 5.0, geese).origin.x).is_equal_approx(10.0 + SceneMotion.SCATTER_M, 0.01)  # away
+	var gone := SceneMotion.reacted(SceneMotion.FLIES_AWAY, from, to, SceneMotion.FLY_S + 1.0, geese)
+	assert_float(gone.basis.get_scale().x).is_less(0.01)
+	var looking := SceneMotion.reacted(SceneMotion.LOOKS_UP, from, to, 1.0, geese)
+	assert_float((looking.basis * Vector3.RIGHT).normalized().dot(to.normalized())).is_greater(0.99)  # facing the traveller
+	assert_object(SceneMotion.reacted(SceneMotion.LOOKS_UP, from, to, SceneMotion.LOOK_S + 1.0, geese)).is_equal(from)  # and back
+	assert_float(SceneMotion.reacted(SceneMotion.COMES_OVER, from, to, 60.0, geese).origin.x).is_equal_approx(SceneMotion.COME_M, 0.01)  # stops near
+	# In a ride: the traveller rides up and they scatter; a wall does nothing.
+	var flock := _thing("geese", "still", {"path": {"kind": "still", "speed_m_s": 0, "when_near": {"does": SceneMotion.SCATTERS, "near_m": 15}},
+		"at": {"stretch": 0, "along_m": 30, "bearing_deg": 90, "distance_m": 4, "height_m": 0}})
+	var wall := _thing("wall", "still", {"path": {"kind": "still", "speed_m_s": 0, "when_near": {"does": "nothing", "near_m": 0}}})
+	var made := _ride_with([flock, wall])
+	var ride: SceneRide = made[0]
+	var motion: SceneMotion = made[1]
+	var goose: Node3D = _pieces(ride, 0)[0]
+	motion.step(0.0)
+	assert_bool(goose.has_meta("reacted_at")).is_false()  # far off at first
+	for i in 80:
+		ride.step(0.1)
+		motion.step(0.1)
+	assert_bool(goose.has_meta("reacted_at")).is_true()
+	assert_bool((_pieces(ride, 1)[0] as Node3D).has_meta("reacted_at")).is_false()

@@ -24,12 +24,16 @@ The answer's fields:
     - bearing_deg
     - distance_m
     - height_m
-  - path: How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own).
-    - kind: one of: still, flying or going round in circles, passing across and away, following the traveller, spinning in place
+  - path: How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own); swinging or flapping in place (it stays put and sways or flutters back and forth: a lantern on a bracket, a gate in the wind, a bell rope).
+    - kind: one of: still, flying or going round in circles, passing across and away, following the traveller, spinning in place, swinging or flapping in place
     - speed_m_s
     - heading_deg
     - for_m
     - what_spins
+    - starts_after_s: how many seconds after the scene is there before it starts to move: a coach that sets off from the inn, a farmer who walks off to the fields after a while; 0 when it's moving from the start, or still
+    - when_near: what it does when the traveller comes near it or looks at it: living things often do something (ducks scatter, a crow flies away, a cat looks up, a dog comes over); things that aren't alive do nothing
+      - does: one of: nothing, scatters, flies away, looks up, comes over
+      - near_m: how near the traveller comes before it does; 0 for nothing
   - colour: #rrggbb
   - own_ground: the ground right round it as its own patch (a vegetable garden round a cottage, a cobbled yard by an inn, a lawn round a chapel); what '' for none, as for most things out in the country
     - what

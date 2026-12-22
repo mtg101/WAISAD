@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## The model never sees a schema's descriptions (Ollama uses the schema only to shape the reply), so
 ## the prompt carries a guide to every field written from them (`guide`): that doubled the score on
-## paper. This is tools/language_drafts/d43.py word for word, as measured there
+## paper. This is tools/language_drafts/d44.py word for word, as measured there
 ## (tools/language_try.py); change one, change both, and measure.
 ##
 ##   var asked := Language.messages(narration, state)   # then backend.ask_json(asked, Language.schema(state.get("around", [])))
@@ -81,15 +81,24 @@ static func _at() -> Dictionary:
 static func _path() -> Dictionary:
 	return {
 		"type": "object",
-		"description": ("How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); "
-			+ "passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it "
-			+ "goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put "
-			+ "and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own)."),
+		"description": ("How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across"
+			+ " and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the"
+			+ " traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put"
+			+ " and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own); swinging or flapping in "
+			+ "place (it stays put and sways or flutters back and forth: a lantern on a bracket, a gate in the wind, a bell rope)."),
 		"properties": {
-			"kind": {"type": "string", "enum": ["still", "flying or going round in circles", "passing across and away", "following the traveller", "spinning in place"]},  # list-check: not content (the language's primitives: how anything moves)
+			"kind": {"type": "string", "enum": ["still", "flying or going round in circles", "passing across and away", "following the traveller", "spinning in place", "swinging or flapping in place"]},  # list-check: not content (the language's primitives: how anything moves)
 			"speed_m_s": _num(), "heading_deg": _num(), "for_m": _num(), "what_spins": _words(),
+			"starts_after_s": _described(_num(), "how many seconds after the scene is there before it starts to move: a coach that sets off from the inn, a farmer who walks off to the fields after a while; 0 when it's moving from the start, or still"),
+			"when_near": {
+				"type": "object",
+				"description": "what it does when the traveller comes near it or looks at it: living things often do something (ducks scatter, a crow flies away, a cat looks up, a dog comes over); things that aren't alive do nothing",
+				"properties": {"does": {"type": "string", "enum": ["nothing", "scatters", "flies away", "looks up", "comes over"]},  # list-check: not content (the language's primitives: what anything does as the traveller comes)
+					"near_m": _described(_num(), "how near the traveller comes before it does; 0 for nothing")},
+				"required": ["does", "near_m"],  # list-check: not content (the answer's field names)
+			},
 		},
-		"required": ["kind", "speed_m_s"],
+		"required": ["kind", "speed_m_s", "starts_after_s", "when_near"],  # list-check: not content (the answer's field names)
 	}
 
 

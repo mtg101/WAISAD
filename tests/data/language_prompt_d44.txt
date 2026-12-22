@@ -40,7 +40,6 @@ The answer's fields:
     - height_m: how tall one of them is, in metres, at its real size
 - things: only what's there now, not the traveller's own ride; a list
   - id
-  - already_there: if it's one of those already round them, which one, word for word as listed; '' if it's new. One already there stays where it is: give it as it is now, with what the narration changes; one of: ""; "the way, a road"; "an oak tree on the left"
   - what: What it is, in a few plain words (it's designed from these).
   - count
   - size_m: width (side to side), depth (front to back, the way facing_deg points, so a long thing's length), height of one; a list
@@ -55,12 +54,16 @@ The answer's fields:
     - bearing_deg
     - distance_m
     - height_m
-  - path: How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own).
-    - kind: one of: still, flying or going round in circles, passing across and away, following the traveller, spinning in place
+  - path: How it moves. still; flying or going round in circles (the whole thing travels round and round one spot); passing across and away (it travels across the scene, heading_deg from the way ahead); following the traveller (it goes along with the traveller, behind or beside, keeping up with them, for for_m metres, then its own way); spinning in place (it stays put and it, or a part of it, rotates: what_spins names that part, which isn't a thing of its own); swinging or flapping in place (it stays put and sways or flutters back and forth: a lantern on a bracket, a gate in the wind, a bell rope).
+    - kind: one of: still, flying or going round in circles, passing across and away, following the traveller, spinning in place, swinging or flapping in place
     - speed_m_s
     - heading_deg
     - for_m
     - what_spins
+    - starts_after_s: how many seconds after the scene is there before it starts to move: a coach that sets off from the inn, a farmer who walks off to the fields after a while; 0 when it's moving from the start, or still
+    - when_near: what it does when the traveller comes near it or looks at it: living things often do something (ducks scatter, a crow flies away, a cat looks up, a dog comes over); things that aren't alive do nothing
+      - does: one of: nothing, scatters, flies away, looks up, comes over
+      - near_m: how near the traveller comes before it does; 0 for nothing
   - colour: #rrggbb
   - own_ground: the ground right round it as its own patch (a vegetable garden round a cottage, a cobbled yard by an inn, a lawn round a chapel); what '' for none, as for most things out in the country
     - what
@@ -84,6 +87,6 @@ The answer's fields:
   - music: any music playing or sung, in a few words (a fiddler's jig, a drover's song), else ''
 - only_mentioned: things named that aren't there now (remembered, left behind, passed up, hoped for): these go here, not in things; a list
 
-Where the traveller is before the narration: on the road through farmland, travelling in a horse-drawn carriage. It is day, and the weather is clear. Places they've been before (if they go back to one, call it the same, and go back the way they came unless the narration says another way): the mill (the way back to it: a river towpath, then a lane); a ford. The player points at places they've been, and what was there: the mill: a stone watermill, a millpond. Already round them, and already drawn: the way, a road; an oak tree on the left. Leave these out of the answer unless the narration is about one of them; then it is the same one: call it by the same words, and keep it on the same side.
+Where the traveller is before the narration: on a road through fields, travelling in a horse-drawn carriage. It is dusk, and the weather is rain.
 
-Narration: "We pass a church built like the one at the mill."
+Narration: "A kite hangs over the hedge as we roll on."

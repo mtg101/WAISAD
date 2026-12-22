@@ -77,7 +77,7 @@ Narrations for the language's try (`data/language_narrations.json`) and, later, 
   - Starting inside a named place ("in the village of Larkhill"): stopped or staying, with no stretches, or passing through?
   - A place with no name (a ferry landing): made up, or ''? Still travelling through a town: is it the place?
   - Halted by the way (gates shut in front): stopped, with no place?
-  - Swinging, flapping and ringing things (an inn sign, a flag, a bell): no path kind fits; speed in m/s for spinning things.
+  - Ringing things (a bell): no path kind fits; speed in m/s for spinning things. (Swinging and flapping: draft 44.)
   - A part whose whole isn't in the narration (the bridge's lamps): bring the whole in to hang it on?
   - Things only mentioned as landmarks ("from the jetty"): already there, so in the answer or not?
   - Already-there things carry only a side, not a distance: where to put them.

@@ -11,6 +11,7 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneMaker = preload("res://scripts/scene/scene_maker.gd")
 const TestSceneGame = preload("res://tests/unit/test_scene_game.gd")
 const TestSceneWorld = preload("res://tests/unit/test_scene_world.gd")
+const SceneMap = preload("res://scripts/scene/scene_map.gd")
 
 
 func before_test() -> void:
@@ -159,3 +160,10 @@ func test_a_place_reached_is_asked_its_own_name() -> void:
 	assert_str(str(game.state["where"])).is_equal("Millbury")  # what the storyteller's told next
 	assert_array(game.map.places().map(func(p): return p["called"])).is_equal(["Millbury"])
 	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains("\"event\":\"place_named\"")
+
+
+## A place's name by the map's right edge goes left of its dot, not off the map (22 Dec: "A village by the r").
+func test_a_name_by_the_edge_stays_on_the_map() -> void:
+	assert_object(SceneMap.label_at(Vector2(50, 40), 80, 260)).is_equal(Vector2(60, 45))  # room: to the right
+	assert_object(SceneMap.label_at(Vector2(230, 40), 80, 260)).is_equal(Vector2(140, 45))  # by the edge: to the left
+	assert_float(SceneMap.label_at(Vector2(60, 40), 300, 260).x).is_equal(4.0)  # wider than the map: from its left edge

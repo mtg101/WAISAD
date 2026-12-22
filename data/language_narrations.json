@@ -2374,6 +2374,244 @@
     ]
    },
    "set": "facing"
+  },
+  {
+   "id": "lived_carter",
+   "where": "on a lane through farmland",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We pull into a farmyard where a carter is loading sacks onto his cart; before long he'll be off down the lane.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "cart"
+    ],
+    "later": [
+     "cart"
+    ],
+    "reacts": [
+     [
+      "cart",
+      "no"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_boats",
+   "where": "on a coast road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop on the quay while the fishermen finish mending their nets; once the tide turns the boats will put out to sea.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "boat"
+    ],
+    "later": [
+     "boat"
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_shepherd",
+   "where": "on a hill track",
+   "time": "day",
+   "weather": "clear",
+   "narration": "At the top of the pass a shepherd rests on a rock beside his flock, and after a while he gets up and leads them down the far side.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "shepherd"
+    ],
+    "later": [
+     "shepherd"
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_washing",
+   "where": "on a lane into a hamlet",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Washing flaps on a line strung between two cottages as we roll into the hamlet.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "washing"
+    ],
+    "swings": [
+     "washing"
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_sign",
+   "where": "on a village street",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop outside the inn, its painted sign creaking back and forth in the wind.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "sign"
+    ],
+    "swings": [
+     "sign"
+    ],
+    "reacts": [
+     [
+      "inn",
+      "no"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_flags",
+   "where": "on a road to a castle",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Flags snap on the castle towers as we cross the drawbridge into the bailey.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "flag"
+    ],
+    "swings": [
+     "flag"
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_geese",
+   "where": "on a farm lane",
+   "time": "day",
+   "weather": "clear",
+   "narration": "Geese wander across the lane ahead of us, honking at the wheels.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "geese"
+    ],
+    "reacts": [
+     [
+      "geese",
+      "yes"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_pigeons",
+   "where": "in a market town",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop in the square, where pigeons are pecking at crumbs between the cobbles.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "pigeon"
+    ],
+    "reacts": [
+     [
+      "pigeon",
+      "yes"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_sheepdog",
+   "where": "on a lane into a farm",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A sheepdog lies by the farm gate, watching as we pull in.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "dog"
+    ],
+    "reacts": [
+     [
+      "dog",
+      "yes"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_heron",
+   "where": "on a riverside road",
+   "time": "day",
+   "weather": "clear",
+   "narration": "A heron stands in the shallows of the river beside the road as we ride along it.",
+   "expect": {
+    "ends": "on the way",
+    "has": [
+     "heron"
+    ],
+    "reacts": [
+     [
+      "heron",
+      "yes"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_stalls",
+   "where": "in a market town",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We stop at the market, where stalls of fruit and cloth line the square.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "stall"
+    ],
+    "reacts": [
+     [
+      "stall",
+      "no"
+     ]
+    ]
+   },
+   "set": "lived"
+  },
+  {
+   "id": "lived_church",
+   "where": "on a lane into a village",
+   "time": "day",
+   "weather": "clear",
+   "narration": "We arrive in the village beside the old stone church and its dark yew tree.",
+   "expect": {
+    "ends": "at a place",
+    "has": [
+     "church"
+    ],
+    "reacts": [
+     [
+      "church",
+      "no"
+     ],
+     [
+      "yew",
+      "no"
+     ]
+    ]
+   },
+   "set": "lived"
   }
  ]
 }

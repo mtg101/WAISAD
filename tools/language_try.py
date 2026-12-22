@@ -108,7 +108,7 @@ def _ends(value) -> str:
 def _moves(path) -> str:
     """A draft's word for how a thing moves, as the expectations say it."""
     kind = str((path.get("kind") if isinstance(path, dict) else path) or "").lower()
-    for word, canon in [("spin", "spin"), ("turn", "spin"), ("circl", "circle"), ("cross", "line"), ("line", "line"), ("pace", "follow"),
+    for word, canon in [("swing", "swing"), ("flap", "swing"), ("spin", "spin"), ("turn", "spin"), ("circl", "circle"), ("cross", "line"), ("line", "line"), ("pace", "follow"),
                         ("follow", "follow"), ("alongside", "follow"), ("still", "still")]:
         if word in kind:
             return canon
@@ -182,6 +182,28 @@ def check(item: dict, ans: dict) -> list:
             problems.append("%s all one way (spread %g)" % (word, spread))
         if t and kind == "lined" and spread > 15:
             problems.append("%s not lined up (spread %g)" % (word, spread))
+    for word in exp.get("later", []):
+        # Moving a while after the scene's there (draft 44): a cart that leaves the yard later.
+        t = thing(word)
+        path = (t or {}).get("path", {}) if isinstance((t or {}).get("path", {}), dict) else {}
+        if t and not float(path.get("starts_after_s", 0) or 0) > 0:
+            problems.append("%s moves from the start (or never)" % word)
+    for word in exp.get("swings", []):
+        # Swinging or flapping in place (draft 44): washing, an inn sign, flags.
+        t = thing(word)
+        parts = [x for x in things if t and x.get("hangs_on") == t.get("id")]
+        if t and not any(_moves(x.get("path", {})) == "swing" for x in [t] + parts):
+            problems.append("%s doesn't swing (%s)" % (word, _moves(t.get("path", {}))))
+    for word, kind in exp.get("reacts", []):
+        # What it does as the traveller comes near (draft 44): yes, something; no, nothing.
+        t = thing(word)
+        path = (t or {}).get("path", {}) if isinstance((t or {}).get("path", {}), dict) else {}
+        near = path.get("when_near", {}) if isinstance(path.get("when_near", {}), dict) else {}
+        does = str(near.get("does", "nothing") or "nothing")
+        if t and kind == "yes" and does == "nothing":
+            problems.append("%s doesn't react" % word)
+        if t and kind == "no" and does != "nothing":
+            problems.append("%s reacts (%s)" % (word, does))
     if "particles" in exp and not any(w in _words(ans, "particles") for w in exp["particles"]):
         problems.append("no particles of %s" % " or ".join(exp["particles"]))
     if "attached" in exp:

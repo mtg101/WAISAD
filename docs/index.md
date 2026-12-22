@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-22: Life that moves: later, swinging and reacting (language draft 44)
+
+- **What for** (Russell): something leaving a while after (a cart off down the lane), washing, signs and flags moving, and things noticing the traveller, though the traveller is mostly stopped (so: as they ride in or set off, and when they look at a thing).
+- **The model says, code draws:** language draft 44 adds to a thing's path how many seconds before it starts (`starts_after_s`), a sixth way of moving (swinging or flapping in place), and what it does when the traveller comes near or looks at it (`when_near`: scatters, flies away, looks up, comes over, and how near). `SceneMotion` plays each: later starts, swinging from the top, and a reaction once (as the ride comes within its distance, or as it's inspected), then staying where it got to (flown away: gone).
+- **Measured** on 12 new "lived" narrations (a carter loading, boats waiting for the tide, washing, an inn sign, flags, geese, pigeons, a sheepdog, a heron, stalls and a church that shouldn't react): draft 43 6 of 24, draft 44 14 of 24, dev 72 of 102 (draft 43 74: noise). But a carter and a shepherd "flew away"; draft 45 said only what flies flies away, and did worse (12 of 24, dev 70, and geese and a heron flying away too), so draft 44 is the game's and that's for the retrain ([llm-tuning.md](../llm-tuning.md)). Seen in play (Russell): geese scattering as the ride came into the village.
+- **Left waiting at the inn** (Russell): the inn's reading ran past its 2,048 tokens (most likely looping: draft 44's measured answers were no longer than 43's, at most about 900 tokens), and the game only said "not caught" in the story list. Now a runaway reading is asked once more, seeded otherwise, before it's said not caught (`language_again` in the log).
+- **A place's name cut off at the mini-map's edge** ("A village by the r"): a name that would run off the right goes left of its dot.
+
 ## 2026-12-22: Things move as they're said
 
 - **Smoke rises** (life that moves: the world going on): particles from a thing were drawn as still specks hanging in the air; now they move as the answer says (fall_m_s, less than 0 rising), from the thing's top: rising ones bend downwind with the game's wind, spread to four times as wide and fade; falling ones drop to the ground. What falls everywhere stays the weather's, round the traveller. Not yet seen in play.

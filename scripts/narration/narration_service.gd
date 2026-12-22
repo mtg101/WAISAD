@@ -190,6 +190,11 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 func read_language(narration: String, state: Dictionary) -> Dictionary:
 	stage.emit("reading", "")
 	var reply: Dictionary = await backend.ask_json(Language.messages(narration, state), Language.schema(_around(state)))
+	if not reply.get("ok", false) and str(reply.get("error", "")).contains("ran on"):
+		# A runaway (a reply looping past its tokens: 22 Dec, the inn, nothing drawn and the player left
+		# waiting): asked once more, seeded otherwise by the backend, before it's said not caught.
+		RunLog.write("language_again", {"error": str(reply.get("error", ""))})
+		reply = await backend.ask_json(Language.messages(narration, state), Language.schema(_around(state)))
 	var answer := {}
 	var problems := []
 	if reply.get("ok", false):

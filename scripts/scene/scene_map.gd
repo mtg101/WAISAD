@@ -280,6 +280,15 @@ func _draw_full() -> void:
 	_full.draw_string(font, Vector2(24, _full.size.y - 24), help, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
 
 
+## Where a place's name goes: right of its dot, or left of it where it would run off the map's right
+## edge (a name by the edge was cut off: Russell, 22 Dec), never off its left.
+static func label_at(dot: Vector2, width: float, map_width: float) -> Vector2:
+	var x := dot.x + 10.0
+	if x + width > map_width - 4.0:
+		x = maxf(dot.x - 10.0 - width, 4.0)
+	return Vector2(x, dot.y + 5.0)
+
+
 func _draw_map(on: Control, fit: Dictionary, full_size: bool) -> void:
 	var drawn := layout()
 	for link in drawn["links"]:
@@ -291,8 +300,10 @@ func _draw_map(on: Control, fit: Dictionary, full_size: bool) -> void:
 		var at := _on(fit, drawn["spots"][k]["at"])
 		var picked: bool = full_size and k == _picked
 		on.draw_circle(at, (9.0 if picked else 6.0) if full_size else 4.5, Color.WHITE if picked else PLACE)
-		on.draw_string_outline(font, at + Vector2(10, 5), drawn["spots"][k]["called"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color.BLACK)
-		on.draw_string(font, at + Vector2(10, 5), drawn["spots"][k]["called"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+		var called: String = drawn["spots"][k]["called"]
+		var label := label_at(at, font.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, on.size.x)
+		on.draw_string_outline(font, label, called, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color.BLACK)
+		on.draw_string(font, label, called, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 	var facing: Vector3 = -game.ride.camera.global_basis.z if game.ride != null else Vector3.FORWARD
 	var ahead := Vector2(facing.x, facing.z).normalized() if Vector2(facing.x, facing.z).length() > 0.01 else Vector2.UP
 	on.draw_colored_polygon(PackedVector2Array([you + ahead * 12.0, you + ahead.rotated(2.5) * 8.0, you + ahead.rotated(-2.5) * 8.0]), YOU)

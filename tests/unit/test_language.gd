@@ -10,11 +10,22 @@ const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 
 ## Draft 19's prompt for this narration, from tools/language_drafts/d19.py.
-const PAPER := "res://tests/data/language_prompt_d43.txt"
+const PAPER := "res://tests/data/language_prompt_d44.txt"
 const ROAD := "The road winds down through the woods towards a river."
 
 var backend: Node
 var service: NarrationService
+
+
+## A backend whose first reply runs away (past its tokens), then answers as the fake does.
+class RunawayOnce extends FakeBackend:
+	var asked := 0
+
+	func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
+		asked += 1
+		if asked == 1:
+			return {"ok": false, "text": "{\"reading\": \"…", "error": "The reply ran on past 2048 tokens.", "ms": 10}
+		return await super.ask_json(messages, schema)
 
 
 func before_test() -> void:
@@ -43,14 +54,14 @@ func test_the_prompt_is_the_one_measured_on_paper() -> void:
 
 
 func test_told_whats_round_them_it_is_the_draft_on_paper() -> void:
-	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d43_around.txt")
+	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d44_around.txt")
 	var ours := Language.prompt("A light comes on in a window of the inn.", {"where": "on the road through farmland", "time_of_day": "dusk", "weather": "clear",
 		"around": ["the way, a road", "a stone inn on the right", "an oak tree on the left"]})
 	assert_str(ours).is_equal(paper)
 
 
 func test_told_the_places_been_to_it_is_the_draft_on_paper() -> void:
-	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d43_been.txt")
+	var paper := FileAccess.get_file_as_string("res://tests/data/language_prompt_d44_been.txt")
 	var ours := Language.prompt("We pass a church built like the one at the mill.", {"where": "on the road through farmland", "time_of_day": "day", "weather": "clear",
 		"around": ["the way, a road", "an oak tree on the left"], "been": [{"called": "the mill", "back": ["a river towpath", "a lane"]}, {"called": "a ford", "back": []}],
 		"pointed": [{"called": "the mill", "things": ["a stone watermill", "a millpond"]}]})
@@ -136,3 +147,13 @@ func test_the_ride_is_carried_to_the_next_prompt() -> void:
 	assert_str(Language.prompt(ROAD, moved)).contains("travelling aboard a barge.")
 	# An answer with no ride leaves it as it was.
 	assert_str(NarrationService.state_after(moved, {"kind": "travel"}, {"riding": ""})["riding"]).is_equal("aboard a barge")
+
+
+## A reading that runs away is asked once more before it's said not caught (22 Dec: the inn, left waiting).
+func test_a_runaway_reading_is_asked_again() -> void:
+	var once: RunawayOnce = auto_free(RunawayOnce.new())
+	add_child(once)
+	var read: Dictionary = await NarrationService.new(once).read_language(ROAD, {"where": "on a road", "time_of_day": "day", "weather": "clear"})
+	assert_int(once.asked).is_equal(2)
+	assert_bool(read["answer"].is_empty()).is_false()
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"language_again"')
