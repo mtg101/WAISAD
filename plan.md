@@ -15,6 +15,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 1. **Now: more lived in** (Russell, 22 Dec), each said by the model and drawn by code, each measured as it's asked on the storyteller as it is (it guesses at what it wasn't trained on: draft 43's facing spread it got right untrained); one that measures badly is the signal to retrain early:
    - **Life that moves:**
+     - **First, things move as they're said** (Russell, 22 Dec: still seagulls look like they're falling): the language already gives each thing a path (still, flying or circling, passing across, following the traveller, spinning) and the drawer ignores it; code only, no question. Flying things wheel round their spot at their speed and height, each its own start and banking into the turn, with a squash-and-bob that reads as flapping from afar (real wings need jointed shapes: later); passing things go across and come round; spinning things turn; still things stay still (cats).
      - **The world going on while you look round:** smoke drifting, the light shifting, a cart leaving the yard; a place keeps changing after it's built. First: movement's already in the language, and stopping to look round (inspecting) shows it.
      - **Things that react to the traveller:** geese scattering as you come, a dog looking up: a movement that starts when you come near, on the same footing.
      - **Swinging and flapping:** washing on a line, flags, an inn sign; one new kind of movement in the language ([plan-details.md](plan-details.md#what-the-language-must-manage)).
