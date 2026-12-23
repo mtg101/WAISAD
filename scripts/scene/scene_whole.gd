@@ -72,6 +72,8 @@ var _again := false
 var _too_big := {}
 ## ComfyUI's id for what's being made.
 var _id := ""
+## A thing done over while it was being made whole: what comes of that is not kept.
+var _forgot := ""
 
 
 static func made_for(by: Node, riding: Node, storyteller_model: String) -> Node:
@@ -110,9 +112,22 @@ func want(words: String) -> void:
 	wanted.append(words)
 
 
+## Done over (scene_do_over.gd): not whole any more, and not waiting to be; wanted again once
+## its new shape's made. One being made whole now finishes, under its old name, and is forgotten too.
+func forget(words: String) -> void:
+	wanted.erase(words)
+	if whole.has(words):
+		whole.erase(words)
+		var out := FileAccess.open(_kept_file(), FileAccess.WRITE)
+		out.store_string(JSON.stringify(whole, " "))
+		out.close()
+	if making == words:
+		_forgot = words
+
+
 ## The picture it was made from, kept beside its shape (scene_maker.gd).
 func _picture(words: String) -> String:
-	return ProjectSettings.globalize_path(maker.folder.path_join(SceneMaker.file_name(words) + ".png"))
+	return ProjectSettings.globalize_path(maker.folder.path_join(maker.stem(words) + ".png"))
 
 
 ## Starts the nearest wanted thing, if the game's quiet (nothing being read, designed or made) and it's
@@ -182,7 +197,7 @@ func _make(words: String) -> void:
 	maker.busy = true  # ComfyUI and the shape server are TRELLIS.2's till it's done
 	maker.making = words
 	var started := Time.get_ticks_msec()
-	var glb := ProjectSettings.globalize_path(maker.folder.path_join(SceneMaker.file_name(words) + SUFFIX))
+	var glb := ProjectSettings.globalize_path(maker.folder.path_join(maker.stem(words) + SUFFIX))
 	var problem := ""
 	if maker.fake:
 		problem = await _fake(glb)
@@ -197,6 +212,9 @@ func _make(words: String) -> void:
 		_failed(words, problem)
 		return
 	took = (took + [Time.get_ticks_msec() / 1000.0 - since]).slice(-10)
+	if _forgot == words:  # done over meanwhile: its new shape's coming
+		_forgot = ""
+		return
 	whole[words] = glb
 	var out := FileAccess.open(_kept_file(), FileAccess.WRITE)
 	out.store_string(JSON.stringify(whole, " "))
@@ -236,7 +254,7 @@ func _trellis(words: String, glb: String) -> String:
 		var done = JSON.parse_string(hist.get("body", PackedByteArray()).get_string_from_utf8()) if hist["ok"] else null
 		if done is Dictionary and done.has(_id):
 			await _free()
-			return await _finish(SceneMaker.file_name(words), glb, done[_id])
+			return await _finish(glb.get_file().trim_suffix(SUFFIX), glb, done[_id])  # the name it started under (done over meanwhile: a new one)
 	await _halt()
 	return "no shape in %d s" % LONGEST_SECONDS
 
@@ -262,7 +280,7 @@ func _send(words: String) -> String:
 	if not recipe is Dictionary:
 		broken = "no TRELLIS.2 recipe (%s)" % RECIPE
 		return broken
-	var stem := SceneMaker.file_name(words)
+	var stem: String = maker.stem(words)
 	DirAccess.copy_absolute(_picture(words), _comfy().path_join("ComfyUI/input/waisad_whole_%s.png" % stem))
 	recipe["img"]["inputs"]["image"] = "waisad_whole_%s.png" % stem
 	recipe["save"]["inputs"]["filename_prefix"] = "waisad_whole/%s" % stem

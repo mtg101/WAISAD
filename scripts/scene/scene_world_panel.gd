@@ -19,6 +19,7 @@ const Language = preload("res://scripts/narration/language.gd")
 
 const HEADING := "#f0d890"
 const QUIET := "#a8a8a0"
+const LINK := "#8fc8ff"
 
 
 static func sections(game: Node) -> Array:
@@ -59,14 +60,17 @@ static func newest_answer(ride: Node) -> Dictionary:
 	return ride.scenes[k]["answer"] if k >= 0 and ride.scenes[k]["answer"] is Dictionary else {}
 
 
-static func bbcode(parts: Array) -> String:
+## As bbcode; with links, each line about a thing ends in a "do over" link whose meta is the thing's
+## words (the dashboard's world tab: a click does it over).
+static func bbcode(parts: Array, links := false) -> String:
 	var out := []
 	for part in parts:
 		out.append("[b][color=%s]%s[/color][/b]" % [HEADING, part["heading"]])
 		if part["lines"].is_empty():
 			out.append("[color=%s]  nothing[/color]" % QUIET)
 		for line in part["lines"]:
-			out.append("  " + str(line["text"]).replace("[", "[lb]"))
+			var thing := str(line["thing"])
+			out.append("  " + str(line["text"]).replace("[", "[lb]") + ("  [url=%s][color=%s]do over[/color][/url]" % [thing.replace("]", ""), LINK] if links and thing != "" else ""))
 	return "\n".join(PackedStringArray(out))
 
 

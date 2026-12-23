@@ -20,6 +20,7 @@ signal stage(what: String, detail: String)
 const Catalogue = preload("res://scripts/spec/catalogue.gd")
 const SpecSchema = preload("res://scripts/spec/spec_schema.gd")
 const SchemaCheck = preload("res://scripts/spec/schema_check.gd")
+const CutReply = preload("res://scripts/narration/cut_reply.gd")
 const SpecRules = preload("res://scripts/spec/spec_rules.gd")
 const Coverage = preload("res://scripts/spec/coverage.gd")
 const Mends = preload("res://scripts/narration/mends.gd")
@@ -186,27 +187,44 @@ func narrate(narration: String, state: Dictionary) -> Dictionary:
 
 
 ## The narration written in the language: {"answer": the answer, or {} if the model failed or it
-## doesn't fit the schema, "ms"}. Logged as "language".
-func read_language(narration: String, state: Dictionary) -> Dictionary:
+## doesn't fit the schema, "ms", "cut": true if the reply ran out and what came was kept (CutReply)}.
+## before: the answer before, for what a reply that ran out never reached. Logged as "language".
+func read_language(narration: String, state: Dictionary, before := {}) -> Dictionary:
 	stage.emit("reading", "")
-	var reply: Dictionary = await backend.ask_json(Language.messages(narration, state), Language.schema(_around(state)))
-	if not reply.get("ok", false) and str(reply.get("error", "")).contains("ran on"):
-		# A runaway (a reply looping past its tokens: 22 Dec, the inn, nothing drawn and the player left
-		# waiting): asked once more, seeded otherwise by the backend, before it's said not caught.
+	var asking := Language.schema(_around(state))
+	var reply: Dictionary = await backend.ask_json(Language.messages(narration, state), asking)
+	var cut: Dictionary = _cut(reply, asking, before)
+	if not reply.get("ok", false) and str(reply.get("error", "")).contains("ran on") and cut.is_empty():
+		# A runaway with nothing to keep (a reply looping past its tokens near its start: 22 Dec, the inn):
+		# asked once more, seeded otherwise by the backend, before it's said not caught.
 		RunLog.write("language_again", {"error": str(reply.get("error", ""))})
-		reply = await backend.ask_json(Language.messages(narration, state), Language.schema(_around(state)))
+		reply = await backend.ask_json(Language.messages(narration, state), asking)
+		cut = _cut(reply, asking, before)
 	var answer := {}
 	var problems := []
-	if reply.get("ok", false):
+	if not cut.is_empty():
+		answer = cut["answer"]
+		RunLog.write("language_cut", {"kept_chars": str(reply.get("text", "")).length() - str(cut["dropped"]).length(), "dropped": str(cut["dropped"]).left(1500),
+			"things_kept": (answer.get("things", []) as Array).size()})
+	elif reply.get("ok", false):
 		var parsed = JSON.parse_string(str(reply.get("text", "")))
 		problems = SchemaCheck.problems(parsed, Language.schema(_around(state))) if parsed is Dictionary else ["the reply must be a single JSON object"]
 		if problems.is_empty():
 			answer = parsed
 	else:
 		problems = [str(reply.get("error", "the backend failed"))]
-	RunLog.write("language", {"ms": int(reply.get("ms", 0)), "ok": not answer.is_empty(), "problems": problems.slice(0, 5),
+	RunLog.write("language", {"ms": int(reply.get("ms", 0)), "ok": not answer.is_empty(), "problems": problems.slice(0, 5), "cut": not cut.is_empty(),
 		"ends": str(answer.get("ends", "")), "place": str(answer.get("place", "")), "answer": answer, "asked": asked(narration, state)})
-	return {"answer": answer, "ms": int(reply.get("ms", 0))}
+	return {"answer": answer, "ms": int(reply.get("ms", 0)), "cut": not cut.is_empty()}
+
+
+## A reply that ran out, kept up to its last complete part (CutReply.kept), or {} if it didn't run out
+## or nothing could be kept.
+static func _cut(reply: Dictionary, asking: Dictionary, before: Dictionary) -> Dictionary:
+	if reply.get("ok", false) or not str(reply.get("error", "")).contains("ran on"):
+		return {}
+	var kept := CutReply.kept(str(reply.get("text", "")), asking, before)
+	return kept if not (kept["answer"] as Dictionary).is_empty() else {}
 
 
 ## What the reading was asked, as the language's drafts on paper take it (tools/language_try.py's

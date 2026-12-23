@@ -104,8 +104,7 @@ var speaker: SceneSpeaker
 var ride: SceneRide
 ## {words: design}: every design made, shared with the ride.
 var designs := {}
-## What the storyteller's told of where things are (Language.prompt's state): nothing at first, so the
-## opening narration says it all (the prompt's own defaults fill the gaps).
+## What the storyteller's told of where things are (Language.prompt's state): nothing at first, so the opening narration says it all (the prompt's own defaults fill the gaps).
 var state := {}
 var reading := false
 var designing := false
@@ -158,6 +157,8 @@ var _to_design: Array = []
 var _to_make: Array = []
 ## Things passed before their turn: made when nothing ahead is waiting.
 var _made_later: Array = []
+## Things done over (scene_do_over.gd), made before anything else waiting.
+var _doing_over: Array = []
 var _about := {}
 var _narration_of := {}
 var _said: Array = []
@@ -318,7 +319,7 @@ func _ready() -> void:
 	whole = SceneWhole.made_for(maker, ride, str(backend.get("model")) if backend is OllamaBackend else "")
 	whole.made.connect(_made)
 	add_child(whole)
-	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd"), preload("scene_arrival.gd"), preload("scene_motion.gd"), preload("scene_daylight.gd"), preload("scene_cards.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen; the place's name arriving; things moving as said; the light moving on; far small things as painted cards
+	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd"), preload("scene_arrival.gd"), preload("scene_motion.gd"), preload("scene_daylight.gd"), preload("scene_cards.gd"), preload("scene_do_over.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen; the place's name arriving; things moving as said; the light moving on; far small things as painted cards
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
 	if stand_ins.backend is OllamaBackend:
@@ -376,7 +377,7 @@ func narrate(text: String) -> Dictionary:
 	state["around"] = Language.around_of(ride.scenes[last]["answer"]) if last >= 0 else []  # what's there, kept: its words, its side
 	var asked_with := state.duplicate(true)
 	var where_before := str(state.get("where", ""))
-	var read: Dictionary = await service.read_language(text, state)
+	var read: Dictionary = await service.read_language(text, state, ride.scenes[last]["answer"] if last >= 0 else {})
 	state.erase("around")  # only for this reading: what's round them changes as they go
 	reading = false
 	var answer: Dictionary = world.back_to(read["answer"], where_before)
@@ -395,7 +396,7 @@ func narrate(text: String) -> Dictionary:
 			ride.be_there()  # carrying on: already there, not riding in
 		_after(answer)
 		world.after(text, answer, state)
-		_status.text = _saying(answer, node)
+		_status.text = ("The storyteller caught most of that: it can only do its best. " if read.get("cut", false) else "") + _saying(answer, node)
 		speaker.say(str(answer.get("reading", "")))
 		if trained != null:
 			_trained_look(text, asked_with, node, answer)
@@ -720,10 +721,12 @@ func _made(words: String, glb: String) -> void:
 		ride.redraw(node, words)
 
 
-## The waiting thing to make next: the nearest ahead (in the scene being ridden through, or the next
-## to come), the newest of those as near. Things whose scenes are all behind the traveller wait in
-## _made_later, made (newest first) only when nothing ahead is waiting, so they're kept for next time.
+## The waiting thing to make next: the nearest ahead (in the scene ridden through, or the next to come), the newest of those as near.
+## Things whose scenes are all behind wait in _made_later, made (newest first) only when nothing ahead waits, kept for next time.
 func _next_to_make() -> String:
+	if not _doing_over.is_empty():  # done over (scene_do_over.gd): the player's waiting on it, ahead or not
+		_to_make.erase(_doing_over[0])
+		return str(_doing_over.pop_front())
 	var best := ""
 	var best_away := INF
 	for words in _to_make.duplicate():

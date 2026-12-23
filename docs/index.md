@@ -16,6 +16,29 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: A reply that runs out, kept
+
+A busy place no longer comes back as "didn't catch that". In the playtest, the village with two inns, two pubs, houses round a square and a statue of the Mayor ran out twice, and nothing was drawn.
+
+- **Kept up to its last complete thing:** the cut-off reply is cut back to the last point where everything open can close and the answer still fits (`scripts/narration/cut_reply.gd`). A thing half said at the end is left out, never guessed at.
+- **What it never reached:** the light, the weather and what's heard stay as the scene before had them; lists it never reached are empty. Kept only if at least half the reply is.
+- **The player is told:** "The storyteller caught most of that: it can only do its best." Logged as `language_cut`, with what was dropped.
+- **Asked again only if nothing can be kept,** so nobody waits through a second try.
+- **Measured live** (`tools/cut_try.gd`, four busy places twice each on the retrained storyteller): all 8 ran out and all 8 were kept, 3 or 4 things each. Left out: the harbour's lighthouse and fish market, the fair's horse ring and crowds. Before, all 8 would have been "didn't catch that".
+- **Learned:** it's the context that runs out, not the reply's 3,072 tokens. The question takes about 3,000 of Ollama's 4,096, so a reply has room for about 1,000 tokens (about 3,000 characters, 7 s), and these replies reached the light before stopping. The shorter answers and the context are in the next retrain.
+- **Tested:** 4 new tests on the fake AI.
+
+## 2026-12-23: Doing a thing over
+
+A badly made thing can now be made again. Russell asked for this during the playtest: the hawthorns came out as boxes and the train stretched, and making things has improved since many were first made.
+
+- **How:** click "do over" beside a thing (or the ride) on the dashboard's world tab. Only there: X while inspecting was tried and taken out, too easy to press in play (Russell).
+- **What happens:** it's designed again if it was designed, then given a new picture and new shapes, ahead of everything else waiting. The old shape stays drawn till the new one is ready, and the new one is kept for the next play.
+- **New file names each time** ("_again1", "_again2"): the game keeps loaded shapes by file name, so writing over the old file would have kept showing the old shape.
+- **Nothing in the story changes,** and nothing corrects the model: it's only asked again (golden rules 1 and 6).
+- **Logged** as `do_over` with what was there, so the do-overs become a list of what making gets wrong for the next retrain.
+- **Tested:** 1 new test on the fake AI. Not yet tried in play: that's under plan.md's Now step.
+
 ## 2026-12-23: The world, shown
 
 The facts the game holds about the world can now be seen. Russell asked for this during the playtest, as what's drawn and what the storyteller is told had parted ways more than once: a train told it was on a road, the sky given as a far-off thing.

@@ -184,9 +184,13 @@ func _build() -> void:
 	page.add_child(_now)
 	_card_bar = CardBar.new()
 	page.add_child(_card_bar)
-	_world_heading = _heading("The world, as the game holds it")
+	_world_heading = _heading("The world, as the game holds it (\"do over\" makes a thing afresh)")
 	page.add_child(_world_heading)
 	_world = _rich(true)
+	_world.meta_clicked.connect(func(meta) -> void:
+		for part in game.get_children() if game != null else []:  # scene_do_over.gd
+			if part.has_method("again_for"):
+				part.again_for(str(meta)))
 	_world.fit_content = true
 	_world.add_theme_font_size_override("normal_font_size", 18)
 	_world.add_theme_font_size_override("bold_font_size", 19)
@@ -368,7 +372,9 @@ func _show_now() -> void:
 	_world_heading.visible = world
 	_world.visible = world
 	if world:
-		_world.text = SceneWorldPanel.bbcode(SceneWorldPanel.sections(game))
+		var world_now := SceneWorldPanel.bbcode(SceneWorldPanel.sections(game), true)
+		if world_now != _world.text:  # only when it's changed: set anew, a click in it is lost
+			_world.text = world_now
 	if game == null:
 		_now.text = "[color=#9c9c9c]Not attached to a game.[/color]"
 		return

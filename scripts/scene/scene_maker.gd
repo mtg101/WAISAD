@@ -65,6 +65,9 @@ var kept := {}
 var shapes := {}
 ## {words: .png path}: every ground tile painted, kept between runs.
 var tiles := {}
+## {words: times done over} (redone.json): each do-over's picture and shapes are files of their own,
+## so the old shape stays drawn till the new one's made, and nothing loaded is overwritten.
+var redone := {}
 ## Tiles and things waiting for the painter: they take turns (a tile, then a thing, then a tile), so
 ## neither holds the other back for long; with only one kind waiting, it goes.
 var tiles_waiting := 0
@@ -87,6 +90,8 @@ func _ready() -> void:
 	tiles = _kept_list("tiles.json")
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("designs.json"))) if FileAccess.file_exists(folder.path_join("designs.json")) else null
 	shapes = saved if saved is Dictionary else {}
+	var done_over = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("redone.json"))) if FileAccess.file_exists(folder.path_join("redone.json")) else null
+	redone = done_over if done_over is Dictionary else {}
 
 
 func _kept_list(file: String) -> Dictionary:
@@ -168,8 +173,8 @@ func paint_and_shape(words: String, prompt: String) -> String:
 	_last_was_tile = false
 	busy = true
 	making = words
-	var stem := file_name(words)
-	var glb := ProjectSettings.globalize_path(folder.path_join(stem + ".glb"))
+	var named := stem(words)
+	var glb := ProjectSettings.globalize_path(folder.path_join(named + ".glb"))
 	var started := Time.get_ticks_msec()
 	var problem := ""
 	var cut := ""
@@ -179,7 +184,7 @@ func paint_and_shape(words: String, prompt: String) -> String:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/data/made_post.glb"), glb)
 	else:
 		problem = await get_ready()
-		var png := ProjectSettings.globalize_path(folder.path_join(stem + ".png"))
+		var png := ProjectSettings.globalize_path(folder.path_join(named + ".png"))
 		if problem == "":
 			problem = await _paint(prompt, png)
 		var painted := Time.get_ticks_msec()
@@ -241,12 +246,28 @@ func paint_tile(words: String) -> String:
 	return png
 
 
+## A thing's files' name now: its words' (file_name), with how many times it's been done over.
+func stem(words: String) -> String:
+	return file_name(words) + ("_again%d" % int(redone[words]) if redone.has(words) else "")
+
+
+## Done over (Russell, 23 Dec): made afresh next time it's asked for, under new file names, its kept
+## design and shape forgotten (the old shape stays drawn till the new one comes).
+func again(words: String) -> void:
+	redone[words] = int(redone.get(words, 0)) + 1
+	_keep("redone.json", redone)
+	kept.erase(words)
+	keep_kept()
+	shapes.erase(words)
+	_keep("designs.json", shapes)
+
+
 ## A thing's file name (its shape, its picture, its whole shape) from its words.
 static func file_name(words: String) -> String:
-	var stem := ""
+	var plain := ""
 	for c in words.to_lower():
-		stem += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else "_"
-	return "%s_%s" % [stem.substr(0, 40), str(abs(words.hash()))]
+		plain += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else "_"
+	return "%s_%s" % [plain.substr(0, 40), str(abs(words.hash()))]
 
 
 ## ComfyUI and the shape server answering: started with no window if they aren't. "" when ready.
