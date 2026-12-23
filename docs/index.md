@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The night's fourth stage: training
+
+The 4B trained on all 2,902 answers (181 too long for the game's context, left out; 340 held back), two passes, 5,804 steps in 5 hours 53 minutes from 01:15, about 3.6 seconds a step once warm, 9.4 GB on the card with nothing to speak of spilled. The loss over each 50 steps went from 0.69 at the start to 0.42 halfway and about 0.3 at the end. Put into Ollama as `waisad-storyteller-3`; measured against the storyteller before it next.
+
 ## 2026-12-23: The night's third stage: the answers
 
 - **The readings:** 1,300 narrations (written, play, self-play, 94 of them with things round the traveller) asked in draft 47 and answered by 17 Claude agents, 40 at a time; 1,206 kept (93%). Of the 94 answers turned down, 58 disagreed with the movement labels (mostly ended still travelling where the label says staying or arriving), 10 put ground beside a stretch that isn't there, 9 had trees both as things and scattered. Two agents read heading back to a place as reaching somewhere new where all the others didn't; those two were set to not new, as the question says.

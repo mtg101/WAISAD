@@ -15,7 +15,6 @@ What's left to build for [When All Is Said and Done](concept.md).
 
 1. **Now: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - **Overnight, as a goal** (Russell, 22 Dec): about 23:00 to 09:30, each stage committed and pushed as it's done; nothing on screen; a stage that fails its measure ends the night there, and the morning page says why.
-     - **Stage 4, training** (about 5 hours): the 4B on everything, as `waisad-storyteller-3`; stops itself if it spills off the card. Models and answers stay private: nothing of them committed.
      - **Stage 5, measured and switched** (about 1½ hours): every score below, before and after, on a morning page; then the new one copied over `waisad-storyteller`, so F5 plays it, and the one before kept as `waisad-storyteller-2` to compare with or go back to. Among them:
        - **The reading** on `tools/language_try.py` (the facing set, dev, lived in's own and beyond), against the storyteller as it is.
        - **Expected** on `tools/expected_try.py`, against draft 10's 20 of 28 (asked with language draft 46, the same with 47 as the lights are left out; its 14 was with draft 41).
