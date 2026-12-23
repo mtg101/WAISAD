@@ -17,10 +17,11 @@ fits, rough or wrong, as the pick alone nearly always picks something), kept in 
     python tools/sound_try.py --things --judge-ask=wording.txt   # another wording for the judge, scored against the eye
     python tools/sound_try.py --things --eye-only --judge-ask=wording.txt   # only the things the eye judged (quick)
     python tools/sound_try.py --things --kept=copy.json   # a copy of kept.json, so a retrain's before and after judge the same things
+    python tools/sound_try.py --things --kept=copy.json --export=dir/thing_sound.json   # half the things as the game asks, for training; the other half to measure on (dir/kept_measure.json)
 
 The judge is waisad-storyteller-2 (--judge=<model> for another), pinned so a retrained storyteller is judged as the one before was.
 """
-import json, math, pathlib, re, sys, urllib.request
+import hashlib, json, math, pathlib, re, sys, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASK = re.search(r'const ASK := "(.*)"\n', (ROOT / 'scripts/scene/scene_sound.gd').read_text(encoding='utf-8')).group(1).replace('\\"', '"')
@@ -108,7 +109,26 @@ def judge(heard, sound):
     return json.loads(rep["message"]["content"])["verdict"]
 
 
+EXPORT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--export=")), "")  # placed sounds for training: half the things, the other half kept to measure on
+if EXPORT and THINGS:
+    import random
+    mixed = list(words)
+    random.Random(23).shuffle(mixed)
+    words, held = sorted(mixed[:len(mixed) // 2]), sorted(mixed[len(mixed) // 2:])
+    kept_all = json.load(open(KEPT, encoding="utf-8"))
+    pathlib.Path(EXPORT).with_name("kept_measure.json").write_text(json.dumps({w: kept_all[w] for w in held}), encoding="utf-8")
 va = emb(abouts); vw = emb(words)
+if EXPORT and THINGS:  # each as the game asks it, for Claude agents to answer (tools/questions_make.py joins them)
+    rows = []
+    for w, v in zip(words, vw):
+        short = [a for c, a in sorted(((cos(v, b), a) for a, b in zip(abouts, va)), reverse=True) if c >= NEAR][:SHORTLIST]
+        if short:
+            rows.append({"id": "thing_sound_%s" % hashlib.md5(w.encode()).hexdigest()[:8], "question": "thing_sound", "words": w,
+                         "messages": [{"role": "system", "content": ASK}, {"role": "user", "content": "%s: %s\nSounds: %s" % (SAID, w, "; ".join(short))}],
+                         "schema": {"type": "object", "properties": {"sound": {"type": "string", "enum": short + ["none"]}}, "required": ["sound"]}})
+    pathlib.Path(EXPORT).write_text(json.dumps({"how": "Answer each item's messages with one JSON object fitting its schema, as the storyteller would.", "items": rows}, indent=1), encoding="utf-8")
+    print("%d of %d things to answer in %s; %d kept to measure on in kept_measure.json beside it" % (len(rows), len(words), EXPORT, len(held)))
+    sys.exit(0)
 for w, v in zip(words, vw):
     near = sorted(((cos(v, b), a) for a, b in zip(abouts, va)), reverse=True)
     short = [a for c, a in near if c >= NEAR][:SHORTLIST]

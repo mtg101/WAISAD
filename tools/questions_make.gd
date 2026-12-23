@@ -40,7 +40,7 @@ func _run() -> void:
 		out.append(_row(item, "expected", "", [_user(SceneExpected.prompt(narration, answer))], SceneExpected.schema()))
 		if bool(answer.get("somewhere_new", false)):
 			var schema := {"title": ScenePlaceNames.TITLE, "type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}
-			out.append(_row(item, "place_name", str(answer.get("place", "")), [_user(ScenePlaceNames.ASK % [narration, str(answer.get("place", ""))])], schema))
+			out.append(_row(item, "place_name", str(answer.get("place", "")), [_user(ScenePlaceNames.ASK % narration)], schema))
 		for words in item.get("stand_in", {}):
 			var shortlist: Array = item["stand_in"][words]
 			var schema := {"title": SceneStandIns.TITLE, "type": "object", "properties": {"stand_in": {"type": "string", "enum": shortlist + ["none"]}}, "required": ["stand_in"]}

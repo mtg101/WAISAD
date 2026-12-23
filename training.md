@@ -39,15 +39,15 @@ Changing all 4 billion numbers needs far more memory than this PC has. **LoRA** 
 
 1. The question as the game asks it now (the language's draft, the other questions), and the narrations to answer, written out by `tools/language_data.py` and `tools/questions_make.py`.
 2. Claude agents answer them; the answers are checked and joined.
-3. `tools/language_train.py` (on `.venv-train`, [toolchain.md](toolchain.md)): `lengths` and `smoke` first (does it fit the card without spilling?), then `train`, a tenth held back. A run that spills past the card into the PC's memory stops itself.
+3. `tools/language_train.py` (on `.venv-train`, [toolchain.md](toolchain.md)): `lengths` and `smoke` first (does it fit the card without spilling?), then `train`, a tenth held back. An answer and its question longer than the game's 4,096-token context are left out, not cut: they couldn't be answered in play. A run that spills past the card into the PC's memory stops itself.
 4. `tools/reader_to_ollama.py` puts it into Ollama under a new name (`waisad-storyteller-3`), beside the one the game asks.
-5. Measured against the one the game asks, on each question's own scores (below); copied over `waisad-storyteller` only once Russell's played it, the old one kept under its number.
+5. Measured against the one the game asks, on each question's own scores (below); then copied over `waisad-storyteller`, so F5 plays it, the one before kept under its number to compare with or go back to (Russell, 22 Dec).
 
 ## The exams
 
 Each question has its own set, never trained on, measured before and after:
 - **The reading:** `tools/language_try.py` (the bench, dev, and sets for facing, lived in and the world beyond).
-- **Expected:** `tools/expected_try.py`. **Place names:** `tools/name_try.py`. **Sounds:** `tools/sound_try.py`.
+- **Expected:** `tools/expected_try.py`. **Place names:** `tools/name_try.py`. **Sounds:** `tools/sound_try.py`; placed sounds on the half of play's things not trained on (`--export` splits them).
 - **Stand-ins, designs and picture prompts:** `tools/questions_score.py`.
 
 **Kept if** each measures at least as well as before; a loss on any one is put right in the next retrain's answers, not with a rule in code.

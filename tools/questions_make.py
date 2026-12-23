@@ -128,6 +128,8 @@ def make(per: int, chunk: int, seed: int) -> None:
 
 def problems(row: dict, ans) -> list:
     """Where an answer won't do: it doesn't fit its schema, or its question's own check."""
+    if any("%s" in m["content"] for m in row["messages"]):  # a question built unfilled (23 Dec: every place name read 'The narration: "%s"')
+        return ["the question still holds %s: built wrong"]
     found = language_data.fits(ans, row["schema"])
     if found:
         return found

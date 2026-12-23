@@ -61,7 +61,7 @@ OUT = language_data.OUT
 SUGGEST = OUT.parent / "suggest" / "train.jsonl"  # suggestion sets (tools/suggest_data.py), learned beside
 QUESTIONS = OUT.parent / "questions"  # every other question's answers, one .jsonl each, {messages, answer}: asked as the game asks
 BASE = "Qwen/Qwen3.5-4B"
-MAX_LEN = 3584  # draft 41: the question up to 2,330 tokens, an answer up to 1,210 (median 610); 8 of the first 68 were over 3,072. Longer ones are left out, not cut
+MAX_LEN = 4096  # the game's context (Ollama's 4,096): nothing longer can be answered in play. Longer ones are left out, not cut (draft 41's 3,584 left out 824 of 1,206 draft 47 readings, its question up to 3,486 tokens)
 
 
 def in_order(value, schema: dict):
