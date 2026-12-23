@@ -100,6 +100,7 @@ static func by_name(said: String) -> String:
 static func delete(file: String) -> void:
 	if FileAccess.file_exists(file):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	SceneWorld.remove_book(file)
 	RunLog.write("journey_deleted", {"file": file})
 
 

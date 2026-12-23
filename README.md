@@ -21,7 +21,8 @@ A personal exploration, built with Claude Code; progress, with pictures, is in t
   - You can narrate aloud (whisper.cpp), and the storyteller's reading is **spoken** (Kokoro).
   - **Lived in** (22 Dec): things move, swing and react as they're said; a clock on the map moves the sun on, travelling or staying, and a narration still sets it; lanterns and lamps on buildings glow and come on at dusk; far hills and spires stand on the skyline; small far figures are painted cards; and the map has a north.
 - **Retrained** (23 Dec): the storyteller trained again on everything it's now asked; F5 plays it, the one before kept to go back to.
-- **Next:** a playtest of the retrained storyteller, then music and a storybook of the journey: [plan.md](plan.md).
+- **Since** (23 Dec): land with shape (hills, valleys, rolling downs), music always playing, things done over from the dashboard, a busy place drawn even when the storyteller runs out, and a **storybook** of each journey: a page a place, your words as said, a photo of each place as you leave it (Esc, "The storybook").
+- **Next:** a play of all that, then the next retrain: [plan.md](plan.md).
 
 ## How it works
 
@@ -43,7 +44,7 @@ A personal exploration, built with Claude Code; progress, with pictures, is in t
 | At a place, go to one of its things | 5 to 8 | LB and the d-pad |
 | The map of where you've been | Tab (click a place to go back there) | View |
 | The testing dashboard | F1 | |
-| Options (voice, speaking, making things, a new journey) | Esc | Start |
+| Options (voice, speaking, making things, a new journey), the storybook | Esc | Start |
 
 The world is kept between plays: the next one sets off again from the last place. Esc, "Start a new journey", forgets it.
 

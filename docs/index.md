@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The storybook
+
+A play now leaves a book behind: a page that grows as you play, so a play went somewhere (the concept's "storybook of the journey, written from what happened"). Russell chose the shape: a photo from the game, your words lightly told, a page that grows, one book a journey, a new page each visit.
+
+- **A page a place:** each place stopped at gets a page with its name as the heading and what you said there, word for word. The way between two places is a page of its own. Going back to a place later starts a new page, so the book reads in the order things happened.
+- **Lightly told:** once a way is done, the storyteller adds a sentence or two joining its lines up, in its own words, asked in a quiet moment (a narration stops it, and it's asked again after). Nobody waits.
+- **A photo of each place as you leave it,** by then with its things made, and one after 45 s there in case the play ends there. The text box, labels and dot are hidden for that frame.
+- **Where it lives:** beside the journey's save (`journey_…_book/`, a web page with its photos). Carrying on adds to the same book; deleting the journey deletes its book. "The storybook" on the pause menu opens it in the browser, and it's still there after you quit.
+- **Tested:** 5 new tests on the fake AI. Headless runs draw nothing, so the photos and how it reads are for the next play.
+
 ## 2026-12-23: Music always playing
 
 There's always music now. Before, a tune played only when the story said music was heard (a fiddler's jig); otherwise there was silence.

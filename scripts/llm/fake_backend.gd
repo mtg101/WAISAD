@@ -30,6 +30,8 @@ static var language_ends := ""
 static var language_answer := {}
 ## The name a place is given when asked (scene_place_names.gd): "", none, by default.
 static var place_name := ""
+## The storybook's joining sentences for a way (scene_storybook.gd).
+static var joining := "And so the way went on."
 ## The last language prompt asked (tests read what the storyteller was told).
 static var asked_language := ""
 ## What's expected round a scene, when asked (scene_expected.gd): nothing unless a test says.
@@ -74,6 +76,8 @@ func ask_json(messages: Array, schema: Dictionary) -> Dictionary:
 		text = JSON.stringify({"sound": schema["properties"]["sound"]["enum"][0]})  # the nearest on the shortlist
 	if title == "picture prompt":
 		text = JSON.stringify({"prompt": "a plain wooden post, whole, on a white background"})
+	if title == "storybook":
+		text = JSON.stringify({"joining": joining})
 	if title == "traveller":
 		text = JSON.stringify({"quest": "Carry a letter to the sea.", "narration": suggestions()["journey"]})
 	if text == "" and not scripted.is_empty():

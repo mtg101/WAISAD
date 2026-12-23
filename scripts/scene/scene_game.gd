@@ -319,7 +319,7 @@ func _ready() -> void:
 	whole = SceneWhole.made_for(maker, ride, str(backend.get("model")) if backend is OllamaBackend else "")
 	whole.made.connect(_made)
 	add_child(whole)
-	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd"), preload("scene_arrival.gd"), preload("scene_motion.gd"), preload("scene_daylight.gd"), preload("scene_cards.gd"), preload("scene_do_over.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen; the place's name arriving; things moving as said; the light moving on; far small things as painted cards
+	for part in [preload("scene_tiles.gd"), preload("scene_sound.gd"), preload("scene_expected.gd"), preload("scene_health.gd"), preload("scene_inspect.gd"), preload("scene_controls.gd"), preload("scene_arrival.gd"), preload("scene_motion.gd"), preload("scene_daylight.gd"), preload("scene_cards.gd"), preload("scene_do_over.gd"), preload("scene_storybook.gd")]: add_child(part.new())  # and health, logged; inspecting a thing while stopped; the controls on screen; the place's name arriving; things moving as said; the light moving on; far small things as painted cards
 	stand_ins.game = self
 	stand_ins.backend = FakeBackend.new() if backend is FakeBackend else _ollama()
 	if stand_ins.backend is OllamaBackend:

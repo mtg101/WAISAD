@@ -52,6 +52,8 @@ static func open(at: String) -> RefCounted:
 			for key in world.data:
 				if parsed.has(key) and typeof(parsed[key]) == typeof(world.data[key]):
 					world.data[key] = parsed[key]
+				elif parsed.has(key) and world.data[key] is int and parsed[key] is float:
+					world.data[key] = int(parsed[key])  # JSON's numbers come back as floats
 	return world
 
 
@@ -73,11 +75,27 @@ func forget() -> void:
 	data = _empty()
 	if file != "" and FileAccess.file_exists(file):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	remove_book(file)
 	RunLog.write("world_forgotten", {"file": file})
 
 
+## Where a journey's storybook is kept (scene_storybook.gd): beside its file.
+static func book_of(journey: String) -> String:
+	return journey.get_basename() + "_book"
+
+
+## A journey's storybook gone with it (deleted, or begun again).
+static func remove_book(journey: String) -> void:
+	var dir := book_of(journey)
+	if journey == "" or not DirAccess.dir_exists_absolute(dir):
+		return
+	for entry in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir.path_join(entry)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
+
+
 static func _empty() -> Dictionary:
-	return {"state": {}, "places": {}, "last": "", "story": [], "trail": [], "legs": []}  # list-check: not content (the kept file's field names)
+	return {"state": {}, "places": {}, "last": "", "story": [], "trail": [], "legs": [], "narrations": 0}  # list-check: not content (the kept file's field names)
 
 
 ## The places been to, in the storyteller's words.
@@ -172,6 +190,7 @@ static func key_of(words: String) -> String:
 func after(text: String, answer: Dictionary, state: Dictionary) -> void:
 	data["state"] = state.duplicate(true)
 	data["story"].append(text)
+	data["narrations"] = int(data["narrations"]) + 1  # every one, for the storybook (the story keeps the last few)
 	data["story"] = data["story"].slice(-STORY_KEPT)
 	if data["legs"].is_empty():
 		data["legs"].append({"from": key_of(str(data["last"])) if str(data["last"]) != "" else "", "ways": []})
