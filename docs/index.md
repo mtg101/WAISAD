@@ -16,6 +16,39 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The first play of the retrained storyteller
+
+Russell played the retrained storyteller from about 12:45 and crossed off six of its checks.
+
+- **Lived in** looks better.
+- **Only what flies flies away**, as far as could be seen.
+- **The time changing doesn't make the traveller leave:** it tried to move the traveller on from a place, and the second look caught it.
+- **Lights** come on and go out as they should.
+- **Signs of work** aren't doing anything wrong, though the expected score fell. Crossed off for now.
+- **Sounds** seem fine, though the sound pick's score fell. Crossed off for now.
+- **The river stays put.**
+- **Nothing is drawn twice.**
+- **A change happens to the thing in view.**
+- **A turn that names no direction still turns.**
+- **A busy place fails:** a village with two inns, two pubs, houses and a statue ran past the 3,072-token reply twice, so it wasn't caught: the weak spot the morning page named.
+
+The two losses stay noted, for the next retrain's answers.
+
+Fixed at once: the text box stays ready after Enter, and the "Things made from pictures" option is gone (Russell: things are always made now; `--no-make` stays for long test runs). Decided: a reply that runs out is kept up to its last complete thing, after the world panel and do-overs, and the next retrain comes after those, with shorter answers.
+
+The play also found eleven things, all under "Then: improving" in plan.md:
+- **Making old things whole holds up what's just said:** the card spends 40 to 100 s on an earlier play's things, and a narration doesn't stop it.
+- **Moving within a place walks the traveller out of it:** "we walk along the stone wall" came with a 200 m stretch, taking the traveller past the town. Russell would like a place to be an area you can move about in and add to.
+- **"There is a wizard's tower in this town" drew nothing:** the reading put the tower in `only_mentioned`.
+- **A steam train on a packed earth road.**
+- **Expected "rolling fields" made as one solid shape** hundreds of metres across, with the train inside it.
+- **A town's cottages and lamp posts dead ahead, "in a line"**, which put the street on the road.
+- **Far things can't be seen:** they're drawn only as soft silhouettes, low and nearly the sky's colour, and the sea draws nothing at all. They aren't in the build queue and have no name with X.
+- **The text box lets go after Enter.**
+- **A long narration pushes the text box half off the screen.**
+- **Footsteps heard twice,** from the ride layer and what's heard round the traveller, and **no overall volume.**
+- **Hawthorn bushes looked like grey square panels:** the shape made whole from every side measured exactly 1 m on every side, where the first shape was round.
+
 ## 2026-12-23: The night's last stage: measured and switched
 
 Every score was run on the storyteller as it was and on the retrained one, one after the other, with the card free. That took 07:13 to 08:10, with the sound pick run again for both. The retrained one is better on eight and worse on two, with designs one fewer. As the plan says, it was switched anyway: F5 plays it as `waisad-storyteller`, and the one before is kept as `waisad-storyteller-2`.

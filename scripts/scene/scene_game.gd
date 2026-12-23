@@ -226,8 +226,6 @@ func _ready() -> void:
 	RunLog.write("scene_world", {"file": world.file, "places": world.been(), "carried_on": not world.is_new()})
 	if not bool(settings.get_value("scene", "spoken")):
 		mute = true
-	if not bool(settings.get_value("scene", "make")):
-		_no_make = true
 	voice = VoiceInput.new()
 	if played:
 		var whisper := WhisperBackend.new()
@@ -768,6 +766,7 @@ func _build_ui() -> void:
 	box.add_child(preload("res://scripts/util/backing.gd").on(_status))  # on a dark backing, to read over the scene
 	_entry = LineEdit.new()
 	_entry.placeholder_text = "Say what happens next, and press Enter"
+	_entry.keep_editing_on_text_submit = true  # ready for the next line after Enter, not a click away (playtest, 23 Dec)
 	_entry.editable = false
 	_entry.text_submitted.connect(func(text: String) -> void:
 		_entry.text = ""
@@ -801,7 +800,6 @@ func _build_ui() -> void:
 	OptionsPanel.volume_row(_options["sound"], float(settings.get_value("scene", "storyteller_volume")), func(loud: float) -> void:
 		speaker.player.volume_linear = loud
 		_keep("storyteller_volume", loud))
-	OptionsPanel.toggle(_options["making"], "Things made from pictures (from the next play; off leaves the card to the storyteller)", bool(settings.get_value("scene", "make")), func(on: bool) -> void: _keep("make", on))
 	_show_voice()
 
 

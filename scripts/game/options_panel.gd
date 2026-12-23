@@ -122,7 +122,6 @@ static func build(layer: CanvasLayer, on_voice: Callable, game: Node = null) -> 
 	voice.add_child(note)
 	built["choice"] = choice
 	built["note"] = note
-	built["making"] = _group(page, "Making")
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 6)
 	page.add_child(gap)

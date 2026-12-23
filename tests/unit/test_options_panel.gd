@@ -9,7 +9,7 @@ func _built() -> Dictionary:
 	var layer: CanvasLayer = auto_free(CanvasLayer.new())
 	add_child(layer)
 	var built := OptionsPanel.build(layer, func(_mode: String) -> void: pass)
-	OptionsPanel.toggle(built["making"], "Things made from pictures", true, func(_on: bool) -> void: pass)
+	OptionsPanel.toggle(built["sound"], "Quiet behind other windows", true, func(_on: bool) -> void: pass)
 	OptionsPanel.volume_row(built["sound"], 1.0, func(_loud: float) -> void: pass, "Music")
 	built["panel"].visible = true
 	OptionsPanel.opened(built)

@@ -10,7 +10,7 @@ extends RefCounted
 ##   var settings := Settings.load_from(); settings.set_value("voice", "narration", "off"); Settings.save_to(settings)
 
 const VOICE := ["off", "push", "always"]
-const DEFAULTS := {"voice": {"narration": "push"}, "scene": {"spoken": true, "make": true, "storyteller_voice": "", "storyteller_volume": 1.0, "sound_around": 1.0, "sound_ride": 1.0, "sound_music": 1.0, "quiet_behind": true}}  # list-check: not content (the options' names)
+const DEFAULTS := {"voice": {"narration": "push"}, "scene": {"spoken": true, "storyteller_voice": "", "storyteller_volume": 1.0, "sound_around": 1.0, "sound_ride": 1.0, "sound_music": 1.0, "quiet_behind": true}}  # list-check: not content (the options' names)
 
 ## Where they're kept ("": nowhere: tests).
 static var path := "user://settings.cfg"
