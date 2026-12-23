@@ -54,7 +54,8 @@ def _asked(item: dict, lang=None) -> dict:
     been = lang.been(item.get("been", []), item.get("pointed", [])) if hasattr(lang, "been") else ""
     return {"riding": "in a horse-drawn carriage", **item,
             "heading": " heading %s" % item["heading"] if item.get("heading") else "",
-            "around": said % "; ".join(around) if around and said else "", "been": been}
+            "around": said % "; ".join(around) if around and said else "", "been": been,
+            "land": lang.land(item["land"]) if hasattr(lang, "land") and "land" in item else ""}
 
 
 def _prompt(lang, item: dict) -> str:
@@ -172,6 +173,17 @@ def _beyond(exp: dict, ans: dict, thing, problems: list) -> None:
         shaped = any(abs(r) >= 3 for r in rises)
         if (exp["lie"] == "flat") == shaped:
             problems.append("land %s, not %s (%s)" % ("shaped" if shaped else "flat", exp["lie"], rises))
+    if "swells" in exp:
+        # How rolling the land is round here (draft 49's swells_m): level under 1 m.
+        got = ans.get("swells_m")
+        got = float(got) if isinstance(got, (int, float)) else None
+        if got is None or (exp["swells"] == "level") != (got < 1):
+            problems.append("swells %s, not %s" % (got, exp["swells"]))
+    if "rises" in exp:
+        # Which way the land beside the way goes from it (rise_m): a glen's sides rise, a cliff top falls away.
+        sides = [float(g.get("rise_m", 0) or 0) for g in ans.get("ground", []) if isinstance(g, dict)]
+        if not any(r >= 3 if exp["rises"] == "up" else r <= -3 for r in sides):
+            problems.append("land beside the way not %s (%s)" % (exp["rises"], sides))
 
 
 def check(item: dict, ans: dict) -> list:

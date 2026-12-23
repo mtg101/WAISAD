@@ -14,6 +14,7 @@ extends Node3D
 ## Only geometry here: what anything is stays the drawer's key to its design.
 
 const SceneDrawer = preload("res://scripts/scene/scene_drawer.gd")
+const SceneLand = preload("res://scripts/scene/scene_land.gd")
 const RunLog = preload("res://scripts/util/run_log.gd")
 const Grow = preload("res://scripts/scene/grow.gd")
 const SceneVehicle = preload("res://scripts/scene/scene_vehicle.gd")
@@ -137,6 +138,9 @@ func add(answer: Dictionary, filler := false, with_seed := -1) -> Node3D:
 	var heading_before := _heading
 	if not filler and not scenes.is_empty():
 		answer = carried(scenes[-1]["answer"], answer)
+	if not scenes.is_empty():
+		answer = SceneLand.from_before(scenes[-1]["answer"], answer)  # the land eases on from where the last scene left it
+	answer = SceneLand.placed(answer, _end, _heading)
 	var riding := str(answer.get("riding", "")).strip_edges()
 	var riding_size := SceneDrawer._vec(answer.get("riding_size_m", []), Vector3.ZERO)
 	if not filler and riding != "" and (riding != vehicle.words or riding_size != vehicle.said):
@@ -236,6 +240,8 @@ func correct(node: Node3D, better: Dictionary) -> Dictionary:
 	answer["stretches"] = kept_shape(each["answer"].get("stretches", []), better.get("stretches", []))
 	if i > 0:
 		answer = carried(scenes[i - 1]["answer"], answer)
+		answer = SceneLand.from_before(scenes[i - 1]["answer"], answer)
+	answer = SceneLand.placed(answer, node.position, -rad_to_deg(node.rotation.y))  # where it is in the world, for the land's swells
 	var stops := str(answer.get("ends", STILL_TRAVELLING)) != STILL_TRAVELLING
 	var end := float(each["start"]) + way_length(node)
 	var how := "in place"

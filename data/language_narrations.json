@@ -1,5 +1,5 @@
 {
- "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells). back (20 Dec): narrations about what's already round the traveller, given as around (from draft 25); same: words a thing already there must keep (not named again); sides: which hand a thing or ground is on. \"return\" (20 Dec): going back to a place been to, told its way back (`been`), and a thing like one at a place pointed at on the map (`pointed`); checked by `ways` (the way back in that order) and `like` (the thing has the look). \"names\" (20 Dec): arriving somewhere, its place a name (`named`: the one given, or \"\" for one made up, not a description). The \"facing\" set (22 Dec, draft 42): groups that face every which way (animals, birds, children) and rows that line up (huts, terraces, moored boats, tents); expect spread: [word, varied or lined].",
+ "note": "The paper try of the language (tools/language_try.py): narrations the engine can't do today, and a few ordinary ones, written fresh. expect: what a right reading has, checked loosely (ends: where the traveller is at the end; the rest are words that should appear somewhere in the reading's things, surfaces or particles, or should not). set: dev (drafts are written against these) or held (written at the same time, only ever scored). From draft 12, \"riding\" is how the traveller travels before the narration (\"in a horse-drawn carriage\" if not given), and expect.riding the words, one of which the answer's riding should have. From draft 13, expect.no_place: the traveller stops by the way at something that isn't a place, so the answer's place is empty; and on every narration, the ride (riding) mustn't also be a thing following the traveller. From draft 14, expect.new_place: an arrival somewhere new, so somewhere_new is true; expect.no_place: somewhere_new false (a halt by the way, or already there). From 13 Dec, expect.sides: [word, left or right] pairs, the side the thing or ground of that word is on (a thing by its bearing, a ground by its where). expect.stands (17 Dec): words that must be among the answer's things, not only the ground's surface or scatter (a forest drawn as fallen needles has no trees). Every answer is also checked (18 Dec) that nothing is both a thing and a ground's scatter (a well passed, scattered as a field of wells). back (20 Dec): narrations about what's already round the traveller, given as around (from draft 25); same: words a thing already there must keep (not named again); sides: which hand a thing or ground is on. \"return\" (20 Dec): going back to a place been to, told its way back (`been`), and a thing like one at a place pointed at on the map (`pointed`); checked by `ways` (the way back in that order) and `like` (the thing has the look). \"names\" (20 Dec): arriving somewhere, its place a name (`named`: the one given, or \"\" for one made up, not a description). The \"facing\" set (22 Dec, draft 42): groups that face every which way (animals, birds, children) and rows that line up (huts, terraces, moored boats, tents); expect spread: [word, varied or lined]. land (23 Dec, draft 49): the land's shape: how rolling it is round here (swells: level or rolling), which way the land beside the way rises (rises: up or down), and the rolling kept when the narration doesn't say (land: what the traveller was told).",
  "narrations": [
   {
    "id": "concrete_ground",
@@ -2913,6 +2913,104 @@
     "sun": "climbing"
    },
    "set": "beyond"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_downs",
+   "narration": "The road winds over gentle downs, the turf rising and dipping in long soft swells on every side.",
+   "expect": {
+    "ends": "on the way",
+    "swells": "rolling"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_fen",
+   "narration": "We cross a wide fen where the dykes run straight and the land lies dead flat for miles.",
+   "expect": {
+    "ends": "on the way",
+    "swells": "level"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_fells",
+   "narration": "The track climbs into steep hill country, crag and fell piled one behind another.",
+   "expect": {
+    "ends": "on the way",
+    "swells": "rolling",
+    "rises": "up"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_glen",
+   "narration": "Our road follows the floor of a narrow glen, its sides rising steeply above us.",
+   "expect": {
+    "ends": "on the way",
+    "rises": "up"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_cliff",
+   "narration": "The lane runs along a cliff top, the ground dropping sheer to the sea on the right.",
+   "expect": {
+    "ends": "on the way",
+    "rises": "down"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_kept",
+   "narration": "We trundle on past a few more hedges and a gate.",
+   "land": 4,
+   "expect": {
+    "ends": "on the way",
+    "swells": "rolling"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_hillside",
+   "narration": "The way climbs gradually across a long open hillside, the slope rising further on our left.",
+   "expect": {
+    "ends": "on the way",
+    "rises": "up"
+   },
+   "set": "land"
+  },
+  {
+   "where": "on a country road",
+   "time": "day",
+   "weather": "clear and still",
+   "id": "land_moor",
+   "narration": "We ride on through hummocky moorland, low knolls and hollows all about.",
+   "expect": {
+    "ends": "on the way",
+    "swells": "rolling"
+   },
+   "set": "land"
   }
  ]
 }

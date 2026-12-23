@@ -18,6 +18,7 @@ const SeededRng = preload("res://scripts/util/seeded_rng.gd")
 const SceneMadeMesh = preload("res://scripts/scene/scene_made_mesh.gd")
 const ScenePatch = preload("res://scripts/scene/scene_patch.gd")
 const SceneParticles = preload("res://scripts/scene/scene_particles.gd")
+const SceneLand = preload("res://scripts/scene/scene_land.gd")
 
 const STEP := 2.0
 ## A way the answer gives no length goes this far (the journey's to fill: llm-tuning.md, d11).
@@ -88,6 +89,8 @@ static func draw(answer: Dictionary, designs: Dictionary, world_seed := 1) -> No
 	var stretches := _dicts(answer.get("stretches", []))
 	var grounds := _dicts(answer.get("ground", []))
 	var way := way_points(stretches)
+	way["land_from"] = answer.get("land_from", {})  # the land the scene before left off with, and where it's drawn (SceneLand)
+	way["swells"] = answer.get("swells_m", 0.0)  # how rolling the land is round here
 	root.set_meta("way", way)
 	# Beyond the drawn ground the land goes on to the horizon, as it is where the traveller ends.
 	var points: Array = way["points"]
@@ -127,7 +130,7 @@ static func draw_made(answer: Dictionary, designs: Dictionary, way: Dictionary, 
 			made.add_child(lying)
 	var placed := []
 	for thing in things:
-		var group := _thing(thing, _dict(designs.get(str(thing.get("what", "")), {})), way, rng)
+		var group := _thing(thing, _dict(designs.get(str(thing.get("what", "")), {})), way, rng, grounds)
 		group.set_meta("what", str(thing.get("what", "")).strip_edges())
 		made.add_child(group)
 		placed.append(group)
@@ -213,7 +216,7 @@ static func way_points(stretches: Array) -> Dictionary:
 			headings.append(h)
 			which.append(i)
 		gone += length
-	return {"points": points, "headings": headings, "stretch": which, "starts": starts, "lengths": lengths, "widths": widths}
+	return {"points": points, "headings": headings, "stretch": which, "starts": starts, "lengths": lengths, "widths": widths, "step": STEP}
 
 
 ## The answer as the scene shows it. A way longer than SHOWN ("six days on the road") is ridden
@@ -364,7 +367,7 @@ static func extent_of(node: Node3D) -> AABB:
 	return box
 
 
-static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: RandomNumberGenerator) -> Node3D:
+static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: RandomNumberGenerator, grounds := []) -> Node3D:
 	var group := Node3D.new()
 	group.name = str(thing.get("id", "thing")).validate_node_name()
 	var where := place_of(_dict(thing.get("at", {})), way)
@@ -414,6 +417,9 @@ static func _thing(thing: Dictionary, design: Dictionary, way: Dictionary, rng: 
 			# Round a ring, each one faces along it.
 			one.rotation_degrees.y = -facing - (360.0 * k / count if arrangement == "ring round" else 0.0) - _own_turn(thing, k, spread)
 		group.add_child(one)
+	for one in group.get_children():  # each on the land's slope where it stands (SceneLand)
+		one.position.y += SceneLand.rise(one.position, ground_at(one.position, grounds, way), way)
+	centre.y += SceneLand.rise(centre, ground_at(centre, grounds, way), way)
 	group.set_meta("centre", centre)
 	group.set_meta("reach", maxf(maxf(size.x, maxf(size.y, size.z)), extent))
 	return group
@@ -560,7 +566,7 @@ static func _strip(called: String, rows: Array, grounds: Array, way: Dictionary,
 			var by_end := plain.size() < grounds.size() and Vector3(v.x - points[-1].x, 0.0, v.z - points[-1].z).length() < PLACE_REACH
 			var ground := ground_at(v, grounds, way, near) if by_end or c == side else (right_of if c > side else left_of)
 			var surface := _dict(ground.get("surface", {}))
-			v.y = water_level if surface.get("water", false) == true else float(points[near].y)
+			v.y = water_level if surface.get("water", false) == true else float(points[near].y) + SceneLand.rise(v, ground, way, near)  # the land's shape
 			verts.append(v)
 			var said := str(surface.get("colour", "")) if not ground.is_empty() else ""
 			if not painted.has(said):
@@ -772,7 +778,7 @@ static func _scatter(ground: Dictionary, grounds: Array, scatter: Dictionary, de
 		if flat.length() < half:
 			continue  # not on the way itself
 		if ground_at(v, grounds, way, near) == ground:
-			v.y = points[near].y
+			v.y = points[near].y + SceneLand.rise(v, ground, way, near)
 			spots.append(v)
 	var wanted := mini(mini(int(per * area * spots.size() / tries / 100.0), MOST_SCATTER), spots.size())
 	# Each part drawn once for all of them (a MultiMesh), so drawing it again as its design comes is quick.
@@ -959,15 +965,7 @@ static func _paint(colour: Color) -> StandardMaterial3D:
 
 
 static func _nearest(v: Vector3, points: Array) -> int:
-	var best := 0
-	var best_d := INF
-	for i in points.size():
-		var p: Vector3 = points[i]
-		var d := (p.x - v.x) * (p.x - v.x) + (p.z - v.z) * (p.z - v.z)
-		if d < best_d:
-			best_d = d
-			best = i
-	return best
+	return SceneLand.nearest(v, points)
 
 
 static func _dict(x: Variant) -> Dictionary:

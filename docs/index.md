@@ -16,6 +16,20 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: Land with shape
+
+The ground beside the way is no longer always flat. Each ground's rise, which the storyteller has been asked for since draft 46 but nothing drew, is drawn now (`scripts/scene/scene_land.gd`).
+
+- **How:** level for 6 m either side of the way's middle, then climbing smoothly to the rise said at the ground's far side, 160 m out (70 m round where the traveller ends), or falling where it's negative. Water stays flat.
+- **What stands on it:** the ground, scattered things, every copy of a thing and its own patch stand on the slope. The way runs as it did.
+- **No cliffs between scenes:** over a scene's first 60 m each side eases from the height the scene before left it at.
+- **Only the number is drawn,** never the ground's words for its shape (golden rule 2).
+- **Measured live** (`tools/land_try.gd`, six hilly narrations on the retrained storyteller): 5 of 9 grounds rose or fell where the narration said it plainly (a climbing lane +20 m, a ridge falling away −60 m, a brow ±15 m, a flat marsh level). Two gaps, for the asking and the retrain: a deep valley came back −40 m (falling away from the road, where its sides rise from it), and "gently rolling farmland" came back "low swell", 0 m. One number per ground can't say rolling.
+- **Rolling land, a world fact** (Russell: like the weather): draft 49 asks how high the land's swells are round here (`swells_m`), the same as before unless the narration changes it, and tells the storyteller next time. The game draws them already: gentle swells past the verge, laid over the world so they run on from one scene into the next.
+- **Draft 49 waits for the retrain:** untrained, it scored 11 of 16 on a new "land" set of narrations against draft 47's 6, but lost on dev (68 of 102 against 75), facing (12 against 15) and lived (10 against 12), as draft 48 did. The storyteller learnt draft 47's question, so the question and the training change together (Russell): the next retrain trains on draft 49.
+- **Not yet:** side ways on slopes.
+- **Tested:** 5 new tests on the fake AI. Not yet seen in play.
+
 ## 2026-12-23: A reply that runs out, kept
 
 A busy place no longer comes back as "didn't catch that". In the playtest, the village with two inns, two pubs, houses round a square and a statue of the Mayor ran out twice, and nothing was drawn.
