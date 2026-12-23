@@ -16,23 +16,8 @@ What's left to build for [When All Is Said and Done](concept.md).
 1. **Now: one retrain of everything** (Russell, 22 Dec: once, not after each batch; about 7 to 8 hours of the card and a set of Claude agents' answers each time): the trained 4B learnt language draft 41's readings and expected draft 6's answers.
    - **Overnight, as a goal** (Russell, 22 Dec): about 23:00 to 09:30, each stage committed and pushed as it's done; nothing on screen; a stage that fails its measure ends the night there (stage 2 instead keeps draft 47 and goes on), and the morning page says why.
      - **Before it starts:** the card free (no KTBT, no game left open).
-     - **Stage 2, the reading's question made clearer** (about 2 hours): draft 48 settles the places the answering agents found unclear (21 Dec, on 68 answers), so the answers it learns from agree; one wording round, kept if at least as good as draft 47 on dev, beyond, facing and lived in:
-         - Starting inside a named place ("in the village of Larkhill"): stopped or staying, with no stretches, or passing through?
-         - A place with no name (a ferry landing): made up, or ''? Still travelling through a town: is it the place?
-         - Halted by the way (gates shut in front): stopped, with no place?
-         - Ringing things (a bell): no path kind fits; speed in m/s for spinning things. (Swinging and flapping: draft 44.)
-         - A part whose whole isn't in the narration (the bridge's lamps): bring the whole in to hang it on?
-         - Things only mentioned as landmarks ("from the jetty"): already there, so in the answer or not?
-         - Already-there things carry only a side, not a distance: where to put them.
-         - Riding that clashes with where (on foot, "in front of the boat"; self-play's), and getting out of a ride (into a cottage): does riding change?
-         - "Back to X", "head back to X": arrived or still going?
-         - No stretches (not moving): what heading and facing are measured from.
-         - A suggestion ("we should take a closer look"): done, or not?
-         - A ford: a stretch of water, or a stream crossing the way?
-         - The driver: a thing, or part of the ride?
-         - Answers bent to agree with a movement label: of the 24 that failed it, 18 labels stood when relabelled blind (23 Dec), so the answers were wrong; the question says when the traveller is still somewhere and when they've moved on.
-     - **Stage 3, the answers** (about an hour): every reading and every other question built from the game's question as it then is, answered by Claude agents, checked and joined (if agents are refused or rate-limited: a few backed-off tries, then stop and say what's left):
-       - **Readings** in the draft kept in stage 2 (the facing spread, groups 180 and rows 0, what lived in adds, the world beyond and people, lights as things).
+     - **Stage 3, the answers** (about an hour): every reading and every other question built from the game's question (draft 47), answered by Claude agents, checked and joined (if agents are refused or rate-limited: a few backed-off tries, then stop and say what's left):
+       - **Readings** in draft 47 (the facing spread, groups 180 and rows 0, what lived in adds, the world beyond and people, lights as things).
        - **Expected answers** with what's left mid-job (never a signboard or an animal) and life moving, no example copied.
      - **Stage 4, training** (about 5 hours): the 4B on everything, as `waisad-storyteller-3`; stops itself if it spills off the card. Models and answers stay private: nothing of them committed.
      - **Stage 5, measured and switched** (about 1½ hours): every score below, before and after, on a morning page; then the new one copied over `waisad-storyteller`, so F5 plays it, and the one before kept as `waisad-storyteller-2` to compare with or go back to. Among them:
@@ -59,6 +44,22 @@ What's left to build for [When All Is Said and Done](concept.md).
    - **A train made as one stretched wedge** (play, 22 Dec): read as 60 m long, designed as one 25 m coach, its picture (one coach seen three-quarters on, with "a painted inn sign" from the scene before) made into a shape and stretched to 60 m: a long thing in carriages to be made as one carriage repeated, and the picture's question kept to the thing.
    - **A large city read as "Hartley"**, the village just left (play, 22 Dec): the reading said somewhere new but gave the last place's name, and going back goes by the name alone, so the village's 11 kept things were drawn round the city. Asked or trained, as made-up names are (going back can't go by the reading's "somewhere new": back, it said new in 4 of 6).
    - **What's left from the proof of concept, explained before anything goes** (Russell, 22 Dec: nothing deleted till it's explained): [audit.md](audit.md) lists about 3,800 lines of list-style code from 4 to 11 Dec; some of what uses it is still needed (the suggestions' bench in `tools/bench.py --suggestions`, `read_language`), so first a file-by-file list of what each is, what still uses it and what would replace it, for Russell to decide on.
+   - **The storyteller's context nearly full:** the game loads it at Ollama's 4,096 tokens, and draft 47's question with things round the traveller takes most of it, so a long reply runs out (1 or 2 a set on the try-outs, 8 of 24 with 1,100 more characters of question); a bigger context (the card's cost measured) or a shorter question, so every reply has room.
+   - **The reading's question made clearer** (tried 23 Dec as draft 48, twice, and kept out: worse on dev, beyond and lived both times; the first wording ran out of the game's 4,096-token context): the places the answering agents found unclear (21 Dec, on 68 answers); settled in the asking or the training answers, measured on dev, beyond, facing and lived, without making the question longer.
+     - Starting inside a named place ("in the village of Larkhill"): stopped or staying, with no stretches, or passing through?
+     - A place with no name (a ferry landing): made up, or ''? Still travelling through a town: is it the place?
+     - Halted by the way (gates shut in front): stopped, with no place?
+     - Ringing things (a bell): no path kind fits; speed in m/s for spinning things. (Swinging and flapping: draft 44.)
+     - A part whose whole isn't in the narration (the bridge's lamps): bring the whole in to hang it on?
+     - Things only mentioned as landmarks ("from the jetty"): already there, so in the answer or not?
+     - Already-there things carry only a side, not a distance: where to put them.
+     - Riding that clashes with where (on foot, "in front of the boat"; self-play's), and getting out of a ride (into a cottage): does riding change?
+     - "Back to X", "head back to X": arrived or still going?
+     - No stretches (not moving): what heading and facing are measured from.
+     - A suggestion ("we should take a closer look"): done, or not?
+     - A ford: a stretch of water, or a stream crossing the way?
+     - The driver: a thing, or part of the ride?
+     - Answers bent to agree with a movement label: of the 24 that failed it, 18 labels stood when relabelled blind (23 Dec), so the answers were wrong; the question says when the traveller is still somewhere and when they've moved on.
    - **The story panel names the place by its reading** ("stopped at Thatched Cottage Village") while the map calls it Hartley: the panel to show the place's name.
    - **The scene right:** what's still wrong in what's drawn, each measured before and after (the bench, pictures judged blind, or a playtest), and fixed in the asking, the model or a way to build.
      - **The light sticks:** once dusk is said, the storyteller's told the sun's height and keeps it, even for "bright sunlight" (seen with the 9B on 15 Dec; checked again with the trained 4B before anything's done). Since draft 46 it's also told which way the sun's going, and the clock moves the light on, travelling or staying, so see in play whether a bright morning said after dusk still comes back dark.

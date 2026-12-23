@@ -16,6 +16,10 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The night's second stage: the question made clearer, and kept out
+
+Draft 48 settled the 14 places the answering agents had found unclear (moving about inside a place is staying; heading back is travelling till you're there; the driver is part of the ride; what the player suggests happens). It measured worse twice. Written fully, the question grew by 1,100 characters, and the game's storyteller, loaded at Ollama's 4,096-token context, ran out of room for its reply: 8 of 24 lived answers cut off, against 1. Written in as few words, it ran out less but still lost on dev (72 of 102 against 75), beyond (23 against 25) and lived (10 against 12), winning only on facing (12 against 10). So draft 47 stays, and the retrain learns it; the unclear places, and the context that's nearly full, are under "Then: improving".
+
 ## 2026-12-23: The night's first stage: a sound judge that agrees with the eye, and the labels looked at
 
 - **The placed-sound judge** called none of the 40 sounds the eye says fit a fit (a church's bells, a watermill's wheel): asked "fits, rough or wrong", the 4B said rough. Now it says first what a passer-by would hear from the thing, then fits or wrong: 54 of 66 with the eye (from 26) on the picks it was worded on, and 32 of 42 on picks judged after (the golden-rule reviewer: a score on the wording's own set isn't a measure), lenient on wrong ones (birdsong for cottages). Before the retrain: 222 of 276 things fit (80%). Pinned to today's storyteller, so tomorrow's is judged by the same judge.
