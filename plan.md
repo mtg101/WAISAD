@@ -14,9 +14,7 @@ What's left to build for [When All Is Said and Done](concept.md).
 **The aim:** a sentence becomes a 3D picture of it. The AI decides what's there; code only lays it out. Things come as blocks at once, are designed, then made from a picture; nobody waits.
 
 1. **Now: the next retrain, as a goal in stages** (Russell, 23 Dec: "get on with the next retrain", before the next play), each stage committed when done so a failure keeps the ones before; its answers are what "Retrain: what the next one answers" lists:
-   - **Stage 1, the measures ready:** what's left: today's storyteller's sound pick judged by the new judge (storyteller-1), once the card's free, so the retrain's compared on the same judge.
-   - **Stage 3, the answers** (about 3 h, Claude agents): 220 new narrations written for that list's findings (beside the 210 of 23 Dec) and the plays' readings since, answered on draft 49; the 23 Dec readings carried over, each given its swells (done: 912 of 1,206 level); the other questions built again where their readings are new (expected with its sign of work, mixed sounds); joined and checked.
-   - **Stage 4, training overnight** (about 6 h, from about 23:00): the length limit raised from 4,096 to the storyteller's new 8,192 tokens as far as the card allows (the smoke run says), so busy readings are learnt too; into Ollama as `waisad-storyteller-4`, with the 8,192-token context.
+   - **Stage 4, training overnight** (about 6 h, from about 23:00; the card in full use, so overnight): on about 3,300 answers, a tenth held back (of the 1,432 readings, 356 over the 4,096 tokens that fit the card, left out); into Ollama as `waisad-storyteller-4`, with the 8,192-token context.
    - **Stage 5, measured and switched** (morning, about 1 h): every question's own score against today's; then F5 plays it as `waisad-storyteller`, today's kept as `waisad-storyteller-3`.
 2. **Retrain: what the next one answers** (Russell, 23 Dec: so one night answers this playtest's findings, the first do-overs and the land as drawn, on draft 49's question), each measured on its own score:
    - **The 23 Dec retrain's two losses:**

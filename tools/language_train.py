@@ -61,7 +61,7 @@ OUT = language_data.OUT
 SUGGEST = OUT.parent / "suggest" / "train.jsonl"  # suggestion sets (tools/suggest_data.py), learned beside
 QUESTIONS = OUT.parent / "questions"  # every other question's answers, one .jsonl each, {messages, answer}: asked as the game asks
 BASE = "Qwen/Qwen3.5-4B"
-MAX_LEN = 4096  # the game's context (Ollama's 4,096): nothing longer can be answered in play. Longer ones are left out, not cut (draft 41's 3,584 left out 824 of 1,206 draft 47 readings, its question up to 3,486 tokens)
+MAX_LEN = 4096  # the most that trains within CARD_GB (23 Dec: 5,120 and 6,400 ran out of the card; the storyteller answers to 8,192 in play since). Longer ones are left out, not cut (draft 41's 3,584 left out 824 of 1,206 draft 47 readings, its question up to 3,486 tokens)
 
 
 def in_order(value, schema: dict):

@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The next retrain, stage 3: the answers
+
+- **Readings:** the 1,206 kept from 23 Dec carried over to draft 49, each given its swells by Claude agents (912 level); 220 new narrations written by an agent for this retrain's findings (changing rides, a thing's parts, a big new place after a village, the land's shape, busy places, lived-in places, mixed sounds, the question's unclear places) and 25 from the plays since, answered blind by six agents: 226 kept, 15 turned down by the checks (a ride given as a thing, a place been to called new). 1,432 in all.
+- **Expected:** of the 146 training answers with no sign of someone at work, two agents found 20 somewhere people live or work and added one; the rest are wild country. 333 of 480 now show someone at work.
+- **Sound pick:** an agent checked the 184 mixed sounds' picks for the main sound: 7 changed.
+- **The rest built again** from the readings and answered: 480 each of designs, expected, picture prompts, sounds and stand-ins asked, 142 place names, 2,271 kept with the 312 suggestion sets.
+- **Too long to learn:** 356 readings run over 4,096 tokens (the longest 6,239), the busy ones most; 5,120 and 6,400 both ran out of the card in the smoke test, so 4,096 stays the limit and they're left out, though in play the storyteller now answers up to 8,192.
+
 ## 2026-12-23: The next retrain, stages 1 and 2: the measures, and room to answer
 
 Russell asked for the next retrain straight after the storybook. It runs as a goal in stages, as on 23 Dec's first night: the measures, the question, the answers, training overnight, then measured and switched.
