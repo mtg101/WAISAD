@@ -95,6 +95,7 @@ The answer's fields:
   - cloud: 0 to 1
   - haze: 0 to 1: mist, fog, dust in the air
 - weather: the weather now, in a few words (clear and still, a fine drizzle, snow falling thickly): the same as before unless the narration changes it
+- swells_m: how high the land's swells rise and fall round here, in metres: 0 level, a few gently rolling, 15 or more hilly; the same as before unless the narration changes it
 - heard: what the traveller hears now
   - around: the sounds round them, in a few words (wind in the reeds, a distant bell, the wheels on the stones)
   - music: any music playing or sung, in a few words (a fiddler's jig, a drover's song), else ''

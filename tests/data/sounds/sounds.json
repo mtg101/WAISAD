@@ -12,6 +12,13 @@
  {
   "file": "res://tests/data/sounds/jig.wav",
   "about": "a fiddler playing a lively jig",
-  "loop": true
+  "loop": true,
+  "layer": "music"
+ },
+ {
+  "file": "res://tests/data/sounds/jig.wav",
+  "about": "a calm tune for travelling the road",
+  "loop": true,
+  "layer": "music"
  }
 ]

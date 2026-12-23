@@ -234,6 +234,8 @@ static func asked(narration: String, state: Dictionary) -> Dictionary:
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
 	var said := {"narration": narration.strip_edges(), "where": where if where != "" else "on the road", "riding": riding if riding != "" else Language.FIRST_RIDE,
 		"time": str(state.get("time_of_day", "day")), "weather": str(state.get("weather", "clear"))}
+	if state.get("swells") is float or state.get("swells") is int:
+		said["land"] = state["swells"]  # how rolling the land was told (draft 49)
 	for key in ["been", "pointed", "around"]:  # list-check: not content (the prompt's own fields)
 		if state.get(key, []) is Array and not state.get(key, []).is_empty():
 			said[key] = state[key]

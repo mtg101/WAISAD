@@ -13,7 +13,7 @@ const RunLog = preload("res://scripts/util/run_log.gd")
 const GameTest = preload("res://tests/unit/test_scene_game.gd")
 
 const BEFORE := {"light": {"sun_height_deg": 12, "sky_colour": "#d09060", "sun_going": "going down", "cloud": 0.4, "haze": 0.2},
-	"weather": "a light drizzle", "heard": {"around": "rain on the thatch", "music": ""}}
+	"weather": "a light drizzle", "swells_m": 3, "heard": {"around": "rain on the thatch", "music": ""}}
 
 
 ## A reply that runs out every time, as the busy village did (23 Dec).
@@ -68,6 +68,7 @@ func test_a_reply_that_ran_out_is_kept_up_to_its_last_complete_thing() -> void:
 	assert_str(answer["things"][0]["what"]).is_equal("a sign saying \"[OPEN] {inn}\" by the lane")  # brackets in words aren't the reply's
 	assert_dict(answer["light"]).is_equal(BEFORE["light"])  # never reached: as the scene had it
 	assert_str(answer["weather"]).is_equal("a light drizzle")
+	assert_int(int(answer["swells_m"])).is_equal(3)  # how rolling the land is, as it was
 	assert_dict(answer["heard"]).is_equal(BEFORE["heard"])
 	assert_array(answer["far_off"]).is_empty()  # a list never reached: nothing new said
 	assert_array(answer["particles"]).is_empty()

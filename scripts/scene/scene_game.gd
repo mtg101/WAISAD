@@ -580,8 +580,7 @@ func _ollama() -> Node:
 	return ollama
 
 
-## What the storyteller's told next time: where the traveller is, what they ride, and the light as
-## the last answer gave it (in its own numbers).
+## What the storyteller's told next time: where the traveller is, what they ride, the light as the last answer gave it, how rolling the land is.
 func _after(answer: Dictionary) -> void:
 	var place := str(answer.get("place", "")).strip_edges()
 	if not Language.stops(answer):
@@ -595,6 +594,7 @@ func _after(answer: Dictionary) -> void:
 	var light: Dictionary = answer.get("light", {}) if answer.get("light", {}) is Dictionary else {}
 	if not light.is_empty():
 		state["time_of_day"] = Language.time_told(light)  # how high the sun is, which way it's going, the sky
+		state["swells"] = answer.get("swells_m", state.get("swells"))  # how rolling the land is (draft 49), told next time
 		state["weather"] = str(answer.get("weather", "")).strip_edges() if str(answer.get("weather", "")).strip_edges() != "" else "cloud over %d%% of the sky and haze %d%%" % [int(float(light.get("cloud", 0)) * 100), int(float(light.get("haze", 0)) * 100)]
 
 

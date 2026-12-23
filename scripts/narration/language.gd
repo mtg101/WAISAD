@@ -1,6 +1,6 @@
 extends RefCounted
 # gdlint: disable=max-line-length
-## The language (settled on paper on 12 Dec; this is draft 47, 22 Dec): one small set of primitives the
+## The language (settled on paper on 12 Dec; this is draft 49, 23 Dec: draft 47 and how rolling the land is): one small set of primitives the
 ## storyteller writes any narration in, and one builder builds. The traveller's way (stretches
 ## that turn and climb), the ground beside it, the things there (where each is, how it moves),
 ## particles, and the light; where the traveller ends, whether that's somewhere new, what they
@@ -281,6 +281,7 @@ static func schema(around := []) -> Dictionary:
 		"description": "what's seen far off past the scene, as the narration says or the land would show (a vale's far side, the edge of the sea, a town's roofs ahead); none on a closed-in road or in fog"}
 	props["light"] = _light()
 	props["weather"] = _described(_words(), "the weather now, in a few words (clear and still, a fine drizzle, snow falling thickly): the same as before unless the narration changes it")
+	props["swells_m"] = _described(_num(), "how high the land's swells rise and fall round here, in metres: 0 level, a few gently rolling, 15 or more hilly; the same as before unless the narration changes it")
 	props["heard"] = {"type": "object", "description": "what the traveller hears now",
 		"properties": {"around": _described(_words(), "the sounds round them, in a few words (wind in the reeds, a distant bell, the wheels on the stones)"),
 			"music": _described(_words(), "any music playing or sung, in a few words (a fiddler's jig, a drover's song), else ''")},
@@ -336,10 +337,23 @@ static func situation(state: Dictionary) -> String:
 	var been: Array = state.get("been", []) if state.get("been", []) is Array else []
 	var around: Array = state.get("around", []) if state.get("around", []) is Array else []
 	var heading := str(state.get("heading", "")).strip_edges()
-	return "Where the traveller is before the narration: %s, travelling %s%s. It is %s, and the weather is %s.%s%s" % [
+	return "Where the traveller is before the narration: %s, travelling %s%s. It is %s, and the weather is %s.%s%s%s" % [
 		where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, " heading %s" % heading if heading != "" else "", state.get("time_of_day", "day"), state.get("weather", "clear"),
+		land(state.get("swells")),
 		been_said(been, state.get("pointed", []) if state.get("pointed", []) is Array else []),
 		AROUND % "; ".join(PackedStringArray(around)) if not around.is_empty() else ""]
+
+
+## How rolling the land was told (draft 49): '' if not known yet; level under 1 m.
+static func land(swells: Variant) -> String:
+	if not (swells is float or swells is int):
+		return ""
+	return " The land round here is level." if float(swells) < 1.0 else " The land round here rises and falls in swells about %s m high." % _g(float(swells))
+
+
+## A number as Python's %g writes it (4.0 as 4, 2.5 as 2.5), as the draft on paper does.
+static func _g(x: float) -> String:
+	return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x)
 
 
 ## What's round the traveller, from an answer (the scene just drawn), in its own words: its way

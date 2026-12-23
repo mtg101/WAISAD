@@ -23,6 +23,13 @@ extends Node
 ## nearest first and once a play, which sound it makes itself (THING_ASK, the same shortlist and pick),
 ## or none; the PLACED nearest with one are heard from where they stand (a 3D player moved to the
 ## nearest of its pieces), louder as you pass. Logged: `sound_placed` (the thing, what was picked).
+##
+## Music always playing (Russell, 20 and 23 Dec): with no music heard in the story, the music layer
+## plays a backing tune for the moment, never stopping, changing as the scene does. Its words are the
+## scene's own (its reading, the time and the weather: BACKING); the embedder shortlists the nearest
+## tunes (the list's "music" layer, however near), the tune playing now always among them, and the
+## storyteller picks one to suit the moment (BACKING_ASK), keeping the one playing unless another suits
+## it better; "none" keeps it too. Golden rules 3 and 4: the model picks, from the tunes' own words.
 
 const RunLog = preload("res://scripts/util/run_log.gd")
 const SceneStandIns = preload("res://scripts/scene/scene_stand_ins.gd")
@@ -35,6 +42,9 @@ const CALLED := {"around": "Sounds round you", "ride": "What you ride", "music":
 const SHORTLIST := 5
 const NEAR := 0.45
 const TITLE := "sound"
+## A backing tune's words begin so (words_now), and it's asked for so.
+const BACKING := "Background music for this moment of a story: "
+const BACKING_ASK := "A moment of a story is described below, and below are tunes. Which one suits it best as quiet background music, for its mood, its place and the time of day? The first is the tune playing now: keep it unless another suits this moment clearly better."
 const ASK := "Something is heard in a story, described below. Below are recorded sounds to play for it. Which one sounds most like what's heard, so a listener would take it for that? It must be the same kind of sound (rain for rain, a horse for hooves), not just share a word. Answer \"none\" if none of them sounds like it: silence is better than the wrong sound."
 ## Placed sounds (Russell, 22 Dec): each thing drawn is asked, the same way, which sound it makes
 ## itself where it stands, or none (most things are silent). Measured 22 Dec on the 160 things made in
@@ -172,6 +182,10 @@ func words_now() -> Dictionary:
 	var heard: Dictionary = answer.get("heard", {}) if answer.get("heard", {}) is Dictionary else {}
 	out["around"] = str(heard.get("around", "")).strip_edges()
 	out["music"] = str(heard.get("music", "")).strip_edges()
+	if out["music"] == "":  # none heard in the story: a backing tune for the moment, always
+		var state: Dictionary = game.get("state") if game.get("state") is Dictionary else {}
+		out["music"] = BACKING + "%s It is %s, and the weather is %s." % [str(answer.get("reading", "")).strip_edges(), state.get("time_of_day", "day"),
+			str(answer.get("weather", state.get("weather", "clear")))]
 	out["ride"] = str(ride.vehicle.words).strip_edges()
 	return out
 
@@ -278,7 +292,10 @@ func _pick(layer: String, words: String) -> void:
 	_stopped = false
 	playing[layer] = words
 	var best := ["", 0.0]
-	if words != "":
+	var backing := layer == "music" and words.begins_with(BACKING)
+	if backing:
+		best = await nearest(words.trim_prefix(BACKING), BACKING_ASK, "The moment", "music", str(picked.get("music", "")))
+	elif words != "":
 		best = await nearest(words)
 	if _stopped:
 		playing.erase(layer)  # stopped for a narration: asked again after
@@ -287,7 +304,9 @@ func _pick(layer: String, words: String) -> void:
 	if playing.get(layer, "") != words:
 		busy = false
 		return  # changed again while it was being found
-	RunLog.write("sound", {"layer": layer, "words": words, "picked": best[0], "near": snappedf(best[1], 0.01)})
+	RunLog.write("sound", {"layer": layer, "words": words, "picked": best[0], "near": snappedf(best[1], 0.01), "backing": backing})
+	if backing and best[0] == "":
+		best[0] = str(picked.get("music", ""))  # none: the tune playing goes on (the music never stops)
 	if best[0] != picked.get(layer, ""):
 		picked[layer] = best[0]
 		_play(layer, best[0])
@@ -295,12 +314,13 @@ func _pick(layer: String, words: String) -> void:
 
 
 ## The sound for the words, as [its about, how near]: the storyteller's pick from those nearest by
-## meaning, or ["", 0] for none.
-func nearest(words: String, question := ASK, said := "Heard") -> Array:
+## meaning, or ["", 0] for none. layer: only the list's sounds of that layer, the nearest however far
+## (a backing tune), with `first` (the one playing) first among them.
+func nearest(words: String, question := ASK, said := "Heard", layer := "", first := "") -> Array:
 	var backend: Node = game.stand_ins.backend if game != null and game.get("stand_ins") != null else null
 	if backend == null:
 		return ["", 0.0]
-	var abouts: Array = sounds.map(func(s: Dictionary) -> String: return str(s["about"]))
+	var abouts: Array = sounds.filter(func(s: Dictionary) -> bool: return layer == "" or str(s.get("layer", "")) == layer).map(func(s: Dictionary) -> String: return str(s["about"]))
 	var fresh: Array = abouts.filter(func(a: String) -> bool: return not _vectors.has(a))
 	var vectors: Array = await backend.embed(fresh + [words], "document")
 	if vectors.size() != fresh.size() + 1:
@@ -310,10 +330,12 @@ func nearest(words: String, question := ASK, said := "Heard") -> Array:
 	var near := []
 	for about in abouts:
 		var close := SceneStandIns.cosine(vectors[-1], _vectors[about])
-		if close >= NEAR:
+		if close >= NEAR or layer != "":
 			near.append([close, about])
 	near.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	near = near.slice(0, SHORTLIST)
+	if first != "" and abouts.has(first):
+		near = [[SceneStandIns.cosine(vectors[-1], _vectors[first]), first]] + near.filter(func(pair: Array) -> bool: return pair[1] != first).slice(0, SHORTLIST - 1)
 	if near.is_empty():
 		return ["", 0.0]
 	var shortlist: Array = near.map(func(pair: Array) -> String: return pair[1])

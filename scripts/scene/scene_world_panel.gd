@@ -16,6 +16,7 @@ extends RefCounted
 ## Each line keeps the thing's words it's about ("thing", "" for none), for doing a thing over.
 
 const Language = preload("res://scripts/narration/language.gd")
+const SceneSound = preload("res://scripts/scene/scene_sound.gd")
 
 const HEADING := "#f0d890"
 const QUIET := "#a8a8a0"
@@ -168,8 +169,11 @@ static func _heard(game: Node) -> Array:
 	var playing: Dictionary = sound.get("playing")
 	var picked: Dictionary = sound.get("picked")
 	for layer in playing:
-		if str(playing[layer]) != "":
-			lines.append(_line("%s: \"%s\" as %s" % [layer, playing[layer], str(picked.get(layer, "nothing")) if str(picked.get(layer, "")) != "" else "nothing"]))
+		var tune := str(picked.get(layer, "")) if str(picked.get(layer, "")) != "" else "nothing"
+		if str(playing[layer]).begins_with(SceneSound.BACKING):  # music always playing: a backing tune for the moment
+			lines.append(_line("%s: a backing tune for the moment, %s" % [layer, tune]))
+		elif str(playing[layer]) != "":
+			lines.append(_line("%s: \"%s\" as %s" % [layer, playing[layer], tune]))
 	var placed: Dictionary = sound.get("placed")
 	var made: Dictionary = sound.get("made_sound")
 	for thing in placed:

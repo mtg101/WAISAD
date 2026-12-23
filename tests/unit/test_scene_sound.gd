@@ -56,7 +56,7 @@ func _sound(game: SceneGame) -> SceneSound:
 func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() -> void:
 	var game := await _game()
 	var sound := _sound(game)
-	assert_int(sound.sounds.size()).is_equal(3)
+	assert_int(sound.sounds.size()).is_equal(4)
 	for i in 900:
 		if sound.picked.has("around") and sound.picked.has("music") and sound.picked.has("ride") and not sound.busy:
 			break
@@ -71,17 +71,33 @@ func test_each_layer_plays_the_sound_nearest_its_words_and_fades_when_they_go() 
 	assert_str(sound.picked.get("ride", "")).is_equal("")  # aboard a boat: nothing in the list near enough, so silence
 	assert_object(sound.get_node_or_null("Sound_around")).is_not_null()
 	assert_object(sound.get_node_or_null("Sound_ride")).is_null()
-	# The music stops: it fades out.
+	# The fiddler stops: the music goes on as a backing tune for the moment, the one playing kept
+	# (the fake storyteller picks the first on the shortlist, the tune playing now).
 	var quiet := HEARD.duplicate(true)
 	quiet["heard"]["music"] = ""
 	FakeBackend.language_answer = quiet
 	await game.narrate("The fiddler stops.")
 	for i in 900:
-		if sound.picked.get("music", "x") == "" and not sound.busy:
+		if str(sound.playing.get("music", "")).begins_with(SceneSound.BACKING) and not sound.busy:
 			break
 		await get_tree().process_frame
-	assert_str(sound.picked.get("music", "x")).is_equal("")
-	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"event":"sound"')
+	assert_str(sound.picked.get("music", "")).is_equal("a fiddler playing a lively jig")
+	assert_object(sound.get_node_or_null("Sound_music")).is_not_null()
+	assert_str(FileAccess.get_file_as_string(RunLog.path())).contains('"backing":true')
+
+
+func test_with_no_music_heard_a_backing_tune_always_plays() -> void:
+	var quiet := HEARD.duplicate(true)
+	quiet["heard"]["music"] = ""
+	var game := await _game(quiet)
+	var sound := _sound(game)
+	for i in 900:
+		if sound.picked.has("music") and not sound.busy:
+			break
+		await get_tree().process_frame
+	assert_str(sound.playing.get("music", "")).starts_with(SceneSound.BACKING)
+	assert_array(["a fiddler playing a lively jig", "a calm tune for travelling the road"]).contains([sound.picked.get("music", "")])  # one of the tunes, however far
+	assert_object(sound.get_node_or_null("Sound_music")).is_not_null()
 
 
 func test_each_layer_has_its_level_in_the_options() -> void:

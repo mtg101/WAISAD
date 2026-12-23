@@ -16,6 +16,15 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: Music always playing
+
+There's always music now. Before, a tune played only when the story said music was heard (a fiddler's jig); otherwise there was silence.
+
+- **A backing tune for the moment:** with no music heard in the story, the music layer plays a tune picked for the scene, the way sounds are picked. The scene's own reading, time and weather go to the embedder, which shortlists the nearest of the 40 CC0 tunes already in the sound folder, and the storyteller picks one to suit the moment.
+- **It never stops, and it changes as the scene does.** The tune playing is always offered first and kept unless another suits clearly better; "none" keeps it too. A tune heard in the story still plays instead while it's heard.
+- **Tried live** (`tools/music_try.py`, 68 moments from the try-out narrations, carried from one to the next as in play): the tune changed 21 times among 9 tunes. Night got the night tune, snow the snow tune, rain a lonely rainy one, rolling fields and fens the pastoral one, dunes and the island the harp; most moments got "a calm tune for travelling the road". More tunes later (Russell), for the moods missing.
+- **Tested:** 1 new test, and the old one now expects the music to go on when the fiddler stops.
+
 ## 2026-12-23: Land with shape
 
 The ground beside the way is no longer always flat. Each ground's rise, which the storyteller has been asked for since draft 46 but nothing drew, is drawn now (`scripts/scene/scene_land.gd`).
@@ -26,7 +35,7 @@ The ground beside the way is no longer always flat. Each ground's rise, which th
 - **Only the number is drawn,** never the ground's words for its shape (golden rule 2).
 - **Measured live** (`tools/land_try.gd`, six hilly narrations on the retrained storyteller): 5 of 9 grounds rose or fell where the narration said it plainly (a climbing lane +20 m, a ridge falling away −60 m, a brow ±15 m, a flat marsh level). Two gaps, for the asking and the retrain: a deep valley came back −40 m (falling away from the road, where its sides rise from it), and "gently rolling farmland" came back "low swell", 0 m. One number per ground can't say rolling.
 - **Rolling land, a world fact** (Russell: like the weather): draft 49 asks how high the land's swells are round here (`swells_m`), the same as before unless the narration changes it, and tells the storyteller next time. The game draws them already: gentle swells past the verge, laid over the world so they run on from one scene into the next.
-- **Draft 49 waits for the retrain:** untrained, it scored 11 of 16 on a new "land" set of narrations against draft 47's 6, but lost on dev (68 of 102 against 75), facing (12 against 15) and lived (10 against 12), as draft 48 did. The storyteller learnt draft 47's question, so the question and the training change together (Russell): the next retrain trains on draft 49.
+- **Draft 49 is the game's question now:** untrained, it scored 11 of 16 on a new "land" set of narrations against draft 47's 6 (downs rolling, the fen level, rolling kept; the fells and a moor still 0 m). Against this morning's draft 47 scores it looked worse elsewhere, but draft 47 run again in the afternoon scored the same as draft 49 (dev 68 of 102 both): the morning's 75 was run-to-run variation. Learned: two runs of each before calling a draft worse. The next retrain trains on draft 49.
 - **Not yet:** side ways on slopes.
 - **Tested:** 5 new tests on the fake AI. Not yet seen in play.
 
