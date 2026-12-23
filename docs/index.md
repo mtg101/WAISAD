@@ -25,7 +25,7 @@ The facts the game holds about the world can now be seen. Russell asked for this
 - **What the game holds:** the clock and the sun, the weather and what's falling, where and the heading, the ride, the way and the ground with what's scattered, and the things here with how far each has got. Also what each sound layer is playing and for which words, and what's far off.
 - **Read-only:** nothing in it changes the story. Each line keeps the words of the thing it's about, ready for do-overs, the next job.
 - **Tested:** 4 new tests, one checking the "told" paragraph against the prompt itself.
-- **Still to do:** trying it in play.
+- **Done:** Russell crossed it off after trying it.
 
 ## 2026-12-23: The first play of the retrained storyteller
 
