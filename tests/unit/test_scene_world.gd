@@ -238,6 +238,31 @@ func test_the_game_plays_itself() -> void:
 	assert_int(events.count("autoplay_stuck")).is_equal(0)
 
 
+## A scripted play (tools/play_checks.py): the player's lines said in turn, each once the last has
+## played out and settled, no traveller asked; the lines read from a list or {"lines": [...]}.
+func test_a_scripted_play_says_its_lines_in_turn() -> void:
+	assert_array(SceneAutoplay.lines_from("[\"We ride on.\", \" \", \"We stop.\"]")).is_equal(["We ride on.", "We stop."])
+	assert_array(SceneAutoplay.lines_from("{\"lines\": [\"We ride on.\"]}")).is_equal(["We ride on."])
+	assert_array(SceneAutoplay.lines_from("not json")).is_empty()
+	var game := await _game()
+	Engine.time_scale = 8.0
+	var auto: Node = SceneAutoplay.new()
+	auto.lines = ["We ride on past the hedges.", "We came to the mill."]
+	auto.turns = 2
+	auto.settle = 1.0
+	auto.quit_when_done = false
+	game.add_child(auto)
+	var started := Time.get_ticks_msec()
+	while not auto.finished and Time.get_ticks_msec() - started < 60000:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	assert_bool(auto.finished).override_failure_message("not done in a minute: turn %d" % auto.turn).is_true()
+	var said := Array(FileAccess.get_file_as_string(RunLog.path()).split("\n", false)).map(func(l): return JSON.parse_string(l)).filter(
+		func(e): return e is Dictionary and str(e.get("event", "")) == "autoplay_said")
+	assert_array(said.map(func(e): return str(e["said"]))).is_equal(["We ride on past the hedges.", "We came to the mill."])
+	assert_bool(said.all(func(e): return e.get("scripted", false))).is_true()
+
+
 ## Riding feels like riding (22 Dec): the view rises and falls and rolls a little at speed, less as it
 ## slows, and not at all stopped.
 func test_the_view_rocks_as_it_rides_and_is_still_stopped() -> void:

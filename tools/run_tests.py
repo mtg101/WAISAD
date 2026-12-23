@@ -57,6 +57,10 @@ def lint():
     print((planned.stdout + planned.stderr).strip())
     if planned.returncode != 0:
         return False
+    checked = subprocess.run([sys.executable, str(ROOT / "tools" / "play_checks.py"), "--self-test"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    print((checked.stdout + checked.stderr).strip())
+    if checked.returncode != 0:
+        return False
     gdlint = gdlint_binary()
     if not gdlint:
         print("LINT SKIPPED: no gdlint (python -m venv .venv, then .venv's pip install -r tools/requirements.txt)")

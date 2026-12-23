@@ -9,6 +9,8 @@ stood in for, problems, fallbacks, and anything that got stuck.
     python tools/autoplay.py --turns 30 --speed 4            # longer, the ride four times faster
     python tools/autoplay.py --quest "Carry the bishop's ring to the sea."
     python tools/autoplay.py --report logs/run_....jsonl     # just the report, from a run log
+    python tools/autoplay.py --lines lines.json --settle 60  # a scripted play: these player lines in turn
+    python tools/autoplay.py --lines lines.json --shots <folder>  # and a picture as each settles (a window kept behind)
 
 The report goes to reports/autoplay/<time>.md, and the run log stays in logs/. The graphics card's
 checked first, as the bench does (--anyway to run regardless). Nothing's saved to your journeys unless
@@ -39,6 +41,9 @@ def main():
     ap.add_argument("--godot", default="", help="the Godot to run (else GODOT_BIN or tools/godot_path.txt)")
     ap.add_argument("--anyway", action="store_true", help="run even if the graphics card is busy")
     ap.add_argument("--journey", default="", help="carry on a journey (last, or its last place) or begin one (new); else nothing's kept")
+    ap.add_argument("--lines", default="", help="a scripted play: a JSON list of player lines, said in turn (as many turns)")
+    ap.add_argument("--settle", type=float, default=0.0, help="game seconds after each has played out before the next (time to make things)")
+    ap.add_argument("--shots", default="", help="a picture as each line settles, in this folder: the game in a window kept behind")
     args = ap.parse_args()
     if args.report:
         print(write_report(Path(args.report)))
@@ -50,23 +55,50 @@ def main():
             sys.exit("Stopped. Close it, or add --anyway.")
     godot = godot_binary(args.godot)
     print("Importing assets...", flush=True)
+    imported(godot)
+    turns = len(json.loads(Path(args.lines).read_text(encoding="utf-8"))) if args.lines else args.turns
+    print(f"Playing {turns} turns at {args.speed:g}x...", flush=True)
+    log = play(godot, turns=turns, speed=args.speed, quest=args.quest, seed=args.seed, journey=args.journey,
+               lines=args.lines, settle=args.settle, shots=args.shots)
+    if log is None:
+        sys.exit("No run log was written.")
+    print(write_report(log))
+
+
+def imported(godot):
     subprocess.run([godot, "--headless", "--path", str(ROOT), "--import"], cwd=ROOT,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def play(godot, turns=10, speed=4.0, quest="", seed=0, journey="", lines="", settle=0.0, shots="", limit_minutes=0, fake=False):
+    """One play of the game by itself; the run log's path (None if none was written). Headless, unless
+    `shots` wants pictures: then in a window kept behind whatever's in front (tools/launch_quietly.py)."""
     logs = ROOT / "logs"
     before = set(logs.glob("run_*.jsonl"))
-    # The new game with our own reader beside the storyteller, as F5 plays it, and silent (headless).
-    scene = ["res://scenes/scene_game.tscn", "--", "--pair", "--mute"]
-    cmd = [godot, "--headless", "--path", str(ROOT)] + scene + [f"--autoplay={args.turns}", f"--speed={args.speed}"] + ([f"--journey={args.journey}"] if args.journey else [])
-    if args.quest:
-        cmd.append(f"--quest={args.quest}")
-    if args.seed:
-        cmd.append(f"--seed={args.seed}")
-    print(f"Playing {args.turns} turns at {args.speed:g}x...", flush=True)
+    # The new game with our own reader beside the storyteller, as F5 plays it, and silent.
+    own = ["res://scenes/scene_game.tscn", "--", "--pair", "--mute", f"--speed={speed}"]
+    if lines:
+        turns = len(json.loads(Path(lines).read_text(encoding="utf-8")))
+        own.append(f"--lines={Path(lines).resolve().as_posix()}")
+    own.append(f"--autoplay={turns}")
+    own += [f"--journey={journey}"] if journey else []
+    own += [f"--quest={quest}"] if quest else []
+    own += [f"--seed={seed}"] if seed else []
+    own += [f"--settle={settle:g}"] if settle else []
+    own += ["--fake"] if fake else []  # the fake AI: the tool itself tried, no model
     started = time.time()
-    done = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8", errors="replace",
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    errors = [line for line in done.stdout.splitlines() if "ERROR" in line]
-    for line in done.stdout.splitlines():
+    if shots:
+        Path(shots).mkdir(parents=True, exist_ok=True)
+        own.append(f"--line-shots={Path(shots).resolve().as_posix()}")
+        limit = limit_minutes or int(turns * (4 + settle / 60) + 15)
+        cmd = [sys.executable, str(ROOT / "tools" / "launch_quietly.py"), "--behind", "--limit", str(limit), "--",
+               "--path", str(ROOT), "--resolution", "1280x720"] + own
+    else:
+        cmd = [godot, "--headless", "--path", str(ROOT)] + own
+    printed = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8", errors="replace",
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
+    errors = [line for line in printed.splitlines() if "ERROR" in line]
+    for line in printed.splitlines():
         if "SCRIPT" in line:
             print(line)
     if errors:
@@ -74,9 +106,9 @@ def main():
         print(f"Godot printed {len(errors)} errors: " + "; ".join(sorted(set(e.strip() for e in errors))[:5]))
     new = sorted(set(logs.glob("run_*.jsonl")) - before, key=lambda p: p.stat().st_mtime)
     if not new:
-        sys.exit("No run log was written.")
-    print(f"Played in {time.time() - started:.0f} s; log {new[-1].relative_to(ROOT)}")
-    print(write_report(new[-1]))
+        return None
+    print(f"Played in {time.time() - started:.0f} s; log {new[-1].relative_to(ROOT)}", flush=True)
+    return new[-1]
 
 
 def read(log):

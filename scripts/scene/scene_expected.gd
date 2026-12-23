@@ -77,7 +77,8 @@ func ask_about(node: Node3D, narration: String, answer: Dictionary) -> void:
 	var ride: Node = game.get("ride")
 	var better := merged(answer, extra)
 	RunLog.write("expected", {"said": narration, "ok": reply.get("ok", false), "error": str(reply.get("error", "")), "ms": Time.get_ticks_msec() - started,
-		"things": better["expected"]["things"], "scatter": better["expected"]["scatter"], "side_ways": better["expected"]["side_ways"]})
+		"things": better["expected"]["things"], "sizes": _dicts(extra.get("things", [])).map(func(t: Dictionary) -> Variant: return t.get("size_m", [])),
+		"scatter": better["expected"]["scatter"], "side_ways": better["expected"]["side_ways"]})
 	var added: Dictionary = better["expected"]
 	if added["things"].is_empty() and added["scatter"].is_empty() and added["side_ways"].is_empty():
 		for each in ride.scenes.filter(func(s: Dictionary) -> bool: return s["node"] == node):

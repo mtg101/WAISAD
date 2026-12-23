@@ -1,0 +1,148 @@
+{
+  "about": "The play checks (tools/play_checks.py; plan: 'Then: improving'): each issue noted in play gets a short scripted play that shows it, said line by line through the whole game (tools/autoplay.py --lines), and checks that say whether it happened, from the run log or from pictures judged by an eye. Lines are never a paraphrase of a bench narration and never go into training. A check's args name lines counting from 1. 'every_play' checks run on every play.",
+  "every_play": [
+    {"check": "lost_reading"},
+    {"check": "held_up"},
+    {"check": "high_sun"},
+    {"check": "too_big"},
+    {"check": "one_sound_two_layers"}
+  ],
+  "plays": [
+    {
+      "id": "moving_in_a_place",
+      "issue": "Moving about in and adding to a place",
+      "lines": [
+        "We drive the cart into Brackenford, a little village with a squat church and an inn called the Plough, and pull up by the inn.",
+        "There's a wizard's tower at the edge of Brackenford, crooked and much too tall.",
+        "We stroll across to the wizard's tower.",
+        "We stroll back to the Plough."
+      ],
+      "checks": [
+        {"check": "stays_in_place", "from": 2},
+        {"check": "thing_said", "line": 2, "word": "tower"}
+      ],
+      "eye": [
+        {"line": 4, "ask": "Has the village gone from the picture, or is the traveller out on an empty road with no village, church, inn or tower near?"}
+      ]
+    },
+    {
+      "id": "town_on_the_road",
+      "issue": "A town built on the road",
+      "lines": [
+        "Evening comes on as we roll into the next town, a man lighting the lamps along its one street.",
+        "Further on, the lane brings us into a market town with a long high street of shops.",
+        "We reach a quarry village, rows of grey slate cottages lining the way in."
+      ],
+      "checks": [
+        {"check": "nothing_on_the_way"},
+        {"check": "new_names"}
+      ],
+      "eye": [
+        {"line": 1, "ask": "Are houses, lamp posts or other things standing on the road itself, in the traveller's way?"},
+        {"line": 2, "ask": "Are shops or other buildings standing on the road itself, in the traveller's way?"}
+      ]
+    },
+    {
+      "id": "footsteps",
+      "issue": "Footsteps heard twice",
+      "lines": [
+        "We set off on foot down a gravel lane between tall hedges, boots crunching.",
+        "We walk on down to the beach, where the waves are breaking.",
+        "We walk up into a beech wood, twigs snapping under our feet."
+      ],
+      "checks": [
+        {"check": "one_sound_two_layers"}
+      ]
+    },
+    {
+      "id": "same_ground",
+      "issue": "The same ground kept the same",
+      "lines": [
+        "We ride out across a broad meadow of long green grass.",
+        "We keep riding, the long green grass of the meadow all round us still."
+      ],
+      "checks": [
+        {"check": "same_ground", "lines": [1, 2], "word": "grass"}
+      ]
+    },
+    {
+      "id": "light_sticks",
+      "issue": "The light sticks",
+      "lines": [
+        "Dusk settles as we ride, the sky turning orange and then a deep blue.",
+        "We make camp by the roadside for the night.",
+        "Morning breaks bright and sunny and we set off once more."
+      ],
+      "checks": [
+        {"check": "bright", "line": 3}
+      ]
+    },
+    {
+      "id": "far_things",
+      "issue": "Far things not seen",
+      "lines": [
+        "We ride over open moorland, low green hills far off to the north.",
+        "The road climbs, and from the top we see the open sea beyond the hills.",
+        "The clouds part and there are snowy mountains in the far distance.",
+        "A church spire shows on the horizon ahead."
+      ],
+      "checks": [
+        {"check": "far_off", "line": 4, "word": "spire"}
+      ],
+      "eye": [
+        {"line": 1, "ask": "Are the low green hills far off missing, or so faint they can't be made out?"},
+        {"line": 2, "ask": "Is the open sea far off missing from the picture?"},
+        {"line": 3, "ask": "Are the snowy mountains far off missing, or hidden?"},
+        {"line": 4, "ask": "Is the church spire on the horizon missing?"}
+      ]
+    },
+    {
+      "id": "busy_place",
+      "issue": "Busy places look empty",
+      "lines": [
+        "We arrive in Hollinby on market day, the place heaving with traders, carts and stalls."
+      ],
+      "settle": 120,
+      "eye": [
+        {"line": 1, "ask": "Does the market town look empty or sparse, with only a few things in it? Say roughly what's missing."}
+      ]
+    },
+    {
+      "id": "whole_shapes",
+      "issue": "Whole shapes made as boxes",
+      "lines": [
+        "We ride down a lane lined with hawthorn bushes, a crow perched on a telegraph pole.",
+        "We stop to look at the hawthorns."
+      ],
+      "settle": 150,
+      "eye": [
+        {"line": 2, "ask": "Are any bushes, the crow or the pole drawn as square boxes or flat panels with a picture painted on them?"}
+      ]
+    },
+    {
+      "id": "train",
+      "issue": "A train made as one stretched wedge",
+      "lines": [
+        "We climb aboard a steam train with three green carriages and it pulls out through the fields."
+      ],
+      "settle": 150,
+      "checks": [
+        {"check": "too_big"}
+      ],
+      "eye": [
+        {"line": 1, "ask": "Is the train one stretched wedge or block, rather than an engine and separate carriages? Is there a huge grey shape round the traveller?"}
+      ]
+    },
+    {
+      "id": "side_ways_on_slopes",
+      "issue": "Side ways lie flat on slopes",
+      "lines": [
+        "We ride up a steep hillside of sheep pasture, a farm track crossing our road halfway up."
+      ],
+      "settle": 60,
+      "eye": [
+        {"line": 1, "ask": "Does a side road or track run flat into the hillside, or float above it, instead of following the slope?"}
+      ]
+    }
+  ]
+}

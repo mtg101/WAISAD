@@ -14,6 +14,11 @@ extends Node
 ##   --speed=<times>        everything that many times faster (the model isn't)
 ##   --seed=<n>             the model's seed for the run (else the game's own, 1): with seed 1 the
 ##                          quest it made up was the same every run, all night
+##   --lines=<file.json>    say these player lines in turn (a JSON list), not the storyteller's: a
+##                          scripted play (tools/play_checks.py); as many turns as lines
+##   --settle=<seconds>     how long after one's played out before the next (game seconds; else
+##                          PAUSE_SECONDS): time for things to be designed and made, for pictures
+##   --line-shots=<folder>  a picture of the game as each line's settled, line_<n>.png (not headless)
 
 const Traveller = preload("res://scripts/narration/traveller.gd")
 const SuggestBar = preload("res://scripts/game/suggest_bar.gd")
@@ -32,6 +37,12 @@ var model_seed := 0
 var turn := 0
 ## Quit the game when done (tests keep it).
 var quit_when_done := true
+## The player lines to say in turn, in place of the traveller's (a scripted play); none: the traveller.
+var lines: Array = []
+## Game seconds after one's played out before the next.
+var settle := PAUSE_SECONDS
+## Where each line's picture goes once it's settled ("": none).
+var line_shots := ""
 var finished := false
 var _asking := false
 var _sent_clock := 0.0
@@ -57,7 +68,24 @@ func _ready() -> void:
 			Engine.time_scale = maxf(1.0, float(arg.trim_prefix("--speed=")))
 		elif arg.begins_with("--seed="):
 			model_seed = int(arg.trim_prefix("--seed="))
-	RunLog.write("autoplay_start", {"turns": turns, "quest": quest, "speed": Engine.time_scale, "seed": model_seed})
+		elif arg.begins_with("--lines="):
+			lines = lines_from(FileAccess.get_file_as_string(arg.trim_prefix("--lines=")))
+			turns = lines.size()
+		elif arg.begins_with("--settle="):
+			settle = maxf(0.0, float(arg.trim_prefix("--settle=")))
+		elif arg.begins_with("--line-shots="):
+			line_shots = arg.trim_prefix("--line-shots=")
+	RunLog.write("autoplay_start", {"turns": turns, "quest": quest, "speed": Engine.time_scale, "seed": model_seed, "scripted": not lines.is_empty(), "settle": settle})
+
+
+## The lines of a scripted play: a JSON list of what the player says, or {"lines": [...]}; blanks left out.
+static func lines_from(text: String) -> Array:
+	var parsed = JSON.parse_string(text)
+	if parsed is Dictionary:
+		parsed = parsed.get("lines", [])
+	if not parsed is Array:
+		return []
+	return parsed.map(func(l): return str(l).strip_edges()).filter(func(l): return l != "")
 
 
 func _process(_delta: float) -> void:
@@ -79,7 +107,9 @@ func _process(_delta: float) -> void:
 			RunLog.write("autoplay_played", {"turn": turn, "said": _said, "kind": str(last.get("kind", "")), "made": str(last.get("made", "")), "seconds": snappedf(clock - _sent_clock, 0.1)})
 			if str(last.get("kind", "")) in ["arrive", "back"]:
 				_arrivals.append(_said)
-	if clock - _ready_since >= PAUSE_SECONDS:
+	if clock - _ready_since >= settle:
+		if turn > 0 and line_shots != "":
+			_shoot()
 		if turn >= turns:
 			RunLog.write("autoplay_done", {"turns": turn, "quest": quest})
 			finished = true
@@ -125,10 +155,27 @@ func _backend() -> Node:
 	return game.backend
 
 
+## A picture of the game as the line has settled (headless draws nothing: none).
+func _shoot() -> void:
+	var image := get_viewport().get_texture().get_image()
+	if image == null or image.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(line_shots)
+	var path := "%s/line_%02d.png" % [line_shots, turn]
+	image.save_png(path)
+	RunLog.write("autoplay_shot", {"turn": turn, "said": _said, "path": path})
+
+
 func _next() -> void:
-	_asking = true
 	_ready_since = -1.0
 	turn += 1
+	if not lines.is_empty():
+		_said = str(lines[turn - 1])
+		_sent_clock = _now()
+		RunLog.write("autoplay_said", {"turn": turn, "of": turns, "said": _said, "scripted": true})
+		game.narrate(_said)
+		return
+	_asking = true
 	var context := _context()
 	var told := _told()
 	context["recent"] = told.slice(-5).map(func(e): return str(e["said"]))

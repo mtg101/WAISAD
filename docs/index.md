@@ -16,6 +16,16 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The play checks
+
+The "Then: improving" list kept growing with each playtest, so each issue now gets a short scripted play that shows it and a check that says whether it happened. A fix gets measured on the same play before and after, instead of waiting for the next playtest to stumble on it again.
+
+- **Scripted plays:** autoplay can now say given player lines in turn (`--lines`) instead of the storyteller playing the traveller, wait for things to be made (`--settle`), and save a picture as each line settles (`--line-shots`). Ten plays in `data/play_checks.json`, one per issue: moving about in a village and adding a tower, towns on the road, footsteps, the same grass, the light after dusk, far things, a busy market, hawthorns and a crow, a train, a track on a hillside.
+- **Checks from the log:** 13 small checks over the run log, mostly reading the storyteller's answers. Tried on the 23 Dec playtest's log, they caught the town's cottages and lamp posts on the road, footsteps on two layers at once, old things made whole while new ones waited, and the two lost readings. The expected things' sizes are logged now, so a "rolling fields" 300 by 400 m shows up as bigger than its scene.
+- **Checks from pictures:** plays with questions run in a window kept behind. Their pictures go to the eye (Claude agents) under neutral numbers, one question each, and the answers come back into the report.
+- **Three runs a play,** seen in 2 of 3 counts; one report, `reports/play_checks/<time>/report.md`. The checks' self-test runs with the tests and on GitHub.
+- **Next:** built and tried on the fake AI while the retrain trains (the card's busy). The first live run is on the retrained storyteller after it's measured, before the next play; the picture plays haven't been tried in a window yet.
+
 ## 2026-12-23: The next retrain, stage 3: the answers
 
 - **Readings:** the 1,206 kept from 23 Dec carried over to draft 49, each given its swells by Claude agents (912 level); 220 new narrations written by an agent for this retrain's findings (changing rides, a thing's parts, a big new place after a village, the land's shape, busy places, lived-in places, mixed sounds, the question's unclear places) and 25 from the plays since, answered blind by six agents: 226 kept, 15 turned down by the checks (a ride given as a thing, a place been to called new). 1,432 in all.

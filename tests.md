@@ -72,6 +72,16 @@ The summary (percentage met, latency, retries, a table of misses) goes to `repor
 
 The narrations cover the four place types, journeys by road and river, forks and turns, a narration starting with what's just happened (told where it has, and where it hasn't), weather and time changes, and awkward ones (a hovercraft, a station, a contradiction, almost nothing). **Prompt examples must never paraphrase one of them**, or the bench measures the prompt, not the model.
 
+## The play checks
+
+Each issue noted in play gets a short scripted play that shows it, and checks that say whether it happened, so a fix is measured on the same play before and after (plan: "Then: improving"; golden rules 7 and 9). `python tools/play_checks.py` (live model; the card checked first):
+
+- **The plays** (`data/play_checks.json`): each issue's few player lines, said in turn through the whole game (`tools/autoplay.py --lines`), nothing saved to the journeys. Lines are never a paraphrase of a bench narration and never go into training (checked by eye against `data/test_narrations.json` and `data/language_narrations.json` when written).
+- **Checks from the log:** a function each in `tools/play_checks.py` over the run log (mostly the storyteller's answers): `stays_in_place`, `thing_said`, `nothing_on_the_way`, `new_names`, `same_ground`, `bright`, `far_off`, `save_growth` (a free play, `--free <turns>`), and on every play `lost_reading`, `held_up`, `high_sun`, `too_big`, `one_sound_two_layers`. Each says seen, not seen or can't tell, with the lines that show it. On the 23 Dec playtest's log they caught the town on the road, footsteps on two layers, old things made whole while new ones waited, and the two lost readings.
+- **Checks from pictures:** a play with `eye` questions runs in a window kept behind, at 1x, settling (`settle`, game seconds) after each line for things to be made, a picture as each settles. The pictures go to `eye/` under neutral numbers with `questions.json` (the line said and one question, answered seen if the problem's there); Claude agents answer them without knowing the play or which round it is, and `--eye <folder> <verdicts.json>` takes the answers into the report.
+- **Three runs a play** (runs vary): seen in 2 of 3 counts. One report: `reports/play_checks/<time>/report.md`, a summary line per check, then each play's evidence and run logs.
+- `--only <ids>`, `--runs <n>`, `--no-pictures` (headless, the log's checks only), `--fake` (the whole tool on the fake AI, headless: nothing measured), `--report <folder>`. `--self-test` runs each check on made-up logs and checks the plays' file; `run_tests.py` and GitHub run it.
+
 ## Fixtures
 
 `data/canned/*.json` hold a narration, the world's state and the spec, and `FakeBackend` replays the closest one. Real replies are saved from the console (**Save as fixture**) or picked from a bench report. Each one's `source` says where it came from. The data tests check every fixture still fits the schema and the rules, so a schema change shows which fixtures need refreshing.
