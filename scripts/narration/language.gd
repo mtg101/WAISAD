@@ -323,17 +323,23 @@ static func guide(node: Dictionary, depth := 0) -> Array:
 ## "heading" (optional, draft 46: which way they're heading, in words: "north-east").
 ## As draft 32 asked them (draft 29's sentences); without either, the measured prompt's unchanged.
 static func prompt(narration: String, state: Dictionary) -> String:
+	var around: Array = state.get("around", []) if state.get("around", []) is Array else []
+	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema(around)))) + "\n\n" + situation(state) + "\n\n"
+		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
+
+
+## Where the traveller is, as the prompt tells it before the narration (also shown in the world panel:
+## scene_world_panel.gd), from the same state.
+static func situation(state: Dictionary) -> String:
 	var where := str(state.get("where", "")).strip_edges().trim_suffix(".")
 	var riding := str(state.get("riding", "")).strip_edges().trim_suffix(".")
 	var been: Array = state.get("been", []) if state.get("been", []) is Array else []
 	var around: Array = state.get("around", []) if state.get("around", []) is Array else []
 	var heading := str(state.get("heading", "")).strip_edges()
-	return (INSTRUCTIONS + "\n".join(PackedStringArray(guide(schema(around))))
-		+ "\n\nWhere the traveller is before the narration: %s, travelling %s%s. It is %s, and the weather is %s.%s%s\n\n" % [
-			where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, " heading %s" % heading if heading != "" else "", state.get("time_of_day", "day"), state.get("weather", "clear"),
-			been_said(been, state.get("pointed", []) if state.get("pointed", []) is Array else []),
-			AROUND % "; ".join(PackedStringArray(around)) if not around.is_empty() else ""]
-		+ NARRATION_MARK + narration.strip_edges() + "\"\n")
+	return "Where the traveller is before the narration: %s, travelling %s%s. It is %s, and the weather is %s.%s%s" % [
+		where if where != "" else "on the road", riding if riding != "" else FIRST_RIDE, " heading %s" % heading if heading != "" else "", state.get("time_of_day", "day"), state.get("weather", "clear"),
+		been_said(been, state.get("pointed", []) if state.get("pointed", []) is Array else []),
+		AROUND % "; ".join(PackedStringArray(around)) if not around.is_empty() else ""]
 
 
 ## What's round the traveller, from an answer (the scene just drawn), in its own words: its way

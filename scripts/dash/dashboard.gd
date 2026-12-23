@@ -1,14 +1,14 @@
 extends Window
 # gdlint: disable=max-line-length
-## The testing dashboard: a portrait window of its own beside the game (F1). First, the basics for
-## playtesting, for a game that gives them (`progress_text`: what it's doing, what's next, with
-## countdowns); "Show all the stats" opens everything else (shown at once for a game without
-## basics), on one page, top to bottom:
+## The testing dashboard: a portrait window of its own beside the game (F1), in three tabs
+## (Russell, 23 Dec). "World & status", opened on: Now, what everything is doing this moment
+## (whisper, the storyteller, the embedder, the shape-maker, the journey, the card, the speed),
+## read live from the game (now.gd), with the card's memory as a bar; and the world as the game
+## holds it (scene_world_panel.gd: what the storyteller's told next, word for word, then the
+## facts). "Build queue": what it's doing and what's next, with countdowns (`progress_text`),
+## hidden for a game without one (the old game opens on its stats). "Other stats", top to bottom:
 ## - the headline numbers (narrations, understanding and arriving times, the storyteller's
 ##   answers, shapes, the card, the frame rate);
-## - Now: what everything is doing this moment (whisper, the storyteller, the embedder, the
-##   shape-maker, the journey, the card, the speed), read live from the game (now.gd), with the
-##   card's memory as a bar;
 ## - the testing buttons (test_controls.gd);
 ## - the narrations, newest first; the picked one's waterfall and its whole chain, from what you
 ##   said to what was built (and what went on to the shape-maker, try by try);
@@ -20,6 +20,7 @@ extends Window
 
 const Session = preload("res://scripts/dash/session.gd")
 const DashStyle = preload("res://scripts/dash/dash_style.gd")
+const SceneWorldPanel = preload("res://scripts/scene/scene_world_panel.gd")
 const BarChart = preload("res://scripts/dash/bar_chart.gd")
 const LineChart = preload("res://scripts/dash/line_chart.gd")
 const Waterfall = preload("res://scripts/dash/waterfall.gd")
@@ -61,9 +62,13 @@ var _memory: LineChart
 var _frames: LineChart
 var _trail_text: RichTextLabel
 var _basics: RichTextLabel
+## The three tabs: world and status, the build queue, the other stats (Russell, 23 Dec).
+var _tabs: TabContainer
+var _opened := false
+## The world as the game holds it (SceneWorldPanel), for a game that has one.
+var _world: RichTextLabel
+var _world_heading: Label
 ## Everything past the basics, and the button that shows it.
-var _all: VBoxContainer
-var _all_button: Button
 var _dirty := true
 var _picked := -1
 var _since_sample := 0.0
@@ -169,21 +174,24 @@ func _build() -> void:
 	back.add_theme_stylebox_override("panel", style)
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	var page := VBoxContainer.new()
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 8)
-	var margin := MarginContainer.new()
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(page)
-	scroll.add_child(margin)
+	_tabs = TabContainer.new()
+	_tabs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_tabs)
+	var page := _tab("World & status")
+	page.add_child(_heading("Now"))
+	_now = _rich(false)
+	_now.fit_content = true
+	page.add_child(_now)
+	_card_bar = CardBar.new()
+	page.add_child(_card_bar)
+	_world_heading = _heading("The world, as the game holds it")
+	page.add_child(_world_heading)
+	_world = _rich(true)
+	_world.fit_content = true
+	_world.add_theme_font_size_override("normal_font_size", 18)
+	_world.add_theme_font_size_override("bold_font_size", 19)
+	page.add_child(_world)
+	page = _tab("Build queue")
 	page.add_child(_heading("What it's doing, what's next"))
 	_basics = _rich(true)
 	_basics.fit_content = true
@@ -191,18 +199,7 @@ func _build() -> void:
 	_basics.add_theme_font_size_override("bold_font_size", 24)
 	_basics.add_theme_font_size_override("italics_font_size", 20)
 	page.add_child(_basics)
-	_all_button = Button.new()
-	_all_button.text = "Show all the stats"
-	_all_button.toggle_mode = true
-	_all_button.toggled.connect(func(on: bool) -> void:
-		_all.visible = on
-		_all_button.text = "Hide the stats" if on else "Show all the stats")
-	page.add_child(_all_button)
-	_all = VBoxContainer.new()
-	_all.add_theme_constant_override("separation", 8)
-	_all.visible = false
-	page.add_child(_all)
-	page = _all
+	page = _tab("Other stats")
 	var tiles := GridContainer.new()
 	tiles.columns = 4
 	tiles.add_theme_constant_override("h_separation", 8)
@@ -210,12 +207,6 @@ func _build() -> void:
 	page.add_child(tiles)
 	for key in ["narrations", "understanding", "model", "arriving", "shapes", "card", "frames", "voice"]:
 		_tiles[key] = _tile(tiles)
-	page.add_child(_heading("Now"))
-	_now = _rich(false)
-	_now.fit_content = true
-	page.add_child(_now)
-	_card_bar = CardBar.new()
-	page.add_child(_card_bar)
 	controls = TestControls.new()
 	page.add_child(controls)
 	page.add_child(_heading("Narrations (pick one; Copy chain copies it)"))
@@ -261,6 +252,26 @@ func _build() -> void:
 	_trail_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_trail_text.scroll_following = true
 	page.add_child(_trail_text)
+
+
+## A tab of the dashboard: its own scrolling page, named.
+func _tab(called: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = called
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tabs.add_child(scroll)
+	var margin := MarginContainer.new()
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(margin)
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 8)
+	margin.add_child(page)
+	return page
 
 
 func _heading(text: String) -> Label:
@@ -347,12 +358,17 @@ func _show_tiles() -> void:
 
 func _show_now() -> void:
 	var basics := game != null and game.has_method("progress_text")
-	_basics.visible = basics
-	_all_button.visible = basics
-	if not basics:
-		_all.visible = true
-	else:
+	_tabs.set_tab_hidden(1, not basics)
+	if basics:
 		_basics.text = game.progress_text()
+	elif not _opened:
+		_tabs.current_tab = 2  # a game with no build queue or world (the old one): its stats
+	_opened = true
+	var world := basics and game.get("ride") != null and game.get("state") is Dictionary
+	_world_heading.visible = world
+	_world.visible = world
+	if world:
+		_world.text = SceneWorldPanel.bbcode(SceneWorldPanel.sections(game))
 	if game == null:
 		_now.text = "[color=#9c9c9c]Not attached to a game.[/color]"
 		return

@@ -203,21 +203,22 @@ func test_a_group_goes_on_down_the_road() -> void:
 	assert_int(int(THINGS[0]["at"]["stretch"])).is_equal(2)  # the scene's own left as it was
 
 
-func test_the_dashboard_opens_on_the_basics() -> void:
+func test_the_dashboard_opens_on_the_world_with_the_build_queue_its_own_tab() -> void:
 	var game := await _game()
 	var dash: Dashboard = auto_free(Dashboard.new())
 	dash.game = game
 	add_child(dash)
 	dash._show_now()
-	assert_bool(dash._basics.visible).is_true()
-	assert_bool(dash._all.visible).is_false()
-	assert_str(dash._basics.text).contains("a post by the lane")
-	dash._all_button.button_pressed = true
-	assert_bool(dash._all.visible).is_true()
+	assert_int(dash._tabs.current_tab).is_equal(0)  # world and status first
+	assert_bool(dash._world.visible).is_true()
+	assert_str(dash._world.text).contains("Told to the storyteller next")
+	assert_bool(dash._tabs.is_tab_hidden(1)).is_false()
+	assert_str(dash._basics.text).contains("a post by the lane")  # the build queue, its own tab
 	var bare: Dashboard = auto_free(Dashboard.new())
 	add_child(bare)
-	bare._show_now()  # no game with basics: everything, at once
-	assert_bool(bare._all.visible).is_true()
+	bare._show_now()  # no game with a build queue: its stats, at once
+	assert_int(bare._tabs.current_tab).is_equal(2)
+	assert_bool(bare._tabs.is_tab_hidden(1)).is_true()
 
 
 func test_the_way_goes_on_as_its_last_stretch() -> void:

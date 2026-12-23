@@ -16,6 +16,17 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The world, shown
+
+The facts the game holds about the world can now be seen. Russell asked for this during the playtest, as what's drawn and what the storyteller is told had parted ways more than once: a train told it was on a road, the sky given as a far-off thing.
+
+- **Where to find it:** on the dashboard (F1), now in three tabs (Russell): "World & status" (what each part is doing, and the world), "Build queue" and "Other stats". It was beside the full map in the game too, but too big there to play with, so it's gone from the game.
+- **What the storyteller will be told next,** word for word. It's the same paragraph the prompt uses (`Language.situation`, split out of `Language.prompt` with the prompt unchanged).
+- **What the game holds:** the clock and the sun, the weather and what's falling, where and the heading, the ride, the way and the ground with what's scattered, and the things here with how far each has got. Also what each sound layer is playing and for which words, and what's far off.
+- **Read-only:** nothing in it changes the story. Each line keeps the words of the thing it's about, ready for do-overs, the next job.
+- **Tested:** 4 new tests, one checking the "told" paragraph against the prompt itself.
+- **Still to do:** trying it in play.
+
 ## 2026-12-23: The first play of the retrained storyteller
 
 Russell played the retrained storyteller from about 12:45 and crossed off six of its checks.
