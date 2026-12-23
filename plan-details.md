@@ -79,7 +79,7 @@ The aim: autoplay overnight is the teacher. It plays, and by morning the game is
 
 Built 20 Dec (the embedder shortlists, the storyteller picks; the stand-in stays till the thing's own shape is made). What's left:
 - **Changed rather than swapped:** the stand-in as the image model's starting picture (picture-to-picture: "the same well, broken"), which may also be quicker to paint than from nothing; tried once rendering's timed.
-- **Its wrong ones:** 7 of 30 in the first try-out (a goat as the cowshed), 19 of 40 right against Claude's picks before the retrain of 21 Dec, 27 of 40 after (`tools/questions_score.py`); the 13 left wrong mostly a near neighbour (a sailing ship as a rowing boat, an inn sign as a signpost), from the page.
+- **Its wrong ones:** 7 of 30 in the first try-out (a goat as the cowshed), 19 of 40 right against Claude's picks before the retrain of 21 Dec, 27 of 40 after, 33 of 40 after the retrain of 23 Dec (`tools/questions_score.py`); the 13 left wrong on 21 Dec mostly a near neighbour (a sailing ship as a rowing boat, an inn sign as a signpost), from the page.
 
 ## Risks
 

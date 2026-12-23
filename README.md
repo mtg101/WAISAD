@@ -20,7 +20,8 @@ A personal exploration, built with Claude Code; progress, with pictures, is in t
   - Things have their own ground (a cottage's garden, an inn's yard); the weather falls round you; what's heard and any music play from a folder of free sounds; and each scene fills in with what anyone would expect there but wasn't said (a village's other houses, lanes leaving the road).
   - You can narrate aloud (whisper.cpp), and the storyteller's reading is **spoken** (Kokoro).
   - **Lived in** (22 Dec): things move, swing and react as they're said; a clock on the map moves the sun on, travelling or staying, and a narration still sets it; lanterns and lamps on buildings glow and come on at dusk; far hills and spires stand on the skyline; small far figures are painted cards; and the map has a north.
-- **Next:** one retrain of the storyteller on everything it's now asked (about 7 to 8 hours), then music and a storybook of the journey: [plan.md](plan.md).
+- **Retrained** (23 Dec): the storyteller trained again on everything it's now asked; F5 plays it, the one before kept to go back to.
+- **Next:** a playtest of the retrained storyteller, then music and a storybook of the journey: [plan.md](plan.md).
 
 ## How it works
 

@@ -16,6 +16,21 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The night's last stage: measured and switched
+
+Every score was run on the storyteller as it was and on the retrained one, one after the other, with the card free. That took 07:13 to 08:10, with the sound pick run again for both. The retrained one is better on eight and worse on two, with designs one fewer. As the plan says, it was switched anyway: F5 plays it as `waisad-storyteller`, and the one before is kept as `waisad-storyteller-2`.
+
+- **Better:**
+  - The reading on all four sets: dev 70 to 75 of 102, beyond 23 to 30 of 36 (the lights and far things), facing 11 to 15 of 22, lived in 10 to 12 of 24.
+  - Place names, 20 to 32 of 36. Made-up names came back once the questions were asked from the narration alone.
+  - Placed sounds, 111 to 117 of the 138 things it never trained on.
+  - Stand-ins, 27 to 33 of 40.
+  - Picture prompts, 29 to 30 of 30.
+- **Worse: expected, 15 to 10 of 28.** Mostly lived-in scenes with no sign of someone at work (12 against 7), and 6 near-empty answers. 146 of the 400 expected answers it learnt from had no such sign.
+- **Worse: the sound pick, 780 to 720 of 1,483.** The two models pick differently on 540 heard things. The new one, given a mix ("ducks quacking, the carriage wheels"), picks the other half rather than the ride. The judge is the old model, which may favour its own kind of pick.
+- **What's next:** both losses are under "Then: improving", for the next answers. Going back is one `ollama cp` if play says so. What's next is a playtest of the new storyteller.
+- **One run failed:** the new model's first sound pick stopped when Ollama's embedder refused a batch with a 400, before the storyteller was asked anything. Run again, it went through.
+
 ## 2026-12-23: The night's fourth stage: training
 
 The 4B trained on all 2,902 answers (181 too long for the game's context, left out; 340 held back), two passes, 5,804 steps in 5 hours 53 minutes from 01:15, about 3.6 seconds a step once warm, 9.4 GB on the card with nothing to speak of spilled. The loss over each 50 steps went from 0.69 at the start to 0.42 halfway and about 0.3 at the end. Put into Ollama as `waisad-storyteller-3`; measured against the storyteller before it next.
