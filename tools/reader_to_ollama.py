@@ -40,7 +40,8 @@ TEMPLATE {{ .Prompt }}
 RENDERER qwen3.5
 PARSER qwen3.5
 PARAMETER temperature 0
-"""
+PARAMETER num_ctx 8192
+"""  # 8,192 tokens (23 Dec): at 4,096 the question left a busy place's reply room for 3 or 4 things; 0.2 GB more on the card
 
 
 def merge(adapter: str, where: pathlib.Path) -> None:

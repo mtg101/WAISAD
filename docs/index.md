@@ -16,6 +16,14 @@ What changed, what was learned, what's next.
 ![caption](media/YYYY-MM-DD-name.webp)
 -->
 
+## 2026-12-23: The next retrain, stages 1 and 2: the measures, and room to answer
+
+Russell asked for the next retrain straight after the storybook. It runs as a goal in stages, as on 23 Dec's first night: the measures, the question, the answers, training overnight, then measured and switched.
+
+- **The measures:** today's storyteller measured twice on draft 49 (dev 68 and 70 of 102, beyond 30 and 28, facing 12 and 13, lived 10 and 12, land 11 and 11 of 16). The sound pick's judge was the old storyteller, which may favour its own kind of pick; a Claude agent judged 100 picks blind as a listener, and of three candidate judges the first trained storyteller (`waisad-storyteller-1`, neither the old one nor the new) agreed with it most, 85 of 100, catching all 25 rough or wrong ones. By it, today's storyteller's pick fits 926 of 1,483 heard things. And the 88 things the storyteller leaves silent, looked at by eye, are about 78 really silent: not a lean to train against.
+- **Shorter answers, tried and kept out:** draft 50 let a thing leave out its defaults (one of it, still, no light), which halves a thing. Untrained, it lost twice (dev 59 and 57 against 68 and 70): told a field may be left out, the model left out what it shouldn't, stone circles as one stone and windmills that don't turn.
+- **Room to answer instead:** the storyteller's context is 8,192 tokens now, set in the model itself, for 0.2 GB more of the card. The four busy places that all ran out at 4,096 (the village with two inns, the market, the harbour, the fair) all come back whole, 4 to 6 things each, in 8 to 16 s. The one before is kept as it was as `waisad-storyteller-3`.
+
 ## 2026-12-23: The storybook
 
 A play now leaves a book behind: a page that grows as you play, so a play went somewhere (the concept's "storybook of the journey, written from what happened"). Russell chose the shape: a photo from the game, your words lightly told, a page that grows, one book a journey, a new page each visit.

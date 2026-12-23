@@ -1,0 +1,505 @@
+{
+ "what": "Heard sounds and the recording picked for each (sampled 23 Dec from reports/sound_try/latest.txt, 60 mixed and 40 single, the heard words as that list cut them at 60 characters), judged blind by a Claude agent as a listener would: fits, rough or wrong. A judge of the sound pick is scored against these (sound_try.py --judge-eye).",
+ "picks": [
+  {
+   "heard": "the mill wheel turning",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  {
+   "heard": "the farm dog barking",
+   "recording": "a dog barking close by",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheel splashing, water turning cogs",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  {
+   "heard": "water lapping at the quay, the ropes creaking",
+   "recording": "water lapping against a boat",
+   "eye": "fits"
+  },
+  {
+   "heard": "wind over the moor, hooves on the road",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "quiet farm",
+   "recording": "a farmyard: hens, a cockerel, cows and sheep",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the road, snow falling softly",
+   "recording": "a gentle tune for falling snow",
+   "eye": "wrong"
+  },
+  {
+   "heard": "the crunch of wheels on the lane",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wind falling out of the valley",
+   "recording": "wind rustling the leaves of the trees",
+   "eye": "fits"
+  },
+  {
+   "heard": "wind in the sails",
+   "recording": "flags flapping in the wind",
+   "eye": "rough"
+  },
+  {
+   "heard": "waves on the shore, palms swaying, the carriage wheels",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the road is lost in fog",
+   "recording": "footsteps walking on a hard road",
+   "eye": "wrong"
+  },
+  {
+   "heard": "the pony's hooves on bare tracks, wind over the moor",
+   "recording": "a horse's hooves trotting",
+   "eye": "fits"
+  },
+  {
+   "heard": "on a little steam train",
+   "recording": "a steam train chugging past",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the track, birds in the trees",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the road, the hawk crying",
+   "recording": "a hawk crying overhead",
+   "eye": "fits"
+  },
+  {
+   "heard": "rain on the roof",
+   "recording": "rain falling on a roof and running into a gutter",
+   "eye": "fits"
+  },
+  {
+   "heard": "children laughing and running, wheels on the pavement",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "hooves, wheels on the road",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the horses stopping, cobbles creaking",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "rough"
+  },
+  {
+   "heard": "the carriage wheels and hooves, birds in the redwoods",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "waves lapping at the shore, a few voices from the town",
+   "recording": "a village: distant voices, a dog, birds",
+   "eye": "rough"
+  },
+  {
+   "heard": "dogs barking, hooves on the road",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the road, hooves, quarry noise",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "muffled wheels on the mud, reeds rustling",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "rough"
+  },
+  {
+   "heard": "the horses' hooves on the road",
+   "recording": "a horse's hooves trotting",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the road, the river, geese calling",
+   "recording": "a brook babbling over stones",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage wheels, the balloon drifting overhead",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "children laughing and running, the carriage horses slowing",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "hooves on the road, the hawk's wings",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the village behind us, birds in the trees",
+   "recording": "a village: distant voices, a dog, birds",
+   "eye": "fits"
+  },
+  {
+   "heard": "carriage wheels on the road",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wind in the trees below",
+   "recording": "wind rustling the leaves of the trees",
+   "eye": "fits"
+  },
+  {
+   "heard": "the crunch of heather wheels over",
+   "recording": "carriage wheels rattling over cobbles",
+   "eye": "rough"
+  },
+  {
+   "heard": "on foot",
+   "recording": "footsteps walking on a gravel road",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wind rustling the leaves",
+   "recording": "wind rustling the leaves of the trees",
+   "eye": "fits"
+  },
+  {
+   "heard": "aboard a rowing boat",
+   "recording": "oars dipping and pulling, a rowing boat on the water",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage rolling between the trees",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "grit stinging, the wheels on sand, the hooves",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "rough"
+  },
+  {
+   "heard": "wind whistling over the sand, grit stinging",
+   "recording": "a howling windstorm",
+   "eye": "fits"
+  },
+  {
+   "heard": "the horses' hooves, the carriage wheels on the road, leaves",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "hooves and wheels on the street, birdsong",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage engine, birds in the garden",
+   "recording": "a steam engine chugging",
+   "eye": "rough"
+  },
+  {
+   "heard": "on the little train",
+   "recording": "riding in a steam train, wheels clattering",
+   "eye": "fits"
+  },
+  {
+   "heard": "ducks quacking and the carriage settling",
+   "recording": "carriage wheels rattling over cobbles",
+   "eye": "wrong"
+  },
+  {
+   "heard": "the bell of the church",
+   "recording": "a church bell ringing in the distance",
+   "eye": "fits"
+  },
+  {
+   "heard": "the turning of the sails, the carriage wheels",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the windmill turning, wheels on the road",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage wheels on the road, a dog barking",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "a loud rushing waterfall",
+   "recording": "waves crashing on rocks below the cliffs",
+   "eye": "rough"
+  },
+  {
+   "heard": "the river at the roadside",
+   "recording": "a river flowing, its water lapping at the banks",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on mud, reeds creaking, the fog settling",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "rough"
+  },
+  {
+   "heard": "the rope creaking, water lapping at the ferry",
+   "recording": "a wooden boat creaking on the water, ropes straining",
+   "eye": "fits"
+  },
+  {
+   "heard": "the horses drinking, the carriage wheels on the road",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "deer bells, the wheels on the road",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "distant farm calls",
+   "recording": "a church bell ringing in the distance",
+   "eye": "wrong"
+  },
+  {
+   "heard": "the waterwheel splashing in the race",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  {
+   "heard": "hooves and wheels on the road, wind over the heath",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage settling, birds, the church bell",
+   "recording": "a church bell ringing in the distance",
+   "eye": "fits"
+  },
+  {
+   "heard": "distant village sounds",
+   "recording": "a village: distant voices, a dog, birds",
+   "eye": "fits"
+  },
+  {
+   "heard": "waterfall roaring",
+   "recording": "a brook babbling over stones",
+   "eye": "rough"
+  },
+  {
+   "heard": "the carriage settling, the chimney smoke hissing",
+   "recording": "a fire crackling in a hearth",
+   "eye": "rough"
+  },
+  {
+   "heard": "a loud waterfall",
+   "recording": "waves crashing on rocks below the cliffs",
+   "eye": "rough"
+  },
+  {
+   "heard": "the hum of a helicopter",
+   "recording": "a big helicopter flying over, its rotors thudding",
+   "eye": "fits"
+  },
+  {
+   "heard": "water lapping against the boat, water against the oars, a ge",
+   "recording": "water lapping against a boat",
+   "eye": "fits"
+  },
+  {
+   "heard": "waves breaking on the quay, gulls",
+   "recording": "waves breaking on a beach",
+   "eye": "fits"
+  },
+  {
+   "heard": "tapping on the road, distant birds",
+   "recording": "birds singing in the countryside",
+   "eye": "rough"
+  },
+  {
+   "heard": "crows cawing",
+   "recording": "birds singing in the countryside",
+   "eye": "rough"
+  },
+  {
+   "heard": "horse's trot and the wind in the fields",
+   "recording": "a horse trotting",
+   "eye": "fits"
+  },
+  {
+   "heard": "the clatter of the carriage wheels",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the windmill turning",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "wrong"
+  },
+  {
+   "heard": "wind in the downs",
+   "recording": "wind blowing across open country",
+   "eye": "fits"
+  },
+  {
+   "heard": "rain on the carriage roof, waves on the harbour",
+   "recording": "waves crashing on rocks below the cliffs",
+   "eye": "rough"
+  },
+  {
+   "heard": "the horses' hooves and the tents' flaps creaking",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "in a horse-drawn sleigh",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "rough"
+  },
+  {
+   "heard": "the windmill turning slowly",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "wrong"
+  },
+  {
+   "heard": "water splashing against the axles, wheels slapping",
+   "recording": "water lapping against a boat",
+   "eye": "rough"
+  },
+  {
+   "heard": "the horses' hooves, a quiet camp",
+   "recording": "a horse's hooves trotting",
+   "eye": "fits"
+  },
+  {
+   "heard": "hooves and wheels on the stone road, the gate creaking",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wind in the redwoods",
+   "recording": "wind in pine trees",
+   "eye": "fits"
+  },
+  {
+   "heard": "the sea beyond, wind against the cliffs",
+   "recording": "waves crashing on rocks below the cliffs",
+   "eye": "fits"
+  },
+  {
+   "heard": "chickens scratching, hooves slowing",
+   "recording": "a horse's hooves trotting",
+   "eye": "fits"
+  },
+  {
+   "heard": "the horses' hooves and wheels on the road, silence in the qu",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the waterwheel splashing and turning, the river",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  {
+   "heard": "the roar of the waterfall",
+   "recording": "waves crashing on rocks below the cliffs",
+   "eye": "rough"
+  },
+  {
+   "heard": "on a painted barge",
+   "recording": "water lapping against a boat",
+   "eye": "fits"
+  },
+  {
+   "heard": "water lapping, mooring ropes creaking",
+   "recording": "water lapping against a boat",
+   "eye": "fits"
+  },
+  {
+   "heard": "a fiddler's jig",
+   "recording": "a lively jig played on a fiddle",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels rattling on cobbles",
+   "recording": "carriage wheels rattling over cobbles",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage wheels rattling on cobbles",
+   "recording": "carriage wheels rattling over cobbles",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage wheels, the low stone wall",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the stones, hooves and wind",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheel splashing, the mill running",
+   "recording": "a water mill's wheel turning, water splashing",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wheels on the stones, the horses straining, the wind dow",
+   "recording": "a horse and cart rattling along a lane, wheels creaking",
+   "eye": "fits"
+  },
+  {
+   "heard": "the pony hooves on stones, wind over the moor",
+   "recording": "a horse's hooves trotting",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage wheels on the road, the wind in the meadow",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the wind over the moor",
+   "recording": "wind rustling the leaves of the trees",
+   "eye": "rough"
+  },
+  {
+   "heard": "wheels on the road, birds",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  },
+  {
+   "heard": "the river flowing and the oars dipping",
+   "recording": "a river flowing, its water lapping at the banks",
+   "eye": "fits"
+  },
+  {
+   "heard": "the carriage wheels on the lane, washing flapping",
+   "recording": "a horse-drawn carriage rolling along a road, hooves and wheels",
+   "eye": "fits"
+  }
+ ]
+}

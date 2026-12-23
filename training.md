@@ -39,7 +39,7 @@ Changing all 4 billion numbers needs far more memory than this PC has. **LoRA** 
 
 1. The question as the game asks it now (the language's draft, the other questions), and the narrations to answer, written out by `tools/language_data.py` and `tools/questions_make.py`.
 2. Claude agents answer them; the answers are checked and joined.
-3. `tools/language_train.py` (on `.venv-train`, [toolchain.md](toolchain.md)): `lengths` and `smoke` first (does it fit the card without spilling?), then `train`, a tenth held back. An answer and its question longer than the game's 4,096-token context are left out, not cut: they couldn't be answered in play. A run that spills past the card into the PC's memory stops itself.
+3. `tools/language_train.py` (on `.venv-train`, [toolchain.md](toolchain.md)): `lengths` and `smoke` first (does it fit the card without spilling?), then `train`, a tenth held back. An answer and its question longer than the length limit (the game's context, 8,192 tokens from 23 Dec, as far as the card allows) are left out, not cut. A run that spills past the card into the PC's memory stops itself.
 4. `tools/reader_to_ollama.py` puts it into Ollama under the next number (`waisad-storyteller-4` next), beside the one the game asks.
 5. Measured against the one the game asks, on each question's own scores (below); then copied over `waisad-storyteller`, so F5 plays it, the one before kept under its number to compare with or go back to (Russell, 22 Dec).
 

@@ -86,7 +86,7 @@ def ask(model: str, prompt: str, answer_schema: dict, seed: int, think: bool = F
             return {"error": "no answer (%s tokens)" % timing["tokens"]}, timing["seconds"]
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "think": think,
             "format": answer_schema, "options": {"temperature": 0.7, "seed": seed, "num_predict": 12288 if think else 6144,
-                                                 "num_ctx": 16384 if think else 4096}}
+                                                 "num_ctx": 16384 if think else 8192}}  # as the storyteller's own (8,192 from 23 Dec)
     req = urllib.request.Request(SERVER + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     started = time.time()
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -429,13 +429,16 @@ def compare(labels: list) -> None:
     print("written", path)
 
 
+FULL = None  # a draft that leaves defaults out (draft 50 on) fills them in before the checks: its full(answer)
+
+
 def _safe(label: str) -> str:
     return label.replace(":", "_").replace("/", "_").replace(" ", "_")
 
 
 def summarise(label: str, items: list, answers: dict, times: list) -> dict:
     """Checks every answer; the run's summary, and its checks."""
-    checks = {it["id"]: [check(it, ans) for ans in answers.get(it["id"], [])] for it in items}
+    checks = {it["id"]: [check(it, FULL(ans) if FULL and isinstance(ans, dict) else ans) for ans in answers.get(it["id"], [])] for it in items}
     def passed(ids, keep=lambda p: True):
         return sum(1 for k in ids for probs in checks[k] if not [p for p in probs if keep(p)])
     def of(ids):
@@ -489,6 +492,8 @@ def main() -> None:
         compare(a.compare)
         return
     lang = draft(a.draft)
+    global FULL
+    FULL = getattr(lang, "full", None)
     reading = not a.no_reading
     if a.prompts:
         qs = [{"id": it["id"], "prompt": _prompt(lang, it)} for it in items]

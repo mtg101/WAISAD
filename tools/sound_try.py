@@ -19,6 +19,8 @@ fits, rough or wrong, as the pick alone nearly always picks something), kept in 
     python tools/sound_try.py --things --kept=copy.json   # a copy of kept.json, so a retrain's before and after judge the same things
     python tools/sound_try.py --things --kept=copy.json --export=dir/thing_sound.json   # half the things as the game asks, for training; the other half to measure on (dir/kept_measure.json)
 
+    python tools/sound_try.py --judge-eye=tools/sound_eye_heard.json --judge=<model>   # a judge of heard picks scored against the eye
+
 The judge is waisad-storyteller-2 (--judge=<model> for another), pinned so a retrained storyteller is judged as the one before was.
 """
 import hashlib, json, math, pathlib, re, sys, urllib.request
@@ -109,6 +111,20 @@ def judge(heard, sound):
     return json.loads(rep["message"]["content"])["verdict"]
 
 
+HEARD_EYE = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--judge-eye=")), "")
+if HEARD_EYE and not THINGS:  # the judge of heard picks scored against the eye's verdicts on the same picks (23 Dec: a judge that's neither storyteller)
+    eyed = json.load(open(HEARD_EYE, encoding="utf-8"))["picks"]
+    said = [(e, judge(e["heard"], e["recording"])) for e in eyed]
+    same = sum(1 for e, v in said if (v == "fits") == (e["eye"] == "fits"))
+    exact = sum(1 for e, v in said if v == e["eye"])
+    fit_n = sum(1 for e, v in said if e["eye"] == "fits")
+    print("%s agrees with the eye on %d of %d picks, fits or not (fits %d of %d, not %d of %d); %d of %d exactly (fits, rough, wrong)" % (
+        JUDGE_MODEL, same, len(said), sum(1 for e, v in said if e["eye"] == "fits" and v == "fits"), fit_n,
+        sum(1 for e, v in said if e["eye"] != "fits" and v != "fits"), len(said) - fit_n, exact, len(said)))
+    for e, v in said:
+        if (v == "fits") != (e["eye"] == "fits"):
+            print("  disagrees: %s -> %s (eye %s, judge %s)" % (e["heard"][:40], e["recording"][:40], e["eye"], v))
+    sys.exit(0)
 EXPORT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--export=")), "")  # placed sounds for training: half the things, the other half kept to measure on
 if EXPORT and THINGS:
     import random
